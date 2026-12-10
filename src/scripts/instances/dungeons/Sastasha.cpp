@@ -87,9 +87,14 @@ private:
   static constexpr uint32_t BOSS_DENN{ 3978771 };
   static constexpr uint32_t HP_DENN{ 1000 };
 
+  // The Cattery
   static constexpr float POPRANGE_4033741[ 4 ] = { 74.695801f, 29.641500f, -50.012428f, -0.759668f };
+
+  // The Rambade
   static constexpr float POPRANGE_4033745[ 4 ] = { -24.229860f, 21.561069f, 51.027889f, -0.795675f };
-  static constexpr float POPRANGE_4165184[ 4 ] = { -181.568298f, 6.235275f, 239.162201f, -0.795675f };
+
+  // The Rambade
+  static constexpr float POPRANGE_4165184[ 4 ] = { -181.568298f, 6.235275f, 239.162201f, -0.795675f }; 
 
   // < groupName, vector< layoutId > >
   // todo: use this to track which trash groups need to drop eobj etc
@@ -698,7 +703,7 @@ public:
 
   void onEnterMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override
   {
-    playerMgr().sendDebug( player, "Exited MapRange {}", mapRange.header.InstanceID );
+    playerMgr().sendDebug( player, "Entered MapRange {}", mapRange.header.InstanceID );
   }
 
   void onExitMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override

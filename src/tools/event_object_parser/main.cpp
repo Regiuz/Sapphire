@@ -44,16 +44,40 @@ namespace fs = std::filesystem;
 bool ignoreModels = false;
 //std::string gamePath( "/mnt/c/Program Files (x86)/Steam/steamapps/common/FINAL FANTASY XIV Online/game/sqpack" );
 //std::string gamePath( "C:\\SquareEnix\\FINAL FANTASY XIV - A Realm Reborn\\game\\sqpack" );
-std::string gamePath( "D:\\ffxiv3.35\\game\\sqpack" );
+std::string gamePath( "H:\\Games\\ffxiv3.35\\game\\sqpack" );
 std::unordered_map< uint32_t, std::string > eobjNameMap;
 std::unordered_map< uint32_t, std::string > eobjSgbPathMap;
+std::unordered_map< uint32_t, std::string > placeNames;
+
+// taken from saintcoinach
+struct MapInfo
+{
+  uint32_t sizeFactor{ 100 };
+
+  float toMapCoordinate2D( int value, int offset )
+  {
+    auto c = sizeFactor / 100.0;
+    auto offsetValue = value + offset;
+    return ( 41.0 / c ) * ( offsetValue / 2048.0 ) + 1.f;
+  }
+
+  float toMapCoordinate3D( float value, int offset )
+  {
+    auto c = sizeFactor / 100.f;
+    auto offsetValue = ( value + offset ) * c;
+
+    return ( ( 41.f / c ) * ( ( offsetValue + 1024.f ) / 2048.f ) ) + 1.f;
+  }
+};
 
 struct instanceContent
 {
   uint32_t id;
   std::string name;
   std::string zoneName;
+  uint32_t teriId;
   uint8_t type;
+  uint32_t mapId;
 };
 
 std::vector< instanceContent > contentList;
@@ -130,7 +154,9 @@ void loadEobjNames()
 
 void loadAllInstanceContentEntries()
 {
+  auto ttRows = g_exdData.getRows< Excel::TerritoryType >();
   auto cfcIdList = g_exdData.getIdList< Excel::InstanceContent >();
+  
   for( auto cfcId : cfcIdList )
   {
 
@@ -174,7 +200,16 @@ void loadAllInstanceContentEntries()
     Common::Util::eraseAllIn( name, remove );
     if( !name.empty() && static_cast< unsigned char >( name[ 0 ] ) < 0x80 )
       name[ 0 ] = static_cast< char >( std::toupper( static_cast< unsigned char >( name[ 0 ] ) ) );
-    contentList.push_back( { contentId, name, tt->getString( tt->data().Name ), type } );
+
+    instanceContent content;
+    content.id = contentId;
+    content.teriId = teriId;
+    content.name = name;
+    content.zoneName = tt->getString( tt->data().Name );
+    content.mapId = tt->data().Map;
+    content.type = type;
+
+    contentList.push_back( content );
   }
 
   auto qbIdList = g_exdData.getIdList< Excel::QuestBattle >();
@@ -203,7 +238,24 @@ void loadAllInstanceContentEntries()
     if( !name.empty() && static_cast< unsigned char >( name[ 0 ] ) < 0x80 )
       name[ 0 ] = static_cast< char >( std::toupper( static_cast< unsigned char >( name[ 0 ] ) ) );
 
-    contentList.push_back( { qbId, name, fmt::format( "e0{:03d}", qbId + 1 ), type } );
+    instanceContent content;
+    content.id = qbId;
+    content.name = name;
+    content.zoneName = fmt::format( "e0{:03d}", qbId + 1 );
+
+    for( const auto& row : ttRows )
+    {
+      if( row.second->getString( row.second->data().Name ) == content.name )
+      {
+        content.teriId = row.first;
+        content.mapId = row.second->data().Map;
+        break;
+      }
+    }
+    content.type = type;
+
+    
+    contentList.push_back( content );
 
   }
 }
@@ -265,6 +317,21 @@ std::string escapeCppString( const std::string& value )
   }
 
   return escaped;
+}
+
+std::string_view getPlacename( uint32_t id )
+{
+  if( placeNames.empty() )
+  {
+    const auto rows = g_exdData.getRows< Excel::PlaceName >();
+    for( const auto& row : rows )
+      placeNames[ row.first ] = row.second->getString( row.second->data().Text.SGL );
+  }
+
+  if( auto it = placeNames.find( id ); it != placeNames.end() )
+    return it->second;
+
+  return "";
 }
 
 // todo: i don't trust the overloads enough
@@ -443,6 +510,8 @@ int main( int argc, char* argv[] )
       uint32_t count = 0;
 
       uint8_t permissionInv = 0;
+
+      std::set< std::shared_ptr< MapRangeEntry > > mapRangeCache;
       for( const auto& lgb : lgbList )
       {
         for( const auto& group : lgb.groups )
@@ -454,6 +523,11 @@ int main( int argc, char* argv[] )
             {
               auto pGimmick = dynamic_cast< SharedGroupEntry* >( pEntry.get() );
               m_sharedGroupMap.emplace( pEntry->header.InstanceID, pGimmick );
+            }
+            else if( pEntry->getType() == MapRange )
+            {
+              auto pMapRange = std::dynamic_pointer_cast< MapRangeEntry >( pEntry );
+              mapRangeCache.emplace( pMapRange );
             }
           }
         }
@@ -468,15 +542,76 @@ int main( int argc, char* argv[] )
           {
             if( pEntry->getType() == eAssetType::PopRange )
             {
+              auto closestMapId = entry.mapId;
+
               const auto& transform = pEntry->header.Transformation;
               const auto& pos = transform.Translation;
               const auto& rot = transform.Rotation.y;
+              std::string popRangeComment = "  //";
 
+              float prevDist = 100.f;
+              for( const auto& pMapRange : mapRangeCache  )
+              {
+                const auto& pos2 = pMapRange->header.Transformation.Translation;
+
+                float dX = pos.x - pos2.x;
+                float dY = pos.y - pos2.y;
+                float dZ = pos.z - pos2.z;
+
+                auto dist = Common::Util::distance( pos.x, pos.y, pos.z, pos2.x, pos2.y, pos2.z );
+                if( dist < prevDist )
+                {
+                  prevDist = dist;
+
+                  if( pMapRange->header.mapEnabled && pMapRange->header.mapId != 0 )
+                    closestMapId = pMapRange->header.mapId;
+                }
+              }
+
+
+              std::string mapMarkerComment;
+              prevDist = 100.f;
+              for( auto subRowId = 0; subRowId < 255; ++subRowId )
+              {
+                auto pMapRow = g_exdData.getRow< Excel::Map >( closestMapId );
+                if( !pMapRow )
+                  break;
+
+                auto pMarkerRow = g_exdData.getRow< Excel::MapMarker >( pMapRow->data().MapMarker, subRowId );
+                if( pMarkerRow )
+                {
+                  MapInfo mapInfo;
+                  mapInfo.sizeFactor = pMapRow->data().Scale;
+
+                  const auto markerX = pMarkerRow->data().PosX;
+                  const auto markerY = pMarkerRow->data().PosY;
+
+                  auto entryPosX = mapInfo.toMapCoordinate3D( pos.x, 0 );
+                  auto entryPosY = mapInfo.toMapCoordinate3D( pos.z, 0 );
+
+                  auto convMarkerPosX2 = mapInfo.toMapCoordinate2D( markerX, 0 );
+                  auto convMarkerPosY2 = mapInfo.toMapCoordinate2D( markerY, 0 );
+
+                  auto dist = Common::Util::distance2D( convMarkerPosX2, convMarkerPosY2, entryPosX, entryPosY );
+                  std::string markerPlaceName = std::string( getPlacename( pMarkerRow->data().Name ) );
+
+                  if( dist < prevDist )
+                  {
+                    prevDist = dist;
+                    mapMarkerComment = " " + markerPlaceName + "\n";
+                  }
+                }
+              }
+              
+
+              popRangeComment += mapMarkerComment;
+
+              popranges += popRangeComment;
               popranges += "  static constexpr float POPRANGE_" + std::to_string( pEntry->header.InstanceID );
               popranges += "[4] = { ";
               popranges += std::to_string( pos.x ) + "f, " + std::to_string( pos.y ) + "f, " + std::to_string( pos.z ) + "f, ";
               popranges += std::to_string( rot ) + "f ";
-              popranges += "}; \n";
+              popranges += "}; \n\n";
             }
             else if( pEntry->getType() == eAssetType::EventObject )
             {
@@ -708,13 +843,17 @@ int main( int argc, char* argv[] )
                     case TriggerBoxShapeBoard:
                     {
                       shapeStr = "Board";
+                      auto colRot = collisionBox->header.Transformation.Rotation;
+                      auto colPos = collisionBox->header.Transformation.Translation;
+                      auto colScale = collisionBox->header.Transformation.Scale;
+
                       const auto rot = composeCollisionRotation( parentRotation, toVec3( collisionBox->header.Transformation.Rotation ) );
                       // SGB stores Transformation.Scale as half-extents; addCollisionBox expects full extents, so multiply by 2
                       const auto box = scaleExtents( toVec3( collisionBox->header.Transformation.Scale ), parentScale );
                       eobjLine += "    pEObj->addCollisionBox( { " +
-                                  std::to_string( pos.x ) + ", " + std::to_string( pos.y ) + ", " + std::to_string( pos.z ) + " }, " +
-                                  std::to_string( rot * -1.f ) + ", " +
-                                  std::to_string( box.x * 2.f ) + ", " + std::to_string( box.y * 2.f ) + ", " + std::to_string( box.z * 2.f ) + " );\n";
+                                  std::to_string( colPos.x ) + ", " + std::to_string( colPos.y ) + ", " + std::to_string( colPos.z ) + " }, " +
+                                  " { " + std::to_string( colRot.x ) + ", " + std::to_string( colRot.y ) + ", " + std::to_string( colRot.z ) + " }, " +
+                                  std::to_string( colScale.x ) + ", " + std::to_string( colScale.y ) + ", " + std::to_string( colScale.z ) + " );\n";
                     }
                     break;
                     case TriggerBoxShapeMesh:
