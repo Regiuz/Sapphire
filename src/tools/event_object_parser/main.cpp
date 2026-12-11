@@ -1,4 +1,7 @@
 #include <stdio.h>
+#include <algorithm>
+#include <cstddef>
+#include <stdexcept>
 #include <cstdint>
 #include <string>
 #include <iostream>
@@ -39,6 +42,63 @@ Sapphire::Data::ExdData g_exdData;
 using namespace Sapphire;
 using namespace std::chrono_literals;
 namespace fs = std::filesystem;
+
+
+std::string buildStateComment( const SGB_FILE& sgbFile, const char* data, std::size_t size )
+{
+  constexpr std::size_t settingsSize = 36;
+  constexpr std::size_t timelineIdsOffset = 5;
+  constexpr std::size_t timelineSlotCount = 16;
+  static_assert( sizeof( SGB_HEADER ) == 20, "Unexpected SGB scene base" );
+
+  if( sgbFile.scene.SGSettings == 0 )
+  {
+    return {};
+  }
+
+  const auto settingsOffset = sizeof( SGB_HEADER ) + sgbFile.scene.SGSettings;
+  if( !data || settingsOffset < 0 || settingsOffset > size ||
+      size - std::size_t( settingsOffset ) < settingsSize )
+  {
+    return {};
+  }
+
+  const auto* timelineIds = reinterpret_cast< const uint8_t* >( data ) + settingsOffset + timelineIdsOffset;
+  std::string states;
+  for( auto slot = 0; slot < timelineSlotCount; ++slot )
+  {
+    const auto memberId = timelineIds[ slot ];
+    if( memberId == 0 )
+      continue;
+
+    const auto timeline = std::find_if( sgbFile.timelines.begin(), sgbFile.timelines.end(),
+                                        [ memberId ]( const SGTimeline_t& candidate )
+                                        {
+                                           return candidate.MemberID == memberId;
+                                        });
+
+    if( timeline == sgbFile.timelines.end() )
+      continue;
+
+    const auto timelineIndex = timeline - sgbFile.timelines.begin();
+    if( timelineIndex >= sgbFile.timelineNames.size() )
+      continue;
+
+    if( states.empty() )
+    {
+      states = "    // States -> ";
+    }
+    states +=
+            sgbFile.timelineNames[ timelineIndex ] + " (mask: " + std::to_string( 1u  << slot ) + ") ";
+  }
+  if( !states.empty() )
+  {
+    states += '\n';
+  }
+  return states;
+}
+
+
 
 // garbage to ignore models
 bool ignoreModels = false;
@@ -632,9 +692,11 @@ int main( int argc, char* argv[] )
 
               std::string states = "";
               std::string gimmickName = "";
+              bool hasBoundSharedGroup = false;
 
               if( auto pGObjR = m_sharedGroupMap[ pEobj->header.BoundInstanceID ] )
               {
+                hasBoundSharedGroup = true;
                 char* dataSection = nullptr;
 
                 auto file = g_gameData->getFile( pGObjR->AssetPath );
@@ -654,24 +716,15 @@ int main( int argc, char* argv[] )
                   gimmickName = name;
                 }
 
-                if( sgbFile.timelines.size() > 0 )
+                states = buildStateComment( sgbFile, dataSection, sections.at( 0 ).size() );
+                if( !states.empty() )
                 {
-                  states = "    // States -> ";
-                  for( auto i = 0; i < sgbFile.timelines.size(); ++i )
-                  {
-                    auto entries1 = sgbFile.timelines[ i ];
-                    auto stateName = sgbFile.timelineNames[ i ];
-
-                    states += stateName + " (mask: " + std::to_string( 1 << i ) + ") ";
-                  }
-                  states += "\n";
-
                   std::cout << states << std::endl;
                 }
               }
 
               // fallback if we cant find timelines by LGB SharedGroupEntry
-              if( states.empty() )
+              if( !hasBoundSharedGroup )
               {
                 auto sgbPath = eobjSgbPathMap[ pEobj->header.BaseId ];
                 if( !sgbPath.empty() && g_gameData->doesFileExist( sgbPath ) )
@@ -694,18 +747,7 @@ int main( int argc, char* argv[] )
                     gimmickName = name;
                   }
 
-                  if( sgbFile.timelines.size() > 0 )
-                  {
-                    states = "    // States -> ";
-                    for( auto i = 0; i < sgbFile.timelines.size(); ++i )
-                    {
-                      auto entries1 = sgbFile.timelines[ i ];
-                      auto stateName = sgbFile.timelineNames[ i ];
-
-                      states += stateName + " (mask: " + std::to_string( 1 << i ) + ") ";
-                    }
-                    states += "\n";
-                  }
+                  states = buildStateComment( sgbFile, dataSection, sections.at( 0 ).size() );
                 }
               }
 
