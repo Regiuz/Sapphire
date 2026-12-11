@@ -761,7 +761,7 @@ int main( int argc, char* argv[] )
       }
      
       // gather dynamic collisions controlled by eobj
-      for( auto [ instanceId, object ] : m_eventObjectMap )
+      for( const auto& [ instanceId, object ] : m_eventObjectMap )
       {
 
         if( object->header.BoundInstanceID != 0 )
@@ -778,9 +778,9 @@ int main( int argc, char* argv[] )
             auto sgbFile = SGB_FILE( pSgbFile->access_data_sections().at( 0 ).data() );
             int memberIdx = 0;
 
-            for( auto& [ layerId, layers ] : sgbFile.layerInstanceObjects )
+            for( const auto& [ layerId, layers ] : sgbFile.layerInstanceObjects )
             {
-              for( auto& instanceObject : layers )
+              for( const auto& instanceObject : layers )
               {
                 if( instanceObject->getType() == CollisionBox )
                 {
@@ -803,15 +803,15 @@ int main( int argc, char* argv[] )
                     parentRotation,
                     parentTranslation );
 
+                  auto colRot = collisionBox->header.Transformation.Rotation;
+                  auto colPos = collisionBox->header.Transformation.Translation;
+                  auto colScale = collisionBox->header.Transformation.Scale;
+
                   switch( collisionBox->header.triggerBoxShape )
                   {
                     case TriggerBoxShapeBox:
                     {
                       shapeStr = "Box";
-                      auto colRot = collisionBox->header.Transformation.Rotation;
-                      auto colPos = collisionBox->header.Transformation.Translation;
-                      auto colScale = collisionBox->header.Transformation.Scale;
-
                       const auto rot = composeCollisionRotation( parentRotation, toVec3( collisionBox->header.Transformation.Rotation ) );
                       // SGB stores Transformation.Scale as half-extents; addCollisionBox expects full extents, so multiply by 2
                       const auto box = scaleExtents( toVec3( collisionBox->header.Transformation.Scale ), parentScale );
@@ -836,16 +836,13 @@ int main( int argc, char* argv[] )
                       auto height = collisionBox->header.Transformation.Scale.y;
 
                       eobjLine += "    pEObj->addCollisionCylinder( { " +
-                                  std::to_string( pos.x ) + ", " + std::to_string( pos.y ) + ", " + std::to_string( pos.z ) + " }, " +
+                                  std::to_string( colPos.x ) + ", " + std::to_string( colPos.y ) + ", " + std::to_string( colPos.z ) + " }, " +
                                   std::to_string( radius ) + ", " + std::to_string( height ) + " );\n";
                     }
                     break;
                     case TriggerBoxShapeBoard:
                     {
                       shapeStr = "Board";
-                      auto colRot = collisionBox->header.Transformation.Rotation;
-                      auto colPos = collisionBox->header.Transformation.Translation;
-                      auto colScale = collisionBox->header.Transformation.Scale;
 
                       const auto rot = composeCollisionRotation( parentRotation, toVec3( collisionBox->header.Transformation.Rotation ) );
                       // SGB stores Transformation.Scale as half-extents; addCollisionBox expects full extents, so multiply by 2

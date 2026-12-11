@@ -358,6 +358,7 @@ void EventObject::addCollisionCylinder( Common::Vector3 pos, float radius, float
   collision.m_pos = pos;
   collision.m_shape.cylinder.radius = radius;
   collision.m_shape.cylinder.height = height;
+  collision.m_useParentTransformation = true;
 
   m_collision.push_back( collision );
 }
@@ -368,6 +369,7 @@ void EventObject::addCollisionSphere( Common::Vector3 pos, float radius )
   collision.m_type = EventObjectCollisionType::Sphere;
   collision.m_pos = pos;
   collision.m_shape.sphere.radius = radius;
+  collision.m_useParentTransformation = true;
 
   m_collision.push_back( collision );
 }
