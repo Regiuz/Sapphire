@@ -1,6 +1,7 @@
 add_executable( xiv_offline_tests
   main.cpp
   TestSuites.h
+  ActionTests.cpp
   ConditionTests.cpp
   DutyFinderTests.cpp
   EncounterTests.cpp

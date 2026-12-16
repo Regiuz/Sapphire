@@ -276,6 +276,9 @@ namespace Sapphire::ScriptAPI
   public:
     explicit ActionScript( uint32_t actionId );
 
+    // Checked before starting a cast and again before committing resources.
+    virtual bool canCast( const Sapphire::World::Action::Action& action ) const { return true; }
+
     virtual void onBeforeBootstrap( Sapphire::World::Action::Action& action );
 
     virtual void onStart( Sapphire::World::Action::Action& action );

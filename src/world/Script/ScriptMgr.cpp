@@ -657,6 +657,12 @@ void Sapphire::Scripting::ScriptMgr::onPlayerEventObjectHit( const World::Notifi
   }
 }
 
+bool Sapphire::Scripting::ScriptMgr::canCast( const World::Action::Action& action )
+{
+  auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::ActionScript >( action.getId() );
+  return !script || script->canCast( action );
+}
+
 bool Sapphire::Scripting::ScriptMgr::onExecute( World::Action::Action& action )
 {
   auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::ActionScript >( action.getId() );

@@ -18,5 +18,6 @@ namespace Sapphire::World::Action::Resurrection
 
   uint16_t getSpell( Entity::Player& player );
   bool canTarget( Entity::Chara& source, Entity::Chara& target );
+  void offer( Entity::Chara& source, Entity::Chara& target );
   bool accept( Entity::Player& player );
 }

@@ -310,8 +310,8 @@ namespace Sapphire::World::OfflinePartyDetail
     if( !enabled )
       return nullptr;
 
-    const auto eligible = [&]( const Entity::PlayerPtr& pTarget ) {
-      if( !pTarget || !Action::Resurrection::canTarget( caster, *pTarget ) ||
+    const auto eligible = [ & ]( const Entity::PlayerPtr& pTarget ) {
+      if( !pTarget || !caster.canResolveAction( *pTarget, true ) || !Action::Resurrection::canTarget( caster, *pTarget ) ||
           !state.pNavigation->hasLineOfSight( caster.getPos(), pTarget->getPos() ) )
         return false;
       const auto castingRaise = [&]( Entity::Player& player ) {
@@ -504,11 +504,11 @@ Entity::PlayerPtr OfflineParty::find( uint32_t id )
 
 // Companions have no territory cell. Only extend action snapshots, leaving normal
 // spawn, proximity aggro and network session lists untouched.
-std::set< Entity::GameObjectPtr > OfflineParty::getActionTargets( Entity::Chara& source, bool includeSelf, bool includeDead )
+void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::GameObjectPtr >& targets,
+                                     bool includeSelf, bool includeDead )
 {
-  auto targets = source.getInRangeActors( includeSelf );
   if( !enabled )
-    return targets;
+    return;
 
   for( const auto& [ id, state ] : rosters )
   {
@@ -535,13 +535,10 @@ std::set< Entity::GameObjectPtr > OfflineParty::getActionTargets( Entity::Chara&
         targets.insert( pMember );
     }
   }
-  return targets;
 }
 
 bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& target, bool includeDead )
 {
-  if( !source.canInteractWithFate( target ) )
-    return false;
   if( !isCompanion( source.getId() ) && !isCompanion( target.getId() ) )
     return true;
 
@@ -1228,13 +1225,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       bool valid = !evading && pTarget != nullptr;
       if( valid && Action::Resurrection::isSpell( pCast->getId() ) )
       {
-        valid = Action::Resurrection::canTarget( *pMember, *pTarget ) &&
+        valid = pMember->canResolveAction( *pTarget, true ) && Action::Resurrection::canTarget( *pMember, *pTarget ) &&
                 state.pNavigation->hasLineOfSight( pMember->getPos(), pTarget->getPos() );
       }
       else if( valid )
       {
         valid = owner.isAlive() && ( !companion.combatCast || fighting ) &&
-                canResolveAction( *pMember, *pTarget ) &&
+                pMember->canResolveAction( *pTarget ) &&
                 inActionRange( *pMember, *pTarget, pTarget->isPlayer() ? 25.f : attackReach, *state.pNavigation );
       }
       if( !valid )

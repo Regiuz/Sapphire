@@ -235,6 +235,11 @@ namespace Sapphire::Entity
     void setClass( Common::ClassJob classJob );
 
     Common::Role getRole() const;
+    static Common::Role getClassJobRole( Common::ClassJob classJob );
+
+    std::set< GameObjectPtr > getActionTargets( bool includeSelf = false, bool includeDead = false );
+    GameObjectPtr lookupTargetById( uint64_t targetId, bool includeDead = false );
+    bool canResolveAction( Chara& target, bool includeDead = false );
 
     bool isAlive() const;
 

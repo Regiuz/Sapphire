@@ -6,6 +6,7 @@ The executable links the production `world` library. Its [main function](main.cp
 
 | File | Coverage |
 | --- | --- |
+| [ActionTests.cpp](ActionTests.cpp) | Hit requirements, exclusive forms, status consumption and revival targets |
 | [ConditionTests.cpp](ConditionTests.cpp) | Player conditions and packets |
 | [EncounterTests.cpp](EncounterTests.cpp) | Timeline definitions, Sastasha, Ifrit and subactors |
 | [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards |

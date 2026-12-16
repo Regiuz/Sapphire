@@ -124,9 +124,39 @@ void Chara::setClass( ClassJob classJob )
   m_class = classJob;
 }
 
+std::set< GameObjectPtr > Chara::getActionTargets( bool includeSelf, bool includeDead )
+{
+  auto targets = getInRangeActors( includeSelf );
+  OfflineParty::addActionTargets( *this, targets, includeSelf, includeDead );
+  return targets;
+}
+
+GameObjectPtr Chara::lookupTargetById( uint64_t targetId, bool includeDead )
+{
+  if( targetId == getId() )
+    return getAsChara();
+
+  for( const auto& pActor : getActionTargets( false, includeDead ) )
+  {
+    if( pActor->getId() == targetId )
+      return pActor;
+  }
+  return nullptr;
+}
+
+bool Chara::canResolveAction( Chara& target, bool includeDead )
+{
+  return canInteractWithFate( target ) && OfflineParty::canResolveAction( *this, target, includeDead );
+}
+
 Role Chara::getRole() const
 {
-  switch( getClass() )
+  return getClassJobRole( getClass() );
+}
+
+Role Chara::getClassJobRole( ClassJob classJob )
+{
+  switch( classJob )
   {
     case ClassJob::Gladiator:
     case ClassJob::Marauder:

@@ -1,8 +1,7 @@
 #include "Action.h"
-#include "Resurrection.h"
 
 #include <Inventory/Item.h>
-#include <cstdlib>
+#include <Random/RNGMgr.h>
 
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
@@ -14,7 +13,6 @@
 
 #include "Actor/Player.h"
 #include "Actor/BNpc.h"
-#include "xiv_offline/OfflineParty.h"
 
 #include "Territory/Territory.h"
 
@@ -38,9 +36,6 @@
 #include "WorldServer.h"
 
 #include "StatusEffect/StatusEffect.h"
-
-#include "Job/Warrior.h"
-#include "Job/Bard.h"
 
 #include "AI/TargetHelper.h"
 
@@ -120,61 +115,36 @@ bool Action::Action::init( uint16_t fallbackPotency )
   m_canTargetParty = m_actionData->data().SelectParty;
   m_canTargetFriendly = m_actionData->data().SelectAlliance;
   m_canTargetHostile = m_actionData->data().SelectEnemy;
-  m_canTargetDead = m_pSource->isPlayer() && Resurrection::isSpell( m_id );
+  m_canTargetDead = m_castType == CastType::SingleTarget && m_actionData->data().SelectCorpse == 1;
 
-  // a default range is set by the game for the class/job
   if( m_range == -1 )
   {
-    switch( static_cast< Common::ClassJob >( m_actionData->data().UseClassJob ) )
-    {
-      case Common::ClassJob::Bard:
-      case Common::ClassJob::Archer:
-      case Common::ClassJob::Machinist:
-        m_range = 25;
-        break;
-      default:
-        m_range = 3;
-        break;
-    }
+    auto role = Entity::Chara::getClassJobRole( static_cast< ClassJob >( m_actionData->data().UseClassJob ) );
+    if( role == Role::None )
+      role = m_pSource->getRole();
+    m_range = role == Role::RangedPhysical ? 25 : 3;
   }
 
   m_primaryCostType = static_cast< Common::ActionPrimaryCostType >( m_actionData->data().CostType );
   m_primaryCost = m_actionData->data().CostValue;
 
-  if( !m_castOrigin && !m_actionData->data().SelectGround )
+  if( !m_castOrigin && !m_actionData->data().SelectGround && m_targetId && !hasClientsideTarget() )
   {
-    // override pos to target position
-    // todo: this is kinda dirty
-    for( auto& actor : OfflineParty::getActionTargets( *m_pSource ) )
+    if( auto pTarget = m_pSource->lookupTargetById( m_targetId, m_canTargetDead ) )
     {
-      if( actor->getId() == m_targetId )
-      {
-        m_pos = actor->getPos();
-        break;
-      }
+      m_pos = pTarget->getPos();
+      if( m_castType == CastType::SingleTarget )
+        m_pTarget = pTarget->getAsChara();
     }
   }
 
-  // todo: add missing rows for secondaryCostType/secondaryCostType and rename the current rows to primaryCostX
-
+  m_lutEntry = {};
   if( ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
-  {
     m_lutEntry = ActionLut::getEntry( static_cast< uint16_t >( getId() ) );
-  }
   else
-  {
-    m_lutEntry.curePotency = 0;
-    m_lutEntry.restoreMPPercentage = 0;
-    m_lutEntry.potency = 0;
-    m_lutEntry.comboPotency = 0;
-    m_lutEntry.flankPotency = 0;
-    m_lutEntry.rearPotency = 0;
-    m_lutEntry.frontPotency = 0;
-    m_lutEntry.nextCombo.clear();
-    m_lutEntry.aggroModifier = 1;
-  }
+    m_lutEntry.aggroModifier = 1.f;
 
-  if( fallbackPotency && !hasValidLutEntry() )
+  if( fallbackPotency && !m_lutEntry.isValid() )
     m_lutEntry.potency = fallbackPotency;
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
@@ -280,6 +250,11 @@ Entity::CharaPtr Action::Action::getSourceChara() const
   return m_pSource;
 }
 
+Entity::CharaPtr Action::Action::getTargetChara() const
+{
+  return m_pTarget;
+}
+
 bool Action::Action::update()
 {
   // action has not been started yet
@@ -290,11 +265,6 @@ bool Action::Action::update()
   {
     interrupt();
     return true;
-  }
-
-  if( !hasClientsideTarget() )
-  {
-    // todo: check if the target is still in range
   }
 
   auto tickCount = static_cast< time_t >( Common::Util::getTimeMs() );
@@ -324,20 +294,13 @@ bool Action::Action::update()
     return true;
   }
 
-  if( !m_pTarget && m_targetId != 0 )
+  if( !m_pTarget && m_targetId && !hasClientsideTarget() && !m_castOrigin )
   {
-    // try to search for the target actor
-    for( const auto& actor : OfflineParty::getActionTargets( *m_pSource, true ) )
-    {
-      if( actor->getId() == m_targetId )
-      {
-        m_pTarget = actor->getAsChara();
-        break;
-      }
-    }
+    if( auto pTarget = m_pSource->lookupTargetById( m_targetId, m_canTargetDead ) )
+      m_pTarget = pTarget->getAsChara();
   }
 
-  if( m_pTarget && ( m_canTargetDead ? !Resurrection::canTarget( *m_pSource, *m_pTarget ) : !m_pTarget->isAlive() ) )
+  if( !checkCast() )
   {
     setInterrupted( Common::ActionInterruptType::RegularInterrupt );
     interrupt();
@@ -398,7 +361,7 @@ void Action::Action::onStart()
   auto player = m_pSource->getAsPlayer();
 
   // check the lut too and see if we have something usable, otherwise cancel the cast
-  if( !scriptMgr.onStart( *this ) && !m_canTargetDead && !ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
+  if( !scriptMgr.onStart( *this ) && !m_lutEntry.isValid() )
   {
     // script not implemented and insufficient lut data (no potencies)
     interrupt();
@@ -460,29 +423,7 @@ void Action::Action::execute()
 {
   assert( m_pSource );
 
-  if( m_canTargetDead && ( !m_pTarget || !Resurrection::canTarget( *m_pSource, *m_pTarget ) ||
-                           Resurrection::getSpell( *m_pSource->getAsPlayer() ) != getId() ) )
-  {
-    interrupt();
-    return;
-  }
-
-  bool shouldInterrupt = false;
-
-  // subtract costs first, if somehow the caster stops meeting those requirements cancel the cast
-  if( !m_castOrigin && !consumeResources() )
-    shouldInterrupt = true;
-
-  if( m_pTarget )
-  {
-    if( m_pSource->getTerritoryId() != m_pTarget->getTerritoryId() )
-      shouldInterrupt = true;
-    // todo: is this correct?
-    if( m_pSource->getBoundEncounterId() != m_pTarget->getBoundEncounterId() )
-      shouldInterrupt = true;
-  }
-
-  if( shouldInterrupt )
+  if( !checkCast() || ( !m_castOrigin && !consumeResources() ) )
   {
     interrupt();
     return;
@@ -529,45 +470,16 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32
     return std::make_pair( static_cast< uint32_t >( dmg.first ), dmg.second );
   };
 
-  Common::BaseParam calcStat = Common::BaseParam::Strength;
-  switch( static_cast< Common::ClassJob >( m_actionData->data().UseClassJob ) )
-  {
-    case Common::ClassJob::Conjurer:
-    case Common::ClassJob::Thaumaturge:
-    case Common::ClassJob::Whitemage:
-    case Common::ClassJob::Blackmage:
-    case Common::ClassJob::Arcanist:
-    case Common::ClassJob::Summoner:
-    case Common::ClassJob::Scholar:
-    case Common::ClassJob::Astrologian:
-    {
-      if( isSpell() || isAbility() )
-      {
-        calcStat = Common::BaseParam::Intelligence;
-      }
-      break;
-    }
-    default:
-    {
-      calcStat = Common::BaseParam::Strength;
-    }
-  }
-  if( calcStat == Common::BaseParam::Strength && m_pSource->getPrimaryStat() == Common::BaseParam::Dexterity )
-    calcStat = Common::BaseParam::Dexterity;
+  const auto role = Entity::Chara::getClassJobRole( static_cast< ClassJob >( m_actionData->data().UseClassJob ) );
+  const bool magical = ( isSpell() || isAbility() ) && ( role == Role::RangedMagical || role == Role::Healer );
+  auto calcStat = magical ? BaseParam::Intelligence : BaseParam::Strength;
+  if( !magical && m_pSource->getPrimaryStat() == BaseParam::Dexterity )
+    calcStat = BaseParam::Dexterity;
 
-  auto wepDmg = m_pSource->getPhysicalWeaponDamage();
-  // We assume that the attack scales with magical weapon damage if the main stat of the attack is INT (probably for MND too but there shouldn't be any attacks that scale with MNDs)
-  if( calcStat == Common::BaseParam::Intelligence )
-    wepDmg = m_pSource->getMagicalWeaponDamage();
+  const auto wepDmg = magical ? m_pSource->getMagicalWeaponDamage() : m_pSource->getPhysicalWeaponDamage();
+  if( m_category == ActionCategory::Autoattack && m_pSource->isPlayer() )
+    return truncate( Math::CalcStats::calcAutoAttackDamage( *m_pSource->getAsPlayer(), calcStat, wepDmg ) );
 
-
-  // todo: do we still need that player check for auto attacks?
-  if( auto player = m_pSource->getAsPlayer() )
-  {
-    // is auto attack
-    if( getId() == 7 || getId() == 8 )
-      return truncate( Math::CalcStats::calcAutoAttackDamage( *m_pSource->getAsPlayer(), calcStat, wepDmg ) );
-  }
   return truncate( Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ) ) );
 }
 
@@ -592,19 +504,10 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
 void Action::Action::buildActionResults()
 {
-  if( m_canTargetDead )
-  {
-    m_hitActors = { m_pTarget };
-    m_actionResultBuilder->revive( m_pTarget );
-    Network::Util::Packet::sendHudParam( *m_pSource );
-    m_actionResultBuilder->sendActionResults( m_hitActors );
-    return;
-  }
-
   snapshotAffectedActors( m_hitActors );
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-  auto hasLutEntry = hasValidLutEntry();
+  const bool hasLutEntry = m_lutEntry.isValid();
   auto hasScript = scriptMgr.onExecute( *this );
 
   if( !hasScript && !hasLutEntry )
@@ -636,336 +539,183 @@ void Action::Action::buildActionResults()
                                    m_lutEntry.curePotency, m_lutEntry.restoreMPPercentage );
   }
 
-  if( m_pSource->getClass() == ClassJob::Machinist )
+  const bool combo = isCorrectCombo();
+  const bool applyAdditionalEffects = !m_lutEntry.potency || !isComboAction() || combo;
+  auto potency = combo ? m_lutEntry.comboPotency : m_lutEntry.potency;
+  if( m_lutEntry.potencyStatus && m_pSource->hasStatusEffect( m_lutEntry.potencyStatus ) )
   {
-    if( getId() == 2868 && m_pSource->hasStatusEffect( 856 ) )
-    {
-      m_lutEntry.potency = 180;
-      m_pSource->removeSingleStatusEffectById( 856 );
-    }
-    else if( getId() == 2873 && m_pSource->hasStatusEffect( 857 ) )
-    {
-      m_lutEntry.potency = 200;
-      m_pSource->removeSingleStatusEffectById( 857 );
-    }
+    potency = m_lutEntry.enhancedPotency;
+    m_pSource->removeSingleStatusEffectById( m_lutEntry.potencyStatus );
   }
 
-  // when aoe, these effects are in the target whatever is hit first
-  bool shouldRestoreMP = true;
-  bool shouldApplyComboSucceedEffect = true;
-
-  for( auto& actor : m_hitActors )
+  for( auto& pTarget : m_hitActors )
   {
-    if( m_lutEntry.potency > 0 )
+    if( m_lutEntry.potency )
     {
-      auto dmg = calcDamage( isCorrectCombo() ? m_lutEntry.comboPotency : m_lutEntry.potency );
-      m_actionResultBuilder->damage( m_pSource, actor, dmg.first, dmg.second );
+      const auto damage = calcDamage( potency );
+      m_actionResultBuilder->damage( m_pSource, pTarget, damage.first, damage.second );
+      if( !applyAdditionalEffects )
+        continue;
 
-      if( isCorrectCombo() && shouldApplyComboSucceedEffect )
-      {
+      if( combo && pTarget == m_hitActors.front() )
         m_actionResultBuilder->comboSucceed( m_pSource );
-        shouldApplyComboSucceedEffect = false;
-      }
 
-      if( !isComboAction() || isCorrectCombo() )
+      if( m_lutEntry.curePotency )
       {
-        if( m_lutEntry.curePotency > 0 ) // actions with self heal
-        {
-          auto heal = calcHealing( m_lutEntry.curePotency );
-          m_actionResultBuilder->heal( actor, m_pSource, heal.first, heal.second, Common::ActionResultFlag::EffectOnSource );
-        }
-
-        if( m_lutEntry.restoreMPPercentage > 0 && shouldRestoreMP )
-        {
-          m_actionResultBuilder->restoreMP( actor, m_pSource, m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100, Common::ActionResultFlag::EffectOnSource );
-          shouldRestoreMP = false;
-        }
-
-        if( !m_lutEntry.nextCombo.empty() ) // if we have a combo action followup
-          m_actionResultBuilder->startCombo( m_pSource, getId() ); // this is on all targets hit
+        const auto heal = calcHealing( m_lutEntry.curePotency );
+        m_actionResultBuilder->heal( pTarget, m_pSource, heal.first, heal.second, ActionResultFlag::EffectOnSource );
       }
-    }
-    else if( m_lutEntry.curePotency > 0 )
-    {
-      auto heal = calcHealing( m_lutEntry.curePotency );
-      m_actionResultBuilder->heal( actor, actor, heal.first, heal.second );
 
-      if( m_lutEntry.restoreMPPercentage > 0 && shouldRestoreMP )
-      {
-        m_actionResultBuilder->restoreMP( actor, m_pSource, m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100, Common::ActionResultFlag::EffectOnSource );
-        shouldRestoreMP = false;
-      }
+      if( !m_lutEntry.nextCombo.empty() )
+        m_actionResultBuilder->startCombo( m_pSource, getId() );
     }
-    else if( m_lutEntry.restoreMPPercentage > 0 && shouldRestoreMP )
+    else if( m_lutEntry.curePotency )
     {
-      m_actionResultBuilder->restoreMP( actor, m_pSource, m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100, Common::ActionResultFlag::EffectOnSource );
-      shouldRestoreMP = false;
+      const auto heal = calcHealing( m_lutEntry.curePotency );
+      m_actionResultBuilder->heal( pTarget, pTarget, heal.first, heal.second );
+    }
+
+    // Only the first target carries the caster's resource recovery.
+    if( pTarget == m_hitActors.front() && m_lutEntry.restoreMPPercentage )
+    {
+      const auto amount = m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100;
+      m_actionResultBuilder->restoreMP( pTarget, m_pSource, amount, ActionResultFlag::EffectOnSource );
     }
   }
 
-  // If we hit an enemy
-  if( !m_castOrigin && !m_hitActors.empty() && getHitChara()->isHostile( *m_pSource ) )
-  {
+  if( !m_castOrigin && getHitChara()->isHostile( *m_pSource ) )
     m_pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnSuccessfulHit );
-  }
 
-  handleJobAction();
   handleStatusEffects();
 
   scriptMgr.onAfterBuildEffect( *this );
 
   m_actionResultBuilder->sendActionResults( m_hitActors );
-
-  // TODO: disabled, reset kills our queued actions
-  // at this point we're done with it and no longer need it
-  // m_effectBuilder.reset();
 }
 
-void Action::Action::applyStatusEffect( bool isSelf, Entity::CharaPtr& target, Entity::CharaPtr& source, World::Action::StatusEntry& status, bool statusToSource )
+void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEntry& status, bool toSource )
 {
-  auto pActionBuilder = getActionResultBuilder();
-
-  if( !pActionBuilder )
+  if( status.requiresHit && m_hitActors.empty() )
     return;
 
-  auto hasSameStatus = false;
-  auto hasSameStatusFromSameCaster = false;
-  Sapphire::StatusEffect::StatusEffectPtr referenceStatus = nullptr;
-  status.groundAOE.actionId = getId();
-  status.groundAOE.radius = this->getActionData()->data().EffectRange;
-
-  for( auto const& entry : statusToSource ? source->getStatusEffectMap() : target->getStatusEffectMap() )
+  if( status.chance < 100 )
   {
-    auto statusEffect = entry.second;
-    if( statusEffect->getId() == status.id )
+    auto& rngMgr = Common::Service< Common::Random::RNGMgr >::ref();
+    if( rngMgr.getRandGenerator< int >( 1, 100 ).next() > status.chance )
+      return;
+  }
+
+  // Prefer our own instance when different casters can apply the same status.
+  Sapphire::StatusEffect::StatusEffectPtr pExisting;
+  for( const auto& [ slot, pEffect ] : target->getStatusEffectMap() )
+  {
+    if( pEffect->getId() != status.id )
+      continue;
+
+    if( !pExisting )
+      pExisting = pEffect;
+    if( pEffect->getSrcActorId() == m_pSource->getId() )
     {
-      hasSameStatus = true;
-      
-      if( !referenceStatus )
-        referenceStatus = statusEffect;
-      
-      if( statusEffect->getSrcActorId() == source->getId() )
-      {
-        hasSameStatusFromSameCaster = true;
-        referenceStatus = statusEffect;
-        break;;
-      }
+      pExisting = pEffect;
+      break;
     }
   }
 
-  auto policy = getStatusRefreshPolicy( status.statusRefreshPolicy, isSelf );
+  const auto policy = getStatusRefreshPolicy( status.statusRefreshPolicy, toSource );
+  auto duration = status.duration;
+  bool replace = false;
   switch( policy )
   {
-    case Common::StatusRefreshPolicy::Stack:
+    case StatusRefreshPolicy::Stack:
+      break;
+    case StatusRefreshPolicy::ReplaceOrApply:
     {
-      pActionBuilder->applyStatusEffect( target, status.id, status.duration, 0, std::move( status.modifiers ), status.flag, statusToSource, false, status.groundAOE );
+      const bool sameCasterOnly = status.flag & static_cast< uint32_t >( StatusEffectFlag::ReplaceSameCaster );
+      replace = pExisting && ( !sameCasterOnly || pExisting->getSrcActorId() == m_pSource->getId() );
       break;
     }
-    case Common::StatusRefreshPolicy::ReplaceOrApply:
+    case StatusRefreshPolicy::Extend:
+    case StatusRefreshPolicy::ExtendOrApply:
     {
-      const bool sameCasterOnly = status.flag & static_cast< uint32_t >( Common::StatusEffectFlag::ReplaceSameCaster );
-      if( sameCasterOnly ? hasSameStatusFromSameCaster : hasSameStatus )
-        pActionBuilder->replaceStatusEffect( referenceStatus, target, status.id, status.duration, 0, std::move( status.modifiers ), status.flag, statusToSource, status.groundAOE );
-      else
-        pActionBuilder->applyStatusEffect( target, status.id, status.duration, 0, status.modifiers, status.flag, statusToSource, true, status.groundAOE );
-      break;
-    }
-    case Common::StatusRefreshPolicy::Extend:
-    case Common::StatusRefreshPolicy::ExtendOrApply:
-    {
-      int64_t remainingDuration = 0;
-      if( hasSameStatus )
-      {
-        remainingDuration = static_cast< int64_t >( referenceStatus->getDuration() ) - ( Common::Util::getTimeMs() - referenceStatus->getStartTimeMs() );
-        if( remainingDuration < 0 )
-          remainingDuration = 0;
-      }
+      if( !pExisting && policy == StatusRefreshPolicy::Extend )
+        return;
 
-      if( hasSameStatus || policy == Common::StatusRefreshPolicy::ExtendOrApply )
-      {
-        pActionBuilder->applyStatusEffect( target, status.id, std::min( status.duration + remainingDuration, static_cast< int64_t >( status.maxDuration ) ), 0, std::move( status.modifiers ), status.flag, statusToSource, true, status.groundAOE );
-      }
+      const auto now = Common::Util::getTimeMs();
+      const auto expires = pExisting ? pExisting->getStartTimeMs() + pExisting->getDuration() : now;
+      const auto remaining = expires > now ? expires - now : 0;
+      duration = static_cast< uint32_t >( std::min< uint64_t >( duration + remaining, status.maxDuration ) );
       break;
     }
-    case Common::StatusRefreshPolicy::Reject:
-    {
-      if( !hasSameStatus )
-      {
-        pActionBuilder->applyStatusEffect( target, status.id, status.duration, 0, std::move( status.modifiers ), status.flag, statusToSource, true, status.groundAOE );
-      }
-      else
-      {
-        // add function to ActionBuilder for No Effect effect
-      }
+    case StatusRefreshPolicy::Reject:
+      if( pExisting )
+        return;
       break;
-    }
-    case Common::StatusRefreshPolicy::Custom:
-    {
-      // script should handle it
-      break;
-    }
+    default:
+      // Custom effects are handled by the action script.
+      return;
   }
+
+  if( !status.replaces.empty() )
+    target->removeStatusEffectById( status.replaces );
+
+  auto ground = status.groundAOE;
+  ground.actionId = getId();
+  ground.radius = m_effectRange;
+  if( toSource && ( status.flag & static_cast< uint32_t >( StatusEffectFlag::GroundTarget ) ) && ground.vfxId )
+  {
+    const auto potency = ground.aoeType == GroundAOEType::Damage ? m_lutEntry.potency : m_lutEntry.curePotency;
+    m_pSource->createAreaObject( getId(), potency, ground.vfxId, m_effectRange, m_pos );
+  }
+
+  if( replace )
+    m_actionResultBuilder->replaceStatusEffect( pExisting, target, status.id, duration, 0, status.modifiers,
+                                                status.flag, toSource, ground );
+  else
+    m_actionResultBuilder->applyStatusEffect( target, status.id, duration, 0, status.modifiers, status.flag,
+                                              toSource, policy != StatusRefreshPolicy::Stack, ground );
 }
 
 void Action::Action::handleStatusEffects()
 {
-  auto pActionBuilder = getActionResultBuilder();
-
-  if( !pActionBuilder )
+  if( !m_actionResultBuilder || ( isComboAction() && !isCorrectCombo() ) )
     return;
 
-  if( isComboAction() && !isCorrectCombo() )
-    return;
+  for( const auto& status : m_lutEntry.statuses.caster )
+    applyStatusEffect( m_pSource, status, true );
 
-  // handle caster statuses
-  if( !m_lutEntry.statuses.caster.empty() )
+  for( auto& pActor : m_hitActors )
   {
-    for( auto& status : m_lutEntry.statuses.caster )
-    {
-      /*if( m_hitActors[ 0 ] ) // might need a firstValidVictim?
-        applyStatusEffect( true, m_hitActors[ 0 ], m_pSource, status, true );
-        // pActionBuilder->applyStatusEffectSelf( status.id, status.duration, 0, std::move( status.modifiers ), status.flag, true ); // statusToSource true
-      else if( m_lutEntry.potency == 0 )*/
-      if( status.flag & static_cast< uint32_t >( Common::StatusEffectFlag::GroundTarget ) && status.groundAOE.vfxId > 0 )
-      {
-        if( status.groundAOE.aoeType == GroundAOEType::Damage )
-          m_pSource->createAreaObject( getId(), m_lutEntry.potency, status.groundAOE.vfxId, m_actionData->data().EffectRange, m_pos );
-        else
-          m_pSource->createAreaObject( getId(), m_lutEntry.curePotency, status.groundAOE.vfxId, m_actionData->data().EffectRange, m_pos );
-      }
-      applyStatusEffect( true, m_pSource, m_pSource, status, true );
-        // pActionBuilder->applyStatusEffectSelf( status.id, status.duration, 0, std::move( status.modifiers ), status.flag, true );
-    }
-  }
-
-  // handle hit actor statuses
-  if( !m_lutEntry.statuses.target.empty() && !m_hitActors.empty() )
-  {
-    for( auto& actor : m_hitActors )
-    {
-      for( auto& status : m_lutEntry.statuses.target )
-      {
-        applyStatusEffect( false, actor, m_pSource, status );
-        // pActionBuilder->applyStatusEffect( actor, status.id, status.duration, 0, std::move( status.modifiers ), status.flag, true );
-      }
-    }
+    for( const auto& status : m_lutEntry.statuses.target )
+      applyStatusEffect( pActor, status, false );
   }
 }
 
-void Action::Action::handleJobAction()
+bool Action::Action::checkCast() const
 {
-  // todo: this really shouldn't use getAsPlayer and treat as any actor. leaving explicit isPlayer check
-  if( auto pPlayer = m_pSource->getAsPlayer() )
-  {
-    switch( m_pSource->getClass() )
-    {
-      case ClassJob::Pugilist:
-      case ClassJob::Monk:
-      {
-        // Form changes are applied by the action table after the hit.
-        if( !m_hitActors.empty() && ( getId() == 53 || getId() == 54 || getId() == 56 || getId() == 61 || getId() == 66 ) )
-          pPlayer->removeStatusEffectById( { 107, 108, 109 } );
-        break;
-      }
-      case ClassJob::Machinist:
-      {
-        // Split Shot and Slug Shot can enable the next shot for ten seconds.
-        if( !m_hitActors.empty() && ( getId() == 2866 || getId() == 2868 ) && std::rand() % 2 == 0 )
-        {
-          const uint16_t status = getId() == 2866 ? 856 : 857;
-          pPlayer->removeSingleStatusEffectById( status );
-          m_actionResultBuilder->applyStatusEffectSelf( status, 10000, 0, {},
-            static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ), true );
-        }
-        break;
-      }
-      case ClassJob::Warrior:
-      {
-        Warrior::onAction( *pPlayer, *this );
-        break;
-      }
-      case ClassJob::Archer:
-      case ClassJob::Bard:
-      {
-        Bard::onAction( *pPlayer, *this );
-        break;
-      }
-      default:
-        break;
-    }
-  }
+  if( m_canTargetDead && !m_pTarget )
+    return false;
+
+  const bool requiresLivingTarget = !m_canTargetDead;
+  if( m_pTarget && ( m_pTarget->isAlive() != requiresLivingTarget ||
+                     m_pSource->getTerritoryId() != m_pTarget->getTerritoryId() ||
+                     m_pSource->getBoundEncounterId() != m_pTarget->getBoundEncounterId() ||
+                     !m_pSource->canResolveAction( *m_pTarget, m_canTargetDead ) ) )
+    return false;
+
+  return Common::Service< Scripting::ScriptMgr >::ref().canCast( *this );
 }
 
 bool Action::Action::preCheck()
 {
-  if( auto player = m_pSource->getAsPlayer() )
-  {
-    if( !playerPreCheck( *player ) )
-      return false;
-  }
+  if( auto pPlayer = m_pSource->getAsPlayer() )
+    return playerPreCheck( *pPlayer );
 
-  return true;
+  return checkCast();
 }
 
 bool Action::Action::playerPreCheck( Entity::Player& player )
 {
-  if( !player.isAlive() )
-    return false;
-
-  // npc actions/non player actions
-  //if( m_actionData->data().UseClassJob == -1 /* dunno what this is in old data && !m_actionData->data().isRoleAction*/ )
-  //  return false;
-
-  //if( player.getLevel() < m_actionData->data().UseClassJob )
-  //  return false;
-
-  //auto currentClass = player.getClass();
-  //auto actionClass = static_cast< Common::ClassJob >( m_actionData->data().UseClassJob );
-
-  //if( actionClass != Common::ClassJob::Adventurer && currentClass != actionClass /* dunno what this is in old data && !m_actionData->data().isRoleAction*/ )
-  //{
-    // check if not a base class action
-    //auto& exdData = Common::Service< Data::ExdData >::ref();
-
-    //auto classJob = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( currentClass ) );
-    //if( !classJob )
-    //  return false;
-
-    //if( classJob->data().MainClass != m_actionData->data().UseClassJob )
-    //  return false;
-  //}
-
-  //if( !m_actionData->data().SelectMyself && getTargetId() == m_pSource->getId() )
-  //  return false;
-  
-  // todo: does this need to check for party/alliance stuff or it's just same type?
-  // todo: m_pTarget doesn't exist at this stage because we only fill it when we snapshot targets
-//  if( !m_actionData->canTargetFriendly && m_pSource->getObjKind() == m_pTarget->getObjKind() )
-//    return false;
-//
-//  if( !m_actionData->canTargetHostile && m_pSource->getObjKind() != m_pTarget->getObjKind() )
-//    return false;
-
-  if( m_canTargetDead )
-  {
-    if( Resurrection::getSpell( player ) != getId() )
-      return false;
-    for( const auto& pActor : OfflineParty::getActionTargets( player, false, true ) )
-    {
-      if( pActor->getId() == m_targetId && pActor->isPlayer() )
-      {
-        m_pTarget = pActor->getAsChara();
-        break;
-      }
-    }
-    if( !m_pTarget || !Resurrection::canTarget( player, *m_pTarget ) )
-      return false;
-  }
-
-  if( !hasResources() )
-    return false;
-
-  return true;
+  return player.isAlive() && checkCast() && hasResources();
 }
 
 uint32_t Action::Action::getAdditionalData() const
@@ -1074,12 +824,11 @@ bool Action::Action::consumeResources()
 
 bool Action::Action::snapshotAffectedActors( std::vector< Entity::CharaPtr >& actors )
 {
-  for( const auto& actor : OfflineParty::getActionTargets( *m_pSource, true ) )
+  for( const auto& actor : m_pSource->getActionTargets( true, m_canTargetDead ) )
   {
     // check for initial target validity based on flags in action exd (pc/enemy/etc.)
     if( !preFilterActor( *actor ) )
       continue;
-
 
     bool snapshotActor = true;
     for( const auto& filter : m_actorFilters )
@@ -1203,16 +952,18 @@ void Action::Action::addDefaultActorFilters()
 
 bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
 {
-  if( m_castType == Common::CastType::SingleTarget && m_pSource->isPlayer() ) // client filters any single target action by itself
-    return true;
-
-  auto kind = actor.getObjKind();
-  auto pChara = actor.getAsChara();
-  auto pSrc = m_pSource->getAsChara();
-
-  // todo: are there any server side eobjs that players can hit?
+  const auto kind = actor.getObjKind();
   if( kind != ObjKind::BattleNpc && kind != ObjKind::Player )
     return false;
+
+  auto pChara = actor.getAsChara();
+  auto pSrc = m_pSource->getAsChara();
+  if( m_castType == Common::CastType::SingleTarget && m_pSource->isPlayer() )
+  {
+    if( m_pTarget && pChara != m_pTarget )
+      return false;
+    return m_canTargetDead ? m_pTarget && !pChara->isAlive() : pChara->isAlive();
+  }
 
   // todo: is this correct?
   auto pEncounterFilter = std::make_shared< World::AI::SameEncounterFilter >();
@@ -1288,13 +1039,6 @@ Entity::CharaPtr Action::Action::getHitChara()
   if( !m_hitActors.empty() )
     return m_hitActors.at( 0 );
   return nullptr;
-}
-
-bool Action::Action::hasValidLutEntry() const
-{
-  return m_lutEntry.potency != 0 || m_lutEntry.comboPotency != 0 || m_lutEntry.flankPotency != 0 || m_lutEntry.frontPotency != 0 ||
-    m_lutEntry.rearPotency != 0 || m_lutEntry.curePotency != 0 || m_lutEntry.restoreMPPercentage != 0 ||
-    m_lutEntry.statuses.caster.size() > 0 || m_lutEntry.statuses.target.size() > 0;
 }
 
 Action::ActionResultBuilderPtr Action::Action::getActionResultBuilder()

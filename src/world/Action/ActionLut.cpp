@@ -4,20 +4,17 @@
 using namespace Sapphire;
 using namespace Sapphire::World::Action;
 
+bool ActionEntry::isValid() const
+{
+  return potency || comboPotency || flankPotency || frontPotency || rearPotency || curePotency ||
+         restoreMPPercentage || !statuses.caster.empty() || !statuses.target.empty();
+}
+
 bool ActionLut::validEntryExists( uint16_t actionId )
 {
-  auto& map = lut();
+  const auto& map = lut();
   auto it = map.find( actionId );
-
-  if( it == map.end() )
-    return false;
-
-  const auto& entry = it->second;
-
-  // if all of the fields are 0, it's not 'valid' due to parse error or no useful data in the tooltip
-  return entry.potency != 0 || entry.comboPotency != 0 || entry.flankPotency != 0 || entry.frontPotency != 0 ||
-         entry.rearPotency != 0 || entry.curePotency != 0 ||
-         entry.statuses.caster.size() > 0 || entry.statuses.target.size() > 0;
+  return it != map.end() && it->second.isValid();
 }
 
 const ActionEntry& ActionLut::getEntry( uint16_t actionId )

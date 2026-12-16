@@ -30,7 +30,10 @@ namespace Sapphire::World::Action
     uint8_t statusRefreshPolicy;
     uint32_t flag;
     std::vector< StatusModifier > modifiers;
-    GroundAOE groundAOE;
+    GroundAOE groundAOE{};
+    uint8_t chance{ 100 };
+    bool requiresHit{};
+    std::vector< uint32_t > replaces;
   };
 
   struct StatusEffect
@@ -52,6 +55,10 @@ namespace Sapphire::World::Action
     Common::TargetFilter targetFilter;
     float aggroModifier;
     StatusEffect statuses;
+    uint16_t potencyStatus{};
+    uint16_t enhancedPotency{};
+
+    bool isValid() const;
   };
 
   class ActionLut

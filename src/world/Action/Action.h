@@ -40,6 +40,7 @@ namespace Sapphire::World::Action
     void setTargetId( uint64_t targetId );
     uint64_t getTargetId() const;
     Entity::CharaPtr getSourceChara() const;
+    Entity::CharaPtr getTargetChara() const;
 
     bool isInterrupted() const;
     bool isAreaAttack() const;
@@ -130,11 +131,9 @@ namespace Sapphire::World::Action
 
     void buildActionResults();
 
-    void applyStatusEffect( bool isSelf, Entity::CharaPtr& target, Entity::CharaPtr& source, World::Action::StatusEntry& status, bool statusToSource = false );
+    void applyStatusEffect( Entity::CharaPtr& target, const StatusEntry& status, bool toSource );
 
     void handleStatusEffects();
-
-    void handleJobAction();
 
     /*!
      * @brief Adds an actor filter to this action.
@@ -195,7 +194,7 @@ namespace Sapphire::World::Action
 
     bool preFilterActor( Entity::GameObject& actor ) const;
 
-    bool hasValidLutEntry() const;
+    bool checkCast() const;
 
     uint32_t m_id{};
     uint8_t m_actionKind{};
@@ -246,6 +245,6 @@ namespace Sapphire::World::Action
     std::vector< World::Util::ActorFilterPtr > m_actorFilters;
     std::vector< Entity::CharaPtr > m_hitActors;
 
-    ActionEntry m_lutEntry;
+    ActionEntry m_lutEntry{};
   };
 }

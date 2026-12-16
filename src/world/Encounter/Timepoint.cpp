@@ -1,5 +1,4 @@
 #include "Timepoint.h"
-#include "xiv_offline/OfflineParty.h"
 #include "TimelineActor.h"
 #include "TimelinePack.h"
 #include "Encounter.h"
@@ -795,7 +794,7 @@ namespace Sapphire::World::Encounter
               if( !pBNpc )
                 break;
 
-              auto inRange = OfflineParty::getActionTargets( *pBNpc );
+              auto inRange = pBNpc->getActionTargets();
               for( const auto& pActor : inRange )
               {
                 if( pActor->getId() == pBNpc->getTargetId() )
@@ -825,7 +824,7 @@ namespace Sapphire::World::Encounter
               {
                 // find the target by id and copy their pos
                 auto targetId = result.m_entityId;
-                auto targets = pBNpc ? OfflineParty::getActionTargets( *pBNpc ) : pActorSelf->getInRangeActors();
+                auto targets = pBNpc ? pBNpc->getActionTargets() : pActorSelf->getInRangeActors();
                 for( const auto& pActor : targets )
                 {
                   if( pActor->getId() == targetId )

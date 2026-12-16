@@ -1,9 +1,5 @@
 #include "ActionResult.h"
 #include "Resurrection.h"
-#include <Network/CommonActorControl.h>
-#include <Util/UtilMath.h>
-
-#include <Util/Util.h>
 #include <Math/CalcStats.h>
 
 #include <Service.h>
@@ -11,7 +7,6 @@
 
 #include "Actor/Chara.h"
 #include "Actor/Player.h"
-#include "xiv_offline/OfflineParty.h"
 #include "StatusEffect/StatusEffect.h"
 
 #include "Network/Util/PacketUtil.h"
@@ -185,83 +180,20 @@ const Sapphire::StatusEffect::StatusEffectPtr ActionResult::getStatusEffect() co
   return m_pStatus;
 }
 
-uint16_t Resurrection::getSpell( Entity::Player& player )
-{
-  // Enhanced Raise and Enhanced Ascension remove the combat restriction.
-  const auto level = player.getEffectiveLevel();
-  switch( player.getClass() )
-  {
-    case ClassJob::Conjurer:
-    case ClassJob::Whitemage:
-      return level >= ( player.isInCombat() ? 28 : 12 ) ? Raise : 0;
-    case ClassJob::Astrologian:
-      return level >= ( player.isInCombat() ? 20 : 12 ) ? Ascend : 0;
-    case ClassJob::Arcanist:
-    case ClassJob::Summoner:
-    case ClassJob::Scholar:
-      return level >= 22 ? Resurrect : 0;
-    default:
-      return 0;
-  }
-}
-
-bool Resurrection::canTarget( Entity::Chara& source, Entity::Chara& target )
-{
-  if( !source.isPlayer() || !source.isAlive() || !target.isPlayer() || target.isAlive() ||
-      target.getStatus() != ActorStatus::Dead || target.hasStatusEffect( PendingRaise ) ||
-      target.getAsPlayer()->hasCondition( PlayerCondition::BetweenAreas ) )
-    return false;
-
-  return source.getTerritoryId() == target.getTerritoryId() &&
-         source.getBoundEncounterId() == target.getBoundEncounterId() &&
-         Common::Util::distance( source.getPos(), target.getPos() ) <= 30.f &&
-         World::OfflineParty::canResolveAction( source, target, true );
-}
-
-bool Resurrection::accept( Entity::Player& player )
-{
-  auto pOffer = player.getStatusEffectById( PendingRaise );
-  if( !pOffer || player.isAlive() || player.getStatus() != ActorStatus::Dead ||
-      player.hasCondition( PlayerCondition::BetweenAreas ) ||
-      Common::Util::getTimeMs() >= pOffer->getStartTimeMs() + pOffer->getDuration() )
-    return false;
-
-  player.removeSingleStatusEffectById( PendingRaise );
-  const auto penalty = player.hasStatusEffect( Weakness ) || player.hasStatusEffect( BrinkOfDeath ) ?
-                       BrinkOfDeath : Weakness;
-  player.removeStatusEffectById( { Weakness, BrinkOfDeath } );
-  player.setStatus( ActorStatus::Idle );
-  player.setHp( std::max( 1u, player.getMaxHp() / 4 ) );
-  player.setMp( player.getMaxMp() / 5 );
-  player.setTp( 0 );
-  const auto players = player.getInRangePlayerIds( true );
-  Network::Util::Packet::sendActorControl( players, player.getId(), Network::ActorControl::SetStatus,
-                                           static_cast< uint8_t >( ActorStatus::Idle ) );
-  Network::Util::Packet::sendActorControl( players, player.getId(), Network::ActorControl::RaiseAnimation );
-  player.addStatusEffectById( Sapphire::StatusEffect::make_StatusEffect(
-    penalty, player.getAsChara(), player.getAsChara(), 100000, 3000 ) );
-  Network::Util::Packet::sendHudParam( player );
-  return true;
-}
-
 void ActionResult::execute()
 {
-  if( m_result.Type == CalcResultType::TypeRevival )
-  {
-    if( !m_source || !m_target || !Resurrection::canTarget( *m_source, *m_target ) )
-      return;
-    m_target->addStatusEffectById( Sapphire::StatusEffect::make_StatusEffect(
-      Resurrection::PendingRaise, m_source, m_target, 60000, 3000 ) );
-    if( World::OfflineParty::isCompanion( m_target->getId() ) )
-      Resurrection::accept( *m_target->getAsPlayer() );
-    return;
-  }
-
-  if( !m_target || ( m_source && !World::OfflineParty::canResolveAction( *m_source, *m_target ) ) )
+  if( !m_target || ( m_source && !m_source->canResolveAction( *m_target, m_result.Type == CalcResultType::TypeRevival ) ) )
     return;
 
   switch( m_result.Type )
   {
+    case CalcResultType::TypeRevival:
+    {
+      if( m_source )
+        Resurrection::offer( *m_source, *m_target );
+      break;
+    }
+
     case CalcResultType::TypeDamageHp:
     case CalcResultType::TypeCriticalDamageHp:
     {

@@ -6,6 +6,7 @@
 namespace Sapphire::World::Tests
 {
   bool testPlayerConditions( Entity::Player& player );
+  bool testActionRules( Entity::Player& player, Entity::BNpc& target );
   bool testEncounterDefinitions();
   bool testEncounterInstances();
   bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer );

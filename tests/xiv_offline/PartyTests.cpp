@@ -993,8 +993,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !pRaise || pRaise->getId() != Action::Resurrection::Raise || pRaise->getCastTime() != 8000 ||
       pRaise->getTargetId() != pReplacement->getId() || pReplacement->isAlive() )
   {
-    Logger::error( "Raise did not start at level {}, MP {}, cast {}", pMedic->getLevel(), pMedic->getMp(),
-                   pRaise ? pRaise->getId() : 0 );
+    Action::Action probe( pMedic, Action::Resurrection::Raise, 0 );
+    probe.setTargetId( pReplacement->getId() );
+    const bool initialized = probe.init();
+    Logger::error( "Raise did not start at level {}, MP {}, cast {}, spell {}, eligible {}, resolved {}, precheck {}",
+                   pMedic->getLevel(), pMedic->getMp(), pRaise ? pRaise->getId() : 0,
+                   Action::Resurrection::getSpell( *pMedic ), Action::Resurrection::canTarget( *pMedic, *pReplacement ),
+                   probe.getTargetChara() == pReplacement, initialized && probe.preCheck() );
     return false;
   }
   const auto initialMp = pMedic->getMp();
@@ -1077,6 +1082,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   Logger::info( "Companion rescue of KO leader and single-use raise offer passed" );
   logout( *pOwner );
   if( pHostile->getHateList().size() != 1 || pHostile->hateListGetHighest() != pOwner )
+    return false;
+  if( !testActionRules( *pOwner, *pHostile ) )
     return false;
   pHostile->hateListClear();
   pHostile->clearInRangeSet();

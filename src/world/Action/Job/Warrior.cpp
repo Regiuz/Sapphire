@@ -10,22 +10,11 @@ using namespace Sapphire::World::Action;
 
 void Warrior::onAction( Entity::Player& player, Action& action )
 {
-  switch( action.getId() )
-  {
-    case Maim:
-    case StormsEye:
-    case StormsPath:
-    case SkullSunder:
-    case ButchersBlock:
-    {
-      if( action.isComboAction() && !action.isCorrectCombo() )
-        break;
+  if( player.getClass() != Common::ClassJob::Warrior || ( action.isComboAction() && !action.isCorrectCombo() ) )
+    return;
 
-      if( player.hasStatusEffect( Defiance ) )
-        handleWrath( player, action );
-      break;
-    }
-  }
+  if( player.hasStatusEffect( Defiance ) )
+    handleWrath( player, action );
 }
 
 void Warrior::handleWrath( Entity::Player& player, Action& action )

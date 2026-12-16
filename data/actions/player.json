@@ -938,6 +938,8 @@
       "caster": [
         {
           "id": 108,
+          "requiresHit": true,
+          "replaces": [ 107, 109 ],
           "duration": 10000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
@@ -964,6 +966,8 @@
       "caster": [
         {
           "id": 109,
+          "requiresHit": true,
+          "replaces": [ 107, 108 ],
           "duration": 10000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
@@ -1007,6 +1011,8 @@
       "caster": [
         {
           "id": 107,
+          "requiresHit": true,
+          "replaces": [ 108, 109 ],
           "duration": 10000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
@@ -1101,6 +1107,8 @@
       "caster": [
         {
           "id": 109,
+          "requiresHit": true,
+          "replaces": [ 107, 108 ],
           "duration": 10000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
@@ -1208,6 +1216,8 @@
       "caster": [
         {
           "id": 107,
+          "requiresHit": true,
+          "replaces": [ 108, 109 ],
           "duration": 10000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
@@ -40037,7 +40047,17 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 856,
+          "duration": 10000,
+          "chance": 50,
+          "requiresHit": true,
+          "statusRefreshPolicy": 16,
+          "flag": 32768,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -40061,6 +40081,10 @@
   "2868": {
     "name": "Slug Shot",
     "potency": 100,
+    "enhancement": {
+      "consumeStatus": 856,
+      "potency": 180
+    },
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -40071,7 +40095,17 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 857,
+          "duration": 10000,
+          "chance": 50,
+          "requiresHit": true,
+          "statusRefreshPolicy": 16,
+          "flag": 32768,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -40174,6 +40208,10 @@
   "2873": {
     "name": "Clean Shot",
     "potency": 100,
+    "enhancement": {
+      "consumeStatus": 857,
+      "potency": 200
+    },
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,

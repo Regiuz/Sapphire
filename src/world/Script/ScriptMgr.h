@@ -98,6 +98,7 @@ namespace Sapphire::Scripting
 
     bool onInterrupt( World::Action::Action& action );
 
+    bool canCast( const World::Action::Action& action );
     bool onExecute( World::Action::Action& action );
 
     bool onAfterBuildEffect( World::Action::Action& action );
