@@ -18,6 +18,8 @@ namespace Sapphire::World
     static void exportCatalogue( const std::string& path );
     bool reloadChoices( int job );
     void equip( Entity::Player& member );
+    bool isUpgrade( Entity::Player& member, uint32_t itemId ) const;
+    bool receive( Entity::Player& member, uint32_t itemId );
     bool select( Entity::Player& member, uint32_t number, bool secondRing );
     std::vector< std::string > describe( Entity::Player& member, bool bag, uint32_t page ) const;
     ItemContainerPtr getEquipped() const { return m_pEquipped; }

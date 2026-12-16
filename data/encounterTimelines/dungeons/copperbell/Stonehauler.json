@@ -1,0 +1,56 @@
+{
+  "version": 31,
+  "key": "Stonehauler",
+  "name": "Stonehauler",
+  "arena": {
+    "type": "cylinder",
+    "center": [ -77.3, -6, -156.9 ],
+    "radius": 24,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "hecatoncheirstonehauler1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4023421,
+      "hp": 950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 97,
+      "actionId": 422,
+      "cooldownMs": 10500,
+      "range": 6,
+      "fallbackPotency": 150,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

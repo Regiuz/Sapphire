@@ -1,4 +1,6 @@
 #include <iterator>
+#include <cctype>
+#include <Exd/ExdData.h>
 #include <fstream>
 #include <filesystem>
 #include <iostream>
@@ -15,9 +17,31 @@ using namespace Sapphire::World::Loot;
 using namespace Sapphire::World::Manager;
 namespace fs = std::filesystem;
 
+namespace
+{
+  std::string monsterKey( const std::string& name )
+  {
+    std::string key;
+    for( unsigned char c : name )
+      if( std::isalnum( c ) )
+        key.push_back( static_cast< char >( std::tolower( c ) ) );
+    return key;
+  }
+}// namespace
+
+LootTablePtr LootTableMgr::getMonsterLoot( uint32_t nameId )
+{
+  auto pName = Common::Service< Data::ExdData >::ref().getRow< Excel::BNpcName >( nameId );
+  if( !pName )
+    return nullptr;
+  const auto it = m_monsterLoot.find( monsterKey( pName->getString( pName->data().Text.SGL ) ) );
+  return it == m_monsterLoot.end() ? nullptr : it->second;
+}
+
 bool LootTableMgr::cacheLootTables()
 {
-  std::fstream f;
+  m_lootTableMap.clear();
+  m_monsterLoot.clear();
 
   for( auto& p : fs::recursive_directory_iterator( "data/lootTables/" ) )
   {
@@ -30,13 +54,40 @@ bool LootTableMgr::cacheLootTables()
       nlohmann::json j;
       f >> j;
 
-      LootTable lootTable = j.get< LootTable >();
-
-      m_lootTableMap.try_emplace( lootTable.lootTable, std::make_shared< LootTable >( lootTable ) );
+      auto pTable = std::make_shared< LootTable >( j.get< LootTable >() );
+      for( const auto& pool : pTable->pools )
+      {
+        if( !pool.enabled )
+          continue;
+        uint64_t weight = 0;
+        for( const auto& item : pool.items )
+        {
+          weight += item.weight;
+          if( item.quantity.min > item.quantity.max )
+            throw std::invalid_argument( p.path().string() + " invalid loot quantity" );
+        }
+        if( pool.pick.min > pool.pick.max || weight > UINT32_MAX )
+          throw std::invalid_argument( p.path().string() + " invalid loot pool" );
+      }
+      m_lootTableMap.try_emplace( pTable->lootTable, pTable );
+      if( pTable->lootTable.rfind( "bnpc_", 0 ) == 0 )
+        m_monsterLoot.try_emplace( monsterKey( pTable->lootTable.substr( 5 ) ), pTable );
     }
   }
 
   return true;
+}
+
+std::vector< uint32_t > LootTableMgr::getDungeonGear() const
+{
+  std::vector< uint32_t > pieces;
+  for( const auto& [ name, pTable ] : m_lootTableMap )
+    if( name.rfind( "dungeon_", 0 ) == 0 )
+      for( const auto& pool : pTable->pools )
+        for( const auto& item : pool.items )
+          if( item.id )
+            pieces.push_back( item.id );
+  return pieces;
 }
 
 LootTablePtr LootTableMgr::getLootTableByName( const std::string& name )
@@ -56,7 +107,7 @@ LootTableResult LootTableMgr::rollLoot( const std::string& name )
 
   if( auto pLootTable = getLootTableByName( name ); pLootTable )
   {
-    Logger::info( "LootTableMgr: Rolling for " + name );
+    Logger::debug( "LootTableMgr: Rolling for {}", name );
     result.name = pLootTable->lootTable;
 
     for( const auto& pool : pLootTable->pools )
@@ -67,16 +118,19 @@ LootTableResult LootTableMgr::rollLoot( const std::string& name )
       auto pickCountGen = RNGMgr.getRandGenerator< uint32_t >( pool.pick.min, pool.pick.max );
       uint32_t picks = pickCountGen.next();
 
-      std::vector< LootTableItem > available = pool.items;
+      std::vector< LootTableItem > available;
+      std::copy_if( pool.items.begin(), pool.items.end(), std::back_inserter( available ),
+                    []( const auto& item ) { return item.weight != 0; } );
 
-      for( auto i = 0; i < picks && !available.empty(); ++i )
+      for( uint32_t i = 0; i < picks && !available.empty(); ++i )
       {
-        const auto& item = pickWeightedItem( available );
+        const auto item = pickWeightedItem( available );
 
         auto itemCountGen = RNGMgr.getRandGenerator< uint32_t >( item.quantity.min, item.quantity.max );
         uint32_t qty = itemCountGen.next();
 
-        result.items.push_back( { item.id, qty, item.isHq } );
+        if( item.id && qty )
+          result.items.push_back( { item.id, qty, item.isHq } );
 
         if( !pool.duplicates )
         {

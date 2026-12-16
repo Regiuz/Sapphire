@@ -194,6 +194,8 @@ void ActionResult::execute()
       break;
     }
 
+    case CalcResultType::TypeGuard:
+    case CalcResultType::TypeParry:
     case CalcResultType::TypeDamageHp:
     case CalcResultType::TypeCriticalDamageHp:
     {

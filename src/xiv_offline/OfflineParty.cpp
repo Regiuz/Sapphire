@@ -44,6 +44,8 @@
 #include "Network/PacketWrappers/MoveActorPacket.h"
 #include "Network/PacketWrappers/PlayerSpawnPacket.h"
 #include "Network/Util/PacketUtil.h"
+#include "Territory/Dungeon.h"
+#include "Territory/InstanceContent.h"
 #include "Territory/InstanceObjectCache.h"
 #include "Territory/Territory.h"
 #include "WorldServer.h"
@@ -461,9 +463,13 @@ void OfflineParty::prepareGear()
   if( !enabled )
     return;
   auto path = partyFolder + "equipment-33.tsv";
-  std::error_code ec;
-  if( !fs::exists( path, ec ) )
+  std::ifstream cache( path );
+  std::string version;
+  if( !( cache >> version ) || version != "XIVKIT2" )
+  {
+    cache.close();
     CompanionGear::exportCatalogue( path );
+  }
 }
 
 void OfflineParty::updateGear( Entity::Player& owner, std::size_t slotIndex )
@@ -755,6 +761,42 @@ bool OfflineParty::dismissByName( Entity::Player& owner, const std::string& name
   return false;
 }
 
+std::vector< Entity::PlayerPtr > OfflineParty::getLootCandidates( Entity::Player& owner, uint32_t itemId )
+{
+  std::vector< Entity::PlayerPtr > candidates;
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.inDuty )
+    return candidates;
+  for( const auto& companion : it->second.companions )
+  {
+    auto pMember = companion.pActor;
+    if( pMember && companion.visible && pMember->getPartyId() == owner.getPartyId() &&
+        pMember->getTerritoryId() == owner.getTerritoryId() && companion.gear.isUpgrade( *pMember, itemId ) )
+      candidates.push_back( pMember );
+  }
+  return candidates;
+}
+
+bool OfflineParty::grantLoot( Entity::Player& owner, uint32_t memberId, uint32_t itemId )
+{
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.inDuty )
+    return false;
+  auto& companions = it->second.companions;
+  for( size_t i = 0; i < companions.size(); ++i )
+  {
+    auto& companion = companions[ i ];
+    auto pMember = companion.pActor;
+    if( pMember && companion.visible && pMember->getId() == memberId && pMember->getPartyId() == owner.getPartyId() &&
+        pMember->getTerritoryId() == owner.getTerritoryId() && companion.gear.receive( *pMember, itemId ) )
+    {
+      updateGear( owner, i );
+      return true;
+    }
+  }
+  return false;
+}
+
 bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& message )
 {
   if( !enabled || message.empty() || message.front() != '!' )
@@ -784,6 +826,15 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( owner.getTerritoryId() );
     if( pZone && pZone->getFateMgr() && owner.isLoadingComplete() && !owner.getEventCount() )
       pZone->getFateMgr()->interact( owner );
+    return true;
+  }
+  if( prefix == "!loot" )
+  {
+    input >> verb;
+    auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( owner.getTerritoryId() );
+    auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+    if( pInstance && owner.isLoadingComplete() )
+      Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, pInstance->getDungeon().vote( owner, verb ) );
     return true;
   }
   if( prefix != "!vparty" )
@@ -1167,7 +1218,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       for( const auto& subActor : pMob->getSubActors() )
         considerCast( subActor.pAction );
     }
-    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) && pMob->getId() == owner.getTargetId() &&
+    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
+        ( pMob->getId() == owner.getTargetId() || ( state.inDuty && !pEnemy ) ) &&
+        pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
         Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       pEnemy = pMob;

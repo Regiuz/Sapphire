@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -143,33 +144,12 @@ public:
     pEObj = instance.addEObj( "unknown_6", 2000186, 3163464, 4217260, 4, { -127.532204f, -56.557701f, 13.108460f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { -127.532204, -52.557701, 13.108460 }, -0.000000, 4.000000, 4.000000, 1.500000 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "copperbell" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
-  }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
 };

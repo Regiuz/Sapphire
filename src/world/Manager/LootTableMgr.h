@@ -73,6 +73,8 @@ namespace Sapphire::World::Manager
     /// initialize loot tables from JSON into a map
     /// </summary>
     bool cacheLootTables();
+    std::vector< uint32_t > getDungeonGear() const;
+    Loot::LootTablePtr getMonsterLoot( uint32_t nameId );
 
     /// <summary>
     /// returns LootTable ptr by its name
@@ -93,6 +95,7 @@ namespace Sapphire::World::Manager
 
   private:
     std::map< std::string, Loot::LootTablePtr > m_lootTableMap;
+    std::map< std::string, Loot::LootTablePtr > m_monsterLoot;
 
     /// <summary>
     /// picks a single item per weight out of a total weight of vector of items

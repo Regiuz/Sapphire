@@ -34,6 +34,8 @@ namespace Sapphire::Math
      * @brief Calculates the probability of a block happening
      */
     static uint16_t blockProbability( const Sapphire::Entity::Chara& chara );
+    static Common::CalcResultType resolvePhysicalHit( const Entity::Chara& source, Entity::Player& target,
+                                                      uint32_t& damage, float blockRoll, float parryRoll );
 
     /*!
      * @brief Calculates the probability of a critical hit happening

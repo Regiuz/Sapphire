@@ -1,0 +1,127 @@
+{
+  "version": 31,
+  "key": "Gyges",
+  "name": "Gyges",
+  "arena": {
+    "type": "cylinder",
+    "center": [ -102.5, -58.5, 15.3 ],
+    "radius": 42,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GygestheGreat1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 2790304,
+      "hp": 6200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "stoneservant2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [ -78, -57, 3 ]
+      },
+      "layoutId": 3632936,
+      "hp": 530,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "stoneservant3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [ -119, -57, 33 ]
+      },
+      "layoutId": 3632937,
+      "hp": 530,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 4,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_2"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "waves": [
+    {
+      "source": 2790304,
+      "hpMax": 75,
+      "actors": [ 3632936 ]
+    },
+    {
+      "source": 2790304,
+      "hpMax": 40,
+      "actors": [ 3632937 ]
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 101,
+      "actionId": 692,
+      "cooldownMs": 10000,
+      "range": 6,
+      "fallbackPotency": 190,
+      "targetSelf": false
+    },
+    {
+      "nameId": 101,
+      "actionId": 422,
+      "cooldownMs": 8000,
+      "range": 6,
+      "fallbackPotency": 150,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

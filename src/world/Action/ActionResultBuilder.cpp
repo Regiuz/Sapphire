@@ -1,4 +1,5 @@
 #include "ActionResultBuilder.h"
+#include <Random/RNGMgr.h>
 #include "ActionResult.h"
 
 #include <Actor/Player.h>
@@ -79,7 +80,19 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
   auto actionData = exdData.getRow< Excel::Action >( m_actionId );
   const auto attackType = static_cast< uint8_t >( std::abs( actionData->data().AttackType ) );
   if( m_sourceChara->isBattleNpc() && damagingTarget->isPlayer() )
-    amount = Math::CalcStats::calcBNpcDamageTaken( *m_sourceChara, *damagingTarget->getAsPlayer(), amount, attackType );
+  {
+    auto pTarget = damagingTarget->getAsPlayer();
+    amount = Math::CalcStats::calcBNpcDamageTaken( *m_sourceChara, *pTarget, amount, attackType );
+    if( hitType == Common::TypeDamageHp && attackType >= static_cast< uint8_t >( Common::ActionType::Slashing ) &&
+        attackType <= static_cast< uint8_t >( Common::ActionType::Blunt ) )
+    {
+      auto roll = Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< float >( 0, 100 );
+      const float block = roll.next();
+      hitType = Math::CalcStats::resolvePhysicalHit( *m_sourceChara, *pTarget, amount, block, roll.next() );
+    }
+  }
+  else if( damagingTarget->isBattleNpc() )
+    amount = static_cast< uint32_t >( amount * std::max( 0.f, damagingTarget->getModifier( Common::ParamModifier::DamageTakenPercent ) ) );
   nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier );
   addResultToActor( damagingTarget, nextResult );
 }

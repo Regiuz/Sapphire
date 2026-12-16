@@ -222,9 +222,10 @@ uint16_t CalcStats::blockProbability( const Chara& chara )
   auto level = chara.getEffectiveLevel();
   auto blockRate = static_cast< float >( chara.getStatValue( Common::BaseParam::BlockRate ) );
   auto levelVal =  static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
-  uint16_t blockMod = chara.getModifier( Common::ParamModifier::BlockRate );
-
-  return std::floor( ( 30 * blockRate ) / levelVal + 10 ) + blockMod;
+  if( blockRate <= 0.f || levelVal <= 0.f )
+    return 0;
+  auto chance = std::floor( 30.f * blockRate / levelVal + 10.f ) + chara.getModifier( Common::ParamModifier::BlockRate );
+  return static_cast< uint16_t >( std::clamp( chance, 0.f, 100.f ) );
 }
 
 float CalcStats::criticalHitProbability( const Chara& chara )
@@ -243,7 +244,7 @@ float CalcStats::criticalHitProbability( const Chara& chara )
   chRate *= chara.getModifier( Common::ParamModifier::CriticalHitPercent );
   chRate += chara.getModifier( Common::ParamModifier::CriticalHit );
 
-  return chRate;
+  return std::clamp( chRate, 0.f, 100.f );
 }
 
 
@@ -463,10 +464,37 @@ uint32_t CalcStats::calcBNpcDamageTaken( const Entity::Chara& source, const Enti
 float CalcStats::blockStrength( const Sapphire::Entity::Chara& chara )
 {
   auto level = chara.getEffectiveLevel();
-  auto blockStrength = static_cast< float >( chara.getBonusStat( Common::BaseParam::BlockStrength ) );
+  auto blockStrength = chara.getStatValueFloat( Common::BaseParam::BlockStrength );
   auto levelVal =  static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
 
-  return std::floor( ( 30 * blockStrength ) / levelVal + 10 ) / 100.f;
+  if( blockStrength <= 0.f || levelVal <= 0.f )
+    return 0.f;
+  return std::clamp( std::floor( 30.f * blockStrength / levelVal + 10.f ) / 100.f, 0.f, 1.f );
+}
+
+Sapphire::Common::CalcResultType CalcStats::resolvePhysicalHit( const Entity::Chara& source, Entity::Player& target,
+                                                                uint32_t& damage, float blockRoll, float parryRoll )
+{
+  // Only frontal physical attacks may be blocked or parried. A block takes priority.
+  if( damage && target.isFacingTarget( source, 0.f ) )
+  {
+    if( blockRoll < blockProbability( target ) && blockStrength( target ) > 0.f )
+    {
+      damage = static_cast< uint32_t >( damage * ( 1.f - blockStrength( target ) ) );
+      return Common::TypeGuard;
+    }
+    auto level = target.getEffectiveLevel();
+    const auto base = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
+    const auto divisor = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
+    const auto rating = target.getStatValueFloat( Common::BaseParam::Parry );
+    const float chance = divisor > 0 && rating > 0 ? 10.f + 20.f * ( rating - base ) / divisor : 0.f;
+    if( parryRoll < std::clamp( chance, 0.f, 100.f ) )
+    {
+      damage = static_cast< uint32_t >( damage * 0.8f );
+      return Common::TypeParry;
+    }
+  }
+  return Common::TypeDamageHp;
 }
 
 float CalcStats::autoAttack( const Sapphire::Entity::Chara& chara, Common::BaseParam calcStat, float wepDmg )
@@ -527,20 +555,8 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcAutoAttackDa
 
   factor *= 1.0f + ( ( getRandomNumber0To100() - 50.0f ) / 1000.0f );
 
-  // todo: buffs
-
-  constexpr auto format = "auto attack: pot: {} aa: {} ap: {} det: {} ten: {} = {}";
-
-  if( auto player = const_cast< Entity::Chara& >( chara ).getAsPlayer() )
-  {
-    PlayerMgr::sendDebug( *player, format, pot, aa, ap, det, 1, factor );
-  }
-  else
-  {
-  //  Logger::debug( format, pot, aa, ap, det, ten, factor );
-  }
-
-  return std::pair( factor, hitType );
+  factor *= chara.getModifier( Common::ParamModifier::DamageDealtPercent );
+  return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
 std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage( const Sapphire::Entity::Chara& chara, uint32_t ptc, Common::BaseParam calcStat, float wepDmg, uint8_t actionAspect )
@@ -590,29 +606,16 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   }
 
   factor *= damageDealtMod;
-
-  constexpr auto format = "dmg: pot: {} ({}) wd: {} ({}) ap: {} det: {}  = {}";
-
-  if( auto player = const_cast< Entity::Chara& >( chara ).getAsPlayer() )
-  {
-    PlayerMgr::sendDebug( *player, format, pot, ptc, wd, wepDmg, ap, det, factor );
-    PlayerMgr::sendDebug( *player, "DamageDealtPercent: {}", damageDealtMod );
-  }
-  else
-  {
-  //  Logger::debug( format, pot, ptc, wd, wepDmg, ap, det, factor );
-  }
-
-  return std::pair( factor, hitType );
+  return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
 std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealing( const Sapphire::Entity::Chara& chara, uint32_t ptc, float wepDmg )
 {
-  // lol just for testing
-  float det = chara.getStatValue( Common::BaseParam::Determination );
-  float mnd = chara.getStatValue( Common::BaseParam::Mind );
-
-  auto factor = std::floor( ( wepDmg * ( mnd / 200 ) + ( det / 10 ) ) * ( ptc / 100 ) * 1.3f );
+  // Preserve fractional potency through the weapon and healing power stages.
+  const float power = healingMagicPower( chara );
+  const float weapon = weaponDamage( chara, Common::BaseParam::Mind, wepDmg );
+  const float adjusted = std::floor( ptc * power * determination( chara ) / 100000.f );
+  auto factor = std::floor( adjusted * weapon / 100.f );
 
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeRecoverHp;
 
@@ -623,8 +626,7 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealin
   }
 
   factor *= 1.0f + ( ( getRandomNumber0To100() - 50.0f ) / 1000.0f );
-
-  return std::pair( factor, hitType );
+  return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
 int32_t CalcStats::calcAggro( const Sapphire::Entity::Chara& source, int32_t value, float actionAggroModifier )

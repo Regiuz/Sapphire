@@ -1,0 +1,178 @@
+{
+  "version": 31,
+  "key": "Kottos",
+  "name": "Kottos",
+  "arena": {
+    "type": "cylinder",
+    "center": [ 47.1, -9.4, -92.6 ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "spriggansifter1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4087098,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "spriggansifter2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4127514,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "spriggansifter3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4127515,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "spriggansifter4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [ 37, -10, -92 ]
+      },
+      "layoutId": 4086956,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "flambeau5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [ 41, -10, -86 ]
+      },
+      "layoutId": 4086957,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Kottos6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [ 43, -10, -89 ]
+      },
+      "layoutId": 2790179,
+      "hp": 2200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 7,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "waves": [
+    {
+      "actors": [ 4086956, 4086957 ]
+    },
+    {
+      "actors": [ 2790179 ]
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 548,
+      "actionId": 422,
+      "cooldownMs": 8500,
+      "range": 6,
+      "fallbackPotency": 150,
+      "targetSelf": false
+    },
+    {
+      "nameId": 983,
+      "actionId": 337,
+      "cooldownMs": 12000,
+      "range": 6,
+      "fallbackPotency": 220,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

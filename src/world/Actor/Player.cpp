@@ -399,6 +399,11 @@ void Player::calculateStats()
   setStatValue( BaseParam::LightningResistance, classInfo->data().Element[4] );
   setStatValue( BaseParam::WaterResistance, classInfo->data().Element[5] );
 
+  auto pOffHand = getItemAt( Common::GearSet0, Common::GearSetSlot::OffHand );
+  auto pShield = pOffHand ? exdData.getRow< Excel::Item >( pOffHand->getId() ) : nullptr;
+  setStatValue( BaseParam::BlockRate, pShield ? pShield->data().ShieldBlockRate : 0 );
+  setStatValue( BaseParam::BlockStrength, pShield ? pShield->data().ShieldRate : 0 );
+
   auto mainHand = getItemAt( Common::GearSet0, Common::GearSetSlot::MainHand );
   if( !mainHand )
   {

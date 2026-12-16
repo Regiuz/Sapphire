@@ -1,0 +1,190 @@
+{
+  "version": 31,
+  "key": "Ire",
+  "name": "Ire",
+  "arena": {
+    "type": "cylinder",
+    "center": [ 27.6, -37.9, 107.3 ],
+    "radius": 24,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IchorousIre1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 2790250,
+      "hp": 640,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "blastingcap2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4086971,
+      "hp": 180,
+      "flags": [
+        "NoRoam",
+        "Invincible"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "IchorousIre3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4086968,
+      "hp": 640,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "sprigganquencher4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4086973,
+      "hp": 220,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "IchorousIre5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4086969,
+      "hp": 640,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "IchorousIre6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4086970,
+      "hp": 640,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 7,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_1"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "waves": [
+    {
+      "source": 2790250,
+      "device": "Improvedblastingdevice",
+      "actors": [ 4086971 ],
+      "split": [ 4086968 ],
+      "fuseMs": 10000,
+      "radius": 6
+    },
+    {
+      "source": 2790250,
+      "device": "Improvedblastingdevice",
+      "actors": [ 4086971, 4086973 ],
+      "split": [ 4086969, 4086970 ],
+      "fuseMs": 10000,
+      "radius": 6
+    },
+    {
+      "source": 2790250,
+      "device": "Improvedblastingdevice",
+      "actors": [ 4086971, 4086973 ],
+      "split": [],
+      "fuseMs": 10000,
+      "radius": 6,
+      "fragments": {
+        "layout": 4086970,
+        "count": 4
+      }
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 555,
+      "actionId": 337,
+      "cooldownMs": 12000,
+      "range": 6,
+      "fallbackPotency": 180,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

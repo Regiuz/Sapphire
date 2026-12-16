@@ -11,6 +11,8 @@
 #include <Service.h>
 
 #include "Actor/Player.h"
+#include "Manager/LootTableMgr.h"
+#include <set>
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 
@@ -195,13 +197,22 @@ namespace
     return kit;
   }
 
+  const std::set< uint32_t >& dungeonGear()
+  {
+    static const auto pieces = [] {
+      const auto ids = Common::Service< World::Manager::LootTableMgr >::ref().getDungeonGear();
+      return std::set< uint32_t >( ids.begin(), ids.end() );
+    }();
+    return pieces;
+  }
+
   bool available( uint32_t id, int slot, const Kit& starter, const Entity::Player& member )
   {
     if( !id || slot < 0 || slot > SoulCrystal )
       return false;
     if( starter[ slot ] == id && slot != OffHand )
       return true;
-    if( !catalogue().count( id ) && id != starter[ slot ] )
+    if( !catalogue().count( id ) && !dungeonGear().count( id ) && starter[ slot ] != id )
       return false;
     auto pRow = exd().getRow< Excel::Item >( id );
     return pRow && pRow->data().EquipLevel <= member.getLevel() &&
@@ -233,46 +244,62 @@ void CompanionGear::exportCatalogue( const std::string& path )
       data.kits[ data.tierKey( job, level ) ] = upgrades( *pMember, level );
   }
 
+  std::set< uint32_t > pieces;
   for( const auto& [ key, kit ] : data.kits )
-  {
     for( auto id : kit )
+      if( id )
+        pieces.insert( id );
+
+  pieces.insert( dungeonGear().begin(), dungeonGear().end() );
+  for( auto id : pieces )
+  {
+    auto pRow = exd().getRow< Excel::Item >( id );
+    if( !pRow || gearSlot( pRow->data() ) < 0 )
+      continue;
+    const auto& item = pRow->data();
+    auto& piece = data.pieces[ id ];
+    piece.name = pRow->getString( item.Text.UIName );
+    piece.name.erase( piece.name.find_last_not_of( " " ) + 1 );
+    piece.slot = gearSlot( item );
+    piece.oneHanded = item.Slot == CharaMainHand;
+    piece.itemLevel = item.Level;
+    piece.level = item.EquipLevel;
+    piece.reward = dungeonGear().count( id ) != 0;
+    for( int job = 1; job <= static_cast< int >( ClassJob::Astrologian ); ++job )
     {
-      if( !id || data.pieces.count( id ) )
+      if( job > static_cast< int >( ClassJob::Thaumaturge ) && job < static_cast< int >( ClassJob::Paladin ) )
         continue;
-      auto pRow = exd().getRow< Excel::Item >( id );
-      const auto& item = pRow->data();
-      auto& piece = data.pieces[ id ];
-      piece.name = pRow->getString( item.Text.UIName );
-      piece.name.erase( piece.name.find_last_not_of( " " ) + 1 );
-      piece.slot = gearSlot( item );
-      piece.oneHanded = item.Slot == CharaMainHand;
-      piece.itemLevel = item.Level;
-      piece.level = item.EquipLevel;
-      if( catalogue().count( id ) )
-      {
-        for( int job = 1; job <= static_cast< int >( ClassJob::Astrologian ); ++job )
-        {
-          if( matchesJob( item, job ) )
-            piece.jobs |= 1ULL << job;
-        }
-      }
-      static const std::map< int, std::string > labels{
-        { 1, "STR" }, { 2, "DEX" }, { 3, "VIT" }, { 4, "INT" }, { 5, "MND" }, { 6, "PIE" },
-        { 19, "Parry" }, { 22, "ACC" }, { 27, "Crit" }, { 44, "DET" }, { 45, "SkS" }, { 46, "SpS" } };
-      auto add = [ & ]( const std::string& name, int value ) {
-        if( value )
-          piece.stats += ( piece.stats.empty() ? "" : "   " ) + name + " " + std::to_string( value );
-      };
-      add( "DMG", item.Damage );
-      add( "Magic", item.MagicDamage );
-      add( "DEF", item.Defense );
-      add( "MDEF", item.MagicDefense );
-      for( int i = 0; i < 6; ++i )
-      {
-        auto it = labels.find( item.BonusType[ i ] );
-        if( it != labels.end() )
-          add( it->second, item.BonusValue[ i ] );
-      }
+      if( ( catalogue().count( id ) || piece.reward ) && matchesJob( item, job ) )
+        piece.jobs |= 1ULL << job;
+      pMember->setClassJob( static_cast< ClassJob >( job ) );
+      piece.rank.at( job ) = score( item, pMember->getPrimaryStat() );
+    }
+    static const std::map< int, std::string > labels{
+            { 1, "STR" },
+            { 2, "DEX" },
+            { 3, "VIT" },
+            { 4, "INT" },
+            { 5, "MND" },
+            { 6, "PIE" },
+            { 19, "Parry" },
+            { 22, "ACC" },
+            { 27, "Crit" },
+            { 44, "DET" },
+            { 45, "SkS" },
+            { 46, "SpS" } };
+    auto add = [ & ]( const std::string& name, int value ) {
+      if( value )
+        piece.stats += ( piece.stats.empty() ? "" : "   " ) + name + " " + std::to_string( value );
+    };
+    add( "DMG", item.Damage );
+    add( "Magic", item.MagicDamage );
+    add( "DEF", item.Defense );
+    add( "MDEF", item.MagicDefense );
+    for( int i = 0; i < 6; ++i )
+    {
+      auto it = labels.find( item.BonusType[ i ] );
+      if( it != labels.end() )
+        add( it->second, item.BonusValue[ i ] );
     }
   }
   std::ofstream out( path + ".tmp" );
@@ -435,6 +462,33 @@ uint16_t CompanionGear::acquire( uint32_t id, bool secondRing )
   return static_cast< uint16_t >( m_items.size() );
 }
 
+bool CompanionGear::isUpgrade( Entity::Player& member, uint32_t itemId ) const
+{
+  auto pRow = exd().getRow< Excel::Item >( itemId );
+  if( !m_pEquipped || !pRow || !dungeonGear().count( itemId ) || m_items.size() >= inventorySize ||
+      std::any_of( m_items.begin(), m_items.end(), [ itemId ]( const auto& pItem ) { return pItem->getId() == itemId; } ) )
+    return false;
+  const auto& item = pRow->data();
+  int slot = gearSlot( item );
+  if( slot < 0 || slot >= Common::SoulCrystal || item.EquipLevel > member.getLevel() ||
+      !matchesJob( item, static_cast< int >( member.getClass() ) ) )
+    return false;
+  auto pOld = m_pEquipped->getItem( static_cast< uint16_t >( slot ) );
+  auto primary = member.getPrimaryStat();
+  return score( item, primary ) > ( pOld ? score( exd().getRow< Excel::Item >( pOld->getId() )->data(), primary ) : 0 );
+}
+
+bool CompanionGear::receive( Entity::Player& member, uint32_t itemId )
+{
+  if( !isUpgrade( member, itemId ) || !acquire( itemId ) )
+    return false;
+  save();
+  if( !m_dirty )
+    return true;
+  m_items.pop_back();
+  return false;
+}
+
 void CompanionGear::equip( Entity::Player& member )
 {
   using namespace Sapphire::Common;
@@ -443,6 +497,15 @@ void CompanionGear::equip( Entity::Player& member )
   std::vector< Kit > kits{ starter };
   for( int level = 5; level <= member.getLevel(); level += 5 )
     kits.push_back( upgrades( member, level ) );
+  std::vector< uint32_t > owned;
+  for( const auto& pItem : m_items )
+    if( dungeonGear().count( pItem->getId() ) )
+      owned.push_back( pItem->getId() );
+  kits.push_back( OfflineGear::rewardKit( kits, owned, [ & ]( uint32_t id, bool reward ) {
+    const auto& item = exd().getRow< Excel::Item >( id )->data();
+    const auto slot = gearSlot( item );
+    return std::make_pair( slot, reward && !available( id, slot, starter, member ) ? 0 : score( item, member.getPrimaryStat() ) );
+  } ) );
   auto allowed = [ & ]( uint16_t number, int slot ) {
     return available( m_items[ number - 1 ]->getId(), slot, starter, member );
   };

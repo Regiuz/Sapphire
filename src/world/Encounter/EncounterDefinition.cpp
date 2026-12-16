@@ -119,10 +119,11 @@ namespace Sapphire::World::Encounter
       def.retreatDurationMs = positive( completion.at( "durationMs" ) );
     }
     def.linkParticipants = data.value( "linkParticipants", false );
-    if( data.contains( "ambientActions" ) )
+    const auto actionKey = def.ambient || def.fate.id ? "ambientActions" : "actions";
+    if( data.contains( actionKey ) )
     {
-      require( ( def.ambient || def.fate.id ) && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
-      for( const auto& action : data.at( "ambientActions" ) )
+      require( data.at( actionKey ).is_array(), "Expected an action list" );
+      for( const auto& action : data.at( actionKey ) )
       {
         EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
                               action.at( "range" ).get< float >(), action.value( "hpMax", 100u ), action.value( "targetSelf", false ) };
@@ -206,6 +207,8 @@ namespace Sapphire::World::Encounter
         npc.nameId = positive( actor.at( "nameId" ) );
       }
       require( layouts.insert( npc.layoutId ).second, "Duplicate actor layout" );
+      if( binding.contains( "position" ) )
+        def.spawnPositions.emplace( npc.layoutId, point( binding.at( "position" ) ) );
       if( !def.ambient || actor.at( "hp" ) != 0 )
         npc.hp = positive( actor.at( "hp" ) );
       npc.spawnEvent = binding.value( "spawnEvent", std::string{} );
@@ -216,7 +219,7 @@ namespace Sapphire::World::Encounter
       require( npc.spawnEvent.empty() || npc.timelineOnly, "Event actors must start dormant" );
       if( actor.at( "completionRole" ) == "required" )
       {
-        require( !npc.timelineOnly, "A required participant must be active initially" );
+        require( !npc.timelineOnly || data.contains( "waves" ), "A required participant must be active initially or in a wave" );
         if( !def.retreatPhase.empty() )
         {
           require( !required, "Retreat phase requires a single boss" );
@@ -285,6 +288,62 @@ namespace Sapphire::World::Encounter
       def.participants.emplace_back( npc );
     }
     require( required != ( def.ambient || def.fate.id ), "Only boss encounters must have a required participant" );
+    if( data.contains( "waves" ) )
+    {
+      const auto& waves = data.at( "waves" );
+      require( required && def.retreatPhase.empty() && waves.is_array() && !waves.empty(), "Invalid encounter waves" );
+      std::set< uint32_t > initial, pending, used;
+      for( const auto& npc : def.participants )
+        if( npc.completionRole == EncounterBNpcCompletionRole::Required )
+          ( npc.timelineOnly ? pending : initial ).insert( npc.layoutId );
+      require( !initial.empty(), "A wave needs an initial participant" );
+      for( const auto& entry : waves )
+      {
+        EncounterWave wave;
+        wave.source = entry.value( "source", 0u );
+        wave.hpMax = entry.value( "hpMax", 100u );
+        wave.protectors = entry.value( "protectors", std::vector< uint32_t >{} );
+        wave.device = entry.value( "device", std::string{} );
+        require( wave.hpMax > 0 && wave.hpMax <= 100, "Invalid wave threshold" );
+        require( wave.source ? initial.count( wave.source ) != 0 : wave.protectors.empty() && wave.device.empty(), "Invalid wave source" );
+        require( entry.at( "actors" ).is_array() && !entry.at( "actors" ).empty(), "Empty wave" );
+        std::set< uint32_t > unique;
+        for( const auto& actor : entry.at( "actors" ) )
+        {
+          auto id = positive( actor );
+          require( unique.insert( id ).second && pending.count( id ) && ( used.insert( id ).second || !wave.device.empty() ), "Invalid wave participant" );
+          wave.layouts.push_back( id );
+        }
+        for( auto id : wave.protectors )
+          require( unique.count( id ) != 0, "A protector must be part of this wave" );
+        if( !wave.device.empty() )
+        {
+          wave.fuseMs = positive( entry.at( "fuseMs" ) );
+          wave.radius = entry.at( "radius" ).get< float >();
+          require( wave.radius > 0 && wave.protectors.empty(), "Invalid detonation" );
+          if( entry.contains( "fragments" ) )
+          {
+            const auto& fragments = entry.at( "fragments" );
+            wave.fragmentLayout = positive( fragments.at( "layout" ) );
+            wave.fragmentCount = positive( fragments.at( "count" ) );
+            require( pending.count( wave.fragmentLayout ) && used.count( wave.fragmentLayout ) && wave.fragmentCount <= 32,
+                     "Invalid fragment template" );
+          }
+        }
+        if( entry.contains( "split" ) )
+        {
+          require( !wave.device.empty() && entry.at( "split" ).is_array(), "Invalid split trigger" );
+          for( const auto& actor : entry.at( "split" ) )
+          {
+            auto id = positive( actor );
+            require( pending.count( id ) && used.insert( id ).second, "Invalid split participant" );
+            wave.split.push_back( id );
+          }
+        }
+        def.waves.push_back( std::move( wave ) );
+      }
+      require( pending == used, "Unreachable required participant" );
+    }
     if( def.fate.id )
     {
       require( !layouts.empty() && data.contains( "director" ), "Expected FATE participants and a director" );

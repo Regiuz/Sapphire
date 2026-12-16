@@ -31,6 +31,7 @@
 #include "Actor/Player.h"
 #include "CompanionCombat.h"
 #include "CompanionGear.h"
+#include <Manager/LootTableMgr.h>
 #include "CompanionNavigation.h"
 #include "Event/EventDefs.h"
 #include "Inventory/Item.h"
@@ -1091,6 +1092,16 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pZone->removeActor( pHostile );
   Logger::info( "Companion dismissal, delayed hit and logout enmity cleanup passed" );
 
+  auto& loot = Common::Service< Manager::LootTableMgr >::ref();
+  const auto rewards = loot.getDungeonGear();
+  auto pTortoise = loot.getMonsterLoot( 243 );
+  if( !pTortoise || pTortoise->lootTable != "bnpc_ironTortoise" || loot.getMonsterLoot( 0 ) )
+    return false;
+  for( size_t i = 0; i < 32; ++i )
+    for( const auto& item : loot.rollLoot( pTortoise->lootTable ).items )
+      if( !item.id || !item.quantity )
+        return false;
+  size_t winners = 0;
   for( int id = 1; id <= static_cast< int >( Common::ClassJob::Astrologian ); ++id )
   {
     if( !isCombat( id ) )
@@ -1175,38 +1186,68 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
           piety <= pTest->getBonusStat( Common::BaseParam::Piety ) )
         return false;
     }
-    if( id != static_cast< int >( Common::ClassJob::Gladiator ) )
-      continue;
-    auto pUpgrade = pTest->getEquippedWeapon();
-    auto hp = pTest->getMaxHp();
-    auto defense = pTest->getStatValue( Common::BaseParam::Defense );
-    auto vitality = pTest->getBonusStat( Common::BaseParam::Vitality );
-    gear.getEquipped()->removeItem( Common::Body, false );
-    pTest->calculateStats();
-    if( hp <= pTest->getMaxHp() || defense <= pTest->getStatValue( Common::BaseParam::Defense ) ||
-        vitality <= pTest->getBonusStat( Common::BaseParam::Vitality ) )
-    {
-      Logger::error( "Companion armour did not affect HP, defence and vitality" );
-      return false;
-    }
-    if( !gear.select( *pTest, 1, false ) )
-      return false;
-    refreshStats( *pTest, gear, false );
-    auto pStarter = pTest->getEquippedWeapon();
     CompanionGear restored;
-    if( pStarter->getId() == pUpgrade->getId() || !restored.load( path, 125, 0 ) )
+    if( id == static_cast< int >( Common::ClassJob::Gladiator ) )
+    {
+      auto pUpgrade = pTest->getEquippedWeapon();
+      auto hp = pTest->getMaxHp();
+      auto defense = pTest->getStatValue( Common::BaseParam::Defense );
+      auto vitality = pTest->getBonusStat( Common::BaseParam::Vitality );
+      gear.getEquipped()->removeItem( Common::Body, false );
+      pTest->calculateStats();
+      if( hp <= pTest->getMaxHp() || defense <= pTest->getStatValue( Common::BaseParam::Defense ) ||
+          vitality <= pTest->getBonusStat( Common::BaseParam::Vitality ) )
+      {
+        Logger::error( "Companion armour did not affect HP, defence and vitality" );
+        return false;
+      }
+      if( !gear.select( *pTest, 1, false ) )
+        return false;
+      refreshStats( *pTest, gear, false );
+      auto pStarter = pTest->getEquippedWeapon();
+      if( pStarter->getId() == pUpgrade->getId() || !restored.load( path, 125, 0 ) )
+        return false;
+      refreshStats( *pTest, restored );
+      if( pTest->getEquippedWeapon()->getUId() != pStarter->getUId() || !restored.select( *pTest, 0, false ) )
+        return false;
+      refreshStats( *pTest, restored );
+      if( pTest->getEquippedWeapon()->getUId() != pUpgrade->getUId() || hp != pTest->getMaxHp() )
+        return false;
+      pTest->setLevel( 1 );
+      refreshStats( *pTest, restored );
+      if( pTest->getEquippedWeapon()->getUId() != pStarter->getUId() || pTest->getMaxHp() >= hp )
+        return false;
+    }
+    else if( !restored.load( path, 125, 0 ) )
       return false;
+    pTest->setLevel( 18 );
     refreshStats( *pTest, restored );
-    if( pTest->getEquippedWeapon()->getUId() != pStarter->getUId() || !restored.select( *pTest, 0, false ) )
-      return false;
-    refreshStats( *pTest, restored );
-    if( pTest->getEquippedWeapon()->getUId() != pUpgrade->getUId() || hp != pTest->getMaxHp() )
-      return false;
-    pTest->setLevel( 1 );
-    refreshStats( *pTest, restored );
-    if( pTest->getEquippedWeapon()->getUId() != pStarter->getUId() || pTest->getMaxHp() >= hp )
-      return false;
+    for( auto item : rewards )
+    {
+      if( !restored.isUpgrade( *pTest, item ) )
+        continue;
+      if( !restored.receive( *pTest, item ) || restored.receive( *pTest, item ) )
+        return false;
+      CompanionGear reloaded;
+      if( !reloaded.load( path, 125, 0 ) )
+        return false;
+      refreshStats( *pTest, reloaded );
+      bool equipped = false;
+      for( const auto& [ slot, pItem ] : reloaded.getEquipped()->getItemMap() )
+        if( pItem && pItem->getId() == item )
+          equipped = true;
+      if( !equipped )
+      {
+        Logger::error( "Reward {} for job {} failed to equip after reload", item, id );
+        return false;
+      }
+      ++winners;
+      break;
+    }
   }
+  if( winners < 3 )
+    return false;
+  Logger::info( "Dungeon upgrades saved and re-equipped for {} jobs", winners );
   Logger::info( "All companion job rotations, gear slots, stats, inventory, upgrades, sync and saved outfits passed" );
 
   // Sample the real Attack action, including its critical hits and random damage roll.
@@ -1248,7 +1289,27 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( Math::CalcStats::calcBNpcDamageTaken( *pSprite, *pUnarmoured, 200, 1 ) != 284 ||
       Math::CalcStats::calcBNpcDamageTaken( *pSprite, *pUnarmoured, 200, 5 ) != 400 )
     return false;
-  Logger::info( "BNpc action damage, level correction and armour passed" );
+  pUnarmoured->setPos( { 0.f, 0.f, 0.f }, false );
+  pUnarmoured->setRot( 0.f );
+  pSprite->setPos( pUnarmoured->getForwardVector(), false );
+  pUnarmoured->setStatValue( Common::BaseParam::BlockRate, 100 );
+  pUnarmoured->setStatValue( Common::BaseParam::BlockStrength, 100 );
+  pUnarmoured->setStatValue( Common::BaseParam::Parry, 350 );
+  uint32_t damage = 100;
+  if( Math::CalcStats::resolvePhysicalHit( *pSprite, *pUnarmoured, damage, 0, 0 ) != Common::TypeGuard || damage >= 100 )
+    return false;
+  pUnarmoured->setStatValue( Common::BaseParam::BlockRate, 0 );
+  damage = 100;
+  if( Math::CalcStats::resolvePhysicalHit( *pSprite, *pUnarmoured, damage, 0, 0 ) != Common::TypeParry || damage != 80 )
+    return false;
+  pUnarmoured->setRot( 3.14f );
+  if( Math::CalcStats::resolvePhysicalHit( *pSprite, *pUnarmoured, damage, 0, 0 ) != Common::TypeDamageHp || damage != 80 )
+    return false;
+  pUnarmoured->setStatValue( Common::BaseParam::HealingMagicPotency, 300 );
+  if( Math::CalcStats::calcActionHealing( *pUnarmoured, 50, 40 ).first <= 0 ||
+      Math::CalcStats::calcActionHealing( *pUnarmoured, 0, 40 ).first != 0 )
+    return false;
+  Logger::info( "BNpc action damage, level correction, armour, block, parry and fractional healing passed" );
   pOwner->setClassJob( Common::ClassJob::Gladiator );
   pOwner->setLevel( 20 );
   pOwner->setStatus( Common::ActorStatus::Idle );

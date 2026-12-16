@@ -23,6 +23,7 @@
 #include "Event/EventHandler.h"
 
 #include "InstanceContent.h"
+#include "Dungeon.h"
 #include "xiv_offline/OfflineParty.h"
 #include "Network/PacketWrappers/UpdateContentPacket.h"
 #include "Action/Resurrection.h"
@@ -348,6 +349,13 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 }
 
 
+Sapphire::World::Dungeon& Sapphire::InstanceContent::getDungeon()
+{
+  if( !m_pDungeon )
+    m_pDungeon = std::make_unique< World::Dungeon >( *this );
+  return *m_pDungeon;
+}
+
 void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
@@ -356,6 +364,8 @@ void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
   updateState( tickCount );
   if( m_state != InstanceContentState::Terminate && m_state != InstanceContentState::DutyReset )
     scriptMgr.onInstanceUpdate( *this, tickCount );
+  if( m_pDungeon && ( m_state == InstanceContentState::DutyInProgress || m_state == InstanceContentState::DutyFinished ) )
+    m_pDungeon->update( tickCount );
 
   // A scripted victory can enable the exit immediately. Apply credit before the next player request.
   if( m_state == InstanceContentState::DutyFinished && !m_completionSent )
@@ -669,6 +679,8 @@ std::pair< Sapphire::Common::Vector3, float > Sapphire::InstanceContent::getEntr
 void Sapphire::InstanceContent::movePlayerToEntrance( Sapphire::Entity::Player& player )
 {
   auto [ pos, rot ] = getEntrancePosition();
+  if( m_pDungeon && m_pDungeon->getCheckpoint() )
+    pos = *m_pDungeon->getCheckpoint();
   player.setRot( rot );
   player.setPos( pos );
 }

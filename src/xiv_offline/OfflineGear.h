@@ -72,6 +72,28 @@ namespace Sapphire::Common::OfflineGear
     return it == items.end() ? 0 : static_cast< uint16_t >( it - items.begin() + 1 );
   }
 
+  // Owned rewards compete with the best level kit. Manual choices are applied last.
+  template< typename Rank >
+  Kit rewardKit( const std::vector< Kit >& kits, const std::vector< uint32_t >& owned, Rank rank )
+  {
+    Kit result{};
+    std::array< int, 14 > scores{};
+    for( const auto& kit : kits )
+      for( size_t slot = 0; slot < kit.size(); ++slot )
+        if( kit[ slot ] )
+          scores[ slot ] = rank( kit[ slot ], false ).second;
+    for( auto id : owned )
+    {
+      const auto [ slot, value ] = rank( id, true );
+      if( slot >= 0 && slot < static_cast< int >( result.size() ) && value > scores[ slot ] )
+      {
+        scores[ slot ] = value;
+        result[ slot ] = id;
+      }
+    }
+    return result;
+  }
+
   // The world supplies EXD checks and real items. The launcher supplies the
   // same checks from the cached catalogue and previews the resulting outfit.
   template< typename Available, typename OneHanded, typename Acquire >
@@ -115,6 +137,8 @@ namespace Sapphire::Common::OfflineGear
     uint64_t jobs = 0;
     std::string name;
     std::string stats;
+    bool reward = false;
+    std::array< int, 34 > rank{};
   };
 
   struct Catalogue
@@ -134,10 +158,15 @@ namespace Sapphire::Common::OfflineGear
 
     void save( std::ostream& out ) const
     {
-      out << "XIVKIT1 " << pieces.size() << ' ' << kits.size() << '\n';
+      out << "XIVKIT2 " << pieces.size() << ' ' << kits.size() << '\n';
       for( const auto& [ id, p ] : pieces )
+      {
         out << id << ' ' << p.slot << ' ' << p.itemLevel << ' ' << p.level << ' ' << p.oneHanded << ' '
-            << p.jobs << ' ' << std::quoted( p.name ) << ' ' << std::quoted( p.stats ) << '\n';
+            << p.jobs << ' ' << std::quoted( p.name ) << ' ' << std::quoted( p.stats ) << ' ' << p.reward;
+        for( auto value : p.rank )
+          out << ' ' << value;
+        out << '\n';
+      }
       for( const auto& [ key, kit ] : kits )
       {
         out << key;
@@ -152,7 +181,7 @@ namespace Sapphire::Common::OfflineGear
       std::string header;
       size_t count = 0;
       size_t sets = 0;
-      if( !( in >> header >> count >> sets ) || header != "XIVKIT1" || count > 20000 || sets > 1000 )
+      if( !( in >> header >> count >> sets ) || ( header != "XIVKIT1" && header != "XIVKIT2" ) || count > 20000 || sets > 1000 )
         return false;
       Catalogue data;
       for( size_t i = 0; i < count; ++i )
@@ -162,6 +191,14 @@ namespace Sapphire::Common::OfflineGear
         if( !( in >> id >> p.slot >> p.itemLevel >> p.level >> p.oneHanded >> p.jobs >>
                std::quoted( p.name ) >> std::quoted( p.stats ) ) || !id || p.slot < 0 || p.slot >= 14 )
           return false;
+        if( header == "XIVKIT2" )
+        {
+          if( !( in >> p.reward ) )
+            return false;
+          for( auto& value : p.rank )
+            if( !( in >> value ) )
+              return false;
+        }
         data.pieces.emplace( id, std::move( p ) );
       }
       for( size_t i = 0; i < sets; ++i )

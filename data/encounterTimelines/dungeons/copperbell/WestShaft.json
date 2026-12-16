@@ -1,0 +1,56 @@
+{
+  "version": 31,
+  "key": "WestShaft",
+  "name": "WestShaft",
+  "arena": {
+    "type": "cylinder",
+    "center": [ 16.7, -42.3, 39.7 ],
+    "radius": 24,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "blastingcap1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 2790237,
+      "hp": 320,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1303,
+      "actionId": 337,
+      "cooldownMs": 14000,
+      "range": 6,
+      "fallbackPotency": 180,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

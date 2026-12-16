@@ -156,11 +156,26 @@ namespace Sapphire::World::Encounter
     FateDefeat onDefeat;
   };
 
+  struct EncounterWave {
+    std::vector< uint32_t > layouts;
+    uint32_t source{ 0 };
+    uint32_t hpMax{ 100 };
+    std::vector< uint32_t > protectors;
+    uint32_t fuseMs{ 0 };
+    float radius{ 0 };
+    uint32_t fragmentLayout{ 0 };
+    uint32_t fragmentCount{ 0 };
+    std::string device;
+    std::vector< uint32_t > split;
+  };
+
   struct EncounterDefinition
   {
     static EncounterDefinition load( const std::string& path );
     static EncounterDefinition parse( const nlohmann::json& data, const std::string& path );
 
+    std::map< uint32_t, Common::Vector3 > spawnPositions;
+    std::vector< EncounterWave > waves;
     uint32_t version{ 30 };
     std::string name;
     uint64_t lockoutDelayMs{ 15000 };
@@ -254,6 +269,7 @@ namespace Sapphire::World::Encounter
 
     void setStartTime( uint64_t startTime );
 
+    bool activateDevice( const std::string& name );
     EncounterStatus getStatus() const;
 
     void setStatus( EncounterStatus status );
@@ -328,6 +344,10 @@ namespace Sapphire::World::Encounter
 
   protected:
     void runLifecycle( const std::string& event );
+    size_t m_nextWave{ 0 };
+    bool m_deviceActive{ false };
+    uint64_t m_detonationTime{ 0 };
+    void updateWaves( uint64_t time );
     void updateActions( uint64_t time );
     void assistParticipants();
     bool loadEncounterShape( const std::string& path );
@@ -344,7 +364,7 @@ namespace Sapphire::World::Encounter
     uint64_t m_finishTime{ 0 };
     uint64_t m_retreatEnd{ 0 };
     uint64_t m_nextActionUpdate{ 0 };
-    std::unordered_map< uint32_t, uint64_t > m_actionCooldowns;
+    std::unordered_map< uint64_t, uint64_t > m_actionCooldowns;
     std::map< std::pair< uint32_t, uint32_t >, std::vector< uint32_t > > m_spawnSlots;
     uint32_t m_placeName{ 0 };
 

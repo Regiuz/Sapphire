@@ -952,8 +952,8 @@ void BNpc::onDeath()
     // The owner's kill event already distributes companion experience.
     if( pPlayer && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {
-      // todo: get this outta here!
-      taskMgr.queueTask( makeLootBNpcTask( *pPlayer, "testTable", 2000 ) );
+      if( auto pTable = lootTableMgr.getMonsterLoot( getBNpcNameId() ) )
+        taskMgr.queueTask( makeLootBNpcTask( *pPlayer, pTable->lootTable, 2000 ) );
 
       playerMgr.sendDebug( *pPlayer, ( "Killed Layout ID: " + std::to_string( getLayoutId() ) ) );
 

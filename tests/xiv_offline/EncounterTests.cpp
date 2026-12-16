@@ -18,6 +18,8 @@
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
+#include <Manager/LootTableMgr.h>
 #include <fstream>
 
 using namespace Sapphire;
@@ -370,11 +372,170 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testDungeon( InstanceContent& instance, const std::string& name )
+  {
+    using namespace Sapphire::World::Encounter;
+    auto& dungeon = instance.getDungeon();
+    auto pPlayer = Entity::make_Player();
+    pPlayer->setId( 0x10000003 );
+    pPlayer->setTerritoryId( instance.getGuId() );
+    pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
+    pPlayer->setHp( 100 );
+    if( !instance.bindPlayer( pPlayer->getId() ) )
+      return false;
+    instance.setState( InstanceContentState::DutyInProgress );
+    auto now = Common::Util::getTimeMs();
+    auto tick = [ & ] { dungeon.update( now += 100 ); };
+    auto use = [ & ]( const std::string& key ) {
+      auto pObject = instance.getEObjByName( key );
+      pPlayer->setPos( pObject->getPos(), false );
+      auto& events = Common::Service< Manager::EventMgr >::ref();
+      const auto director = instance.getDirectorId();
+      events.eventStart( *pPlayer, pObject->getId(), director, Event::EventHandler::Talk, 0, 0 );
+      instance.onTalk( *pPlayer, director, pObject->getId() );
+      events.checkEvent( *pPlayer, director );
+    };
+    auto path = "dungeons/" + name + "/";
+    std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
+    auto route = nlohmann::json::parse( input );
+    use( name == "tamtara" ? "Cultistorb" : "Tinykey" );
+    for( const auto& step : route.at( "steps" ) )
+    {
+      if( instance.getState() != InstanceContentState::DutyInProgress || !instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+        return false;
+      if( step.contains( "objects" ) )
+      {
+        for( const auto& key : step.at( "objects" ).get< std::vector< std::string > >() )
+        {
+          if( instance.getEObjByName( key )->getPermissionInvisibility() )
+          {
+            Logger::error( "Unavailable dungeon objective {}", key );
+            return false;
+          }
+          use( key );
+          use( key );
+        }
+        continue;
+      }
+
+      const auto keys = step.contains( "encounters" ) ? step.at( "encounters" ).get< std::vector< std::string > >() : std::vector< std::string >{ step.at( "encounter" ).get< std::string >() };
+      for( const auto& key : keys )
+      {
+        Logger::info( "Testing dungeon step {}", key );
+        auto pFight = instance.getEncounter( key );
+        auto def = EncounterDefinition::load( path + key );
+        if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
+          return false;
+        pFight->reset();
+        auto defeat = [ & ]( uint32_t layout ) {
+          auto pNpc = pFight->getBNpc( layout );
+          if( !pNpc || !pNpc->isAlive() || pNpc->getInvincibilityType() == Common::InvincibilityIgnoreDamage )
+            throw std::runtime_error( "Unkillable layout " + std::to_string( layout ) );
+          pNpc->setHp( 0 );
+        };
+        for( const auto& npc : def.participants )
+          if( npc.timelineOnly == static_cast< bool >( pFight->getBNpc( npc.layoutId ) ) )
+            return false;
+        if( !def.waves.empty() && !def.waves.front().source )
+        {
+          for( const auto& npc : def.participants )
+            if( !npc.timelineOnly )
+              defeat( npc.layoutId );
+          tick();
+        }
+        for( const auto& wave : def.waves )
+        {
+          if( wave.source )
+          {
+            auto pBoss = pFight->getBNpc( wave.source );
+            pPlayer->setPos( pBoss->getPos(), false );
+            if( !pBoss->hateListHasActor( pPlayer ) )
+              pBoss->aggro( pPlayer );
+            pBoss->setHp( pBoss->getMaxHp() * wave.hpMax / 100 );
+            tick();
+            if( !wave.device.empty() )
+            {
+              use( wave.device );
+              if( pFight->activateDevice( wave.device ) )
+                return false;
+            }
+            if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+              return false;
+          }
+          if( !wave.device.empty() )
+          {
+            auto pSource = pFight->getBNpc( wave.source );
+            auto pCharge = pFight->getBNpc( wave.layouts.front() );
+            if( !pCharge )
+              return false;
+            if( &wave == &def.waves.front() && !wave.split.empty() )
+            {
+              pCharge->setPos( pSource->getPos() + Common::Vector3{ 15.f, 0.f, 0.f }, false );
+              tick();
+              now += wave.fuseMs;
+              tick();
+              if( pFight->getBNpc( wave.layouts.front() ) || pFight->getBNpc( wave.split.front() ) )
+                return false;
+              use( wave.device );
+              pCharge = pFight->getBNpc( wave.layouts.front() );
+              if( !pCharge )
+                return false;
+            }
+            pCharge->setPos( pSource->getPos(), false );
+            tick();
+            now += wave.fuseMs;
+            tick();
+            if( pFight->getBNpc( wave.layouts.front() ) )
+              return false;
+            if( wave.fragmentCount )
+            {
+              size_t count = 0;
+              for( const auto& [ id, pNpc ] : instance.getBNpcs() )
+                if( pNpc->getTriggerOwnerId() == pSource->getId() && pNpc->getLayoutId() == wave.fragmentLayout )
+                {
+                  ++count;
+                  pNpc->setHp( 0 );
+                }
+              if( count != wave.fragmentCount )
+                return false;
+            }
+          }
+          for( auto layout : wave.layouts )
+            if( wave.device.empty() || layout != wave.layouts.front() )
+              defeat( layout );
+          tick();
+          for( auto layout : wave.split )
+            if( !pFight->getBNpc( layout ) )
+              return false;
+        }
+        if( pFight->getStatus() != EncounterStatus::SUCCESS )
+        {
+          for( const auto& npc : def.participants )
+            if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() )
+              defeat( npc.layoutId );
+          tick();
+        }
+        if( pFight->getStatus() != EncounterStatus::SUCCESS )
+          return false;
+      }
+    }
+    tick();
+    for( size_t i = 0; i < route.at( "treasure" ).size(); ++i )
+      if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
+        return false;
+    if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." || !dungeon.getCheckpoint() ||
+        instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+      return false;
+    instance.unbindPlayer( pPlayer->getId() );
+    Logger::info( "{} objectives, waves, resets, treasure and exit passed", name );
+    return true;
+  }
+
   bool testEncounterInstances()
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 4u, 20001u } )
+    for( const auto contentId : { 2u, 3u, 4u, 20001u } )
     {
       InstanceContentPtr pInstance;
       for( const auto& [ id, pCondition ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
@@ -388,7 +549,12 @@ namespace Sapphire::World::Tests
       if( !pInstance )
         return false;
 
-      if( contentId == 4 )
+      if( contentId == 2 || contentId == 3 )
+      {
+        if( !testDungeon( *pInstance, contentId == 2 ? "tamtara" : "copperbell" ) )
+          return false;
+      }
+      else if( contentId == 4 )
       {
         try
         {

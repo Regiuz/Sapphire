@@ -12,6 +12,11 @@
 
 namespace Sapphire
 {
+  namespace World
+  {
+    class Dungeon;
+  }
+
   class InstanceContent : public Event::Director, public Territory
   {
   public:
@@ -219,7 +224,10 @@ namespace Sapphire
 
     void setControllerEncounter( World::Encounter::EncounterPtr pEncounter );
     World::Encounter::EncounterPtr getControllerEncounter();
+    World::Dungeon& getDungeon();
+
   private:
+    std::unique_ptr< World::Dungeon > m_pDungeon;
     std::shared_ptr< Excel::ExcelStruct< Excel::InstanceContent > > m_instanceConfiguration;
     std::shared_ptr< Excel::ExcelStruct< Excel::ContentFinderCondition > > m_contentFinderCondition;
     std::shared_ptr< Excel::ExcelStruct< Excel::ContentMemberType > > m_contentMemberType;

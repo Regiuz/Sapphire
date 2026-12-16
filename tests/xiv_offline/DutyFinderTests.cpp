@@ -7,6 +7,7 @@
 #include "Actor/Player.h"
 #include "ContentFinder/ContentFinder.h"
 #include "Manager/PartyMgr.h"
+#include "Manager/EventMgr.h"
 #include "Manager/PlayerMgr.h"
 #include "Manager/TaskMgr.h"
 #include "Manager/TerritoryMgr.h"
@@ -208,7 +209,10 @@ bool Tests::testDutyFinder( Entity::Player& player )
   Logger::info( "Duty transfer and level sync passed" );
 
   const auto now = Common::Util::getTimeMs();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  events.eventStart( player, player.getId(), pInstance->getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
   pInstance->onEnterTerritory( player, pInstance->getDirectorId(), 0, 0 );
+  events.eventFinish( player, pInstance->getDirectorId(), 1 );
   player.setDirectorInitialized( true );
   pInstance->updateState( now );
   pInstance->updateState( now + 1500 );

@@ -1,0 +1,162 @@
+{
+  "steps": [
+    {
+      "encounter": "Gatekeepers"
+    },
+    {
+      "objects": [
+        "Tinykey"
+      ]
+    },
+    {
+      "objects": [
+        "Sealedblastingdoor"
+      ],
+      "open": [
+        "Sealedblastingdoor"
+      ]
+    },
+    {
+      "objects": [
+        "Liftlever"
+      ],
+      "open": [
+        "unknown_8",
+        "unknown_12"
+      ],
+      "destination": [ -178, -7, -208 ],
+      "checkpoint": [ -178, -7, -208 ]
+    },
+    {
+      "encounter": "Stonehauler",
+      "open": [
+        "unknown_9",
+        "unknown_10"
+      ]
+    },
+    {
+      "objects": [
+        "Firesand",
+        "Firesand_1"
+      ]
+    },
+    {
+      "objects": [
+        "Powderchamber"
+      ]
+    },
+    {
+      "objects": [
+        "Blastingdevice"
+      ],
+      "open": [
+        "unknown_14"
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "Kottos"
+    },
+    {
+      "objects": [
+        "Tinykey_1"
+      ]
+    },
+    {
+      "objects": [
+        "Sealedblastingdoor_1"
+      ],
+      "open": [
+        "Sealedblastingdoor_1"
+      ]
+    },
+    {
+      "objects": [
+        "Liftlever_2"
+      ],
+      "open": [
+        "unknown_13",
+        "unknown_16"
+      ],
+      "destination": [ 58, -38, 13 ],
+      "checkpoint": [ 58, -38, 13 ]
+    },
+    {
+      "encounters": [
+        "WestShaft",
+        "EastShaft"
+      ]
+    },
+    {
+      "objects": [
+        "Firesand_2",
+        "Firesand_3"
+      ]
+    },
+    {
+      "objects": [
+        "Powderchamber_1"
+      ]
+    },
+    {
+      "objects": [
+        "Blastingdevice_1"
+      ],
+      "open": [
+        "unknown_17"
+      ],
+      "sequence": 2
+    },
+    {
+      "objects": [
+        "Firesand_4"
+      ]
+    },
+    {
+      "encounter": "Ire"
+    },
+    {
+      "objects": [
+        "Firesand_5"
+      ]
+    },
+    {
+      "objects": [
+        "Powderchamber_2"
+      ]
+    },
+    {
+      "objects": [
+        "Blastingdevice_2"
+      ],
+      "open": [
+        "unknown_15"
+      ],
+      "sequence": 3,
+      "checkpoint": [ 28, -38, 107 ]
+    },
+    {
+      "encounter": "Stonebreaker",
+      "open": [
+        "unknown_18"
+      ]
+    },
+    {
+      "encounter": "Gyges"
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "Kottos",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "Ire",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Gyges",
+      "table": "dungeon_final"
+    }
+  ]
+}

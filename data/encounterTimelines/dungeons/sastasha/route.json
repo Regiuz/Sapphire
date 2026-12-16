@@ -1,0 +1,21 @@
+{
+  "steps": [],
+  "treasure": [
+    {
+      "encounter": "Chopper",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "Madison",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Madison2",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Denn",
+      "table": "dungeon_final"
+    }
+  ]
+}

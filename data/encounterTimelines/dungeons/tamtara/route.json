@@ -1,0 +1,72 @@
+{
+  "steps": [
+    {
+      "encounter": "RitualOne"
+    },
+    {
+      "objects": [
+        "Cultistorb"
+      ],
+      "sequence": 1,
+      "checkpoint": [ -6, 30, -17 ]
+    },
+    {
+      "encounter": "RitualTwo"
+    },
+    {
+      "objects": [
+        "Cultistorb_1"
+      ],
+      "sequence": 2,
+      "checkpoint": [ -22, 24, 22 ]
+    },
+    {
+      "encounter": "Rosary"
+    },
+    {
+      "objects": [
+        "Cultistrosary"
+      ]
+    },
+    {
+      "objects": [
+        "Sealedbarrier"
+      ],
+      "open": [
+        "Sealedbarrier"
+      ]
+    },
+    {
+      "encounter": "RitualThree"
+    },
+    {
+      "objects": [
+        "Cultistorb_2",
+        "Cultistorb_3"
+      ],
+      "sequence": 3,
+      "checkpoint": [ -91, 14, 9 ]
+    },
+    {
+      "encounter": "Galvanth"
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "RitualOne",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "RitualTwo",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "RitualThree",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Galvanth",
+      "table": "dungeon_final"
+    }
+  ]
+}

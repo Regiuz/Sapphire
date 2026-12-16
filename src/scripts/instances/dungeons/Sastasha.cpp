@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Random/RNGMgr.h>
 
 #include <Actor/EventObject.h>
@@ -261,6 +262,7 @@ public:
     for( const auto& key : Encounters )
       instance.registerEncounterDefinition( EncounterDefinition::load( std::string( "dungeons/sastasha/" ) + key ), instance.getAsInstanceContent() );
     instance.getEncounter( "Reef" )->init();
+    instance.getDungeon().load( "sastasha" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override

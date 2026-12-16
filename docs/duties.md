@@ -14,7 +14,20 @@
 | Copperbell | 161 | 3 | 3 | 66196 | 3 → 4 |
 | Bowl of Embers | 202 | 56 | 20001 | 65879 | 4 → 5 |
 
-Each row uses ContentMemberType 2, one party of four. The four duties have no item level cap. Tam-Tara and Copperbell still need encounter work. The initial scope excludes alliance matchmaking, roulette bonuses, backfill, minimum item level mode and loot rule overrides.
+Each row uses ContentMemberType 2, one party of four. The four duties have no item level cap. The initial scope excludes alliance matchmaking, roulette bonuses, backfill, minimum item level mode and loot rule overrides.
+
+## Dungeon progression
+
+`data/encounterTimelines/dungeons/<dungeon>/route.json` lists the objectives in order. A step can wait for one encounter, several independent encounters, or every named instance object in any order. Layouts are reserved when the instance loads. Each fight starts when its step becomes available. Completed objectives and shortcuts survive a party wipe. The exit and clear credit become available after the last step. Sastasha keeps its existing director script and uses the treasure section alone.
+
+Version 31 encounters can declare ordered `waves`. A wave without a source waits for the current required group to fall. An HP wave lists an initial source, a percentage and dormant actors. Only the listed protectors grant immunity. A device wave spawns a charge followed by any guards. When the fuse expires the source must be in range for the split. Required fragments count toward completion. Resets clear timers, adds and protection.
+
+* In Tam-Tara, defeat the ritual groups and soulcounters, collect the rosary, open the barrier and disable all four orbs. During Galvanth's fight, kill the imps to break immunity.
+* In Copperbell, collect the keys and firesand, load the powder chambers and operate the devices. The lifts use local warps. Keep Ichorous Ire near the blasting cap for three detonations, then clear the fragments. A missed blast allows a retry. Gyges calls reinforcements at HP thresholds.
+
+The offline equipment pools live in `data/lootTables/dungeons`. Each cleared reward encounter rolls its pool once. Pending rolls belong to the instance. The player chooses Need, Greed or Pass through `!loot`. The offline roster contributes only eligible upgrades. The server and launcher share the automatic equipment ranking. This implementation assumes a single connected owner.
+
+The server tests exercise route progression with simulated kills, object events, missed blasts, resets, completion and treasure. Live verification should cover lift landing positions, door collision, combat pacing, visual effects and director objectives. HP, action timings and drop weights are tuning data.
 
 ## Client evidence
 
