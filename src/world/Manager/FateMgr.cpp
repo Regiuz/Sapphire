@@ -39,6 +39,8 @@ namespace Sapphire::World::Manager
         fate.definition = Encounter::EncounterDefinition::parse( data, folder + file.path().stem().string() );
         const auto& config = data.at( "fate" );
         fate.syncLevel = config.at( "syncLevel" ).get< uint8_t >();
+        fate.enabled = config.value( "enabled", true );
+        fate.startLayout = config.value( "startLayout", 0u );
         fate.duration = config.at( "duration" ).get< uint32_t >();
         fate.cooldown = config.at( "cooldown" ).get< uint32_t >();
         fate.exp = config.at( "exp" ).get< uint32_t >();
@@ -51,6 +53,9 @@ namespace Sapphire::World::Manager
         const auto id = fate.definition.fateId;
         if( !id || !m_fates.emplace( id, std::move( fate ) ).second )
           throw std::invalid_argument( "Missing or duplicate FATE id" );
+        for( const auto& actor : m_fates.at( id ).definition.participants )
+          if( actor.reserveLayout )
+            m_territory.reserveBNpcLayout( actor.layoutId );
       } catch( const std::exception& e )
       {
         Logger::error( "Cannot load FATE {}: {}", file.path().string(), e.what() );
@@ -69,7 +74,7 @@ namespace Sapphire::World::Manager
 
   bool FateMgr::eligible( const Fate& fate, uint64_t time ) const
   {
-    if( fate.pEncounter || time < fate.nextStart )
+    if( !fate.enabled || fate.pEncounter || time < fate.nextStart )
       return false;
     const auto& center = fate.definition.position;
     for( const auto& [ id, other ] : m_fates )
@@ -87,15 +92,30 @@ namespace Sapphire::World::Manager
   {
     auto pEncounter = std::make_shared< Encounter::Encounter >( m_territory.shared_from_this(), nullptr, fate.definition );
     pEncounter->init();
-    pEncounter->update( time );
     fate.pEncounter = std::move( pEncounter );
     fate.started = time;
-    fate.startEpoch = Common::Util::getTimeSeconds();
-    fate.status = Common::FateStatus::Active;
+    fate.startEpoch = 0;
+    fate.status = Common::FateStatus::Preparing;
     fate.finished = 0;
     fate.failed = false;
     fate.progress = 0;
     fate.kills = 0;
+    if( !fate.startLayout )
+      start( fate, time );
+  }
+
+  void FateMgr::start( Fate& fate, uint64_t time )
+  {
+    if( fate.status != Common::FateStatus::Preparing )
+      return;
+
+    fate.started = time;
+    fate.startEpoch = Common::Util::getTimeSeconds();
+    fate.status = Common::FateStatus::Active;
+    fate.pEncounter->update( time );
+    for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
+      if( fate.initialized.count( id ) )
+        sendContext( fate, *pPlayer );
   }
 
   void FateMgr::update( uint64_t time )
@@ -126,6 +146,20 @@ namespace Sapphire::World::Manager
       }
 
       ++active;
+      if( fate.status == Common::FateStatus::Preparing )
+      {
+        for( const auto& [ playerId, pPlayer ] : players )
+        {
+          updatePlayer( fate, *pPlayer );
+          if( fate.initialized.count( playerId ) && pPlayer->isAlive() && inRange( fate, *pPlayer ) )
+          {
+            start( fate, time );
+            break;
+          }
+        }
+        continue;
+      }
+
       fate.pEncounter->update( time );
       if( fate.bossLayout )
       {
@@ -145,7 +179,7 @@ namespace Sapphire::World::Manager
         updatePlayer( fate, *pPlayer );
     }
 
-    if( time < m_nextRoll || active >= 3 )
+    if( time < m_nextRoll || active >= 4 )
       return;
     m_nextRoll = time + 20000;
     std::vector< Fate* > candidates;
@@ -173,6 +207,7 @@ namespace Sapphire::World::Manager
       activate( fate, time );
     } catch( const std::exception& e )
     {
+      remove( fate );
       fate.nextStart = time + fate.cooldown * 1000ULL;
       Logger::error( "Cannot start FATE {}: {}", fate.definition.key, e.what() );
       return;
@@ -202,7 +237,7 @@ namespace Sapphire::World::Manager
     pTime->data() = {};
     pTime->data().fateId = id;
     pTime->data().start = fate.startEpoch;
-    pTime->data().duration = fate.duration;
+    pTime->data().duration = fate.startEpoch ? fate.duration : 0;
     server().queueForPlayer( player.getCharacterId(), pTime );
 
     auto pContext = makeZonePacket< FFXIVIpcFateContextWork >( player.getId() );
@@ -230,6 +265,13 @@ namespace Sapphire::World::Manager
       fate.initialized.insert( player.getId() );
       sendContext( fate, player );
       updatePlayer( fate, player );
+    }
+    else if( command == PacketCommand::FATE_START && fate.status == Common::FateStatus::Preparing &&
+             fate.initialized.count( player.getId() ) && player.isAlive() )
+    {
+      auto pNpc = fate.pEncounter->getBNpc( fate.startLayout );
+      if( pNpc && pNpc->getId() == value && pNpc->isAlive() && Common::Util::distance( player.getPos(), pNpc->getPos() ) <= 6.f )
+        start( fate, Common::Util::getTimeMs() );
     }
     else if( command == PacketCommand::FATE_LEVEL_SYNC && fate.initialized.count( player.getId() ) )
     {
@@ -317,6 +359,9 @@ namespace Sapphire::World::Manager
     if( npc.getBNpcType() == Common::BNpcType::Friendly || ( fate.bossLayout && npc.getLayoutId() != fate.bossLayout ) )
       return;
 
+    if( fate.status != Common::FateStatus::Active )
+      return;
+    fate.pEncounter->onParticipantDefeated( npc );
     ++fate.kills;
     fate.progress = static_cast< uint8_t >( 100ULL * fate.kills / fate.goal );
     const auto targets = npc.getHateList();
@@ -452,13 +497,23 @@ namespace Sapphire::World::Manager
             result.push_back( pNpc );
         return result;
       };
+      if( fate.startLayout )
+      {
+        if( fate.status != Common::FateStatus::Preparing || fate.startEpoch || actors().size() != 1 ||
+            !fate.pEncounter->getBNpc( fate.startLayout ) )
+          return false;
+        pMgr->start( fate, now + 100 );
+        if( fate.status != Common::FateStatus::Active || fate.started != now + 100 )
+          return false;
+      }
       auto spawned = actors();
       if( spawned.empty() || pMgr->eligible( fate, now ) )
         return false;
       for( auto& pNpc : spawned )
       {
         pPlayer->setPos( pNpc->getPos(), false );
-        if( !inRange( fate, *pPlayer ) || pPlayer->canInteractWithFate( *pNpc ) )
+        if( ( pNpc->getBNpcType() != Common::BNpcType::Friendly && !inRange( fate, *pPlayer ) ) ||
+            pPlayer->canInteractWithFate( *pNpc ) )
           return false;
         pPlayer->setFateId( id );
         if( !pNpc->canInteractWithFate( *pPlayer ) )
@@ -477,16 +532,47 @@ namespace Sapphire::World::Manager
         pMgr->finish( fate, now + 1, false );
         pMgr->remove( fate );
         pMgr->activate( fate, now + 2 );
+        pMgr->start( fate, now + 3 );
       }
-      if( !fate.bossLayout )
+      if( id == 142 )
+      {
+        const uint32_t bases[] = { 488, 601, 602 };
+        const uint32_t counts[] = { 1, 3, 9 };
+        const uint32_t hp[] = { 1476, 738, 181 };
+        for( uint32_t generation = 0; generation < 3; ++generation )
+        {
+          const auto wave = actors();
+          if( wave.size() != counts[ generation ] )
+            return false;
+          for( const auto& pNpc : wave )
+          {
+            if( pNpc->getBNpcBaseId() != bases[ generation ] || pNpc->getMaxHp() != hp[ generation ] ||
+                ( generation && pNpc->getLayoutId() != 3852622 ) )
+              return false;
+            pMgr->onDeath( *pNpc );
+            territory.removeActor( pNpc );
+            if( fate.progress != fate.kills * 100 / 13 )
+              return false;
+          }
+        }
+        if( !actors().empty() || fate.kills != 13 )
+          return false;
+        Logger::info( "Lou Carcolh split waves and 13-step progress passed" );
+      }
+      else if( !fate.bossLayout )
       {
         fate.pEncounter->update( now + 30000 );
         const auto cap = actors().size();
         fate.pEncounter->update( now + 60000 );
         if( actors().size() != cap || cap < 2 )
           return false;
-        pMgr->onDeath( *spawned.front() );
-        territory.removeActor( spawned.front() );
+        auto enemy = std::find_if( spawned.begin(), spawned.end(), []( const auto& pNpc ) {
+          return pNpc->getBNpcType() == Common::BNpcType::Enemy;
+        } );
+        if( enemy == spawned.end() )
+          return false;
+        pMgr->onDeath( **enemy );
+        territory.removeActor( *enemy );
         fate.pEncounter->update( now + 90000 );
         if( !fate.progress || actors().size() != cap )
           return false;
@@ -508,7 +594,8 @@ namespace Sapphire::World::Manager
         return false;
       pMgr->finish( fate, now + 300000, true );
       pMgr->remove( fate );
-      if( pMgr->eligible( fate, now + 300001 ) || !pMgr->eligible( fate, fate.nextStart ) || territory.getBNpcs().size() != baseline )
+      if( pMgr->eligible( fate, now + 300001 ) || pMgr->eligible( fate, fate.nextStart ) != fate.enabled ||
+          territory.getBNpcs().size() != baseline )
         return false;
       fate.nextStart = 0;
     }
@@ -545,7 +632,7 @@ namespace Sapphire::World::Manager
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 1 );
     auto pBoss = boss.pEncounter->getBNpc( boss.bossLayout );
     pBoss->hateListAdd( pPlayer, 1 );
-    pBoss->setHp( pBoss->getMaxHp() / 2 );
+    pBoss->setHp( ( pBoss->getMaxHp() + 1 ) / 2 );
     pMgr->update( now + 500 );
     if( boss.progress != 50 )
       return false;
@@ -560,6 +647,24 @@ namespace Sapphire::World::Manager
     if( boss.pEncounter || !boss.announced.empty() || !boss.credit.empty() )
       return false;
     Logger::info( "FATE registration, sync, boss progress and single EXP payout passed" );
+
+    auto& training = pMgr->m_fates.at( 136 );
+    pMgr->activate( training, now + 7100 );
+    auto pRecruit = training.pEncounter->getBNpc( training.startLayout );
+    pPlayer->setPos( pRecruit->getPos(), false );
+    pPlayer->resetHp();
+    pMgr->updatePlayer( training, *pPlayer );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 136, 0 );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, 136, 0 );
+    if( training.status != Common::FateStatus::Preparing )
+      return false;
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, 136, pRecruit->getId() );
+    if( training.status != Common::FateStatus::Active || !training.pEncounter->getBNpc( training.bossLayout ) )
+      return false;
+    pMgr->finish( training, now + 7200, false );
+    pMgr->remove( training );
+    training.nextStart = 0;
+    Logger::info( "FATE recruit interaction and boss activation passed" );
 
     // Advance the actual scheduler through a full rotation, timeout and last-player exit.
     pMgr->m_nextRoll = 0;
@@ -579,7 +684,7 @@ namespace Sapphire::World::Manager
       }
       active.push_back( &fate );
     }
-    if( active.size() != 3 )
+    if( active.size() != 4 )
       return false;
     auto& first = *active.front();
     pPlayer->setLevel( 1 );

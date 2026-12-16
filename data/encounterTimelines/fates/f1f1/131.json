@@ -15,11 +15,14 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 3693140,
-      "hp": 192,
+      "hp": 126,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 7,
+      "baseId": 12,
+      "nameId": 13
     }
   ],
   "director": {
@@ -48,7 +51,8 @@
                   "spawnActor": "ArborBuzzard",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[-167.95, 27.55, -86.05], [-159.21, 18.11, -70.71], [-177.78, 2.73, -102.13], [-186.7, 2.36, -83.3]]
+                  "positions": [[-167.95, 27.55, -86.05], [-159.21, 18.11, -70.71], [-177.78, 2.73, -102.13], [-186.7, 2.36, -83.3]],
+                  "spawnLayouts": [3872334, 3872335, 3872336, 3872334]
                 }
               }
             ]

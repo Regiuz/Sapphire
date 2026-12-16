@@ -3,7 +3,7 @@
   "key": "ThereSSomethingAboutLou",
   "name": "There's Something about Lou",
   "arena": {"type": "cylinder", "center": [-334.97, 21.2, 191.55], "radius": 62.97, "height": 11.2},
-  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3863423},
+  "completion": {"type": "defeatCount", "count": 13},
   "fate": {"id": 142, "level": 14, "syncLevel": 19, "rangeId": 3852613, "duration": 900, "cooldown": 480, "exp": 1380, "gil": 28, "seals": 80},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
   "bgm": {},
@@ -15,11 +15,63 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 3863423,
-      "hp": 1758,
+      "hp": 1476,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "onDefeat": {
+        "type": "bNpcSpawner",
+        "startTime": 0,
+        "data": {
+          "spawnActor": "MediumLou",
+          "count": 3,
+          "maxCount": 3,
+          "spawnLayouts": [3852622, 3852622, 3852622],
+          "offsets": [[0, 0, 5], [-4.375, 0, -2.5], [4.375, 0, -2.5]]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "MediumLou",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1133179,
+      "hp": 738,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "baseId": 601,
+      "nameId": 448,
+      "onDefeat": {
+        "type": "bNpcSpawner",
+        "startTime": 0,
+        "data": {
+          "spawnActor": "SmallLou",
+          "count": 3,
+          "maxCount": 3,
+          "spawnLayouts": [3852622, 3852622, 3852622],
+          "offsets": [[0, 0, 3], [-2.625, 0, -1.5], [2.625, 0, -1.5]]
+        }
+      },
+      "level": 14
+    },
+    {
+      "id": 3,
+      "name": "SmallLou",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1133181,
+      "hp": 181,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "baseId": 602,
+      "nameId": 448,
+      "level": 14
     }
   ],
   "director": {
@@ -46,5 +98,6 @@
   },
   "eobjs": [],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "ambientActions": [{"nameId": 448, "actionId": 381, "cooldownMs": 10500, "range": 3, "fallbackPotency": 100}]
 }

@@ -189,6 +189,21 @@ namespace Sapphire::World::Encounter
 
       TimelineActor& actor = actorNameMap[ actorName ];
 
+      if( actorV.contains( "onDefeat" ) )
+      {
+        const auto& step = actorV.at( "onDefeat" );
+        if( !json.contains( "fate" ) || actor.getType() != TimelineActorType::BattleNpc ||
+            step.at( "type" ) != "bNpcSpawner" || step.value( "startTime", 0u ) )
+          throw std::invalid_argument( "Expected an immediate FATE defeat spawner" );
+
+        Timepoint timepoint;
+        timepoint.from_json( step, actorNameMap, actor.m_layoutId );
+        auto pSpawner = std::static_pointer_cast< TimepointDataBNpcSpawner >( timepoint.getData() );
+        if( pSpawner->m_offsets.empty() || !pSpawner->m_emitters.empty() )
+          throw std::invalid_argument( "Defeat waves require offsets from the defeated actor" );
+        pack->m_defeatSpawners.emplace( actor.m_layoutId, pSpawner );
+      }
+
       auto& phaseV = actorV.at( "phases" );
 
       for( const auto& phaseJ : phaseV.items() )
@@ -397,6 +412,12 @@ namespace Sapphire::World::Encounter
     pack->setName( name );
     pack->setPath( fileName );
     return pack;
+  }
+
+  const TimepointDataBNpcSpawner* TimelinePack::getDefeatSpawner( uint32_t layoutId ) const
+  {
+    auto it = m_defeatSpawners.find( layoutId );
+    return it == m_defeatSpawners.end() ? nullptr : it->second.get();
   }
 
   void TimelinePack::setName( const std::string& name )

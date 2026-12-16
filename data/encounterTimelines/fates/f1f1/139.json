@@ -15,11 +15,14 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1415346,
-      "hp": 243,
+      "hp": 192,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 10,
+      "baseId": 20,
+      "nameId": 20
     },
     {
       "id": 2,
@@ -27,13 +30,29 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1135937,
-      "hp": 243,
+      "hp": 192,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": [],
-      "baseId": 517,
-      "nameId": 19
+      "baseId": 19,
+      "nameId": 19,
+      "level": 10
+    },
+    {
+      "id": 3,
+      "name": "ZombiePikeman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1135938,
+      "hp": 192,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 18,
+      "nameId": 182
     }
   ],
   "director": {
@@ -58,13 +77,25 @@
                 "id": 1,
                 "type": "bNpcSpawner",
                 "startTime": 0,
-                "data": {"spawnActor": "MagickedBones", "count": 2, "maxCount": 2, "positions": [[-140.51, -30.19, 307.7], [-163.22, -27.71, 293.55]]}
+                "data": {
+                  "spawnActor": "MagickedBones",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-140.51, -30.19, 307.7], [-163.22, -27.71, 293.55]],
+                  "spawnLayouts": [3852560, 3852560]
+                }
               },
               {
                 "id": 2,
                 "type": "bNpcSpawner",
                 "startTime": 0,
-                "data": {"spawnActor": "ZombieMage", "count": 1, "maxCount": 2, "positions": [[-138.41, -23.38, 267.29], [-167.69, -27.62, 297.9]]}
+                "data": {"spawnActor": "ZombieMage", "count": 1, "maxCount": 1, "positions": [[-138.41, -23.38, 267.29]], "spawnLayouts": [3852560]}
+              },
+              {
+                "id": 3,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "ZombiePikeman", "count": 1, "maxCount": 1, "positions": [[-167.69, -27.62, 297.9]], "spawnLayouts": [3852560]}
               }
             ]
           }

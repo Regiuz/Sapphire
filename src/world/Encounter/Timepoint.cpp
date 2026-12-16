@@ -400,6 +400,18 @@ namespace Sapphire::World::Encounter
             ( !pSpawn->m_offsets.empty() && pSpawn->m_offsets.size() != pSpawn->m_maxCount ) )
           throw std::invalid_argument( "Expected one emitter per spawn and one offset per slot" );
         pSpawn->m_positions = data.value( "positions", std::vector< std::vector< float > >{} );
+        if( data.contains( "spawnLayouts" ) )
+        {
+          const auto& layouts = data.at( "spawnLayouts" );
+          if( !layouts.is_array() || layouts.size() != pSpawn->m_maxCount )
+            throw std::invalid_argument( "Expected one spawn layout per slot" );
+          for( const auto& layout : layouts )
+          {
+            if( !layout.is_number_integer() || layout <= 0 || layout > UINT32_MAX )
+              throw std::invalid_argument( "Invalid spawn layout" );
+            pSpawn->m_spawnLayouts.push_back( layout.get< uint32_t >() );
+          }
+        }
         if( !selfLayoutId )
         {
           if( !pSpawn->m_emitters.empty() || !pSpawn->m_offsets.empty() || pSpawn->m_positions.size() != pSpawn->m_maxCount )

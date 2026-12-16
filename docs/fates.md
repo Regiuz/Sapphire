@@ -7,7 +7,11 @@ The server discovers version 31 encounters under `data/encounterTimelines/fates/
 - Put one definition per FATE in the zone folder. Use a cylinder in world units. Its height is measured from the center in each direction. The FATE ID, level, sync ceiling and range layout ID come from the 3.3 Fate sheet. The centers and extents come from matching the range IDs to the zone's planevent layers.
 - The director is a timeline actor with no entity, position or controller. Use its phases and schedules for opening spawns, cadence and population limits. An ordinary actor timeline can drive individual combat mechanics. Leave lockout disabled.
 - Use `bNpcSpawn` for a named dormant layout. `engageActor` starts combat with an already present actor. See [Training Day](../data/encounterTimelines/fates/f1f1/136.json) for a protected recruit and an officer.
-- A director's `bNpcSpawner` uses one absolute XYZ position per slot. Each wave borrows a layout's data and has independent entity IDs, without claiming normal world spawns. Optional `baseId` and `nameId` select another monster for that template. See [Sleep Tight](../data/encounterTimelines/fates/f1f1/139.json) for two concurrent enemy groups. Ordinary BNpc-owned spawners still use relative offsets and optional emitters.
+- A director's `bNpcSpawner` uses an absolute XYZ position per slot. Each spawn has its own entity ID. Set `spawnLayouts` to supply a layout ID for each slot, including repeated IDs. The source template supplies the base and name unless the actor overrides `baseId` and `nameId`. Wave actors default to the event level unless they specify `level`. Single actors spawned directly by layout keep their layout level. See [Sleep Tight](../data/encounterTimelines/fates/f1f1/139.json) for three concurrent enemy groups.
+- Set `binding.reserveLayout` only when a FATE owns a layout that would otherwise spawn in the open world. Borrowed templates do not need a reservation.
+- An actor's `onDefeat` can run an immediate `bNpcSpawner` with offsets relative to the defeated actor. [There's Something about Lou](../data/encounterTimelines/fates/f1f1/142.json) uses this twice. The encounter tracks each generation by entity so a shared layout does not cause the wrong split.
+- `ambientActions` selects actors by name ID within the event. An optional `fallbackPotency` applies only when the normal action lookup has no usable effects. It leaves the global action table unchanged.
+- For a waiting NPC, set `fate.startLayout` to an initial friendly actor. The director and countdown wait for a starter interaction or a living player with an initialized event to enter the area. A waiting encounter expires after one duration.
 - `completion.type` is `defeatCount`. The count includes only event enemies. `targetLayout` restricts the objective to a particular boss and displays its missing HP percentage. `protectLayout` ends the event in failure if that actor falls. Timing and cooldowns in the `fate` block are seconds. Timeline offsets and intervals are milliseconds.
 
 The territory manages registration, timeouts, contribution, rewards and cleanup. Each active FATE owns a separate encounter. No dungeon director or territory script drives the waves.
@@ -26,6 +30,8 @@ Local IDA input MD5s were `d1250f062d15c36a1449d46b9bacf63b` (DX9) and `719d9a64
 
 DX9 E8FFC0 acknowledges loaded data with command 0x32A. E93370 requests context with 0x32C. E8DDA0 requests sync with 0x32D and arguments for ID and enable. The server validates current territory, announcement, range and level. The player and their called companions share participation. Leaving the range drops event enmity and releases a level cap applied by the FATE.
 
+DX9 E93120 sends command 0x329 with a context field and entity ID. Sapphire interprets the first argument as the FATE ID and accepts the second only for the live starter within six world units. The first argument and exact interaction flow still need a 3.3 client test.
+
 | Zone IPC | DX9 evidence |
 | --- | --- |
 | 0x2DA | E8F2D0 reads the ID, reference, radius, height and signed XYZ. All five spatial values are centimeters. The static range uses the invalid actor sentinel. |
@@ -35,16 +41,24 @@ DX9 E8FFC0 acknowledges loaded data with command 0x32A. E93370 requests context 
 
 ## Coverage and tuning
 
-The 22 timelines include 13 wave events, eight bosses and one defense. Sprig Cleaning and Tastes Like Chick are included because the 3.3 client contains their records and ranges. The [community list](https://ffxiv.consolegameswiki.com/wiki/The_Black_Shroud_FATEs) marks them retired and does not establish their historical availability. It also supplies provisional maximum rewards. Enemy references include [Lethe on My Mind](https://ffxiv.consolegameswiki.com/wiki/Lethe_on_My_Mind), [A Mother Scorned](https://ffxiv.consolegameswiki.com/wiki/A_Mother_Scorned) and [Sleep Tight](https://ffxiv.consolegameswiki.com/wiki/Sleep_Tight).
+The local reference capture covers 25 visits to Central Shroud, 476 FATE state observations and 177 actor observations with nonzero FATE IDs. It comes from build `2026.10.16.0000.0000`. Use it for encounter behavior. In particular its active state is 4, while the 3.3 DX9 client tests for 2 at E8FBA0. Keep the 3.3 mapping for packets.
 
-The offline tuning allows three non-overlapping events, filling one slot every 20 seconds. The first draw prefers events within five levels of a player in the zone. Waves refill every 12 seconds. Active events last up to 15 minutes. A completed or timed-out event waits five minutes for waves and eight for bosses or defense. Emptying the zone clears the active encounters. No timers are persisted across server restarts.
+Twenty combat and defense events run in rotation. All 39 distinct combinations of FATE ID, base ID, name ID, level, maximum HP and layout ID recorded for those events have matching timeline entries. The capture also includes two collection events, What's Your Poison (601) and If I Only Had a Soul (603). Their item collection and hand-ins remain unimplemented.
+
+Two more timelines, Sprig Cleaning (122) and Tastes Like Chick (138), are opt-in via `fate.enabled`. Both have records and ranges in the 3.3 data. Neither appeared during the sampled visits. The [community list](https://ffxiv.consolegameswiki.com/wiki/The_Black_Shroud_FATEs) marks them retired without establishing a date. It also supplies provisional maximum rewards.
+
+- Lou Carcolh splits into three medium enemies, each of which splits into three small enemies. Every defeat counts, including the original. The recorded progress matches the integer part of 100 times the number of defeats divided by 13.
+- Training Day and The Lindwurm Has Turned begin with a friendly actor. Clever Girls, Spirithold Run and Lady Killer also have supporting actors. In Spite of It All has two additional spriggans that do not count toward the boss objective.
+- The observed progress increments support 12 defeats in Lethe on My Mind, 16 in Spirithold Run and 15 in Love Is in the Air. Some events may scale. For example, 12 defeats fit most Clever Girls samples but do not explain a 20% reading.
+
+The offline scheduler allows four non-overlapping events, the median active count observed across visits. It fills one slot every 20 seconds. The first draw prefers events within five levels of a player in the zone. Active events last up to 15 minutes. Cooldowns are five or eight minutes. Emptying the zone clears the active encounters. Timers do not persist across server restarts.
 
 Each eligible player gets one credit per kill if they or an eligible party member were on that enemy's hate list. Success grants 100%, 60% or 30% of base rewards for at least half the objective, at least a quarter or any smaller positive contribution. A player must still be participating at completion. Nearby living companions receive the corresponding EXP through their regular progression path. Failure grants no completion payout. Normal kill rewards are separate.
 
-These rates, rotation, enemy mixes, wave locations, HP and contribution thresholds are estimates. Bosses use Sapphire combat AI. Additional boss abilities, supporting actors, rare drops, special events and cross-zone Steel Reign remain outside this pass. What's Your Poison (601) and If I Only Had a Soul (603) need collection work and hand-ins.
+The capture does not establish historical HP, all spawn locations, scaling, rotation rules, reward thresholds or exact skill damage. Frost Breath, Aqueous Discharge and Heartstopper use provisional potency 100. Bosses use Sapphire combat AI. Additional abilities, rare drops, special events and cross-zone Steel Reign remain outside this pass.
 
 ## Verification
 
-Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises timeline spawning, refill limits, objectives, cleanup and cooldowns. A temporary player exercises registration, sync, boss progress and EXP. Currency writes are disabled for that player.
+Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises all 22 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled.
 
 For client verification, enter Central Shroud, inspect the map and countdown, then cross an event boundary above the sync ceiling. Accept sync and check companion levels. Defeat an enemy, leave and re-enter the range, and complete the objective. Check the results panel, currency deltas and removal of the marker and level cap.

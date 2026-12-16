@@ -15,11 +15,14 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 3693180,
-      "hp": 887,
+      "hp": 714,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 28,
+      "baseId": 305,
+      "nameId": 236
     }
   ],
   "director": {
@@ -48,7 +51,8 @@
                   "spawnActor": "Revenant",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[-418.46, 65.48, -57.13], [-419.87, 64.38, -52.9], [-419.86, 58.27, -36.8], [-415.42, 60.47, -96.08]]
+                  "positions": [[-418.46, 65.48, -57.13], [-419.87, 64.38, -52.9], [-419.86, 58.27, -36.8], [-415.42, 60.47, -96.08]],
+                  "spawnLayouts": [4309239, 4309239, 4309239, 4309239]
                 }
               }
             ]

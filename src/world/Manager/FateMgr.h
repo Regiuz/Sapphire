@@ -33,6 +33,8 @@ namespace Sapphire::World::Manager
       uint8_t syncLevel;
       uint32_t bossLayout{ 0 };
       uint32_t protectLayout{ 0 };
+      uint32_t startLayout{ 0 };
+      bool enabled{ true };
       bool failed{ false };
       uint64_t nextStart{ 0 };
       uint64_t started{ 0 };
@@ -53,6 +55,7 @@ namespace Sapphire::World::Manager
     uint64_t m_nextUpdate{ 0 };
     bool eligible( const Fate& fate, uint64_t time ) const;
     void activate( Fate& fate, uint64_t time );
+    void start( Fate& fate, uint64_t time );
     void finish( Fate& fate, uint64_t time, bool success );
     void remove( Fate& fate );
     void updatePlayer( Fate& fate, Entity::Player& player );

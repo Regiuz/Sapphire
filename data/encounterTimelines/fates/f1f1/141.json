@@ -3,7 +3,7 @@
   "key": "LoveIsInTheAir",
   "name": "Love Is in the Air",
   "arena": {"type": "cylinder", "center": [45.8, -23.99, 230.95], "radius": 53.51, "height": 14.15},
-  "completion": {"type": "defeatCount", "count": 12},
+  "completion": {"type": "defeatCount", "count": 15},
   "fate": {"id": 141, "level": 11, "syncLevel": 16, "rangeId": 3852600, "duration": 900, "cooldown": 300, "exp": 1000, "gil": 22, "seals": 63},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
   "bgm": {},
@@ -15,11 +15,14 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1133206,
-      "hp": 217,
+      "hp": 160,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 9,
+      "baseId": 620,
+      "nameId": 10
     }
   ],
   "director": {
@@ -48,7 +51,8 @@
                   "spawnActor": "Diremite",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[41.86, -24.92, 237.65], [38.11, -25.83, 240.51], [28.55, -24.06, 233.3], [37.96, -26.77, 257.59]]
+                  "positions": [[41.86, -24.92, 237.65], [38.11, -25.83, 240.51], [28.55, -24.06, 233.3], [37.96, -26.77, 257.59]],
+                  "spawnLayouts": [3852601, 3852601, 3852601, 3852601]
                 }
               }
             ]

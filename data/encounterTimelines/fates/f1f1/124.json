@@ -15,11 +15,14 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 2320651,
-      "hp": 217,
+      "hp": 143,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 8,
+      "baseId": 57,
+      "nameId": 54
     }
   ],
   "director": {
@@ -48,7 +51,8 @@
                   "spawnActor": "HornetSwarm",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[298.86, -31.63, 399.87], [306.35, -32.27, 397.18], [299.93, -32.79, 409.43], [279.72, -31.64, 390.24]]
+                  "positions": [[298.86, -31.63, 399.87], [306.35, -32.27, 397.18], [299.93, -32.79, 409.43], [279.72, -31.64, 390.24]],
+                  "spawnLayouts": [3841364, 3841367, 3841372, 3841364]
                 }
               }
             ]

@@ -28,7 +28,7 @@ namespace Sapphire::World::Action
 
     uint32_t getResultId() const;
 
-    bool init();
+    bool init( uint16_t fallbackPotency = 0 );
 
     void setPos( const Common::Vector3& pos );
     void setCastOrigin( const Common::Vector3& origin ) { m_castOrigin = origin; }

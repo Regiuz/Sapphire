@@ -1185,10 +1185,7 @@ World::Encounter::EncounterPtr Territory::registerEncounterDefinition( const Wor
   if( def.version == 31 )
   {
     for( const auto& actor : def.participants )
-    {
-      auto matches = [ & ]( const SpawnInfo& spawn ) { return spawn.infoPtr->instanceId == actor.layoutId; };
-      m_spawnInfo.erase( std::remove_if( m_spawnInfo.begin(), m_spawnInfo.end(), matches ), m_spawnInfo.end() );
-    }
+      reserveBNpcLayout( actor.layoutId );
   }
   auto pEncounter = std::make_shared< World::Encounter::Encounter >( shared_from_this(), pDirector, def );
   addEncounter( def.key, pEncounter );
@@ -1251,24 +1248,30 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutIdNoPush( uint32_t layoutId, uint
   return pBNpc;
 }
 
-Entity::BNpcPtr Territory::createFateBNpc( uint32_t layoutId, uint8_t level, const Common::Vector3& position,
-                                           uint32_t baseId, uint32_t nameId )
+void Territory::reserveBNpcLayout( uint32_t layoutId )
 {
-  auto it = m_bNpcBaseMap.find( layoutId );
+  auto matches = [ layoutId ]( const SpawnInfo& spawn ) { return spawn.infoPtr->instanceId == layoutId; };
+  m_spawnInfo.erase( std::remove_if( m_spawnInfo.begin(), m_spawnInfo.end(), matches ), m_spawnInfo.end() );
+}
+
+Entity::BNpcPtr Territory::createFateBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
+                                          uint8_t fateLevel, const Common::Vector3& position )
+{
+  auto it = m_bNpcBaseMap.find( actor.layoutId );
   if( it == m_bNpcBaseMap.end() )
     return nullptr;
 
   // A wave borrows a template without claiming its world spawn or respawn timer.
   auto pInfo = std::make_shared< Common::BNpcCacheEntry >( *it->second );
-  pInfo->instanceId = 0;
-  pInfo->Level = level;
+  pInfo->instanceId = spawnLayout;
+  pInfo->Level = actor.level ? actor.level : fateLevel;
   pInfo->LinkGroup = 0;
   pInfo->LinkFamily = 0;
   pInfo->LinkParent = 0;
-  if( baseId && nameId )
+  if( actor.baseId && actor.nameId )
   {
-    pInfo->BaseId = baseId;
-    pInfo->NameId = nameId;
+    pInfo->BaseId = actor.baseId;
+    pInfo->NameId = actor.nameId;
   }
   auto spawn = position;
   if( m_pNaviProvider )
@@ -1280,7 +1283,7 @@ Entity::BNpcPtr Territory::createFateBNpc( uint32_t layoutId, uint8_t level, con
   pInfo->x = spawn.x;
   pInfo->y = spawn.y;
   pInfo->z = spawn.z;
-  auto pNpc = std::make_shared< Entity::BNpc >( getNextActorId(), pInfo, *this );
+  auto pNpc = std::make_shared< Entity::BNpc >( getNextActorId(), pInfo, *this, actor.hp, actor.type );
   pNpc->setTriggerOwnerId( 0 );
   pNpc->init();
   return pNpc;

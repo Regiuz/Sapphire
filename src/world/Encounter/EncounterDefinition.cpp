@@ -1,6 +1,7 @@
 #include "Encounter.h"
 #include "Timepoint.h"
 
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 
@@ -100,12 +101,18 @@ namespace Sapphire::World::Encounter
     def.linkParticipants = data.value( "linkParticipants", false );
     if( data.contains( "ambientActions" ) )
     {
-      require( def.ambient && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
+      require( ( def.ambient || def.fateId ) && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
       for( const auto& action : data.at( "ambientActions" ) )
       {
         EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
                               action.at( "range" ).get< float >(), action.value( "hpMax", 100u ), action.value( "targetSelf", false ) };
         require( rule.range > 0 && rule.hpMax <= 100, "Invalid action range or HP threshold" );
+        if( action.contains( "fallbackPotency" ) )
+        {
+          const auto potency = positive( action.at( "fallbackPotency" ) );
+          require( potency <= UINT16_MAX, "Invalid action potency" );
+          rule.fallbackPotency = static_cast< uint16_t >( potency );
+        }
         def.actions[ positive( action.at( "nameId" ) ) ].push_back( rule );
       }
     }
@@ -166,6 +173,12 @@ namespace Sapphire::World::Encounter
       EncounterBNpc npc{};
       npc.type = actor.value( "friendly", false ) ? Common::BNpcType::Friendly : Common::BNpcType::Enemy;
       npc.layoutId = positive( actor.at( "layoutId" ) );
+      npc.reserveLayout = binding.value( "reserveLayout", false );
+      if( actor.contains( "level" ) )
+      {
+        require( def.fateId && positive( actor.at( "level" ) ) <= 60, "Invalid FATE actor level" );
+        npc.level = actor.at( "level" ).get< uint8_t >();
+      }
       if( actor.contains( "baseId" ) || actor.contains( "nameId" ) )
       {
         require( def.fateId && binding.at( "activation" ) == "timeline", "Only FATE wave templates may override a BNpc" );
@@ -217,6 +230,13 @@ namespace Sapphire::World::Encounter
     if( def.fateId )
     {
       require( !layouts.empty() && data.contains( "director" ), "Expected FATE participants and a director" );
+      if( data.at( "fate" ).contains( "startLayout" ) )
+      {
+        const auto layout = positive( data.at( "fate" ).at( "startLayout" ) );
+        require( std::any_of( def.participants.begin(), def.participants.end(), [ layout ]( const auto& npc ) {
+          return npc.layoutId == layout && !npc.timelineOnly && npc.type == Common::BNpcType::Friendly;
+        } ), "FATE starter must be an initial friendly actor" );
+      }
       for( const auto* key : { "targetLayout", "protectLayout" } )
         if( completion.contains( key ) )
           require( layouts.count( positive( completion.at( key ) ) ) != 0, "Unknown FATE objective layout" );

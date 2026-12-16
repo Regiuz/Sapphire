@@ -413,6 +413,7 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
   switch( data.Id )
   {
+    case PacketCommand::FATE_START:
     case PacketCommand::FATE_INIT_RETURN:
     case PacketCommand::FATE_SYNC_CONTEXT_WORK:
     case PacketCommand::FATE_LEVEL_SYNC:

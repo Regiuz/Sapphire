@@ -20,8 +20,9 @@
       "completionRole": "supporting",
       "phases": [],
       "subactors": [],
-      "baseId": 16,
-      "nameId": 542
+      "baseId": 606,
+      "nameId": 542,
+      "level": 8
     }
   ],
   "director": {
@@ -50,7 +51,8 @@
                   "spawnActor": "ChargingHog",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[422, 27.11, 102.2], [433.58, 32.21, 101.77], [436.86, 32.76, 99.3], [428.25, 31.72, 122.21]]
+                  "positions": [[422, 27.11, 102.2], [433.58, 32.21, 101.77], [436.86, 32.76, 99.3], [428.25, 31.72, 122.21]],
+                  "spawnLayouts": [3872321, 3872322, 3872321, 3872322]
                 }
               }
             ]

@@ -67,7 +67,8 @@ void ActionMgr::handleItemManipulationAction( Entity::Player& player, uint32_t a
   action->start();
 }
 
-void ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uint64_t targetId, uint16_t requestId )
+void ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uint64_t targetId, uint16_t requestId,
+                                      uint16_t fallbackPotency )
 {
   auto action = Action::make_Action( src.getAsChara(), actionId, requestId );
 
@@ -75,7 +76,7 @@ void ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uin
   action->setPos( src.getPos() );
   action->setRot( src.getRot() );
 
-  if( !action->init() )
+  if( !action->init( fallbackPotency ) )
     return;
 
   auto actionData = action->getActionData();

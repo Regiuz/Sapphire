@@ -15,7 +15,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 3862268,
-      "hp": 1608,
+      "hp": 2776,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],

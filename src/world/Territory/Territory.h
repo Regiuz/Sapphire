@@ -23,6 +23,11 @@
 
 namespace Sapphire
 {
+  namespace World::Encounter
+  {
+    struct EncounterBNpc;
+  }
+
   namespace World::Manager
   {
     class FateMgr;
@@ -204,8 +209,9 @@ namespace Sapphire
     Entity::BNpcPtr createBNpcFromLayoutIdNoPush( uint32_t levelId, uint32_t hp, Common::BNpcType bnpcType, uint32_t triggerOwnerId = 0, World::AI::Controller::ControllerUPtr pController = nullptr );
 
     World::Manager::FateMgr* getFateMgr() const { return m_pFateMgr.get(); }
-    Entity::BNpcPtr createFateBNpc( uint32_t layoutId, uint8_t level, const Common::Vector3& position,
-                                    uint32_t baseId, uint32_t nameId );
+    void reserveBNpcLayout( uint32_t layoutId );
+    Entity::BNpcPtr createFateBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
+                                    uint8_t fateLevel, const Common::Vector3& position );
 
     Entity::GameObjectPtr getEntityById( uint32_t entityId );
 

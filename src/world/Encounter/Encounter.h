@@ -80,6 +80,7 @@ namespace Sapphire::World::Encounter
     float range;
     uint32_t hpMax;
     bool targetSelf;
+    uint16_t fallbackPotency{ 0 };
   };
 
   struct EncounterBNpc
@@ -95,6 +96,8 @@ namespace Sapphire::World::Encounter
     bool targetInstigator{ false };
     uint32_t baseId{ 0 };
     uint32_t nameId{ 0 };
+    uint8_t level{ 0 };
+    bool reserveLayout{ false };
   };
 
   struct EncounterDefinition
@@ -206,6 +209,7 @@ namespace Sapphire::World::Encounter
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
+    void onParticipantDefeated( Entity::BNpc& npc );
     void spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner );
     void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );

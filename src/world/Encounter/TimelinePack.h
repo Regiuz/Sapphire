@@ -29,6 +29,8 @@ namespace Sapphire::ScriptAPI
 
 namespace Sapphire::World::Encounter
 {
+  struct TimepointDataBNpcSpawner;
+
   enum class TimelinePackType : uint32_t
   {
     Solo,
@@ -42,6 +44,7 @@ namespace Sapphire::World::Encounter
     using TimeLinePackPtr = std::shared_ptr< TimelinePack >;
     TimelinePackType m_type{ TimelinePackType::EncounterFight };
     std::vector< TimelineActor > m_timelineActors;
+    std::unordered_map< uint32_t, std::shared_ptr< TimepointDataBNpcSpawner > > m_defeatSpawners;
     std::string m_name;
     std::string m_path;
 
@@ -69,6 +72,7 @@ namespace Sapphire::World::Encounter
       m_name( rhs.m_name ),
       m_path( rhs.m_path ),
       m_timelineActors( rhs.m_timelineActors ),
+      m_defeatSpawners( rhs.m_defeatSpawners ),
       m_selectors( rhs.m_selectors ),
       m_mechanicDefinitions( rhs.m_mechanicDefinitions ),
       m_startTime( 0 )
@@ -78,6 +82,8 @@ namespace Sapphire::World::Encounter
     }
 
     TimelinePack( TimelinePackType type ) : m_type( type ) {}
+
+    const TimepointDataBNpcSpawner* getDefeatSpawner( uint32_t layoutId ) const;
 
     void setName( const std::string& name );
 

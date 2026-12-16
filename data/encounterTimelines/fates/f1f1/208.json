@@ -15,11 +15,27 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1411000,
-      "hp": 126,
+      "hp": 68,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 4,
+      "baseId": 49,
+      "nameId": 49
+    },
+    {
+      "id": 2,
+      "name": "EntomophobicWoodcutter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4035024,
+      "hp": 540,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
     }
   ],
   "director": {
@@ -48,7 +64,8 @@
                   "spawnActor": "LittleLadybug",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[350.97, 0.98, 26.88], [374.9, 1.7, -22.72], [376.17, 7.18, 48.65], [344.6, 0.1, 26.36]]
+                  "positions": [[350.97, 0.98, 26.88], [374.9, 1.7, -22.72], [376.17, 7.18, 48.65], [344.6, 0.1, 26.36]],
+                  "spawnLayouts": [4011105, 4013142, 4035059, 4011105]
                 }
               }
             ]

@@ -86,7 +86,7 @@ std::shared_ptr< Excel::ExcelStruct< Excel::Action > > Action::Action::getAction
   return m_actionData;
 }
 
-bool Action::Action::init()
+bool Action::Action::init( uint16_t fallbackPotency )
 {
   if( !m_actionData )
   {
@@ -172,6 +172,9 @@ bool Action::Action::init()
     m_lutEntry.nextCombo.clear();
     m_lutEntry.aggroModifier = 1;
   }
+
+  if( fallbackPotency && !hasValidLutEntry() )
+    m_lutEntry.potency = fallbackPotency;
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
   if( m_castOrigin )

@@ -317,6 +317,7 @@ namespace Sapphire::World::Encounter
     std::vector< std::string > m_emitters;
     std::vector< std::vector< float > > m_offsets;
     std::vector< std::vector< float > > m_positions;
+    std::vector< uint32_t > m_spawnLayouts;
   };
 
   struct TimepointDataEObjTimeline : public TimepointData {

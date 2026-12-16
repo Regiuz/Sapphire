@@ -11,7 +11,7 @@
   "actors": [
     {
       "id": 1,
-      "name": "ForestFunguar",
+      "name": "EnchantedFunguar",
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1132991,
@@ -19,7 +19,10 @@
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "level": 4,
+      "baseId": 593,
+      "nameId": 543
     }
   ],
   "director": {
@@ -45,10 +48,11 @@
                 "type": "bNpcSpawner",
                 "startTime": 0,
                 "data": {
-                  "spawnActor": "ForestFunguar",
+                  "spawnActor": "EnchantedFunguar",
                   "count": 3,
                   "maxCount": 4,
-                  "positions": [[196.17, -2.8, -153.24], [180.75, -1.61, -140.77], [171.94, -0.58, -143.13], [218.81, -6.46, -138.38]]
+                  "positions": [[196.17, -2.8, -153.24], [180.75, -1.61, -140.77], [171.94, -0.58, -143.13], [218.81, -6.46, -138.38]],
+                  "spawnLayouts": [3841530, 3841530, 3841530, 3841530]
                 }
               }
             ]

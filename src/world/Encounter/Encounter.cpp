@@ -276,6 +276,23 @@ namespace Sapphire::World::Encounter
     m_definition = definition;
   }
 
+  void Encounter::onParticipantDefeated( Entity::BNpc& npc )
+  {
+    // Different generations can share the same client layout. Resolve the timeline
+    // template by the spawned entity, before the next refill can reuse the slot.
+    auto layout = npc.getLayoutId();
+    for( const auto& [ key, slots ] : m_spawnSlots )
+    {
+      if( std::find( slots.begin(), slots.end(), npc.getId() ) != slots.end() )
+      {
+        layout = key.second;
+        break;
+      }
+    }
+    if( auto pSpawner = m_pTimeline->getDefeatSpawner( layout ) )
+      spawnWave( npc.getAsBNpc(), *pSpawner );
+  }
+
   void Encounter::spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner )
   {
     auto it = std::find_if( m_definition.participants.begin(), m_definition.participants.end(), [ & ]( const auto& actor ) {
@@ -307,16 +324,33 @@ namespace Sapphire::World::Encounter
       if( slots[ slot ] )
         continue;
       Entity::BNpcPtr pChild;
-      if( pOwner )
-        pChild = m_pTeri->createBNpcFromLayoutIdNoPush( it->layoutId, it->hp, it->type, ownerId );
-      else
+      if( m_definition.fateId )
       {
-        const auto& pos = spawner.m_positions.at( slot );
-        pChild = m_pTeri->createFateBNpc( it->layoutId, m_definition.fateLevel, { pos[ 0 ], pos[ 1 ], pos[ 2 ] }, it->baseId, it->nameId );
+        Common::Vector3 position{};
+        if( pOwner )
+        {
+          position = pOwner->getPos();
+          if( !spawner.m_offsets.empty() )
+          {
+            const auto& offset = spawner.m_offsets.at( slot );
+            position = Common::Util::getOffsettedPosition( position, pOwner->getRot(), offset[ 0 ], offset[ 1 ], offset[ 2 ] );
+          }
+        }
+        else
+        {
+          const auto& pos = spawner.m_positions.at( slot );
+          position = { pos[ 0 ], pos[ 1 ], pos[ 2 ] };
+        }
+        const auto layout = spawner.m_spawnLayouts.empty() ? 0u : spawner.m_spawnLayouts.at( slot );
+        pChild = m_pTeri->createFateBNpc( *it, layout, m_definition.fateLevel, position );
+        if( pChild )
+          pChild->setTriggerOwnerId( ownerId );
       }
+      else if( pOwner )
+        pChild = m_pTeri->createBNpcFromLayoutIdNoPush( it->layoutId, it->hp, it->type, ownerId );
       if( !pChild )
         return;
-      if( !spawner.m_offsets.empty() )
+      if( !m_definition.fateId && !spawner.m_offsets.empty() )
       {
         const auto& offset = spawner.m_offsets[ slot ];
         pChild->setPos( Common::Util::getOffsettedPosition( pChild->getSpawnPos(), pOwner->getRot(), offset[ 0 ], offset[ 1 ], offset[ 2 ] ), false );
@@ -397,7 +431,7 @@ namespace Sapphire::World::Encounter
       {
         auto pEnemy = pActor->getAsBNpc();
         if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
-            pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
+            pEnemy->getFateId() != m_definition.fateId || pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
           continue;
 
         auto rules = m_definition.actions.find( pEnemy->getBNpcNameId() );
@@ -420,7 +454,8 @@ namespace Sapphire::World::Encounter
                    pEnemy->isFacingTarget( *pTarget, 0.9f ) )
           {
             due = time + rule.cooldownMs;
-            actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(), 0 );
+            actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(),
+                                            0, rule.fallbackPotency );
           }
           break;
         }

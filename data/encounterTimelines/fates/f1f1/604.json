@@ -15,7 +15,31 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 4309354,
-      "hp": 11232,
+      "hp": 19061,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Spriggan1",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "reserveLayout": true},
+      "layoutId": 4302225,
+      "hp": 1891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Spriggan2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "reserveLayout": true},
+      "layoutId": 4302226,
+      "hp": 1891,
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
@@ -38,7 +62,11 @@
             "description": "In Spite of It All",
             "loopType": "none",
             "loopCount": 1,
-            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Spiteful"}}]
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Spiteful"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Spriggan1"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Spriggan2"}}
+            ]
           }
         ]
       }
