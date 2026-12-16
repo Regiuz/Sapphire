@@ -276,7 +276,7 @@ namespace Sapphire::World::Encounter
           }
           else
           {
-            require( type == "grantFateItem" && completion.at( "type" ) == "deliverItems" && effect.amount <= 99,
+            require( type == "grantFateItem" && completion.at( "type" ) == "deliverItems" && effect.amount <= UINT8_MAX,
                      "Expected a collection item grant" );
             effect.type = FateDefeat::Type::GrantItem;
           }
@@ -309,7 +309,7 @@ namespace Sapphire::World::Encounter
         collection.extra = positive( dialogue.at( "extra" ) );
         collection.complete = positive( dialogue.at( "complete" ) );
         const auto& nodes = completion.at( "nodes" );
-        require( nodes.is_array() && nodes.size() > 3, "Need more than three collection nodes to allow reuse" );
+        require( nodes.is_array() && nodes.size() > FateCollectionDefinition::HistorySize, "Not enough collection nodes to allow reuse" );
         for( const auto& node : nodes )
         {
           const auto layout = positive( node.at( "layoutId" ) );

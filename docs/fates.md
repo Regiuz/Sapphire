@@ -2,6 +2,20 @@
 
 The server discovers version 31 encounters under `data/encounterTimelines/fates/<territory internal name>/`. Central Shroud is territory 148, folder `f1f1`. Reconfigure CMake after changing data so the runtime copy is up to date.
 
+## Rotation and ownership
+
+The optional [territory rotation file](../data/encounterTimelines/fates/f1f1.json) sits next to the zone folder. All three fields are required when the file is present. A missing file uses the defaults. An invalid file logs an error and uses the same defaults.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `maxActive` | 4 | Maximum number of preparing and active events together |
+| `intervalMs` | 20000 | Time between draws when a slot is open, at least one 250 ms update |
+| `levelAllowance` | 5 | How far above a player's level the first draw may go before falling back to the full pool |
+
+The first draw prefers events where a player is also at or below the sync ceiling. The scheduler skips disabled events, cooldowns and arenas that overlap a running event in both horizontal range and height.
+
+[FateMgr](../src/world/Manager/FateMgr.cpp) owns the territory rotation, registration, participation and cleanup. Each [Fate](../src/world/Fate/Fate.cpp) holds one run's objective and player records. [Collection interactions](../src/world/Fate/FateCollection.cpp) and [client packets](../src/world/Network/Util/FatePacket.cpp) are separate. Author waves, protected NPCs, defeat effects and other encounter mechanics in the timeline.
+
 ## Authoring
 
 - Put one definition per FATE in the zone folder. Use a cylinder in world units. Its height is measured from the center in each direction. The FATE ID, level, sync ceiling and range layout ID come from the 3.3 Fate sheet. The centers and extents come from matching the range IDs to the zone's planevent layers.
@@ -23,11 +37,13 @@ Each actor's `onDefeat` array accepts one objective action and one optional `bNp
 | Action | Effect |
 | --- | --- |
 | `advanceFate` | Adds `data.amount` points toward the defeat goal and grants contribution to eligible players. |
-| `grantFateItem` | Gives eligible players `data.amount` of the collection item, up to 99 held. Hand-ins advance the objective. |
+| `grantFateItem` | Gives eligible players `data.amount` of the collection item, capped by its EventItem stack limit. Hand-ins advance the objective. |
 | `failFate` | Fails the event when the actor falls. Use this on an NPC the player must defend. |
 | `bNpcSpawner` | Spawns a wave using offsets from the defeated actor. See [There's Something about Lou](../data/encounterTimelines/fates/f1f1/142.json). |
 
 For example, the recruit in [Training Day](../data/encounterTimelines/fates/f1f1/136.json) has `"onDefeat": [{"type": "failFate"}]`. The officer awards one point.
+
+Each spawned entity can trigger its defeat outcome once per run. Separate spawns can share a layout. Starts, defeats, pickups and hand-ins stop at the deadline even between manager updates. During the delivery grace period players can still submit existing items for credit.
 
 ```json
 {

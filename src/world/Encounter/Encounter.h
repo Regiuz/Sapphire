@@ -93,6 +93,8 @@ namespace Sapphire::World::Encounter
 
   struct FateCollectionDefinition
   {
+    static constexpr size_t HistorySize = 3;
+
     uint32_t item;
     uint32_t object;
     uint32_t graceSeconds;

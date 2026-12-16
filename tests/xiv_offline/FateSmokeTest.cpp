@@ -133,7 +133,7 @@ namespace Sapphire::World::Manager
       for( auto& pNpc : spawned )
       {
         pPlayer->setPos( pNpc->getPos(), false );
-        if( ( pNpc->getBNpcType() != Common::BNpcType::Friendly && !FateMgr::inRange( fate, *pPlayer ) ) ||
+        if( ( pNpc->getBNpcType() != Common::BNpcType::Friendly && !fate.inRange( *pPlayer ) ) ||
             pPlayer->canInteractWithFate( *pNpc ) )
           return false;
         pPlayer->setFateId( id );
@@ -157,11 +157,11 @@ namespace Sapphire::World::Manager
       }
       if( fate.config().collection )
       {
-        if( fate.collection.objects.size() != fate.config().collection->positions.size() )
+        if( fate.objects.size() != fate.config().collection->positions.size() )
           return false;
         pMgr->finish( fate, now + 300000, false );
         pMgr->remove( fate );
-        if( !fate.collection.objects.empty() || territory.getBNpcs().size() != baseline )
+        if( !fate.objects.empty() || territory.getBNpcs().size() != baseline )
           return false;
         fate.nextStart = 0;
         continue;
@@ -289,7 +289,7 @@ namespace Sapphire::World::Manager
     pMgr->update( now + 7000 );
     boss.definition.fate.gil = gil;
     boss.definition.fate.seals = seals;
-    if( boss.pEncounter || !boss.announced.empty() || !boss.credit.empty() )
+    if( boss.pEncounter || !boss.participants.empty() )
       return false;
     Logger::info( "FATE registration, sync, boss progress and single EXP payout passed" );
 
@@ -306,11 +306,14 @@ namespace Sapphire::World::Manager
       Logger::error( "Training Day started without a valid recruit ID" );
       return false;
     }
+    pMgr->start( training, training.started + training.config().duration * 1000ULL );
+    if( training.status != Common::FateStatus::Preparing )
+      return false;
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, 136, pRecruit->getId() );
     if( training.status != Common::FateStatus::Active || !training.pEncounter->getBNpc( training.config().trackHpLayout ) )
     {
       Logger::error( "Training Day failed to start, state {}, initialized {}, player HP {}, recruit HP {}, distance {}",
-                     static_cast< uint8_t >( training.status ), training.initialized.count( pPlayer->getId() ),
+                     static_cast< uint8_t >( training.status ), training.isInitialized( pPlayer->getId() ),
                      pPlayer->getHp(), pRecruit->getHp(), Common::Util::distance( pPlayer->getPos(), pRecruit->getPos() ) );
       return false;
     }
@@ -328,8 +331,12 @@ namespace Sapphire::World::Manager
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
       }
-      auto& collection = fate.collection;
       const auto itemId = fate.config().collection->item;
+      if( fate.stackMax != 99 )
+      {
+        Logger::error( "Unexpected 3.3 EventItem stack limit {} for item {}", fate.stackMax, itemId );
+        return false;
+      }
       pMgr->activate( fate, now );
       auto pNpc = fate.pEncounter->getBNpc( fate.config().startLayout );
       pPlayer->setPos( pNpc->getPos(), false );
@@ -353,14 +360,14 @@ namespace Sapphire::World::Manager
       }
       pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, id, pNpc->getId() );
       close( 3 );
-      if( collection.objects.size() != ( id == 601 ? 6 : 8 ) || !talk( pNpc->getId(), 1 ) )
+      if( fate.objects.size() != ( id == 601 ? 6 : 8 ) || !talk( pNpc->getId(), 1 ) )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
       }
       close( 1 );
 
-      const auto pNode = collection.objects.begin()->second;
+      const auto pNode = fate.objects.begin()->second;
       pPlayer->setPos( pNode->getPos(), false );
       if( !talk( pNode->getId(), 4 ) )
       {
@@ -368,9 +375,9 @@ namespace Sapphire::World::Manager
         return false;
       }
       close( 4 );
-      pMgr->collect( *pPlayer, pNode->getId() );
-      auto& inventory = collection.inventory[ pPlayer->getId() ];
-      if( inventory.count != 1 || fate.progress )
+      pMgr->onCollect( *pPlayer, pNode->getId() );
+      auto& participant = fate.participants.at( pPlayer->getId() );
+      if( participant.itemCount != 1 || fate.progress )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
@@ -384,19 +391,29 @@ namespace Sapphire::World::Manager
           break;
         }
       }
-      if( inventory.count != 2 || fate.progress || !fate.credit.empty() )
+      if( participant.itemCount != 2 || fate.progress || participant.credit )
       {
-        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        Logger::error( "Collection {} after kill, inventory {}/{}, progress {}, credit {}", id, participant.itemCount, fate.stackMax, fate.progress, participant.credit );
         return false;
       }
 
       pPlayer->setPos( pNpc->getPos(), false );
       if( !talk( pNpc->getId(), 2 ) )
         return false;
+      // A stale request cannot debit a different run, even if the player rejoins before a retry.
+      pPlayer->setFateId( 0 );
+      eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { itemId, 1 } );
+      pPlayer->setFateId( id );
+      eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { itemId, 1 } );
+      close( 2 );
+      if( fate.deliver( *pPlayer, pNode->getId(), itemId, 1, now ) )
+        return false;
+      if( participant.itemCount != 2 || fate.progress || !talk( pNpc->getId(), 2 ) )
+        return false;
       pPlayer->setPos( pNode->getPos(), false );
       eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { itemId, 1 } );
       close( 2 );
-      if( inventory.count != 2 || fate.progress )
+      if( participant.itemCount != 2 || fate.progress )
         return false;
       pPlayer->setPos( pNpc->getPos(), false );
       auto handIn = [ & ]( uint32_t item, uint32_t quantity ) {
@@ -408,7 +425,7 @@ namespace Sapphire::World::Manager
         return true;
       };
       if( !handIn( itemId + 1, 1 ) || !handIn( itemId, 3 ) || !handIn( itemId, 1 ) ||
-          inventory.count != 1 || fate.completed != 1 || fate.progress != 100 / fate.config().goal )
+          participant.itemCount != 1 || fate.completed != 1 || fate.progress != 100 / fate.config().goal )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
@@ -416,19 +433,22 @@ namespace Sapphire::World::Manager
 
       for( uint32_t i = 0; i < fate.config().goal; ++i )
       {
-        const auto pObject = std::next( collection.objects.begin(), ( i + 1 ) % collection.objects.size() )->second;
+        const auto pObject = std::next( fate.objects.begin(), ( i + 1 ) % fate.objects.size() )->second;
         pPlayer->setPos( pObject->getPos(), false );
-        pMgr->collect( *pPlayer, pObject->getId() );
+        pMgr->onCollect( *pPlayer, pObject->getId() );
       }
       pPlayer->setPos( pNpc->getPos(), false );
-      if( !handIn( itemId, fate.config().goal - 1 ) || fate.progress != 100 || !collection.deadline || inventory.count != 2 ||
-          !handIn( itemId, 1 ) || inventory.count != 1 || fate.credit.at( pPlayer->getId() ) != fate.config().goal + 1 )
+      if( !handIn( itemId, fate.config().goal - 1 ) || fate.progress != 100 || !fate.deliveryDeadline || participant.itemCount != 2 ||
+          !handIn( itemId, 1 ) || participant.itemCount != 1 || participant.credit != fate.config().goal + 1 )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
       }
 
-      const auto deadline = collection.deadline;
+      const auto deadline = fate.deliveryDeadline;
+      if( fate.deliver( *pPlayer, pNpc->getId(), itemId, 1, deadline ) || participant.itemCount != 1 ||
+          participant.credit != fate.config().goal + 1 )
+        return false;
       const auto oldExp = pPlayer->getCurrentExp();
       const auto oldGil = fate.definition.fate.gil;
       const auto oldSeals = fate.definition.fate.seals;
@@ -443,8 +463,8 @@ namespace Sapphire::World::Manager
       }
       pMgr->update( deadline );
       pMgr->update( deadline + 500 );
-      if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.config().exp || !collection.inventory.empty() ||
-          !collection.objects.empty() || territory.getEObj( pNode->getId() ) )
+      if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.config().exp || participant.itemCount || participant.recent.back() ||
+          !fate.objects.empty() || territory.getEObj( pNode->getId() ) )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
@@ -480,6 +500,8 @@ namespace Sapphire::World::Manager
       auto pHog = it->second;
       pHog->hateListAdd( pPlayer, 1 );
       pMgr->onDeath( *pHog );
+      // A repeated death notification must not fire a second outcome for this spawn.
+      pMgr->onDeath( *pHog );
       pHog->hateListClear();
       territory.removeActor( pHog );
       ++kills;
@@ -487,10 +509,10 @@ namespace Sapphire::World::Manager
         pMgr->handleCommand( *pPlayer, PacketCommand::FATE_SYNC_CONTEXT_WORK, 127, 0 );
       FateContextWorkPacket progressPacket( pPlayer->getId(), hogs.config().id, hogs.progress );
       if( progressPacket.data().fateId != 127 || progressPacket.data().progress != expected ||
-          hogs.completed != kills || hogs.credit[ pPlayer->getId() ] != kills )
+          hogs.completed != kills || hogs.participants.at( pPlayer->getId() ).credit != kills )
       {
         Logger::error( "A Mother Scorned kill {} expected {}%, got {}% with {} credit", kills, expected,
-                       progressPacket.data().progress, hogs.credit[ pPlayer->getId() ] );
+                       progressPacket.data().progress, hogs.participants.at( pPlayer->getId() ).credit );
         return false;
       }
     }
@@ -509,11 +531,33 @@ namespace Sapphire::World::Manager
     pMgr->m_nextUpdate = 0;
     Logger::info( "A Mother Scorned progress packets, context resync and completion passed" );
 
+    // Override the live rotation to check that the cap and draw interval come from the zone.
+    const auto rotation = pMgr->m_rotation;
+    pMgr->m_rotation.maxActive = 1;
+    pMgr->m_rotation.intervalMs = 500;
+    pMgr->m_nextRoll = 0;
+    pMgr->update( now + 8000 );
+    if( pMgr->m_nextRoll != now + 8500 )
+      return false;
+    pMgr->update( now + 8500 );
+    size_t count = 0;
+    for( auto& [ id, fate ] : pMgr->m_fates )
+    {
+      if( !fate.pEncounter )
+        continue;
+      ++count;
+      pMgr->remove( fate );
+    }
+    if( count != 1 )
+      return false;
+    pMgr->m_rotation = rotation;
+    Logger::info( "FATE rotation settings and active limit passed" );
+
     // Advance the actual scheduler through a full rotation, timeout and last-player exit.
     pMgr->m_nextRoll = 0;
     for( uint32_t step = 0; step < 4; ++step )
       pMgr->update( now + 10000 + step * 20000 );
-    std::vector< FateMgr::Fate* > active;
+    std::vector< Fate* > active;
     for( auto& [ id, fate ] : pMgr->m_fates )
     {
       if( !fate.pEncounter )
@@ -544,7 +588,7 @@ namespace Sapphire::World::Manager
     pMgr->update( now + 1000000 );
     for( const auto* pFate : active )
       if( !pFate->finished || pFate->status != Common::FateStatus::Inactive || pFate->pEncounter ||
-          !pFate->announced.empty() || !pFate->initialized.empty() )
+          !pFate->participants.empty() )
         return false;
     if( territory.getBNpcs().size() != baseline )
       return false;
@@ -589,11 +633,11 @@ namespace Sapphire::World::Manager
 
     // A transfer can happen with both an active context and a pending initialization.
     pMgr->activate( hogs, start + 13000 );
-    if( !hogs.announced.count( pPlayer->getId() ) || pPlayer->getFateId() != 120 )
+    if( !hogs.participants.count( pPlayer->getId() ) || pPlayer->getFateId() != 120 )
       return false;
     pMgr->clearPlayer( *pPlayer );
-    if( pPlayer->getFateId() || !clever.announced.empty() || !clever.initialized.empty() ||
-        !hogs.announced.empty() || !pMgr->m_directorPlayers.empty() )
+    if( pPlayer->getFateId() || !clever.participants.empty() ||
+        !hogs.participants.empty() || !pMgr->m_directorPlayers.empty() )
       return false;
     territory.removeActor( pPlayer );
     if( territory.getBNpcs().size() != baseline )
@@ -611,16 +655,22 @@ namespace Sapphire::World::Manager
     pMgr->update( expires - 250 );
     if( pPlayer->getLevelSync() != clever.config().syncLevel || !clever.pEncounter )
       return false;
+    const auto remaining = anoles();
+    if( remaining.empty() )
+      return false;
+    clever.onDeath( *remaining.front(), expires );
+    if( clever.completed || clever.progress )
+      return false;
     pMgr->update( expires );
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_SYNC_CONTEXT_WORK, 120, 0 );
-    if( pPlayer->getLevelSync() || pPlayer->getFateId() || clever.pEncounter || !clever.announced.empty() ||
-        !clever.initialized.empty() || !clever.synced.empty() || territory.getBNpcs().size() != baseline )
+    if( pPlayer->getLevelSync() || pPlayer->getFateId() || clever.pEncounter || !clever.participants.empty() ||
+        clever.isInitialized( pPlayer->getId() ) || territory.getBNpcs().size() != baseline )
       return false;
     territory.removeActor( pPlayer );
     Logger::info( "Clever Girls spawns, reinforcements, transfer, re-entry and synced timeout passed" );
     for( auto& [ id, fate ] : pMgr->m_fates )
     {
-      if( fate.pEncounter || !fate.announced.empty() || !fate.initialized.empty() )
+      if( fate.pEncounter || !fate.participants.empty() )
         return false;
       fate.nextStart = 0;
     }

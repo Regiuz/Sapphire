@@ -1,0 +1,5 @@
+{
+  "maxActive": 4,
+  "intervalMs": 20000,
+  "levelAllowance": 5
+}
