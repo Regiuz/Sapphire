@@ -4,6 +4,8 @@
 #include <Service.h>
 
 #include "EventMgr.h"
+#include "FateMgr.h"
+#include "TerritoryMgr.h"
 #include "PlayerMgr.h"
 #include "ShopMgr.h"
 #include "Event/EventHandler.h"
@@ -334,6 +336,14 @@ void EventMgr::handleReturnEventScene( Entity::Player& player, uint32_t eventId,
 void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId, uint8_t resumeId,
                                       uint8_t numOfResults, const std::vector< uint32_t >& results )
 {
+  if( eventId == Common::FATE_DIRECTOR_ID )
+  {
+    auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
+    if( pZone && pZone->getFateMgr() )
+      pZone->getFateMgr()->onYield( player, sceneId, resumeId, numOfResults, results );
+    return;
+  }
+
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   std::string eventName = getEventName( eventId );
 

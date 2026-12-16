@@ -2,6 +2,7 @@
 #include "Timepoint.h"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <stdexcept>
 
@@ -67,7 +68,8 @@ namespace Sapphire::World::Encounter
     if( data.contains( "fate" ) )
     {
       const auto& fate = data.at( "fate" );
-      require( arena.at( "type" ) == "cylinder" && completion.at( "type" ) == "defeatCount", "Invalid FATE arena or objective" );
+      require( arena.at( "type" ) == "cylinder" && ( completion.at( "type" ) == "defeatCount" || completion.at( "type" ) == "deliverItems" ),
+               "Invalid FATE arena or objective" );
       require( positive( fate.at( "id" ) ) <= UINT16_MAX && positive( fate.at( "level" ) ) <= 60 &&
                        positive( fate.at( "syncLevel" ) ) >= fate.at( "level" ) && fate.at( "syncLevel" ) <= 60,
                "Invalid FATE id or level" );
@@ -236,6 +238,25 @@ namespace Sapphire::World::Encounter
         require( std::any_of( def.participants.begin(), def.participants.end(), [ layout ]( const auto& npc ) {
           return npc.layoutId == layout && !npc.timelineOnly && npc.type == Common::BNpcType::Friendly;
         } ), "FATE starter must be an initial friendly actor" );
+      }
+      if( completion.at( "type" ) == "deliverItems" )
+      {
+        require( data.at( "fate" ).contains( "startLayout" ) && !completion.contains( "targetLayout" ) &&
+                 !completion.contains( "protectLayout" ), "Collection FATEs require a single friendly recipient" );
+        positive( completion.at( "item" ) );
+        positive( completion.at( "object" ) );
+        positive( completion.at( "graceSeconds" ) );
+        for( const auto* key : { "intro", "empty", "request", "extra", "complete" } )
+          positive( completion.at( "dialogue" ).at( key ) );
+        const auto& nodes = completion.at( "nodes" );
+        require( nodes.is_array() && nodes.size() > 3, "Need more than three collection nodes to allow reuse" );
+        for( const auto& node : nodes )
+        {
+          require( layouts.insert( positive( node.at( "layoutId" ) ) ).second, "Duplicate collection layout" );
+          const auto pos = point( node.at( "position" ) );
+          require( std::hypot( pos.x - def.position.x, pos.z - def.position.z ) <= def.position2.x &&
+                   std::abs( pos.y - def.position.y ) <= def.position2.y, "Collection point outside FATE" );
+        }
       }
       for( const auto* key : { "targetLayout", "protectLayout" } )
         if( completion.contains( key ) )

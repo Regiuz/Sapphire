@@ -11,8 +11,10 @@ The server discovers version 31 encounters under `data/encounterTimelines/fates/
 - Set `binding.reserveLayout` only when a FATE owns a layout that would otherwise spawn in the open world. Borrowed templates do not need a reservation.
 - An actor's `onDefeat` can run an immediate `bNpcSpawner` with offsets relative to the defeated actor. [There's Something about Lou](../data/encounterTimelines/fates/f1f1/142.json) uses this twice. The encounter tracks each generation by entity so a shared layout does not cause the wrong split.
 - `ambientActions` selects actors by name ID within the event. An optional `fallbackPotency` applies only when the normal action lookup has no usable effects. It leaves the global action table unchanged.
-- For a waiting NPC, set `fate.startLayout` to an initial friendly actor. The director and countdown wait for a starter interaction or a living player with an initialized event to enter the area. A waiting encounter expires after one duration.
-- `completion.type` is `defeatCount`. The count includes only event enemies. `targetLayout` restricts the objective to a particular boss and displays its missing HP percentage. `protectLayout` ends the event in failure if that actor falls. Timing and cooldowns in the `fate` block are seconds. Timeline offsets and intervals are milliseconds.
+- Set `fate.startLayout` to an initial friendly actor to delay the director and countdown. Combat encounters can also start on proximity. Collection encounters wait for an NPC interaction. A waiting encounter expires after one duration.
+- With `completion.type` set to `defeatCount`, only event enemies count. `targetLayout` restricts the objective to a particular boss and displays its missing HP percentage. `protectLayout` ends the event in failure if that actor falls.
+- With `completion.type` set to `deliverItems`, the starter also accepts deliveries. Set `item` to the EventItem ID, `object` to the EObj base ID, and `nodes` to the pickup layouts and positions. The five `dialogue` entries select FateEvent rows for the introduction, request, empty inventory and the two corresponding cases during the grace period.
+- Duration, cooldown and `graceSeconds` are seconds. Timeline offsets and intervals are milliseconds.
 
 The territory manages registration, timeouts, contribution, rewards and cleanup. Each active FATE owns a separate encounter. No dungeon director or territory script drives the waves.
 
@@ -34,6 +36,8 @@ DX9 E93120 sends command 0x329 with a context field and entity ID. Sapphire inte
 
 | Zone IPC | DX9 evidence |
 | --- | --- |
+| 0x2D2 | F3F060 reads the ID and four bytes of personal work. E8FA60 updates the count at offset 763. E8F060 exposes it as a key item. |
+| 0x2D4 | F3F088 reads the ID and entity ID. E90DC0 tracks the last three accessed objects per player. |
 | 0x2DA | E8F2D0 reads the ID, reference, radius, height and signed XYZ. All five spatial values are centimeters. The static range uses the invalid actor sentinel. |
 | 0x2D5 | E8F280 stores 64-bit start and duration at payload offsets 8 and 16. E8F4B0 sums them. A578A3 subtracts the clock and divides by 60 to display minutes and seconds. |
 | 0x2D9 | E903C0 copies 13 work bytes after the ID. The first is progress. |
@@ -43,7 +47,7 @@ DX9 E93120 sends command 0x329 with a context field and entity ID. Sapphire inte
 
 The local reference capture covers 25 visits to Central Shroud, 476 FATE state observations and 177 actor observations with nonzero FATE IDs. It comes from build `2026.10.16.0000.0000`. Use it for encounter behavior. In particular its active state is 4, while the 3.3 DX9 client tests for 2 at E8FBA0. Keep the 3.3 mapping for packets.
 
-Twenty combat and defense events run in rotation. All 39 distinct combinations of FATE ID, base ID, name ID, level, maximum HP and layout ID recorded for those events have matching timeline entries. The capture also includes two collection events, What's Your Poison (601) and If I Only Had a Soul (603). Their item collection and hand-ins remain unimplemented.
+Twenty combat and defense events and two collection events run in rotation. All 47 distinct combinations of FATE ID, base ID, name ID, level, maximum HP and layout ID recorded for those events have matching timeline entries. The 14 pickup layouts also match the capture.
 
 Two more timelines, Sprig Cleaning (122) and Tastes Like Chick (138), are opt-in via `fate.enabled`. Both have records and ranges in the 3.3 data. Neither appeared during the sampled visits. The [community list](https://ffxiv.consolegameswiki.com/wiki/The_Black_Shroud_FATEs) marks them retired without establishing a date. It also supplies provisional maximum rewards.
 
@@ -53,12 +57,25 @@ Two more timelines, Sprig Cleaning (122) and Tastes Like Chick (138), are opt-in
 
 The offline scheduler allows four non-overlapping events, the median active count observed across visits. It fills one slot every 20 seconds. The first draw prefers events within five levels of a player in the zone. Active events last up to 15 minutes. Cooldowns are five or eight minutes. Emptying the zone clears the active encounters. Timers do not persist across server restarts.
 
-Each eligible player gets one credit per kill if they or an eligible party member were on that enemy's hate list. Success grants 100%, 60% or 30% of base rewards for at least half the objective, at least a quarter or any smaller positive contribution. A player must still be participating at completion. Nearby living companions receive the corresponding EXP through their regular progression path. Failure grants no completion payout. Normal kill rewards are separate.
+In combat and defense events, each eligible player gets one credit per kill if they or an eligible party member were on that enemy's hate list. Success grants 100%, 60% or 30% of base rewards for at least half the objective, at least a quarter or any smaller positive contribution. A player must still be participating at completion. Nearby living companions receive the corresponding EXP through their regular progression path. Failure grants no completion payout. Normal kill rewards are separate.
 
 The capture does not establish historical HP, all spawn locations, scaling, rotation rules, reward thresholds or exact skill damage. Frost Breath, Aqueous Discharge and Heartstopper use provisional potency 100. Bosses use Sapphire combat AI. Additional abilities, rare drops, special events and cross-zone Steel Reign remain outside this pass.
 
+## Collection events
+
+| FATE | Collector | Sources | Item |
+| --- | --- | --- | --- |
+| [What's Your Poison](../data/encounterTimelines/fates/f1f1/601.json) | Wood Wailer lance | Six pickups and toadstools | Poisonous Mushroom Spores (2001053) |
+| [If I Only Had a Soul](../data/encounterTimelines/fates/f1f1/603.json) | Nameless conjurer | Eight pickups and slate golems | Golem Soulstone (2001056) |
+
+Talk to the collector to start. The offline shortcut `!fate interact` opens the same NPC scene within six world units. Accept level sync if needed. Gather from the ground or defeat the event enemies. The last three pickups are unavailable to that player until they use other nodes. Eligible party kills grant one temporary item per eligible player. Only items handed to the collector count toward progress and individual credit. Leaving the territory or ending the FATE clears the temporary inventory.
+
+The capture contains no nonzero hand-in counts. Both events use an estimated target of 12. The 3.3 EventItem rows specify a stack limit of 99. At full progress the [one-minute delivery window](https://ffxiv.consolegameswiki.com/wiki/FATEs) lets players submit remaining items for credit. New spawns and item gains stop. Six deliveries earn full credit with this tuning. Enemy positions near pickup points and one item per kill are estimates.
+
+The DX9 client builds the FATE director in E8E800. Controls 0x72 and 0x73 register and remove actor entries. Controls 0x7D and 0x7E identify the starter and objective. E93CE0 takes the FATE ID and FateEvent row as scene parameters. E929F0 opens the request window for dialogue type 5. E93220 sends item/quantity pairs from container 2005 via a scene yield. E93040 resumes scene 2 on success. The director instance suffix, NPC registration flags and pickup scene need live 3.3 verification.
+
 ## Verification
 
-Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises all 22 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled.
+Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises all 24 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
 
 For client verification, enter Central Shroud, inspect the map and countdown, then cross an event boundary above the sync ceiling. Accept sync and check companion levels. Defeat an enemy, leave and re-enter the range, and complete the objective. Check the results panel, currency deltas and removal of the marker and level cap.

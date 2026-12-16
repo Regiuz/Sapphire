@@ -13,6 +13,7 @@
 #include <Service.h>
 
 #include "Manager/EventMgr.h"
+#include "Manager/FateMgr.h"
 #include "Manager/PlayerMgr.h"
 #include "Manager/TerritoryMgr.h"
 
@@ -56,7 +57,9 @@ void Sapphire::Network::GameConnection::eventHandlerTalk( const Packets::FFXIVAR
     Logger::error( "eventHandlerTalk: missing territory guid {}", player.getTerritoryId() );
     return;
   }
-  if( auto instance = pZone->getAsInstanceContent() )
+  if( eventId == FATE_DIRECTOR_ID && pZone->getFateMgr() )
+    pZone->getFateMgr()->onTalk( player, static_cast< uint32_t >( actorId ) );
+  else if( auto instance = pZone->getAsInstanceContent() )
   {
     instance->onTalk( player, eventId, actorId );
   }

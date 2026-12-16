@@ -12,6 +12,18 @@
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
 
+  struct FFXIVIpcFatePcWork : FFXIVIpcBasePacket< FatePcWork >
+  {
+    uint32_t fateId;
+    uint32_t itemCount;
+  };
+
+  struct FFXIVIpcFateAccessCollectionEventObject : FFXIVIpcBasePacket< FateAccessCollectionEventObject >
+  {
+    uint32_t fateId;
+    uint32_t entityId;
+  };
+
   struct FFXIVIpcFateActiveRange : FFXIVIpcBasePacket< FateActiveRange >
   {
     uint16_t fateId;

@@ -203,6 +203,9 @@ void EventObject::spawn( PlayerPtr pTarget )
   eobjStatePacket->data().Flag = m_nameHidden ? 0xFF : 0;
   eobjStatePacket->data().BaseId = getBaseId();
   eobjStatePacket->data().LayoutId = getInstanceId();
+  eobjStatePacket->data().FATE = m_fateId;
+  if( m_fateId )
+    eobjStatePacket->data().ContentId = Common::FATE_DIRECTOR_ID;
   eobjStatePacket->data().BindLayoutId = getBoundInstanceId();
   eobjStatePacket->data().OwnerId = getOwnerId();
   eobjStatePacket->data().Pos = getPos();

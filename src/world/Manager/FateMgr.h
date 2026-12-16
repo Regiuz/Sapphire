@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <deque>
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 #include <Encounter/Encounter.h>
@@ -16,10 +18,36 @@ namespace Sapphire::World::Manager
     void update( uint64_t time );
     void leave( Entity::Player& player );
     void onDeath( Entity::BNpc& npc );
+    void interact( Entity::Player& player );
+    void onTalk( Entity::Player& player, uint32_t actorId );
+    void onYield( Entity::Player& player, uint16_t scene, uint8_t resumeId, uint8_t count, const std::vector< uint32_t >& results );
     void handleCommand( Entity::Player& player, uint16_t command, uint32_t id, uint32_t value );
     static bool smokeTest( Sapphire::Territory& territory );
 
   private:
+    struct Collection
+    {
+      uint32_t item;
+      uint32_t object;
+      uint32_t graceSeconds;
+      uint32_t intro;
+      uint32_t request;
+      uint32_t empty;
+      uint32_t extra;
+      uint32_t complete;
+      std::map< uint32_t, Common::Vector3 > positions;
+
+      struct Inventory
+      {
+        uint8_t count{ 0 };
+        std::deque< uint32_t > recent;
+      };
+
+      std::map< uint32_t, Inventory > inventory;
+      std::map< uint32_t, Entity::EventObjectPtr > objects;
+      uint64_t deadline{ 0 };
+    };
+
     struct Fate
     {
       Encounter::EncounterDefinition definition;
@@ -40,7 +68,8 @@ namespace Sapphire::World::Manager
       uint64_t started{ 0 };
       uint64_t startEpoch{ 0 };
       uint64_t finished{ 0 };
-      uint32_t kills{ 0 };
+      uint32_t completed{ 0 };
+      std::optional< Collection > collection;
       uint8_t progress{ 0 };
       Common::FateStatus status{ Common::FateStatus::Inactive };
       std::map< uint32_t, uint32_t > credit;
@@ -51,6 +80,7 @@ namespace Sapphire::World::Manager
 
     Sapphire::Territory& m_territory;
     std::map< uint16_t, Fate > m_fates;
+    std::set< uint32_t > m_directorPlayers;
     uint64_t m_nextRoll{ 0 };
     uint64_t m_nextUpdate{ 0 };
     bool eligible( const Fate& fate, uint64_t time ) const;
@@ -61,6 +91,11 @@ namespace Sapphire::World::Manager
     void updatePlayer( Fate& fate, Entity::Player& player );
     void setParticipation( Entity::Player& player, uint16_t id, uint8_t syncLevel );
     void sendContext( const Fate& fate, Entity::Player& player ) const;
+    void clearCollection( Fate& fate );
+    void collect( Entity::Player& player, uint32_t actorId );
+    void deliver( Fate& fate, Entity::Player& player, uint32_t quantity );
+    static void sendInventory( const Fate& fate, Entity::Player& player );
+    static bool receiveItem( Fate& fate, Entity::Player& player );
     static bool inRange( const Fate& fate, const Entity::Player& player );
     static void reward( const Fate& fate, Entity::Player& player, uint32_t credit );
   };

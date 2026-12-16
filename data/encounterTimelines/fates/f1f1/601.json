@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "WhatsYourPoison",
+  "name": "What's Your Poison",
+  "arena": {"type": "cylinder", "center": [-320.085, 57.339, -2.433], "radius": 50.416, "height": 20.445},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001053,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 184, "request": 186, "empty": 185, "extra": 188, "complete": 187},
+    "object": 2001224,
+    "nodes": [
+      {"layoutId": 4326452, "position": [-302.517, 61.436, -25.798]},
+      {"layoutId": 4326453, "position": [-344.984, 59.804, -18.729]},
+      {"layoutId": 4326454, "position": [-303.176, 62.309, -40.03]},
+      {"layoutId": 4326455, "position": [-308.258, 61.465, 15.053]},
+      {"layoutId": 4327283, "position": [-327.719, 60.582, 27.168]},
+      {"layoutId": 4327285, "position": [-287.754, 62.81, 8.192]}
+    ]
+  },
+  "fate": {
+    "id": 601,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 4326442,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3120,
+    "gil": 60,
+    "seals": 172,
+    "startLayout": 4326449
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Toadstool",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1133235,
+      "hp": 677,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 27,
+      "baseId": 48,
+      "nameId": 48
+    },
+    {
+      "id": 2,
+      "name": "WoodWailerLance",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4326449,
+      "hp": 220,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "What's Your Poison",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Toadstool",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-300.3, 61.44, -24.3], [-343, 59.8, -16.7], [-310.1, 61.46, 13.3], [-329.4, 60.58, 25.5]],
+                  "spawnLayouts": [4328127, 4328128, 4328131, 4328133]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

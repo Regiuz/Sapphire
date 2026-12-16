@@ -6,7 +6,11 @@
 #include <fstream>
 #include <random>
 
+#include <Actor/EventObject.h>
 #include <Actor/Player.h>
+#include <Event/EventDefs.h>
+#include <Manager/EventMgr.h>
+#include <Manager/TerritoryMgr.h>
 #include <Manager/MgrUtil.h>
 #include <Manager/PlayerMgr.h>
 #include <Network/CommonActorControl.h>
@@ -50,6 +54,25 @@ namespace Sapphire::World::Manager
         fate.goal = objective.at( "count" ).get< uint32_t >();
         fate.bossLayout = objective.value( "targetLayout", 0u );
         fate.protectLayout = objective.value( "protectLayout", 0u );
+        if( objective.at( "type" ) == "deliverItems" )
+        {
+          auto& collection = fate.collection.emplace();
+          collection.item = objective.at( "item" ).get< uint32_t >();
+          collection.object = objective.at( "object" ).get< uint32_t >();
+          collection.graceSeconds = objective.at( "graceSeconds" ).get< uint32_t >();
+          const auto& dialogue = objective.at( "dialogue" );
+          collection.intro = dialogue.at( "intro" ).get< uint32_t >();
+          collection.request = dialogue.at( "request" ).get< uint32_t >();
+          collection.empty = dialogue.at( "empty" ).get< uint32_t >();
+          collection.extra = dialogue.at( "extra" ).get< uint32_t >();
+          collection.complete = dialogue.at( "complete" ).get< uint32_t >();
+          for( const auto& node : objective.at( "nodes" ) )
+          {
+            const auto& pos = node.at( "position" );
+            collection.positions.emplace( node.at( "layoutId" ).get< uint32_t >(),
+                                          Common::Vector3{ pos.at( 0 ).get< float >(), pos.at( 1 ).get< float >(), pos.at( 2 ).get< float >() } );
+          }
+        }
         const auto id = fate.definition.fateId;
         if( !id || !m_fates.emplace( id, std::move( fate ) ).second )
           throw std::invalid_argument( "Missing or duplicate FATE id" );
@@ -99,7 +122,7 @@ namespace Sapphire::World::Manager
     fate.finished = 0;
     fate.failed = false;
     fate.progress = 0;
-    fate.kills = 0;
+    fate.completed = 0;
     if( !fate.startLayout )
       start( fate, time );
   }
@@ -113,6 +136,18 @@ namespace Sapphire::World::Manager
     fate.startEpoch = Common::Util::getTimeSeconds();
     fate.status = Common::FateStatus::Active;
     fate.pEncounter->update( time );
+    if( fate.collection )
+    {
+      auto& collection = *fate.collection;
+      for( const auto& [ layout, pos ] : collection.positions )
+      {
+        auto pObject = Entity::make_EventObject( m_territory.getNextEObjId(), collection.object, 0, layout, 0, pos, 0.f, "", 0 );
+        pObject->setFateId( fate.definition.fateId );
+        pObject->setScale( 1.f );
+        collection.objects.emplace( pObject->getId(), pObject );
+        m_territory.addEObj( pObject );
+      }
+    }
     for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
       if( fate.initialized.count( id ) )
         sendContext( fate, *pPlayer );
@@ -139,9 +174,11 @@ namespace Sapphire::World::Manager
         continue;
       }
 
-      if( fate.failed || fate.kills >= fate.goal || time >= fate.started + fate.duration * 1000ULL )
+      const auto deadline = fate.collection ? fate.collection->deadline : 0;
+      const bool expired = deadline ? time >= deadline : time >= fate.started + fate.duration * 1000ULL;
+      if( fate.failed || ( !fate.collection && fate.completed >= fate.goal ) || expired )
       {
-        finish( fate, time, !fate.failed && fate.kills >= fate.goal );
+        finish( fate, time, !fate.failed && fate.completed >= fate.goal );
         continue;
       }
 
@@ -151,7 +188,7 @@ namespace Sapphire::World::Manager
         for( const auto& [ playerId, pPlayer ] : players )
         {
           updatePlayer( fate, *pPlayer );
-          if( fate.initialized.count( playerId ) && pPlayer->isAlive() && inRange( fate, *pPlayer ) )
+          if( !fate.collection && fate.initialized.count( playerId ) && pPlayer->isAlive() && inRange( fate, *pPlayer ) )
           {
             start( fate, time );
             break;
@@ -160,7 +197,8 @@ namespace Sapphire::World::Manager
         continue;
       }
 
-      fate.pEncounter->update( time );
+      if( !deadline )
+        fate.pEncounter->update( time );
       if( fate.bossLayout )
       {
         if( auto pBoss = fate.pEncounter->getBNpc( fate.bossLayout ); pBoss && pBoss->isAlive() )
@@ -238,6 +276,8 @@ namespace Sapphire::World::Manager
     pTime->data().fateId = id;
     pTime->data().start = fate.startEpoch;
     pTime->data().duration = fate.startEpoch ? fate.duration : 0;
+    if( fate.collection && fate.collection->deadline )
+      pTime->data().duration = fate.collection->graceSeconds;
     server().queueForPlayer( player.getCharacterId(), pTime );
 
     auto pContext = makeZonePacket< FFXIVIpcFateContextWork >( player.getId() );
@@ -247,10 +287,32 @@ namespace Sapphire::World::Manager
     server().queueForPlayer( player.getCharacterId(), pContext );
     sendActorControlSelf( player, player.getId(), SetFateState, id, static_cast< uint8_t >( fate.status ) );
     sendActorControlSelf( player, player.getId(), SetFateProgress, id, fate.progress );
+    if( fate.collection )
+    {
+      sendInventory( fate, player );
+      if( auto pNpc = fate.pEncounter->getBNpc( fate.startLayout ) )
+      {
+        sendActorControlSelf( player, player.getId(), RegisterFateActor, pNpc->getId(), 3 );
+        const bool waiting = fate.status == Common::FateStatus::Preparing;
+        sendActorControlSelf( player, player.getId(), SetFateMotivationNpc, id, waiting ? pNpc->getId() : Common::INVALID_GAME_OBJECT_ID );
+        sendActorControlSelf( player, player.getId(), SetFateObjectiveNpc, id, waiting ? Common::INVALID_GAME_OBJECT_ID : pNpc->getId() );
+      }
+    }
   }
 
   void FateMgr::handleCommand( Entity::Player& player, uint16_t command, uint32_t id, uint32_t value )
   {
+    if( command == PacketCommand::FATE_INIT_CHARACTER_RETURN )
+    {
+      auto pNpc = m_territory.getActiveBNpcByEntityId( id );
+      if( !pNpc )
+        return;
+      auto it = m_fates.find( pNpc->getFateId() );
+      if( it != m_fates.end() && it->second.collection && it->second.initialized.count( player.getId() ) &&
+          !it->second.finished && pNpc->getLayoutId() == it->second.startLayout )
+        sendActorControlSelf( player, player.getId(), RegisterFateActor, id, 3 );
+      return;
+    }
     if( !id || id > UINT16_MAX )
       return;
     auto it = m_fates.find( static_cast< uint16_t >( id ) );
@@ -287,6 +349,8 @@ namespace Sapphire::World::Manager
     if( !player.isLoadingComplete() || OfflineParty::isCompanion( player.getId() ) )
       return;
     const auto id = fate.definition.fateId;
+    if( m_directorPlayers.insert( player.getId() ).second )
+      sendActorControlSelf( player, player.getId(), DirectorInit, Common::FATE_DIRECTOR_ID, UINT16_MAX );
     if( fate.announced.insert( player.getId() ).second )
       sendActorControlSelf( player, player.getId(), CreateFate, id );
     if( !fate.initialized.count( player.getId() ) )
@@ -343,13 +407,213 @@ namespace Sapphire::World::Manager
     OfflineParty::syncLevels( player );
   }
 
+  void FateMgr::sendInventory( const Fate& fate, Entity::Player& player )
+  {
+    const auto& inventory = fate.collection->inventory;
+    auto it = inventory.find( player.getId() );
+    auto pPacket = makeZonePacket< FFXIVIpcFatePcWork >( player.getId() );
+    pPacket->data().fateId = fate.definition.fateId;
+    pPacket->data().itemCount = it == inventory.end() ? 0 : it->second.count;
+    server().queueForPlayer( player.getCharacterId(), pPacket );
+  }
+
+  bool FateMgr::receiveItem( Fate& fate, Entity::Player& player )
+  {
+    auto& inventory = fate.collection->inventory[ player.getId() ];
+    if( inventory.count >= 99 || !player.isAlive() || fate.collection->deadline )
+      return false;
+
+    ++inventory.count;
+    sendInventory( fate, player );
+    sendActorControlSelf( player, player.getId(), ObtainFateItem, fate.collection->item, 1 );
+    return true;
+  }
+
+  void FateMgr::collect( Entity::Player& player, uint32_t actorId )
+  {
+    auto it = m_fates.find( player.getFateId() );
+    if( it == m_fates.end() )
+      return;
+    auto& fate = it->second;
+    if( !fate.collection || fate.status != Common::FateStatus::Active || !fate.initialized.count( player.getId() ) ||
+        !inRange( fate, player ) || Common::Util::getTimeMs() >= fate.started + fate.duration * 1000ULL )
+      return;
+
+    auto& collection = *fate.collection;
+    auto node = collection.objects.find( actorId );
+    if( node == collection.objects.end() || Common::Util::distance( player.getPos(), node->second->getPos() ) > 6.f )
+      return;
+
+    // The client keeps the last three accessed entity IDs unavailable per player.
+    auto& recent = collection.inventory[ player.getId() ].recent;
+    if( std::find( recent.begin(), recent.end(), actorId ) != recent.end() || !receiveItem( fate, player ) )
+      return;
+    if( recent.size() == 3 )
+      recent.pop_front();
+    recent.push_back( actorId );
+    auto pPacket = makeZonePacket< FFXIVIpcFateAccessCollectionEventObject >( player.getId() );
+    pPacket->data().fateId = fate.definition.fateId;
+    pPacket->data().entityId = actorId;
+    server().queueForPlayer( player.getCharacterId(), pPacket );
+  }
+
+  void FateMgr::interact( Entity::Player& player )
+  {
+    // The offline shortcut still requires the player to confirm the normal NPC dialogue.
+    if( !player.isAlive() || player.getEventCount() )
+      return;
+    auto& eventMgr = Common::Service< EventMgr >::ref();
+    for( const auto& [ id, fate ] : m_fates )
+    {
+      if( !fate.collection || !fate.pEncounter || fate.finished || !fate.initialized.count( player.getId() ) || !inRange( fate, player ) )
+        continue;
+
+      auto pNpc = fate.pEncounter->getBNpc( fate.startLayout );
+      if( !pNpc || !pNpc->isAlive() || Common::Util::distance( player.getPos(), pNpc->getPos() ) > 6.f )
+        continue;
+      eventMgr.eventStart( player, pNpc->getId(), Common::FATE_DIRECTOR_ID, Event::EventHandler::Talk, 0, 0 );
+      onTalk( player, pNpc->getId() );
+      eventMgr.checkEvent( player, Common::FATE_DIRECTOR_ID );
+      return;
+    }
+    sendChat( player, Common::ChatType::SystemMessage, "Move closer to the FATE collector." );
+  }
+
+  void FateMgr::onTalk( Entity::Player& player, uint32_t actorId )
+  {
+    auto it = m_fates.find( player.getFateId() );
+    if( !player.isAlive() )
+      return;
+
+    // A higher-level player can accept the introduction before level sync becomes available.
+    if( !player.getFateId() )
+    {
+      auto pNpc = m_territory.getActiveBNpcByEntityId( actorId );
+      if( !pNpc )
+        return;
+      it = m_fates.find( pNpc->getFateId() );
+      if( it == m_fates.end() || it->second.status != Common::FateStatus::Preparing )
+        return;
+    }
+    if( it == m_fates.end() )
+      return;
+    auto& fate = it->second;
+    if( !fate.pEncounter || !fate.collection || fate.finished || !fate.initialized.count( player.getId() ) ||
+        !inRange( fate, player ) )
+      return;
+
+    auto& eventMgr = Common::Service< EventMgr >::ref();
+    const auto id = fate.definition.fateId;
+    auto& collection = *fate.collection;
+    auto pNpc = fate.pEncounter->getBNpc( fate.startLayout );
+    if( pNpc && pNpc->getId() == actorId && pNpc->isAlive() && Common::Util::distance( player.getPos(), pNpc->getPos() ) <= 6.f )
+    {
+      if( fate.status == Common::FateStatus::Preparing )
+      {
+        eventMgr.playScene( player, Common::FATE_DIRECTOR_ID, 3, HIDE_HOTBAR, { id, collection.intro } );
+        return;
+      }
+
+      const bool hasItems = collection.inventory[ player.getId() ].count != 0;
+      const auto request = collection.deadline ? collection.extra : collection.request;
+      const auto empty = collection.deadline ? collection.complete : collection.empty;
+      eventMgr.playScene( player, Common::FATE_DIRECTOR_ID, hasItems ? 2 : 1, HIDE_HOTBAR, { id, hasItems ? request : empty } );
+      return;
+    }
+
+    auto node = collection.objects.find( actorId );
+    if( node == collection.objects.end() || collection.deadline || Common::Util::distance( player.getPos(), node->second->getPos() ) > 6.f )
+      return;
+
+    eventMgr.playScene( player, Common::FATE_DIRECTOR_ID, 4, NO_DEFAULT_CAMERA, { id, 0 },
+                         [ id ]( Entity::Player& actor, const Event::SceneResult& result ) {
+      if( result.sceneId != 4 || result.errorCode || ( result.numOfResults && result.getResult( 0 ) ) || actor.getFateId() != id )
+        return;
+      auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( actor.getTerritoryId() );
+      if( pZone && pZone->getFateMgr() )
+        pZone->getFateMgr()->collect( actor, static_cast< uint32_t >( result.actorId ) );
+    } );
+  }
+
+  void FateMgr::onYield( Entity::Player& player, uint16_t scene, uint8_t resumeId, uint8_t count, const std::vector< uint32_t >& results )
+  {
+    auto pEvent = player.getEvent( Common::FATE_DIRECTOR_ID );
+    if( !pEvent || !pEvent->hasPlayedScene() || !pEvent->getScenePlayParams()->getParams( scene ) )
+      return;
+
+    // A request scene yields one item ID and quantity. Consume the request once,
+    // even if the player moved away or the event ended with the window open.
+    pEvent->getScenePlayParams()->params.erase( scene );
+    auto& eventMgr = Common::Service< EventMgr >::ref();
+    auto it = m_fates.find( player.getFateId() );
+    if( scene == 2 && !resumeId && count == 2 && results.size() >= 2 && results[ 1 ] && it != m_fates.end() )
+    {
+      auto& fate = it->second;
+      const auto now = Common::Util::getTimeMs();
+      if( fate.collection && fate.status == Common::FateStatus::Active && fate.initialized.count( player.getId() ) &&
+          player.isAlive() && inRange( fate, player ) && results[ 0 ] == fate.collection->item &&
+          results[ 1 ] <= fate.collection->inventory[ player.getId() ].count &&
+          now < ( fate.collection->deadline ? fate.collection->deadline : fate.started + fate.duration * 1000ULL ) )
+      {
+        auto pNpc = fate.pEncounter->getBNpc( fate.startLayout );
+        if( pNpc && pNpc->getId() == static_cast< uint32_t >( pEvent->getActorId() ) && pNpc->isAlive() &&
+            Common::Util::distance( player.getPos(), pNpc->getPos() ) <= 6.f )
+        {
+          deliver( fate, player, results[ 1 ] );
+          eventMgr.resumeScene( player, Common::FATE_DIRECTOR_ID, scene, 0, {} );
+          return;
+        }
+      }
+    }
+    eventMgr.resumeScene( player, Common::FATE_DIRECTOR_ID, scene, 1, {} );
+  }
+
+  void FateMgr::deliver( Fate& fate, Entity::Player& player, uint32_t quantity )
+  {
+    auto& collection = *fate.collection;
+    collection.inventory[ player.getId() ].count -= static_cast< uint8_t >( quantity );
+    sendInventory( fate, player );
+    fate.credit[ player.getId() ] += quantity;
+    if( collection.deadline )
+      return;
+
+    fate.completed += std::min( quantity, fate.goal - fate.completed );
+    fate.progress = static_cast< uint8_t >( 100ULL * fate.completed / fate.goal );
+    if( fate.completed == fate.goal )
+    {
+      collection.deadline = Common::Util::getTimeMs() + collection.graceSeconds * 1000ULL;
+      fate.startEpoch = Common::Util::getTimeSeconds();
+    }
+    for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
+    {
+      if( !fate.initialized.count( id ) )
+        continue;
+      if( collection.deadline )
+        sendContext( fate, *pPlayer );
+      else
+        sendActorControlSelf( *pPlayer, id, SetFateProgress, fate.definition.fateId, fate.progress );
+    }
+  }
+
+  void FateMgr::clearCollection( Fate& fate )
+  {
+    if( !fate.collection )
+      return;
+    auto& collection = *fate.collection;
+    collection.inventory.clear();
+    collection.deadline = 0;
+    for( auto& [ id, pObject ] : collection.objects )
+      m_territory.removeActor( pObject );
+    collection.objects.clear();
+  }
+
   void FateMgr::onDeath( Entity::BNpc& npc )
   {
     auto it = m_fates.find( npc.getFateId() );
     if( it == m_fates.end() )
       return;
     auto& fate = it->second;
-    if( !fate.pEncounter || fate.finished || fate.failed || fate.kills >= fate.goal )
+    if( !fate.pEncounter || fate.finished || fate.failed || fate.completed >= fate.goal )
       return;
     if( fate.protectLayout && npc.getLayoutId() == fate.protectLayout )
     {
@@ -362,14 +626,18 @@ namespace Sapphire::World::Manager
     if( fate.status != Common::FateStatus::Active )
       return;
     fate.pEncounter->onParticipantDefeated( npc );
-    ++fate.kills;
-    fate.progress = static_cast< uint8_t >( 100ULL * fate.kills / fate.goal );
+    if( !fate.collection )
+    {
+      ++fate.completed;
+      fate.progress = static_cast< uint8_t >( 100ULL * fate.completed / fate.goal );
+    }
     const auto targets = npc.getHateList();
     for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
     {
       if( !fate.initialized.count( id ) )
         continue;
-      sendActorControlSelf( *pPlayer, id, SetFateProgress, it->first, fate.progress );
+      if( !fate.collection )
+        sendActorControlSelf( *pPlayer, id, SetFateProgress, it->first, fate.progress );
       if( pPlayer->getFateId() != it->first || !inRange( fate, *pPlayer ) )
         continue;
       for( const auto& pTarget : targets )
@@ -378,7 +646,10 @@ namespace Sapphire::World::Manager
         if( pMember && pMember->getFateId() == it->first &&
             ( pMember == pPlayer || ( pPlayer->getPartyId() && pMember->getPartyId() == pPlayer->getPartyId() ) ) )
         {
-          ++fate.credit[ id ];
+          if( fate.collection )
+            receiveItem( fate, *pPlayer );
+          else
+            ++fate.credit[ id ];
           break;
         }
       }
@@ -431,10 +702,19 @@ namespace Sapphire::World::Manager
     fate.finished = time;
     fate.nextStart = time + fate.cooldown * 1000ULL;
     fate.status = success ? Common::FateStatus::Completed : Common::FateStatus::Inactive;
+    clearCollection( fate );
     for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
     {
       if( fate.initialized.count( id ) )
+      {
+        if( fate.collection )
+        {
+          sendInventory( fate, *pPlayer );
+          if( auto pNpc = fate.pEncounter->getBNpc( fate.startLayout ) )
+            sendActorControlSelf( *pPlayer, id, UnregisterFateActor, pNpc->getId() );
+        }
         sendActorControlSelf( *pPlayer, id, SetFateState, fate.definition.fateId, static_cast< uint8_t >( fate.status ) );
+      }
       if( pPlayer->getFateId() != fate.definition.fateId )
         continue;
       if( success && inRange( fate, *pPlayer ) )
@@ -449,6 +729,7 @@ namespace Sapphire::World::Manager
     for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
       if( fate.announced.count( id ) )
         sendActorControlSelf( *pPlayer, id, RemoveFate, fate.definition.fateId );
+    clearCollection( fate );
     fate.pEncounter.reset();
     fate.status = Common::FateStatus::Inactive;
     fate.announced.clear();
@@ -465,9 +746,13 @@ namespace Sapphire::World::Manager
       fate.announced.erase( player.getId() );
       fate.initialized.erase( player.getId() );
       fate.credit.erase( player.getId() );
+      if( fate.collection )
+        fate.collection->inventory.erase( player.getId() );
       if( fate.pEncounter && m_territory.getPlayers().size() == 1 )
         remove( fate );
     }
+    if( m_directorPlayers.erase( player.getId() ) )
+      sendActorControlSelf( player, player.getId(), DirectorClear, Common::FATE_DIRECTOR_ID );
     if( m_territory.getPlayers().size() == 1 )
       m_nextRoll = 0;
   }
@@ -475,9 +760,9 @@ namespace Sapphire::World::Manager
   bool FateMgr::smokeTest( Sapphire::Territory& territory )
   {
     auto pMgr = territory.getFateMgr();
-    if( !pMgr || pMgr->m_fates.size() != 22 || !territory.getPlayers().empty() )
+    if( !pMgr || pMgr->m_fates.size() != 24 || !territory.getPlayers().empty() )
     {
-      Logger::error( "Expected 22 Central Shroud FATEs in an empty zone" );
+      Logger::error( "Expected 24 Central Shroud FATEs in an empty zone" );
       return false;
     }
 
@@ -534,6 +819,17 @@ namespace Sapphire::World::Manager
         pMgr->activate( fate, now + 2 );
         pMgr->start( fate, now + 3 );
       }
+      if( fate.collection )
+      {
+        if( fate.collection->objects.size() != fate.collection->positions.size() )
+          return false;
+        pMgr->finish( fate, now + 300000, false );
+        pMgr->remove( fate );
+        if( !fate.collection->objects.empty() || territory.getBNpcs().size() != baseline )
+          return false;
+        fate.nextStart = 0;
+        continue;
+      }
       if( id == 142 )
       {
         const uint32_t bases[] = { 488, 601, 602 };
@@ -551,11 +847,11 @@ namespace Sapphire::World::Manager
               return false;
             pMgr->onDeath( *pNpc );
             territory.removeActor( pNpc );
-            if( fate.progress != fate.kills * 100 / 13 )
+            if( fate.progress != fate.completed * 100 / 13 )
               return false;
           }
         }
-        if( !actors().empty() || fate.kills != 13 )
+        if( !actors().empty() || fate.completed != 13 )
           return false;
         Logger::info( "Lou Carcolh split waves and 13-step progress passed" );
       }
@@ -578,7 +874,7 @@ namespace Sapphire::World::Manager
           return false;
       }
 
-      for( uint32_t wave = 0; wave < fate.goal && fate.kills < fate.goal; ++wave )
+      for( uint32_t wave = 0; wave < fate.goal && fate.completed < fate.goal; ++wave )
       {
         for( auto& pNpc : actors() )
         {
@@ -590,7 +886,7 @@ namespace Sapphire::World::Manager
         }
         fate.pEncounter->update( now + 120000 + wave * 30000 );
       }
-      if( fate.progress != 100 || fate.kills != fate.goal || fate.failed )
+      if( fate.progress != 100 || fate.completed != fate.goal || fate.failed )
         return false;
       pMgr->finish( fate, now + 300000, true );
       pMgr->remove( fate );
@@ -665,6 +961,143 @@ namespace Sapphire::World::Manager
     pMgr->remove( training );
     training.nextStart = 0;
     Logger::info( "FATE recruit interaction and boss activation passed" );
+
+    auto& eventMgr = Common::Service< EventMgr >::ref();
+    for( uint16_t id : { 601, 603 } )
+    {
+      auto& fate = pMgr->m_fates.at( id );
+      if( !fate.collection )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      auto& collection = *fate.collection;
+      pMgr->activate( fate, now );
+      auto pNpc = fate.pEncounter->getBNpc( fate.startLayout );
+      pPlayer->setPos( pNpc->getPos(), false );
+      pMgr->updatePlayer( fate, *pPlayer );
+      pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, id, 0 );
+      auto talk = [ & ]( uint32_t actorId, uint16_t scene ) {
+        eventMgr.eventStart( *pPlayer, actorId, Common::FATE_DIRECTOR_ID, Event::EventHandler::Talk, 0, 0 );
+        pMgr->onTalk( *pPlayer, actorId );
+        auto pEvent = pPlayer->getEvent( Common::FATE_DIRECTOR_ID );
+        return pEvent && pEvent->hasPlayedScene() && pEvent->getScenePlayParams()->getParams( scene );
+      };
+      auto close = [ & ]( uint16_t scene ) {
+        eventMgr.handleReturnEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, scene, 0, 0, {} );
+      };
+      pMgr->interact( *pPlayer );
+      auto pIntro = pPlayer->getEvent( Common::FATE_DIRECTOR_ID );
+      if( !pIntro || !pIntro->getScenePlayParams()->getParams( 3 ) )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, id, pNpc->getId() );
+      close( 3 );
+      if( collection.objects.size() != ( id == 601 ? 6 : 8 ) || !talk( pNpc->getId(), 1 ) )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      close( 1 );
+
+      const auto pNode = collection.objects.begin()->second;
+      pPlayer->setPos( pNode->getPos(), false );
+      if( !talk( pNode->getId(), 4 ) )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      close( 4 );
+      pMgr->collect( *pPlayer, pNode->getId() );
+      auto& inventory = collection.inventory[ pPlayer->getId() ];
+      if( inventory.count != 1 || fate.progress )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      for( const auto& [ entityId, pEnemy ] : territory.getBNpcs() )
+      {
+        if( pEnemy->getFateId() == id && pEnemy->getBNpcType() == Common::BNpcType::Enemy )
+        {
+          pEnemy->hateListAdd( pPlayer, 1 );
+          pMgr->onDeath( *pEnemy );
+          break;
+        }
+      }
+      if( inventory.count != 2 || fate.progress || !fate.credit.empty() )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+
+      pPlayer->setPos( pNpc->getPos(), false );
+      if( !talk( pNpc->getId(), 2 ) )
+        return false;
+      pPlayer->setPos( pNode->getPos(), false );
+      eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { collection.item, 1 } );
+      close( 2 );
+      if( inventory.count != 2 || fate.progress )
+        return false;
+      pPlayer->setPos( pNpc->getPos(), false );
+      auto handIn = [ & ]( uint32_t item, uint32_t quantity ) {
+        if( !talk( pNpc->getId(), 2 ) )
+          return false;
+        eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { item, quantity } );
+        eventMgr.handleYieldEventScene( *pPlayer, Common::FATE_DIRECTOR_ID, 2, 0, 2, { item, quantity } );
+        close( 2 );
+        return true;
+      };
+      if( !handIn( collection.item + 1, 1 ) || !handIn( collection.item, 3 ) || !handIn( collection.item, 1 ) ||
+          inventory.count != 1 || fate.completed != 1 || fate.progress != 100 / fate.goal )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+
+      for( uint32_t i = 0; i < fate.goal; ++i )
+      {
+        const auto pObject = std::next( collection.objects.begin(), ( i + 1 ) % collection.objects.size() )->second;
+        pPlayer->setPos( pObject->getPos(), false );
+        pMgr->collect( *pPlayer, pObject->getId() );
+      }
+      pPlayer->setPos( pNpc->getPos(), false );
+      if( !handIn( collection.item, fate.goal - 1 ) || fate.progress != 100 || !collection.deadline || inventory.count != 2 ||
+          !handIn( collection.item, 1 ) || inventory.count != 1 || fate.credit.at( pPlayer->getId() ) != fate.goal + 1 )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+
+      const auto deadline = collection.deadline;
+      const auto oldExp = pPlayer->getCurrentExp();
+      const auto oldGil = fate.gil;
+      const auto oldSeals = fate.seals;
+      fate.gil = 0;
+      fate.seals = 0;
+      pMgr->m_nextUpdate = 0;
+      pMgr->update( deadline - 500 );
+      if( fate.finished || pPlayer->getCurrentExp() != oldExp )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      pMgr->update( deadline );
+      pMgr->update( deadline + 500 );
+      if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.exp || !collection.inventory.empty() ||
+          !collection.objects.empty() || territory.getEObj( pNode->getId() ) )
+      {
+        Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
+        return false;
+      }
+      pMgr->remove( fate );
+      fate.gil = oldGil;
+      fate.seals = oldSeals;
+      fate.nextStart = 0;
+      pMgr->m_nextUpdate = 0;
+      Logger::info( "FATE {} collection, NPC hand-ins, grace period, payout and cleanup passed", id );
+    }
 
     // Advance the actual scheduler through a full rotation, timeout and last-player exit.
     pMgr->m_nextRoll = 0;

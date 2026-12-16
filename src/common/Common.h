@@ -1546,6 +1546,8 @@ namespace Sapphire::Common
            flag != PlayerCondition::Jumping && flag != PlayerCondition::Mounting;
   }
 
+  constexpr uint32_t FATE_DIRECTOR_ID = 0x801AFFFF;
+
   enum struct FateStatus : uint8_t
   {
     Active = 2,

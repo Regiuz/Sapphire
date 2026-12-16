@@ -262,6 +262,8 @@ namespace Sapphire::World::Encounter
     if( !create && !names.empty() )
       return nullptr;
     pBNpc->setFateId( m_definition.fateId );
+    if( m_definition.fateId && type == Common::BNpcType::Friendly )
+      pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
     addBNpc( pBNpc, isLocked() );
     if( defined && it->completionRole == EncounterBNpcCompletionRole::Required )

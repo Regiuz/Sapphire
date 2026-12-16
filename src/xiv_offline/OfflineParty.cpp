@@ -924,6 +924,13 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
                   owner.getEventCount() );
     return true;
   }
+  if( prefix == "!fate" && OfflineRoster::key( message ) == "!fate interact" )
+  {
+    auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( owner.getTerritoryId() );
+    if( pZone && pZone->getFateMgr() && owner.isLoadingComplete() && !owner.getEventCount() )
+      pZone->getFateMgr()->interact( owner );
+    return true;
+  }
   if( prefix != "!vparty" )
     return false;
   input >> verb;

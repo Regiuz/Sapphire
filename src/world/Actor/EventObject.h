@@ -62,6 +62,8 @@ namespace Sapphire::Entity
 
     void setEventObjectType( EventObjectType type );
 
+    void setFateId( uint16_t id ) { m_fateId = id; }
+
     uint32_t getBoundInstanceId() const;
 
     void setBoundInstanceId( uint32_t boundInstanceId );
@@ -129,6 +131,7 @@ namespace Sapphire::Entity
     EventObjectType m_eobjType;
     uint32_t m_instanceId;
     uint32_t m_housingLink;
+    uint16_t m_fateId{ 0 };
     uint32_t m_boundInstanceId;
     uint32_t m_baseId;
     uint32_t m_ownerId;

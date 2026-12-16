@@ -1,0 +1,108 @@
+{
+  "version": 31,
+  "key": "IfIOnlyHadASoul",
+  "name": "If I Only Had a Soul",
+  "arena": {"type": "cylinder", "center": [-487.029, 64.962, -246.632], "radius": 60, "height": 20},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001056,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 139, "request": 140, "empty": 141, "extra": 143, "complete": 142},
+    "object": 2001228,
+    "nodes": [
+      {"layoutId": 4309325, "position": [-484.262, 68.894, -283.488]},
+      {"layoutId": 4309326, "position": [-467.244, 65.401, -267.285]},
+      {"layoutId": 4309327, "position": [-526.569, 48.359, -242.947]},
+      {"layoutId": 4309329, "position": [-494.979, 56.383, -228.953]},
+      {"layoutId": 4309330, "position": [-476.323, 61.425, -239.722]},
+      {"layoutId": 4309331, "position": [-461.33, 57.476, -209.59]},
+      {"layoutId": 4309332, "position": [-475.152, 71.08, -299.38]},
+      {"layoutId": 4309335, "position": [-504.381, 72.741, -289.262]}
+    ]
+  },
+  "fate": {
+    "id": 603,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4309303,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3570,
+    "gil": 66,
+    "seals": 189,
+    "startLayout": 4309315
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SlateGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4302351,
+      "hp": 780,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 30,
+      "nameId": 2996
+    },
+    {
+      "id": 2,
+      "name": "NamelessConjurer",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4309315,
+      "hp": 220,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "If I Only Had a Soul",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SlateGolem",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-482.3, 68.89, -282.1], [-468.8, 65.4, -265.8], [-493.1, 56.38, -230.3], [-478.1, 61.43, -241.4]],
+                  "spawnLayouts": [4309319, 4309323, 4309319, 4309323]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}
