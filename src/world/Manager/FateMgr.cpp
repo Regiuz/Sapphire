@@ -153,6 +153,23 @@ namespace Sapphire::World::Manager
         sendContext( fate, *pPlayer );
   }
 
+  static auto makeFateProgressPacket( uint32_t playerId, uint16_t fateId, uint8_t progress )
+  {
+    auto pPacket = makeZonePacket< FFXIVIpcFateContextWork >( playerId );
+    pPacket->data() = {};
+    pPacket->data().fateId = fateId;
+    pPacket->data().progress = progress;
+    return pPacket;
+  }
+
+  static void sendFateProgress( Entity::Player& player, uint16_t fateId, uint8_t progress )
+  {
+    // Control 155 updates the cached percentage. The 3.3 client refreshes
+    // the active duty objective when it receives the context work packet.
+    sendActorControlSelf( player, player.getId(), SetFateProgress, fateId, progress );
+    server().queueForPlayer( player.getCharacterId(), makeFateProgressPacket( player.getId(), fateId, progress ) );
+  }
+
   void FateMgr::update( uint64_t time )
   {
     if( time < m_nextUpdate )
@@ -209,7 +226,7 @@ namespace Sapphire::World::Manager
             fate.progress = progress;
             for( const auto& [ playerId, pPlayer ] : players )
               if( fate.initialized.count( playerId ) )
-                sendActorControlSelf( *pPlayer, playerId, SetFateProgress, id, progress );
+                sendFateProgress( *pPlayer, id, progress );
           }
         }
       }
@@ -280,13 +297,8 @@ namespace Sapphire::World::Manager
       pTime->data().duration = fate.collection->graceSeconds;
     server().queueForPlayer( player.getCharacterId(), pTime );
 
-    auto pContext = makeZonePacket< FFXIVIpcFateContextWork >( player.getId() );
-    pContext->data() = {};
-    pContext->data().fateId = id;
-    pContext->data().progress = fate.progress;
-    server().queueForPlayer( player.getCharacterId(), pContext );
     sendActorControlSelf( player, player.getId(), SetFateState, id, static_cast< uint8_t >( fate.status ) );
-    sendActorControlSelf( player, player.getId(), SetFateProgress, id, fate.progress );
+    sendFateProgress( player, id, fate.progress );
     if( fate.collection )
     {
       sendInventory( fate, player );
@@ -591,7 +603,7 @@ namespace Sapphire::World::Manager
       if( collection.deadline )
         sendContext( fate, *pPlayer );
       else
-        sendActorControlSelf( *pPlayer, id, SetFateProgress, fate.definition.fateId, fate.progress );
+        sendFateProgress( *pPlayer, fate.definition.fateId, fate.progress );
     }
   }
 
@@ -637,7 +649,7 @@ namespace Sapphire::World::Manager
       if( !fate.initialized.count( id ) )
         continue;
       if( !fate.collection )
-        sendActorControlSelf( *pPlayer, id, SetFateProgress, it->first, fate.progress );
+        sendFateProgress( *pPlayer, it->first, fate.progress );
       if( pPlayer->getFateId() != it->first || !inRange( fate, *pPlayer ) )
         continue;
       for( const auto& pTarget : targets )
@@ -766,7 +778,17 @@ namespace Sapphire::World::Manager
       return false;
     }
 
-    auto pPlayer = Entity::make_Player();
+    // The test player has no main hand, so calculateStats skips HP and MP.
+    struct TestPlayer : Entity::Player
+    {
+      TestPlayer()
+      {
+        m_hp = m_maxHp = 100;
+        m_mp = m_maxMp = 100;
+        m_tp = 1000;
+      }
+    };
+    auto pPlayer = std::make_shared< TestPlayer >();
     pPlayer->setId( 0x10000123 );
     pPlayer->setTerritoryId( territory.getGuId() );
     const auto now = Common::Util::getTimeMs();
@@ -953,10 +975,18 @@ namespace Sapphire::World::Manager
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 136, 0 );
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, 136, 0 );
     if( training.status != Common::FateStatus::Preparing )
+    {
+      Logger::error( "Training Day started without a valid recruit ID" );
       return false;
+    }
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_START, 136, pRecruit->getId() );
     if( training.status != Common::FateStatus::Active || !training.pEncounter->getBNpc( training.bossLayout ) )
+    {
+      Logger::error( "Training Day failed to start, state {}, initialized {}, player HP {}, recruit HP {}, distance {}",
+                     static_cast< uint8_t >( training.status ), training.initialized.count( pPlayer->getId() ),
+                     pPlayer->getHp(), pRecruit->getHp(), Common::Util::distance( pPlayer->getPos(), pRecruit->getPos() ) );
       return false;
+    }
     pMgr->finish( training, now + 7200, false );
     pMgr->remove( training );
     training.nextStart = 0;
@@ -1098,6 +1128,58 @@ namespace Sapphire::World::Manager
       pMgr->m_nextUpdate = 0;
       Logger::info( "FATE {} collection, NPC hand-ins, grace period, payout and cleanup passed", id );
     }
+
+    // A Mother Scorned reuses two layouts across eight distinct kills.
+    auto& hogs = pMgr->m_fates.at( 127 );
+    pPlayer->setLevel( hogs.definition.fateLevel );
+    pPlayer->setPos( hogs.definition.position, false );
+    pMgr->activate( hogs, now );
+    pMgr->updatePlayer( hogs, *pPlayer );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 127, 0 );
+    if( pPlayer->getFateId() != 127 )
+      return false;
+
+    uint32_t kills = 0;
+    for( uint8_t expected : { 12, 25, 37, 50, 62, 75, 87, 100 } )
+    {
+      hogs.pEncounter->update( now + kills * 12000 );
+      const auto& enemies = territory.getBNpcs();
+      auto it = std::find_if( enemies.begin(), enemies.end(), []( const auto& pair ) {
+        return pair.second->getFateId() == 127 && pair.second->getBNpcNameId() == 542;
+      } );
+      if( it == enemies.end() )
+        return false;
+      auto pHog = it->second;
+      pHog->hateListAdd( pPlayer, 1 );
+      pMgr->onDeath( *pHog );
+      pHog->hateListClear();
+      territory.removeActor( pHog );
+      ++kills;
+      if( kills == 4 )
+        pMgr->handleCommand( *pPlayer, PacketCommand::FATE_SYNC_CONTEXT_WORK, 127, 0 );
+      auto pProgress = makeFateProgressPacket( pPlayer->getId(), hogs.definition.fateId, hogs.progress );
+      if( pProgress->data().fateId != 127 || pProgress->data().progress != expected ||
+          hogs.completed != kills || hogs.credit[ pPlayer->getId() ] != kills )
+      {
+        Logger::error( "A Mother Scorned kill {} expected {}%, got {}% with {} credit", kills, expected,
+                       pProgress->data().progress, hogs.credit[ pPlayer->getId() ] );
+        return false;
+      }
+    }
+    const auto hogGil = hogs.gil;
+    const auto hogSeals = hogs.seals;
+    hogs.gil = 0;
+    hogs.seals = 0;
+    pPlayer->setCurrentExp( 0 );
+    pMgr->update( now + 96000 );
+    if( hogs.status != Common::FateStatus::Completed || pPlayer->getCurrentExp() != hogs.exp || pPlayer->getFateId() )
+      return false;
+    hogs.gil = hogGil;
+    hogs.seals = hogSeals;
+    pMgr->remove( hogs );
+    hogs.nextStart = 0;
+    pMgr->m_nextUpdate = 0;
+    Logger::info( "A Mother Scorned progress packets, context resync and completion passed" );
 
     // Advance the actual scheduler through a full rotation, timeout and last-player exit.
     pMgr->m_nextRoll = 0;

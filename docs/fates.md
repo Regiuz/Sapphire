@@ -40,7 +40,7 @@ DX9 E93120 sends command 0x329 with a context field and entity ID. Sapphire inte
 | 0x2D4 | F3F088 reads the ID and entity ID. E90DC0 tracks the last three accessed objects per player. |
 | 0x2DA | E8F2D0 reads the ID, reference, radius, height and signed XYZ. All five spatial values are centimeters. The static range uses the invalid actor sentinel. |
 | 0x2D5 | E8F280 stores 64-bit start and duration at payload offsets 8 and 16. E8F4B0 sums them. A578A3 subtracts the clock and divides by 60 to display minutes and seconds. |
-| 0x2D9 | E903C0 copies 13 work bytes after the ID. The first is progress. |
+| 0x2D9 | E903C0 copies 13 work bytes after the ID. The first is progress. When the FATE is current, E8F9A0 updates the duty objective and 83C650 refreshes the UI. Control 155 alone only writes the cached byte at offset 767. |
 | 0x2EB | E92180 passes ID, result bit, rank, two summed EXP fields, gil, an optional amount and item pairs to the UI. LogMessage 1258 confirms gil. 9765FB through 976619 register ranks 0, 1 and 2 as gold, silver and bronze. The success bit interpretation and seal display still need a live client check. |
 
 ## Coverage and tuning
@@ -77,5 +77,7 @@ The DX9 client builds the FATE director in E8E800. Controls 0x72 and 0x73 regist
 ## Verification
 
 Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises all 24 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
+
+[A Mother Scorned](../data/encounterTimelines/fates/f1f1/127.json) uses eight kills across repeated spawn layouts. Check that the objective displays 12%, 25%, 37%, 50%, 62%, 75%, 87% and 100% as each Charging Hog falls. The server sends updated context work with each progress change, including boss HP changes and item deliveries.
 
 For client verification, enter Central Shroud, inspect the map and countdown, then cross an event boundary above the sync ceiling. Accept sync and check companion levels. Defeat an enemy, leave and re-enter the range, and complete the objective. Check the results panel, currency deltas and removal of the marker and level cap.

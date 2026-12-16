@@ -280,6 +280,24 @@ namespace
     return Common::Service< WorldServer >::ref();
   }
 
+  std::shared_ptr< MoveActorPacket > moveCompanion( Entity::Player& member, const Common::Vector3& dest, float speed )
+  {
+    const auto& pos = member.getPos();
+    if( std::hypot( dest.x - pos.x, dest.z - pos.z ) > 0.01f )
+    {
+      const auto turn = std::atan2( dest.x - pos.x, dest.z - pos.z ) - member.getRot();
+      const auto heading = member.getRot() + std::remainder( turn, 2.f * PI ) * 0.72f;
+      member.setRot( std::remainder( heading, 2.f * PI ) );
+    }
+
+    // Player::setPos broadcasts a warp even with spatial updates disabled.
+    // Only send ActorMove so the client can interpolate from the previous point.
+    member.Chara::setPos( dest, false );
+    const auto gait = speed < 3.1f ? Common::MoveType::Walking : Common::MoveType::Running;
+    const auto pace = static_cast< uint8_t >( std::clamp( std::lround( speed * 10.f ), 0L, 255L ) );
+    return std::make_shared< MoveActorPacket >( member, 0x7f, gait, 0, pace );
+  }
+
   // Use a wide intermediate for high HP values and allow partially initialized actors.
   int getHpPercent( const Entity::Chara& chara )
   {
@@ -1392,7 +1410,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       pMember->setTerritoryId( owner.getTerritoryId() );
       pMember->setTerritoryTypeId( owner.getTerritoryTypeId() );
-      pMember->setPos( dest, false );
+      pMember->Chara::setPos( dest, false );
       pMember->setRot( owner.getRot() );
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pMember, owner );
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
@@ -1407,19 +1425,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     else if( Common::Util::distance( pMember->getPos(), dest ) > 0.08f ||
              std::abs( pMember->getPos().y - dest.y ) > 0.03f )
     {
-      auto pos = pMember->getPos();
-      if( std::hypot( dest.x - pos.x, dest.z - pos.z ) > 0.01f )
-      {
-        float turn = std::atan2( dest.x - pos.x, dest.z - pos.z ) - pMember->getRot();
-        pMember->setRot( pMember->getRot() + std::remainder( turn, 6.283185f ) * 0.72f );
-      }
-      pMember->setPos( dest, false );
-      // Match the client movement flags and speed units used by PacketHandlers.
-      bool walking = state.pNavigation->getSpeed( i ) < 3.1f;
-      auto pMove = std::make_shared< MoveActorPacket >(
-              *pMember, 0x7f, walking ? Common::MoveType::Walking : Common::MoveType::Running, 0,
-              walking ? Common::MoveSpeed::Walk : Common::MoveSpeed::Run );
-      pMove->setTargetActor( trackEnemy ? pEnemy->getId() : owner.getId() );
+      auto pMove = moveCompanion( *pMember, dest, state.pNavigation->getSpeed( i ) );
       getWorldServer().queueForPlayer( owner.getCharacterId(), pMove );
     }
 
@@ -2386,13 +2392,45 @@ static bool testGridaniaQuests( Sapphire::Territory& zone )
   return !pPlayer->getEventCount() && quest.getSeq() == 255;
 }
 
+static bool testCompanionMovement()
+{
+  struct TestMember : Entity::Player
+  {
+    bool warped = false;
+
+    void setPos( float x, float y, float z, bool broadcastUpdate, bool sendPacketToSelf ) override
+    {
+      warped = true;
+    }
+  };
+
+  auto pMember = std::make_shared< TestMember >();
+  pMember->setId( FIRST_COMPANION_ID );
+  pMember->Chara::setPos( { 0.f, 0.f, 0.f }, false );
+  pMember->setRot( 0.f );
+  auto pWalk = moveCompanion( *pMember, { 0.f, 0.f, 0.24f }, 2.4f );
+  auto pRun = moveCompanion( *pMember, { 0.f, 0.f, 0.91f }, 6.7f );
+  if( pMember->warped || pMember->getPos().z != 0.91f || pWalk->data().flag != Common::MoveType::Walking ||
+      pWalk->data().speed != 24 || pRun->data().flag != Common::MoveType::Running || pRun->data().speed != 67 ||
+      pRun->getSourceActor() != pMember->getId() || pRun->getTargetActor() != pMember->getId() ||
+      pRun->data().pos[ 2 ] != Common::Util::floatToUInt16( 0.91f ) )
+    return false;
+
+  pMember->setRot( 3.1f );
+  moveCompanion( *pMember, { -0.05f, 0.f, 0.f }, 9.f );
+  if( pMember->warped || pMember->getRot() < -PI || pMember->getRot() > -3.f )
+    return false;
+
+  Logger::info( "Companion walking and running without position warps passed" );
+  return true;
+}
+
 bool OfflineParty::smokeTest()
 {
-  if( !testEncounterDefinitions() || !testEncounterInstances() ||
+  if( !testCompanionMovement() || !testEncounterDefinitions() || !testEncounterInstances() ||
       !testQuestBattle( 65697, 14, true ) || !testQuestBattle( 65697, 14, false ) ||
       !testQuestBattle( 65983, 12, true ) || !testQuestBattle( 65983, 12, false ) )
     return false;
-  // The launcher supplies distinct rates to catch swapped or missing settings.
   // The launcher supplies distinct rates to catch swapped or missing settings.
   auto rules = OfflineRules::get();
   if( OfflineRules::scale( 100, rules.questExp ) != 175 || OfflineRules::scale( 12, rules.explorationExp ) != 15 ||
