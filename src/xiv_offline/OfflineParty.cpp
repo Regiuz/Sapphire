@@ -58,6 +58,7 @@
 #include "Network/PacketWrappers/PlayerSpawnPacket.h"
 #include "Network/Util/PacketUtil.h"
 #include "Territory/InstanceObjectCache.h"
+#include "Territory/QuestBattle.h"
 #include "Territory/Territory.h"
 #include "WorldServer.h"
 
@@ -2076,6 +2077,201 @@ static bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer )
   return !pSecond->pAction;
 }
 
+static bool testQuestBattle( uint32_t questId, uint16_t battleId, bool wipe )
+{
+  auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  auto failed = [ & ]( int line )
+  {
+    Logger::error( "Quest battle {} smoke check failed at line {}", battleId, line );
+    return false;
+  };
+  auto pZone = mgr.createQuestBattle( questId, battleId );
+  auto pBattle = pZone ? pZone->getAsQuestBattle() : nullptr;
+  if( !pBattle || pBattle->getQuestId() != questId )
+    return failed( __LINE__ );
+
+  struct TestPlayer : Entity::Player
+  {
+    TestPlayer()
+    {
+      m_maxHp = 100;
+      m_maxMp = 100;
+    }
+  };
+  auto pPlayer = std::make_shared< TestPlayer >();
+  pPlayer->setId( 0x10000001 );
+  pPlayer->setTerritoryId( pBattle->getGuId() );
+  pPlayer->setTerritoryTypeId( pBattle->getTerritoryTypeId() );
+  pPlayer->setHp( 100 );
+  pPlayer->setLoadingComplete( true );
+  const bool leia = battleId == 14;
+  const uint8_t entry = leia ? 3 : 2;
+  auto& quest = pPlayer->getQuestByIndex( 0 );
+  quest = World::Quest( static_cast< uint16_t >( questId ), entry, 0 );
+
+  const auto director = pBattle->getDirectorId();
+  pBattle->onBeforePlayerZoneIn( *pPlayer );
+  pBattle->onPlayerZoneIn( *pPlayer );
+  pBattle->onInitDirector( *pPlayer );
+  events.eventStart( *pPlayer, pPlayer->getId(), director, Event::EventHandler::EnterTerritory, 1, 0 );
+  pBattle->onEnterTerritory( *pPlayer, director, 0, 0 );
+  auto scene = [ & ]( uint16_t id )
+  {
+    events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
+  };
+  scene( 1 );
+  auto now = Common::Util::getTimeMs();
+  pBattle->onUpdate( now );
+  now += pBattle->instanceStartDelay;
+  pBattle->onUpdate( now );
+  scene( 60000 );
+  auto pEncounter = pBattle->getEncounter( leia ? "LeiasLegacy" : "ToGuardaGuardian" );
+  if( !pEncounter || pBattle->getState() != Event::Director::DutyInProgress )
+    return failed( __LINE__ );
+  auto advance = [ & ]( uint64_t delta = 100 )
+  {
+    now += delta;
+    pEncounter->update( now );
+  };
+  auto actor = [ & ]( uint32_t layout ) { return pEncounter->getBNpc( layout ); };
+  auto defeat = [ & ]( std::initializer_list< uint32_t > layouts )
+  {
+    for( auto layout : layouts )
+    {
+      auto pNpc = actor( layout );
+      if( !pNpc )
+        return false;
+      pNpc->setHp( 0 );
+    }
+    return true;
+  };
+  advance();
+  if( leia )
+  {
+    auto pAlly = actor( 4097283 );
+    if( !pAlly || pAlly->getBNpcNameId() != 752 || !actor( 2319770 ) ||
+        actor( 2319770 )->hateListGetHighest() != pPlayer ||
+        !actor( 2319771 ) || actor( 2319771 )->hateListGetHighest() != pAlly )
+      return failed( __LINE__ );
+    if( wipe )
+    {
+      pAlly->setHp( 0 );
+      advance();
+    }
+    else
+    {
+      pAlly->setHp( 320 );
+      advance( 1200 );
+      if( !pAlly->getCurrentAction() || pAlly->getCurrentAction()->getId() != 120 )
+        return failed( __LINE__ );
+      if( !defeat( { 2319770, 2319771, 2319772 } ) )
+        return failed( __LINE__ );
+      advance();
+      if( pBattle->getState() != Event::Director::DutyInProgress )
+        return failed( __LINE__ );
+      if( !defeat( { 2319773 } ) )
+        return failed( __LINE__ );
+      advance();
+      if( pAlly->getCurrentAction() )
+        return failed( __LINE__ );
+    }
+  }
+  else
+  {
+    if( !actor( 4089289 ) || !actor( 4089300 ) || actor( 4089289 )->hateListGetHighest() != actor( 4089300 ) ||
+        actor( 3803263 ) || actor( 3854784 ) )
+      return failed( __LINE__ );
+    if( !wipe )
+    {
+      if( !defeat( { 4089296, 4089297, 4089298, 4089292, 4089293, 4089294 } ) )
+        return failed( __LINE__ );
+      advance();
+      if( !actor( 3803263 ) || actor( 4089330 ) )
+        return failed( __LINE__ );
+      if( !defeat( { 3803263, 3803264, 4089325, 3803269, 3803267, 3803268 } ) )
+        return failed( __LINE__ );
+      advance();
+      advance();
+      if( actor( 4089330 ) )
+        return failed( __LINE__ );
+      advance( 3000 );
+      if( !actor( 4089330 ) )
+        return failed( __LINE__ );
+    }
+    actor( 4089289 )->setHp( 0 );
+    advance();
+    advance();
+    if( !pPlayer->getEvent( director ) || !pBattle->getBNpcs().empty() || pBattle->getSequence() == 7 )
+      return failed( __LINE__ );
+    scene( 6 );
+    advance();
+    if( pBattle->getSequence() != 7 || !actor( 4089338 ) || !actor( 3854784 ) || actor( 4018837 ) )
+      return failed( __LINE__ );
+    if( wipe )
+    {
+      pPlayer->setHp( 0 );
+      pBattle->onUpdate( now );
+    }
+    else
+    {
+      actor( 4089338 )->setHp( 0 );
+      advance();
+      if( !actor( 4018837 ) || !actor( 4018839 ) || actor( 4018837 )->hateListGetHighest() != actor( 3854784 ) )
+        return failed( __LINE__ );
+      actor( 3854784 )->setHp( 0 );
+      advance();
+    }
+  }
+
+  if( quest.getSeq() != entry || !pBattle->getBNpcs().empty() )
+    return failed( __LINE__ );
+  if( wipe )
+  {
+    pBattle->onUpdate( now + 100 );
+    if( pBattle->getState() != Event::Director::DutyFailed || pBattle->getSequence() != 0xfe )
+      return failed( __LINE__ );
+  }
+  else
+  {
+    if( pBattle->getState() != Event::Director::DutyFinished || !pPlayer->getEvent( director ) )
+      return failed( __LINE__ );
+    scene( 60001 );
+    // Exercise the completion callback without queuing a world transfer for the test player.
+    if( !pPlayer->getEvent( director ) || !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != entry + 1 )
+      return failed( __LINE__ );
+    events.eventFinish( *pPlayer, director, 1 );
+  }
+  pBattle->onLeaveTerritory( *pPlayer );
+  if( !wipe )
+  {
+    auto pShroud = mgr.getTerritoryByTypeId( 148 );
+    if( !pShroud )
+      return failed( __LINE__ );
+    pPlayer->setTerritoryId( pShroud->getGuId() );
+    pPlayer->setTerritoryTypeId( pShroud->getTerritoryTypeId() );
+    if( leia )
+    {
+      events.eventStart( *pPlayer, 3857282, questId, Event::EventHandler::Talk, 0, 0 );
+      scripts.onTalk( *pPlayer, 3857282, questId );
+      events.handleReturnEventScene( *pPlayer, questId, 11, 0, 0, {} );
+      if( quest.getSeq() != 5 || quest.getUI8BH() != 1 )
+        return failed( __LINE__ );
+    }
+    else
+    {
+      events.eventStart( *pPlayer, pPlayer->getId(), questId, Event::EventHandler::EnterTerritory, 0, 148 );
+      scripts.onEnterTerritory( *pPlayer, questId, 0, 0 );
+      events.handleReturnEventScene( *pPlayer, questId, 20, 0, 0, {} );
+      if( quest.getSeq() != 255 )
+        return failed( __LINE__ );
+    }
+  }
+  Logger::info( "Quest battle {} timeline {} passed", battleId, wipe ? "failure" : "retry and completion" );
+  return pBattle->getEncounters().empty() && !pBattle->getPlayerPtr();
+}
+
 static bool testGridaniaQuests( Sapphire::Territory& zone )
 {
   auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
@@ -2192,7 +2388,9 @@ static bool testGridaniaQuests( Sapphire::Territory& zone )
 
 bool OfflineParty::smokeTest()
 {
-  if( !testEncounterDefinitions() || !testEncounterInstances() )
+  if( !testEncounterDefinitions() || !testEncounterInstances() ||
+      !testQuestBattle( 65697, 14, true ) || !testQuestBattle( 65697, 14, false ) ||
+      !testQuestBattle( 65983, 12, true ) || !testQuestBattle( 65983, 12, false ) )
     return false;
   // The launcher supplies distinct rates to catch swapped or missing settings.
   // The launcher supplies distinct rates to catch swapped or missing settings.

@@ -8,6 +8,7 @@
 #include <ScriptObject.h>
 #include <Service.h>
 
+#include "Manager/TerritoryMgr.h"
 #include "Manager/WarpMgr.h"
 #include "Territory/Territory.h"
 
@@ -41,7 +42,7 @@ private:
     Seq0 = 0,
     Seq1 = 1,
     Seq2 = 2,
-    Seq3 = 3, //Fake/Unused Sequence?
+    Seq3 = 3,
     SeqFinish = 255,
   };
 
@@ -111,6 +112,10 @@ public:
           Scene00022( quest, player );
         break;
       }
+      case Eobject0:
+        if( quest.getSeq() == Seq2 )
+          Scene00006( quest, player );
+        break;
       case Actor3:
       {
         if( quest.getSeq() == Seq2 )
@@ -160,10 +165,18 @@ public:
     }
   }
 
-  void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
+  void onWithinRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t param1,
+                      float x, float y, float z ) override
   {
+    if( quest.getSeq() == Seq2 && param1 == Eventrange0 )
+      Scene00006( quest, player );
   }
 
+  void onEnterTerritory( World::Quest& quest, Entity::Player& player, uint16_t param1, uint16_t param2 ) override
+  {
+    if( quest.getSeq() == Seq3 && player.getTerritoryTypeId() == Territorytype2 )
+      Scene00020( quest, player );
+  }
 
 private:
   //////////////////////////////////////////////////////////////////////
@@ -252,34 +265,22 @@ private:
 
   void Scene00006( World::Quest& quest, Entity::Player& player )
   {
-    eventMgr().playQuestScene( player, getId(), 6, NONE, bindSceneReturn( &ManFst007::Scene00006Return ) );
+    eventMgr().playQuestScene( player, getId(), 6, HIDE_HOTBAR, bindSceneReturn( &ManFst007::onBattleOffer ) );
   }
 
-  void Scene00006Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
-  {
-  }
-
-  //////////////////////////////////////////////////////////////////////
 
   void Scene00007( World::Quest& quest, Entity::Player& player )
   {
-    eventMgr().playQuestScene( player, getId(), 7, HIDE_HOTBAR, bindSceneReturn( &ManFst007::Scene00007Return ) );
+    eventMgr().playQuestScene( player, getId(), 7, HIDE_HOTBAR, bindSceneReturn( &ManFst007::onBattleOffer ) );
   }
 
-  void Scene00007Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
+  void onBattleOffer( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 ) //Proceed
-    {
-      /* auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
+    if( quest.getSeq() != Seq2 || result.errorCode != Common::EVENT_SCENE_SUCCESS || result.getResult( 0 ) != 1 )
+      return;
 
-      eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );*/
-      //TODO: QuestBattle
-      eventMgr().sendEventNotice( player, getId(), 1, 0 );
-      playerMgr().sendUrgent( player, "QuestBattle unimplemented. Skipping." );
-      quest.setSeq( SeqFinish );
-
-    }
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -423,6 +424,8 @@ private:
 
   void Scene00020Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() == Seq3 && result.errorCode == Common::EVENT_SCENE_SUCCESS )
+      quest.setSeq( SeqFinish );
   }
 
   //////////////////////////////////////////////////////////////////////

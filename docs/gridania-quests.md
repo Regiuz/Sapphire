@@ -31,22 +31,34 @@ For a live check, cancel a hand-in, change zones, relog and retry. Confirm
 that accepting the final reward completes the quest once and unlocks the
 next eligible quest. The smoke test does not run the client UI or persist a reward.
 
+## Solo duties
+
+The [quest battle timelines](../data/encounterTimelines/questbattles) start after
+the player accepts the duty prompt. Declining or failing should allow another
+attempt at the same quest step.
+
+| Quest | What to check in the client |
+| --- | --- |
+| Leia's Legacy (65697) | Protect Kuplu Kopo. Defeat Janremi and all three hedge knights, then speak to Kuplu in Central Shroud to collect the egg. Check that losing Kuplu causes failure. |
+| To Guard a Guardian (65983) | Defeat Quzal early or clear the Ixal waves and wait for Blanga. Watch the transition, defeat the gargoyle and masked mage, then check the return scene in Central Shroud. |
+
+The smoke test drives actor HP and scene returns in memory. It checks wave
+order, failure, a fresh attempt, cleanup and quest callbacks. Live testing is
+still needed for the exit warp, cinematic playback, NPC movement and balance.
+HP, ability choices and timings are estimates.
+
 ## Remaining gaps
 
-1. **Leia's Legacy (65697)** and **To Guard a Guardian (65983)** explicitly
-   advance past quest battles 14 and 12. Their instance scripts register
-   objects but lack the fight logic. Keep the existing bypasses until the
-   encounters have objectives, victory, defeat, retry and quest return handling.
-2. **The Valued Vilekin (65707)** has no quest script and gates the existing
+1. **The Valued Vilekin (65707)** has no quest script and gates the existing
    No Quarter Given. Its listeners include a specific spawn (2653890) and
    a second interaction after the kill.
-3. **Harriers of the Hedgetree (65633)** and **The Kindness of Strangers
+2. **Harriers of the Hedgetree (65633)** and **The Kindness of Strangers
    (65635)** still need quest scripts. The latter lists both Harriers and
    Drink Your Beans, Dear as prerequisites. Bind kills to the correct
    player's triggered enemy and test retries after disengaging.
-4. **Slimy Hollows (65696)** and **Look, but Won't Touch (65914)** need
+3. **Slimy Hollows (65696)** and **Look, but Won't Touch (65914)** need
    separate interaction and spawn tracking at multiple sites. Ordinary
    roaming enemies of the same type should not grant credit.
-5. **Leves of Bentbranch (65756)** and **Simply the Hest (65596)** need
+4. **Leves of Bentbranch (65756)** and **Simply the Hest (65596)** need
    their respective content unlocks checked alongside their missing scripts.
    **He's Got a Ticket to Ride (66964)** also has a spoken objective.

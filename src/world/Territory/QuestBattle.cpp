@@ -26,6 +26,7 @@
 #include "Event/EventHandler.h"
 
 #include "QuestBattle.h"
+#include "Encounter/Encounter.h"
 
 using namespace Sapphire::Common;
 using namespace Sapphire::Network::Packets;
@@ -52,8 +53,6 @@ bool Sapphire::QuestBattle::init()
 {
   if( !Territory::init() )
     return false;
-
-  //loadBNpcs();
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   scriptMgr.onInstanceInit( *this );
@@ -90,6 +89,9 @@ void Sapphire::QuestBattle::onLeaveTerritory( Entity::Player& player )
   Logger::debug( "QuestBattle::onLeaveTerritory: Territory#{0}|{1}, Entity#{2}",
                  getGuId(), getTerritoryTypeId(), player.getId() );
 
+  stopTimeline();
+  m_encounters.clear();
+  m_pPlayer.reset();
   clearDirector( player );
 }
 
@@ -122,18 +124,33 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
 
       if( m_instanceCommenceTime == 0 )
       {
-        m_instanceCommenceTime = Util::getTimeMs() + instanceStartDelay;
+        m_instanceCommenceTime = tickCount + instanceStartDelay;
         return;
       }
-      else if( Util::getTimeMs() < m_instanceCommenceTime )
+      else if( tickCount < m_instanceCommenceTime )
         return;
 
       onEnterSceneFinish( *m_pPlayer );
 
-      scriptMgr.onDutyCommence( *this, *m_pPlayer );
-
       m_state = DutyInProgress;
-      m_instanceExpireTime = Util::getTimeSeconds() + ( m_pBattleDetails->data().LimitTime * 60u );
+      m_instanceExpireTime = tickCount + m_pBattleDetails->data().LimitTime * 60000ULL;
+      if( !m_timelinePath.empty() )
+      {
+        try
+        {
+          auto definition = World::Encounter::EncounterDefinition::load( m_timelinePath );
+          auto pEncounter = registerEncounterDefinition( definition, getAsQuestBattle() );
+          pEncounter->init();
+          pEncounter->start();
+        }
+        catch( const std::exception& e )
+        {
+          Logger::error( "Cannot start quest battle {}: {}", m_timelinePath, e.what() );
+          fail();
+          break;
+        }
+      }
+      scriptMgr.onDutyCommence( *this, *m_pPlayer );
       break;
     }
 
@@ -141,6 +158,11 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
       break;
 
     case DutyInProgress:
+      if( !m_timelinePath.empty() && ( !m_pPlayer->isAlive() || tickCount >= m_instanceExpireTime ) )
+      {
+        fail();
+        break;
+      }
       updateBNpcs( tickCount );
       break;
 
@@ -185,7 +207,7 @@ void Sapphire::QuestBattle::onInitDirector( Entity::Player& player )
 void Sapphire::QuestBattle::onDirectorSync( Entity::Player& player )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
-  server.queueForPlayer( player.getCharacterId(), makeActorControlSelf( player.getId(), DirectorUpdate, 0x00110001, 0x80000000, 1 ) );
+  server.queueForPlayer( player.getCharacterId(), makeActorControlSelf( player.getId(), DirectorUpdate, getDirectorId(), 0x80000000, 1 ) );
 }
 
 void Sapphire::QuestBattle::setVar( uint8_t index, uint8_t value )
@@ -291,7 +313,23 @@ void
 Sapphire::QuestBattle::onEnterTerritory( Entity::Player& player, uint32_t eventId, uint16_t param1, uint16_t param2 )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-  scriptMgr.onInstanceEnterTerritory( *this, player, eventId, param1, param2 );
+  if( m_timelinePath.empty() )
+  {
+    scriptMgr.onInstanceEnterTerritory( *this, player, eventId, param1, param2 );
+    return;
+  }
+
+  if( eventId != getDirectorId() || m_state != Created )
+    return;
+
+  auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
+  eventMgr.playScene( player, eventId, 1, NO_DEFAULT_CAMERA | CONDITION_CUTSCENE | HIDE_HOTBAR |
+                                        SILENT_ENTER_TERRI_ENV | SILENT_ENTER_TERRI_BGM | SILENT_ENTER_TERRI_SE |
+                                        DISABLE_STEALTH | LOCK_HUD | LOCK_HOTBAR | DISABLE_CANCEL_EMOTE,
+    []( Entity::Player& player, const Event::SceneResult& result )
+    {
+      player.setOnEnterEventDone( true );
+    } );
 }
 
 void Sapphire::QuestBattle::clearDirector( Entity::Player& player )
@@ -302,33 +340,70 @@ void Sapphire::QuestBattle::clearDirector( Entity::Player& player )
   player.removeCondition( PlayerCondition::BoundByDuty );
 }
 
-void Sapphire::QuestBattle::success()
+void Sapphire::QuestBattle::setTimeline( const std::string& path )
 {
+  m_timelinePath = path;
+}
+
+void Sapphire::QuestBattle::stopTimeline()
+{
+  if( m_timelinePath.empty() )
+    return;
+
+  for( const auto& [ name, pEncounter ] : m_encounters )
+  {
+    pEncounter->setStatus( World::Encounter::EncounterStatus::UNINITIALIZED );
+    pEncounter->removeBNpcs( true );
+  }
+}
+
+void Sapphire::QuestBattle::playTransition( uint16_t scene, uint8_t sequence )
+{
+  if( !m_pPlayer || m_state != DutyInProgress )
+    return;
+
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
-  //m_state = DutyFinished;
+  eventMgr.eventStart( *m_pPlayer, m_pPlayer->getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
+  eventMgr.playScene( *m_pPlayer, getDirectorId(), scene, HIDE_HOTBAR | CONDITION_CUTSCENE | NO_DEFAULT_CAMERA,
+    [ this, sequence ]( Entity::Player& player, const Event::SceneResult& result )
+    {
+      if( m_state == DutyInProgress && m_pPlayer.get() == &player )
+        setSequence( sequence );
+    } );
+}
+
+void Sapphire::QuestBattle::success( uint16_t scene )
+{
+  if( !m_pPlayer || m_state != DutyInProgress )
+    return;
+
+  m_state = DutyFinished;
+  stopTimeline();
+  auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   eventMgr.eventStart( *m_pPlayer, m_pPlayer->getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
   eventMgr.playScene( *m_pPlayer, getDirectorId(), 60001, 0x40000,
-    [ & ]( Entity::Player& player, const Event::SceneResult& result )
+    [ this, scene, &eventMgr ]( Entity::Player& player, const Event::SceneResult& result )
     {
       eventMgr.eventFinish( player, getDirectorId(), 1 );
       eventMgr.eventStart( player, player.getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
-      eventMgr.playScene( player, getDirectorId(), 6, HIDE_HOTBAR | NO_DEFAULT_CAMERA,
-                        [ & ]( Entity::Player& player, const Event::SceneResult& result )
-                        {
-                          eventMgr.eventFinish( player, getDirectorId(), 1 );
-
-                          auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-                          scriptMgr.onDutyComplete( *this, *m_pPlayer );
-
-                          playerMgr().onExitInstance( player );
-                        } );
-
+      eventMgr.playScene( player, getDirectorId(), scene, HIDE_HOTBAR | NO_DEFAULT_CAMERA,
+        [ this, &eventMgr ]( Entity::Player& player, const Event::SceneResult& result )
+        {
+          eventMgr.eventFinish( player, getDirectorId(), 1 );
+          auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
+          scriptMgr.onDutyComplete( *this, player );
+          playerMgr().onExitInstance( player );
+        } );
     } );
 }
 
 void Sapphire::QuestBattle::fail()
 {
+  if( m_state != DutyInProgress )
+    return;
+
   m_state = DutyFailed;
+  stopTimeline();
 }
 
 uint32_t Sapphire::QuestBattle::getQuestId() const

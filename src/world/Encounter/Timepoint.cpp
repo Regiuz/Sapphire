@@ -666,6 +666,9 @@ namespace Sapphire::World::Encounter
         auto pBNpc = pack.getBNpcByRef( pActionData->m_sourceRef, pEncounter );
         if( !pBNpc )
           return false;
+        if( !pBNpc->isAlive() )
+          return true;
+
         auto pSubActor = pBNpc->getSubActor( pActionData->m_sourceRef );
         Common::Vector3 pos = pSubActor ? pSubActor->pos : pBNpc->getPos();
         uint32_t targetId = pBNpc->getId();

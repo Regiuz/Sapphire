@@ -67,7 +67,10 @@ namespace Sapphire
     uint32_t getQuestId() const;
 
     void fail();
-    void success();
+    void success( uint16_t scene = 6 );
+
+    void setTimeline( const std::string& path );
+    void playTransition( uint16_t scene, uint8_t sequence );
 
     uint32_t getCountEnemyBNpc();
 
@@ -91,7 +94,10 @@ namespace Sapphire
     uint32_t m_questBattleId;
     Event::Director::DirectorState m_state;
 
-    uint64_t m_instanceExpireTime;
+    void stopTimeline();
+
+    std::string m_timelinePath;
+    uint64_t m_instanceExpireTime{ 0 };
     uint64_t m_instanceCommenceTime;
     uint64_t m_instanceFailTime;
 

@@ -3,6 +3,7 @@
 #include "TimelinePack.h"
 #include "Timepoint.h"
 #include "Manager/ActionMgr.h"
+#include "Action/Action.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
 #include "Actor/GameObject.h"
@@ -664,6 +665,11 @@ namespace Sapphire::World::Encounter
 
         if( !it->second->getHateList().empty() )
           it->second->hateListClear();
+        if( auto pAction = it->second->getCurrentAction() )
+        {
+          pAction->interrupt();
+          it->second->setCurrentAction( nullptr );
+        }
         it->second->cancelSubActors();
         if( m_pTeri->getActiveBNpcByEntityId( it->second->getId() ) == it->second )
           m_pTeri->removeActor( it->second );

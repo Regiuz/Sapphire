@@ -961,10 +961,11 @@ Sapphire::Scripting::ScriptMgr::onDutyComplete( QuestBattle& instance, Sapphire:
   auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::QuestBattleScript >( instance.getDirectorId() );
   if( script )
   {
-    World::Quest preQ;
     auto questIdx = player.getQuestIndex( instance.getQuestId() );
+    if( questIdx < 0 )
+      return false;
     auto& quest = player.getQuestByIndex( questIdx );
-    preQ = quest;
+    const auto preQ = quest;
     script->onDutyComplete( instance, player );
     if( quest != preQ )
       player.updateQuest( quest );

@@ -38,6 +38,26 @@ An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepo
 
 The owner is the scheduled BNpc. The spawn template is a supporting actor with timeline activation and empty phase and subactor lists. Each live child occupies one slot for that owner and template. Optional emitters name one subactor per spawn in the wave. Optional XYZ offsets specify one position per slot relative to the template spawn point, rotated by the owner. Children inherit the owner's current target and fight as independent BNpcs. Use `bNpcSpawn` with an optional `hateSource` for a single named participant.
 
+## Solo quest battles
+
+The instance script selects a [quest battle timeline](../data/encounterTimelines/questbattles)
+with `QuestBattle::setTimeline` during initialization. The quest battle director
+starts it once the player is ready. The territory ticks it alongside other
+encounters. Player defeat or expiry of the QuestBattle sheet time limit fails
+the duty. The quest advances through its completion callback after the final scene.
+
+Use a territory timeline with ambient completion and a `director` phase list.
+The `allDefeated` trigger takes an array of BNpc names in `paramData.actors`.
+Every named participant must have spawned and died. Trigger IDs set priority
+within a phase, so the protection failure in Leia's Legacy precedes victory.
+
+The `QuestBattleObjectives` mechanic provides four operations.
+
+- `wave` emits a spawn event, then assigns each actor in `engage` a list of opponents in priority order. The reserved target `player` refers to the duty participant.
+- `heal` casts the configured action on the friendly target with the lowest HP percentage below the threshold and within 30 yalms.
+- `intermission` removes the current participants, plays a scene and sets the specified director sequence on scene return. A `directorSeqEquals` trigger can then start the next phase.
+- `finish` ends the duty with a closing scene or signals failure with `failed`. Both outcomes clear combatants and pending casts.
+
 ## Object phases and encounter rules
 
 Bound objects accept initial phases, triggers, schedules and entry or exit actions. `setEObjTimeline` can replace the animation with `mask`, or clear and set selected bits. A nonzero `ifAnyMask` requires at least one matching bit. Steps run in order and leave interaction state, visibility and collision alone.
@@ -72,4 +92,4 @@ Both clients take the display slot from byte 45 of the create payload, deduplica
 
 ## Verification
 
-Run the offline launcher's `session.ps1 -Smoke` after building. The server loads six definitions, rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.
+Run the offline launcher's `session.ps1 -Smoke` after building. The server exercises the [Gridania solo duties](gridania-quests.md#solo-duties), rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.

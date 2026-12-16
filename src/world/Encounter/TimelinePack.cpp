@@ -71,6 +71,7 @@ namespace Sapphire::World::Encounter
 
       { "encounterTimeElapsed",     ConditionType::EncounterTimeElapsed },
 
+      { "allDefeated",              ConditionType::AllDefeated },
       { "combatState",              ConditionType::CombatState },
       { "bnpcHasFlags",             ConditionType::BNpcHasFlags },
 
@@ -351,6 +352,12 @@ namespace Sapphire::World::Encounter
               case ConditionType::EncounterTimeElapsed:
               {
                 pCondition = std::make_shared< ConditionEncounterTimeElapsed >();
+                pCondition->from_json( conditionJ, condition, actorNameMap );
+              }
+              break;
+              case ConditionType::AllDefeated:
+              {
+                pCondition = std::make_shared< ConditionAllDefeated >();
                 pCondition->from_json( conditionJ, condition, actorNameMap );
               }
               break;

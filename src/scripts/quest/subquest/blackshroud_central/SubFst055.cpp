@@ -3,6 +3,7 @@
 // In order for this script to be loaded, move it to the correct folder in <root>/scripts/
 
 #include "Manager/EventMgr.h"
+#include "Manager/TerritoryMgr.h"
 #include <Actor/Player.h>
 #include <Actor/BNpc.h>
 #include <ScriptObject.h>
@@ -49,7 +50,7 @@ private:
   static constexpr auto Actor1 = 1000476;//Leodaire
   static constexpr auto Actor2 = 1000483;//Bernard
   static constexpr auto Actor3 = 1000484;//Ewmond
-  static constexpr auto Actor4 = 1003002;//Kuplo Kopo
+  static constexpr auto Actor4 = 1003002;//Kuplu Kopo
   static constexpr auto Eobject0 = 2000053;
   static constexpr auto Eobject1 = 2001837;
   static constexpr auto EventActionSearch = 1;
@@ -103,11 +104,13 @@ public:
           Scene00003( quest, player );
         break;
       }
+      case Eobject0:
+      case Eobject1:
       case Actor4:
       {
         if( quest.getSeq() == Seq3 )
           Scene00005( quest, player );
-        else if( quest.getSeq() == Seq4 )
+        else if( quest.getSeq() == Seq4 && actorId != Eobject1 )
           Scene00011( quest, player );
         break;
       }
@@ -200,7 +203,6 @@ private:
   void Scene00004Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
     eventMgr().sendEventNotice( player, getId(), 1, 0 );
-    quest.setUI8BH( 1 );
     quest.setSeq( Seq3 );
   }
 
@@ -213,16 +215,11 @@ private:
 
   void Scene00005Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
-    {
-      /* auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
+    if( quest.getSeq() != Seq3 || result.errorCode != Common::EVENT_SCENE_SUCCESS || result.getResult( 0 ) != 1 )
+      return;
 
-      eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );*/
-      playerMgr().sendUrgent( player, "I can't get this QuestBattle to work. Skipping~~" );
-      eventMgr().sendEventNotice( player, getId(), 2, 0 );
-      quest.setSeq( Seq4 );
-    }
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -289,6 +286,10 @@ private:
 
   void Scene00011Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq4 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
+    quest.setUI8BH( 1 );
     eventMgr().sendEventNotice( player, getId(), 3, 0 );
     quest.setSeq( Seq5 );
 
@@ -349,6 +350,7 @@ private:
 
   void Scene00016Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    quest.setUI8BH( 0 );
     eventMgr().sendEventNotice( player, getId(), 4, 0 );
     quest.setSeq( SeqFinish );
   }

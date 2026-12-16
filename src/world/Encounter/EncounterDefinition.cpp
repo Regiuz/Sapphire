@@ -267,7 +267,7 @@ namespace Sapphire::World::Encounter
     }
     if( data.contains( "director" ) )
     {
-      require( def.fateId, "A FATE director requires a FATE definition" );
+      require( def.fateId || def.ambient, "A director requires a FATE or territory timeline" );
       readName( data.at( "director" ) );
       checkPhases( data.at( "director" ) );
     }

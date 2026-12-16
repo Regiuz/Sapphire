@@ -46,7 +46,8 @@ namespace Sapphire::World::Encounter
 
     VarEquals,
 
-    EObjAnimation
+    EObjAnimation,
+    AllDefeated
   };
 
   class TriggerCondition : public std::enable_shared_from_this< TriggerCondition >
@@ -87,6 +88,16 @@ namespace Sapphire::World::Encounter
   //
   // Conditions
   //
+  class ConditionAllDefeated : public TriggerCondition
+  {
+  public:
+    void from_json( nlohmann::json& json, ConditionType condition, const std::unordered_map< std::string, TimelineActor >& actors ) override;
+    bool isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const override;
+
+  private:
+    std::vector< uint32_t > m_layouts;
+  };
+
   class ConditionHp : public TriggerCondition
   {
   public:

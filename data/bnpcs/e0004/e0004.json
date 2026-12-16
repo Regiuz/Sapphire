@@ -284,7 +284,7 @@
           "territoryRange": 0
         },
         "baseInfo": {
-          "activeType": 0,
+          "activeType": 1,
           "baseId": 932,
           "bnpcRankId": 0,
           "boundInstanceId": 0,
@@ -294,7 +294,7 @@
           "groupId": 83854,
           "instanceId": 4097283,
           "level": 15,
-          "nameId": 0,
+          "nameId": 752,
           "position": [
             -188.97439575195313,
             -26.7674503326416,

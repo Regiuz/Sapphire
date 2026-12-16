@@ -18,6 +18,35 @@
 
 namespace Sapphire::World::Encounter
 {
+  void ConditionAllDefeated::from_json( nlohmann::json& json, ConditionType condition,
+                                         const std::unordered_map< std::string, TimelineActor >& actors )
+  {
+    TriggerCondition::from_json( json, condition, actors );
+    const auto& names = json.at( "paramData" ).at( "actors" );
+    if( !names.is_array() || names.empty() )
+      throw std::invalid_argument( "allDefeated requires at least one actor" );
+
+    for( const auto& name : names )
+    {
+      const auto& actor = actors.at( name.get< std::string >() );
+      if( actor.getType() != TimelineActorType::BattleNpc )
+        throw std::invalid_argument( "allDefeated requires battle NPCs" );
+      m_layouts.push_back( actor.getLayoutId() );
+    }
+  }
+
+  bool ConditionAllDefeated::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
+  {
+    for( auto layout : m_layouts )
+    {
+      // A wave that has not spawned yet cannot satisfy a later objective.
+      auto pNpc = pEncounter->getBNpc( layout );
+      if( !pNpc || pNpc->isAlive() )
+        return false;
+    }
+    return true;
+  }
+
   bool ConditionHp::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
     auto pBNpc = pEncounter->getBNpc( m_layoutId );

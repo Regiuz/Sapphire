@@ -1324,7 +1324,7 @@
           "territoryRange": 0
         },
         "baseInfo": {
-          "activeType": 0,
+          "activeType": 1,
           "baseId": 930,
           "bnpcRankId": 0,
           "boundInstanceId": 0,
