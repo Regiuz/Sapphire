@@ -186,6 +186,14 @@ namespace Sapphire::World::Encounter
         require( ids.insert( positive( step.at( "id" ) ) ).second && step.at( "startTime" ) == 0, "Lifecycle steps must be unique and immediate" );
         require( def.objectBindings.count( args.at( "target" ).get< std::string >() ), "Unknown lifecycle target" );
         require( step.at( "type" ) == "setEObjTimeline" || step.at( "type" ) == "setEObjState", "Invalid lifecycle action" );
+        if( args.contains( "collision" ) )
+          require( step.at( "type" ) == "setEObjState" && args.at( "collision" ).is_boolean(), "Invalid object collision" );
+        if( args.contains( "permissionInvisibility" ) )
+        {
+          const auto& permission = args.at( "permissionInvisibility" );
+          require( step.at( "type" ) == "setEObjState" && permission.is_number_integer() && permission >= 0 && permission <= 7,
+                   "Invalid object visibility" );
+        }
         const auto& value = args.at( step.at( "type" ) == "setEObjTimeline" ? "mask" : "state" );
         require( value.is_number_integer() && value >= 0 && value <= ( step.at( "type" ) == "setEObjTimeline" ? UINT32_MAX : 255u ), "Invalid lifecycle value" );
       }

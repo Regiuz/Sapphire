@@ -32,7 +32,7 @@
   },
   "actors": [
     {
-      "hp": 600,
+      "hp": 4785,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 3988325,
@@ -41,23 +41,25 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [
-            {
-              "data": {
-                "flags": 0,
-                "flagsMask": null,
-                "invulnType": 2,
-                "targetActor": ""
-              },
-              "description": "",
-              "id": 1,
-              "startTime": 0,
-              "type": "bNpcFlags"
-            }
-          ],
+          "onEnter": [],
           "onExit": [],
           "schedules": [],
           "triggers": [
+            {
+              "action": {
+                "phaseId": 3,
+                "timepoint": null,
+                "type": "transitionPhase"
+              },
+              "condition": "hpPctLessThan",
+              "description": "Retreat",
+              "enabled": true,
+              "id": 1,
+              "paramData": {
+                "hp": 50,
+                "sourceActor": "Captain Madison"
+              }
+            },
             {
               "action": {
                 "phaseId": 2,
@@ -67,25 +69,9 @@
               "condition": "combatState",
               "description": "",
               "enabled": true,
-              "id": 1,
-              "paramData": {
-                "combatState": 1,
-                "sourceActor": "Captain Madison"
-              }
-            },
-            {
-              "action": {
-                "phaseId": 3,
-                "timepoint": null,
-                "type": "transitionPhase"
-              },
-              "condition": "hpPctBetween",
-              "description": "",
-              "enabled": true,
               "id": 2,
               "paramData": {
-                "hpMax": 50,
-                "hpMin": 0,
+                "combatState": 1,
                 "sourceActor": "Captain Madison"
               }
             }
@@ -120,19 +106,6 @@
               "timepoints": [
                 {
                   "data": {
-                    "npcYellId": 131,
-                    "params": [
-                      0
-                    ],
-                    "talkerActorName": "Captain Madison"
-                  },
-                  "description": "",
-                  "id": 2,
-                  "startTime": 17000,
-                  "type": "npcYell"
-                },
-                {
-                  "data": {
                     "npcYellId": 132,
                     "params": [
                       0
@@ -154,13 +127,12 @@
                 "timepoint": null,
                 "type": "transitionPhase"
               },
-              "condition": "hpPctBetween",
-              "description": "",
+              "condition": "hpPctLessThan",
+              "description": "Retreat",
               "enabled": true,
-              "id": 3,
+              "id": 1,
               "paramData": {
-                "hpMax": 50,
-                "hpMin": 0,
+                "hp": 50,
                 "sourceActor": "Captain Madison"
               }
             }
@@ -188,9 +160,9 @@
                 "actorName": "Captain Madison",
                 "pathType": "serverPath",
                 "pos": [
-                  -300.0,
+                  -300,
                   6.5,
-                  300.0
+                  300
                 ],
                 "selectorIndex": 0,
                 "selectorName": "",
@@ -205,9 +177,9 @@
             },
             {
               "data": {
-                "flags": 32,
-                "flagsMask": 4294963489,
-                "invulnType": 2,
+                "flags": 352,
+                "flagsMask": null,
+                "invulnType": 3,
                 "targetActor": ""
               },
               "description": "",
@@ -217,24 +189,7 @@
             }
           ],
           "onExit": [],
-          "schedules": [
-            {
-              "description": "",
-              "id": 2,
-              "loopCount": 1,
-              "loopType": "none",
-              "name": "Schedule 1",
-              "timepoints": [
-                {
-                  "data": {},
-                  "description": "todo: disengage, movepath/server path, talk",
-                  "id": 1,
-                  "startTime": 0,
-                  "type": "idle"
-                }
-              ]
-            }
-          ],
+          "schedules": [],
           "triggers": []
         }
       ],
@@ -245,12 +200,13 @@
         "activation": "initial"
       },
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "StayAlive"
       ],
       "completionRole": "required"
     },
     {
-      "hp": 100,
+      "hp": 905,
       "id": 2,
       "initialPhaseId": 1,
       "layoutId": 3981887,
@@ -301,7 +257,7 @@
       "completionRole": "supporting"
     },
     {
-      "hp": 100,
+      "hp": 905,
       "id": 3,
       "initialPhaseId": 1,
       "layoutId": 3981888,
@@ -352,7 +308,7 @@
       "completionRole": "supporting"
     },
     {
-      "hp": 600,
+      "hp": 1320,
       "id": 4,
       "initialPhaseId": 1,
       "layoutId": 4192074,
@@ -492,9 +448,9 @@
                 "actorName": "Madison Pet",
                 "pathType": "serverPath",
                 "pos": [
-                  -300.0,
+                  -300,
                   6.5,
-                  300.0
+                  300
                 ],
                 "selectorIndex": 0,
                 "selectorName": "",

@@ -1,6 +1,7 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
 #include <Random/RNGMgr.h>
+#include <Util/UtilMath.h>
 
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
@@ -38,14 +39,17 @@ private:
   enum Variables : uint8_t
   {
     Coral = 0,
-    Shortcut = 1,
-
-    UnnaturalRipples = 2,
-    UnnaturalRipples2 = 3,
-    UnnaturalRipples3 = 4,
-    UnnaturalRipples4 = 5,
-
-    CurrEncounterId = 6
+    CurrEncounterId = 6,
+    FailedCorals,
+    QuartersKey,
+    GateKey,
+    HoleKey,
+    DennIntro,
+    ClamTimerBase,
+    SeekerBase = ClamTimerBase + 6,
+    FirstRetreat = SeekerBase + 12,
+    SecondRetreat,
+    NextEnemyUpdate
   };
 
   enum Sequence : uint8_t
@@ -74,11 +78,289 @@ private:
   static constexpr float POPRANGE_4033745[ 4 ] = { -24.229860f, 21.561069f, 51.027889f, -0.795675f };
 
   // The Rambade
-  static constexpr float POPRANGE_4165184[ 4 ] = { -181.568298f, 6.235275f, 239.162201f, -0.795675f }; 
+  static constexpr float POPRANGE_4165184[ 4 ] = { -181.568298f, 6.235275f, 239.162201f, -0.795675f };
 
-  // < groupName, vector< layoutId > >
-  // todo: use this to track which trash groups need to drop eobj etc
-  std::map< std::string, std::vector< uint32_t > > trashGroups;
+  struct Clam {
+    uint32_t layoutId;
+    uint32_t seekerId;
+    const char* shell;
+  };
+
+  static constexpr Clam Clams[] = {
+          { 3637470, 3281765, "Giantclam" },
+          { 3637472, 3425506, "sgbg_s1d1_p1_shel1" },
+          { 3637473, 3425507, "sgbg_s1d1_p1_shel1_1" },
+          { 3637474, 3425508, "sgbg_s1d1_p1_shel1_2" },
+          { 3637475, 3425509, "sgbg_s1d1_p1_shel1_3" },
+          { 3637476, 3425510, "sgbg_s1d1_p1_shel1_4" } };
+
+  struct Key {
+    uint32_t guard;
+    const char* object;
+    const char* door;
+    uint32_t item;
+    uint32_t place;
+    Variables acquired;
+  };
+
+  static constexpr Key Keys[] = {
+          { 3981878, "Captainsquarterskey", "Captainsquarters", 2000512, 668, QuartersKey },
+          { 3282344, "WaveriderGatekey", "WaveriderGate", 2000513, 671, GateKey },
+          { 0, "KeytotheHole", "TheHole", 2000514, 669, HoleKey } };
+
+  static Entity::BNpcPtr spawnEnemy( InstanceContent& instance, uint32_t layoutId, uint32_t hp = 0 )
+  {
+    auto pEnemy = instance.createBNpcFromLayoutIdNoPush( layoutId, 0, Common::BNpcType::Enemy );
+    if( pEnemy )
+    {
+      if( hp )
+        pEnemy->setEncounterHp( hp );
+      pEnemy->resetFlags( Entity::NoRoam );
+      instance.pushActor( pEnemy );
+    }
+    return pEnemy;
+  }
+
+  static void linkCrew( Encounter& encounter, std::initializer_list< uint32_t > layouts )
+  {
+    Entity::CharaPtr pTarget;
+    for( auto layout : layouts )
+    {
+      auto pMember = encounter.getBNpc( layout );
+      if( !pMember || !pMember->isAlive() )
+        continue;
+      pTarget = pMember->hateListGetHighest();
+      if( pTarget && pTarget->isAlive() )
+        break;
+    }
+
+    if( !pTarget || !pTarget->isAlive() )
+      return;
+
+    for( auto layout : layouts )
+    {
+      auto pMember = encounter.getBNpc( layout );
+      if( pMember && pMember->isAlive() && !pMember->hateListGetHighest() )
+        pMember->aggro( pTarget );
+    }
+  }
+
+  static void updateRetreat( InstanceContent& instance, uint64_t tickCount, Variables timer, const char* name, uint32_t layout )
+  {
+    const auto deadline = instance.getCustomVar( timer );
+    if( deadline && tickCount < deadline )
+      return;
+
+    auto pEncounter = instance.getEncounter( name );
+    if( pEncounter->getStatus() != EncounterStatus::SUCCESS )
+      return;
+
+    if( !deadline )
+    {
+      // A paused cast can prevent the final HP trigger from running.
+      auto pTimeline = pEncounter->getTimelinePack();
+      if( !pTimeline->isPhaseActive( "Captain Madison", "Run Away" ) )
+        pTimeline->requestPhaseTransition( "Captain Madison", "Run Away" );
+      if( auto pCaptain = pEncounter->getBNpc( layout ) )
+      {
+        pCaptain->hateListClear();
+        pCaptain->setState( Entity::BNpcState::Retreat );
+      }
+      instance.setCustomVar( timer, tickCount + 8000 );
+      return;
+    }
+
+    pEncounter->removeBNpcs( true );
+    instance.setCustomVar( timer, UINT64_MAX );
+  }
+
+  void updateEnemyActions( InstanceContent& instance, uint64_t tickCount )
+  {
+    if( tickCount < instance.getCustomVar( NextEnemyUpdate ) )
+      return;
+
+    auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
+    instance.setCustomVar( NextEnemyUpdate, tickCount + 500 );
+    for( const auto& [ id, pPlayer ] : instance.getPlayers() )
+    {
+      for( const auto& pActor : pPlayer->getInRangeActors() )
+      {
+        auto pEnemy = pActor->getAsBNpc();
+        if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
+            pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
+          continue;
+
+        // Entity IDs keep independent cooldowns even for multiple seekers from one layout.
+        const auto due = instance.getCustomVar( pEnemy->getId() );
+        if( tickCount < due )
+          continue;
+
+        auto pTarget = pEnemy->hateListGetHighest();
+        if( !pTarget || !pTarget->isAlive() )
+          continue;
+
+        uint32_t action = 0;
+        uint64_t cooldown = 8000;
+        float range = 3.f;
+        switch( pEnemy->getBNpcNameId() )
+        {
+          case 342:// Heavy Swing
+            action = 31;
+            break;
+          case 346:// Fast Blade
+            action = 9;
+            break;
+          case 348:// Heavy Shot
+            action = 97;
+            range = 20.f;
+            break;
+          case 1209:// Fire
+            action = 966;
+            cooldown = 4000;
+            range = 15.f;
+            break;
+          case 1210:// Numbing Tendrils
+            action = 588;
+            cooldown = 15000;
+            break;
+          case 1211:// Small Claw
+            action = 907;
+            break;
+          case 1212:// Feeding Frenzy / Gnaw
+            action = pEnemy->getHpPercent() <= 50 ? 544 : 541;
+            break;
+          default:
+            continue;
+        }
+
+        if( !due )
+        {
+          instance.setCustomVar( pEnemy->getId(), tickCount + cooldown / 2 );
+          continue;
+        }
+
+        if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) > range + pEnemy->getRadius() + pTarget->getRadius() ||
+            !pEnemy->isFacingTarget( *pTarget, 0.9f ) )
+          continue;
+
+        instance.setCustomVar( pEnemy->getId(), tickCount + cooldown );
+        actionMgr.handleTargetedAction( *pEnemy, action, action == 544 ? pEnemy->getId() : pTarget->getId(), 0 );
+      }
+    }
+  }
+
+  static void stageDennIntro( InstanceContent& instance )
+  {
+    for( auto layout : { 4334189, 4334190 } )
+    {
+      auto pActor = instance.createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy );
+      if( !pActor )
+        continue;
+
+      pActor->resetFlags( Entity::Immobile | Entity::Untargetable | Entity::AutoAttackDisabled | Entity::NoRoam );
+      pActor->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+      instance.pushActor( pActor );
+    }
+  }
+
+  static void endDennIntro( InstanceContent& instance )
+  {
+    if( instance.getCustomVar( DennIntro ) == 2 )
+      return;
+
+    instance.setCustomVar( DennIntro, 2 );
+    for( auto layout : { 4334189, 4334190 } )
+    {
+      if( auto pActor = instance.getActiveBNpcByLayoutId( layout ) )
+        instance.removeActor( pActor );
+    }
+  }
+
+  static void initClams( InstanceContent& instance )
+  {
+    for( const auto& clam : Clams )
+    {
+      auto pClam = instance.createBNpcFromLayoutIdNoPush( clam.layoutId, 0, Common::BNpcType::Enemy );
+      if( !pClam )
+        continue;
+
+      pClam->resetFlags( Entity::Immobile | Entity::NoRoam | Entity::AutoAttackDisabled | Entity::TurningDisabled | Entity::Untargetable );
+      pClam->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+      pClam->setEncounterHp( 319 );
+      pClam->createSubActors( { "Left", "Right" } );
+      instance.pushActor( pClam );
+      instance.getEObjByName( clam.shell )->setAnimation( 21 );
+    }
+  }
+
+  static void releaseSeeker( InstanceContent& instance, Entity::BNpc& clam, uint32_t index )
+  {
+    // The emitters have no entity IDs. Track the living, targetable adds separately per instance.
+    for( uint32_t slot = 0; slot < 2; ++slot )
+    {
+      const auto var = SeekerBase + index * 2 + slot;
+      auto pExisting = instance.getActiveBNpcByEntityId( static_cast< uint32_t >( instance.getCustomVar( var ) ) );
+      if( pExisting && pExisting->isAlive() )
+        continue;
+
+      auto pEmitter = clam.getSubActor( slot == 0 ? "Left" : "Right" );
+      if( !pEmitter )
+        continue;
+
+      auto pSeeker = instance.createBNpcFromLayoutIdNoPush( Clams[ index ].seekerId, 0, Common::BNpcType::Enemy, clam.getId() );
+      if( !pSeeker )
+        return;
+
+      pEmitter->pos = Common::Util::getOffsettedPosition( pSeeker->getSpawnPos(), clam.getRot(), slot == 0 ? -0.6f : 0.6f, 0.f, 0.f );
+      pSeeker->setPos( pEmitter->pos, false );
+      pSeeker->setEncounterHp( 80 );
+      pSeeker->resetFlags( Entity::NoRoam );
+      instance.pushActor( pSeeker );
+      instance.setCustomVar( var, pSeeker->getId() );
+      if( auto pTarget = clam.hateListGetHighest(); pTarget && pTarget->isAlive() )
+        pSeeker->aggro( pTarget );
+      return;
+    }
+  }
+
+  static void updateClams( InstanceContent& instance, uint64_t tickCount )
+  {
+    for( uint32_t i = 0; i < std::size( Clams ); ++i )
+    {
+      const auto next = instance.getCustomVar( ClamTimerBase + i );
+      if( !next )
+      {
+        instance.setCustomVar( ClamTimerBase + i, tickCount + 2000 + i * 750 );
+        continue;
+      }
+      if( tickCount < next )
+        continue;
+
+      auto pClam = instance.getActiveBNpcByLayoutId( Clams[ i ].layoutId );
+      if( !pClam || !pClam->isAlive() )
+      {
+        instance.setCustomVar( ClamTimerBase + i, UINT64_MAX );
+        continue;
+      }
+
+      auto pShell = instance.getEObjByName( Clams[ i ].shell );
+      if( pClam->hasFlag( Entity::Untargetable ) )
+      {
+        pClam->removeFlag( Entity::Untargetable );
+        pClam->setInvincibilityType( Common::InvincibilityNone );
+        releaseSeeker( instance, *pClam, i );
+        pShell->setAnimation( 6 );
+        instance.setCustomVar( ClamTimerBase + i, tickCount + 4000 );
+      }
+      else
+      {
+        pClam->setFlag( Entity::Untargetable );
+        pClam->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+        pShell->setAnimation( 21 );
+        instance.setCustomVar( ClamTimerBase + i, tickCount + 11000 );
+      }
+    }
+  }
 
 public:
   Sastasha() :
@@ -235,6 +517,11 @@ public:
     pEObj->addCollisionBox( { 0.000000, 0.000000, 0.000000 }, { 0.000000, 0.000000, 0.000000 }, 1.000000, 1.000000, 1.000000 );
 
 
+    for( const auto& key : Keys )
+      instance.getEObjByName( key.object )->setPermissionInvisibility( 1 );
+    instance.getEObjByName( "Exit" )->setPermissionInvisibility( 1 );
+    initClams( instance );
+
     // set up encounters
     for( const auto& key : { "Chopper", "Madison", "Madison2", "Denn" } )
       instance.registerEncounterDefinition( EncounterDefinition::load( std::string( "dungeons/sastasha/" ) + key ), instance.getAsInstanceContent() );
@@ -242,6 +529,11 @@ public:
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
   {
+    if( instance.getState() == InstanceContentState::DutyFinished || instance.getState() == InstanceContentState::DutyReset )
+      return;
+
+    updateClams( instance, tickCount );
+    updateEnemyActions( instance, tickCount );
     World::Encounter::EncounterPtr pEncounter = nullptr;
     auto encounterId = instance.getCustomVar( Variables::CurrEncounterId );
 
@@ -263,196 +555,208 @@ public:
 
     if( pEncounter )
     {
+      if( pEncounter->getStatus() != EncounterStatus::SUCCESS )
+      {
+        if( encounterId == ENCOUNTER_RAMBADE )
+          linkCrew( *pEncounter, { 3988325, 3981887, 3981888 } );
+        else if( encounterId == ENCOUNTER_RAMBADE_2 )
+          linkCrew( *pEncounter, { 4035056, 3978797, 3988324, 3988322, 3988323, 4087814, 4087815 } );
+      }
       pEncounter->update( tickCount );
+
+      if( encounterId == ENCOUNTER_DENN && pEncounter->getStatus() != EncounterStatus::IDLE )
+        endDennIntro( instance );
 
       if( encounterId == ENCOUNTER_DENN && pEncounter->getStatus() == EncounterStatus::SUCCESS &&
           instance.getDirectorVar( 0 ) != SeqFinish )
         instance.setVar( 0, SeqFinish );
+
+      if( encounterId == ENCOUNTER_RAMBADE && pEncounter->getStatus() == EncounterStatus::SUCCESS &&
+          instance.getDirectorVar( 0 ) == Seq2 )
+      {
+        instance.setVar( 0, Seq3 );
+        spawnEnemy( instance, 3981878, 994 );
+        instance.getEObjByName( "KeytotheHole" )->setPermissionInvisibility( 0 );
+      }
 
       if( encounterId == ENCOUNTER_RAMBADE_2 && pEncounter->getStatus() == EncounterStatus::SUCCESS )
       {
         instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
       }
     }
+
+    updateRetreat( instance, tickCount, FirstRetreat, "Madison", 3988325 );
+    updateRetreat( instance, tickCount, SecondRetreat, "Madison2", 4035056 );
+  }
+
+  void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
+  {
+    if( !chara.isBattleNpc() )
+      return;
+
+    const auto layout = chara.getAsBNpc()->getLayoutId();
+    for( const auto& clam : Clams )
+    {
+      if( layout == clam.layoutId )
+        instance.getEObjByName( clam.shell )->setAnimation( 14 );
+    }
+
+    for( const auto& key : Keys )
+    {
+      if( key.guard && layout == key.guard && !instance.getCustomVar( key.acquired ) )
+      {
+        auto pKey = instance.getEObjByName( key.object );
+        pKey->setPos( chara.getPos() );
+        pKey->setPermissionInvisibility( 0 );
+        for( const auto& [ id, pPlayer ] : instance.getPlayers() )
+          instance.sendEventLogMessage( *pPlayer, instance, 2069, { chara.getAsBNpc()->getBNpcNameId(), key.item } );
+      }
+    }
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-    // bloody memo
-    if( eobj.getName() == "Bloodymemo" )
+    if( eobj.getPermissionInvisibility() )
+      return;
+
+    auto pInstance = instance.getAsInstanceContent();
+    const auto name = eobj.getName();
+    for( const auto& key : Keys )
+    {
+      if( name == key.object )
+      {
+        eventMgr().eventActionStart( player, getId(), EventActionShort, [ pInstance, key ]( Entity::Player& player, uint32_t, uint64_t ) {
+            if( pInstance->getCustomVar( key.acquired ) )
+              return;
+
+            pInstance->setCustomVar( key.acquired, 1 );
+            pInstance->getEObjByName( key.object )->setPermissionInvisibility( 1 );
+            if( key.acquired == QuartersKey )
+              pInstance->setVar( 0, Seq4 );
+            else if( key.acquired == GateKey )
+              pInstance->setVar( 0, Seq5 );
+
+            pInstance->sendEventLogMessage( player, *pInstance, 2031, { key.item } ); }, nullptr, getId() );
+        return;
+      }
+
+      if( name != key.door )
+        continue;
+
+      if( !instance.getCustomVar( key.acquired ) )
+      {
+        playerMgr().sendLogMessage( player, 2036 );
+        return;
+      }
+
+      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
+                            [ this, pInstance, key ]( Entity::Player& player, const Event::SceneResult& result ) {
+                              if( result.getResult( 0 ) != 0 )
+                                return;
+                              eventMgr().eventActionStart( player, getId(), EventActionTouch, [ pInstance, key ]( Entity::Player& player, uint32_t, uint64_t ) {
+              auto pDoor = pInstance->getEObjByName( key.door );
+              if( pDoor->getPermissionInvisibility() )
+                return;
+
+              pDoor->setCollisionEnabled( false );
+              pDoor->setPermissionInvisibility( 1 );
+              if( key.acquired == QuartersKey )
+                spawnEnemy( *pInstance, 3282344, 1811 );
+              else if( key.acquired == GateKey )
+                pInstance->setCustomVar( CurrEncounterId, ENCOUNTER_RAMBADE_2 );
+
+              pInstance->sendEventLogMessage( player, *pInstance, 2059, { key.place } ); }, nullptr, getId() );
+                            } );
+      return;
+    }
+
+    if( name == "Exit" && instance.getState() == InstanceContentState::DutyFinished )
+    {
+      playerMgr().onExitInstance( player );
+      return;
+    }
+
+    if( name == "Bloodymemo" )
     {
       eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 } );
     }
-    // corals
-    else if( eobj.getName() == "Bluecoralformation" || eobj.getName() == "Redcoralformation" || eobj.getName() == "Greencoralformation" )
+    else if( name == "Bluecoralformation" || name == "Redcoralformation" || name == "Greencoralformation" )
     {
-      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 }, 
-                            [ & ]( Entity::Player& player, const Event::SceneResult& result )
-                            {
-                              if( result.getResult( 0 ) == 0 )
-                              {
-                                eventMgr().eventActionStart( player, getId(), EventActionTouch,
-                                                            [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
-                                                            { 
-                                                              eobj.setPermissionInvisibility( 1 );
+      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
+                            [ this, pInstance, name ]( Entity::Player& player, const Event::SceneResult& result ) {
+                              if( result.getResult( 0 ) != 0 )
+                                return;
+                              eventMgr().eventActionStart( player, getId(), EventActionTouch, [ pInstance, name ]( Entity::Player& player, uint32_t, uint64_t ) {
+              auto pCoral = pInstance->getEObjByName( name );
+              if( pCoral->getPermissionInvisibility() )
+                return;
 
-                                                              if( eobj.getBaseId() == instance.getCustomVar( Coral ) )
-                                                              {
-                                                                instance.getEObjByName( "Inconspicuousswitch" )->setPermissionInvisibility( 0 );
-                                                                instance.setVar( 0, Seq1 );
-                                                                instance.sendEventLogMessage( player, instance, 2034, { 0, 0 } );
+              pCoral->setPermissionInvisibility( 1 );
+              if( pCoral->getBaseId() != pInstance->getCustomVar( Coral ) )
+              {
+                auto failed = pInstance->getCustomVar( FailedCorals );
+                pInstance->setCustomVar( FailedCorals, failed + 1 );
+                if( auto pAurelia = spawnEnemy( *pInstance, failed ? 4217968 : 4217967 ) )
+                  pAurelia->aggro( player.getAsChara() );
+                return;
+              }
 
-                                                                instance.getEObjByName( "Bluecoralformation" )->setPermissionInvisibility( 1 );
-                                                                instance.getEObjByName( "Redcoralformation" )->setPermissionInvisibility( 1 );
-                                                                instance.getEObjByName( "Greencoralformation" )->setPermissionInvisibility( 1 );
-                                                              }
-                                                              else
-                                                              {
-                                                                // TODO: spawn adds
-                                                              }
-                                                            },
-                                                            nullptr, getId() );
-                              }
+              pInstance->getEObjByName( "Inconspicuousswitch" )->setPermissionInvisibility( 0 );
+              pInstance->setVar( 0, Seq1 );
+              pInstance->sendEventLogMessage( player, *pInstance, 2034, { 0, 0 } );
+              for( const auto& coral : { "Bluecoralformation", "Redcoralformation", "Greencoralformation" } )
+                pInstance->getEObjByName( coral )->setPermissionInvisibility( 1 ); }, nullptr, getId() );
                             } );
     }
-    // Open the door and progress duty
-    // spawn chopper
-    else if( eobj.getName() == "Inconspicuousswitch" )
+    else if( name == "Inconspicuousswitch" )
     {
       auto pEncounter = instance.getEncounter( "Chopper" );
-
       if( pEncounter->getStatus() == EncounterStatus::UNINITIALIZED )
-        instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_CHOPPER );
+        instance.setCustomVar( CurrEncounterId, ENCOUNTER_CHOPPER );
       else if( pEncounter->getStatus() == EncounterStatus::SUCCESS )
-        eventMgr().eventActionStart( player, getId(), EventActionTouch, [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                                      eobj.setPermissionInvisibility( 1 );
-
-                                      auto pDoor = instance.getEObjByName( "Hiddendoor" );
-                                      pDoor->setPermissionInvisibility( 7 );
-                                      pDoor->setCollisionEnabled( false );
-
-                                      instance.setVar( 0, Seq2 );
-                                      instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_RAMBADE );
-                                      instance.sendEventLogMessage( player, instance, 2064, { 0, 0 } ); }, nullptr, getId() );
+        eventMgr().eventActionStart( player, getId(), EventActionTouch, [ pInstance ]( Entity::Player& player, uint32_t, uint64_t ) {
+            if( pInstance->getDirectorVar( 0 ) != Seq1 )
+              return;
+            pInstance->getEObjByName( "Inconspicuousswitch" )->setPermissionInvisibility( 1 );
+            auto pDoor = pInstance->getEObjByName( "Hiddendoor" );
+            pDoor->setPermissionInvisibility( 7 );
+            pDoor->setCollisionEnabled( false );
+            pInstance->setVar( 0, Seq2 );
+            pInstance->setCustomVar( CurrEncounterId, ENCOUNTER_RAMBADE );
+            pInstance->sendEventLogMessage( player, *pInstance, 2064, { 0, 0 } ); }, nullptr, getId() );
+      else
+        playerMgr().sendLogMessage( player, 2033 );
     }
-    // Pick up key and progress duty
-    else if( eobj.getName() == "Captainsquarterskey" )
+    else if( name == "Shortcut" )
     {
-      eventMgr().eventActionStart( player, getId(), EventActionShort,
-                                  [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
-                                  {
-                                    eobj.setPermissionInvisibility( 1 );
-                                    instance.setVar( 0, Seq4 );
-                                    instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_RAMBADE_2 );
-                                    instance.sendEventLogMessage( player, instance, 2031, { 2000512 } );
-                                  },
-                                  nullptr, getId() );
-    }
-
-    // Pick up 2nd key and set variable
-    else if( eobj.getName() == "WaveriderGatekey" )
-    {
-      eventMgr().eventActionStart( player, getId(), EventActionShort,
-                                  [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
-                                  {
-                                    eobj.setPermissionInvisibility( 1 );
-                                    instance.setVar( 0, Seq5 );
-                                    instance.sendEventLogMessage( player, instance, 2031, { 2000513 } );
-                                  },
-                                  nullptr, getId() );
-    }
-
-    // Open the door if the right key has been obtained
-    else if( ( eobj.getName() == "Captainsquarters" && instance.getDirectorVar( 0 ) == Seq4 ) || 
-        ( eobj.getName() == "WaveriderGate" && instance.getDirectorVar( 0 ) == Seq5 ) )
-    {
-      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 }, 
-                            [ & ]( Entity::Player& player, const Event::SceneResult& result )
-                            {
-                              if( result.getResult( 0 ) == 0 )
-                              {
-                                eventMgr().eventActionStart( player, getId(), EventActionTouch,
-                                                      [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
-                                                      {
-                                                        eobj.setCollisionEnabled( false );
-                                                        eobj.setPermissionInvisibility( 1 );
-                                                        if( eobj.getName() == "Captainsquarters" )
-                                                          instance.sendEventLogMessage( player, instance, 2059, { 668 } );
-                                                        else
-                                                          instance.sendEventLogMessage( player, instance, 2059, { 671 } );
-                                                      },
-                                                      nullptr, getId() );
-                              }
+      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
+                            [ this, pInstance ]( Entity::Player& player, const Event::SceneResult& result ) {
+                              if( result.getResult( 0 ) != 0 )
+                                return;
+                              const auto id = pInstance->getCustomVar( CurrEncounterId );
+                              const auto* destination = id == ENCOUNTER_DENN ? POPRANGE_4165184 : pInstance->getDirectorVar( 0 ) >= Seq3 ? POPRANGE_4033745
+                                                                                                                                         : POPRANGE_4033741;
+                              warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_INSTANCE_CONTENT,
+                                                     { destination[ 0 ], destination[ 1 ], destination[ 2 ] }, destination[ 3 ] );
                             } );
     }
-    else if( eobj.getName() == "Shortcut" )
+    else if( name == "Unnaturalripples" || name == "Unnaturalripples_1" || name == "Unnaturalripples_2" || name == "Unnaturalripples_3" )
     {
-      if( eobj.getPermissionInvisibility() == 0 )
-      {
-        eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 }, 
-          [ & ]( Entity::Player& player, const Event::SceneResult& result )
-          {
-              if( result.getResult( 0 ) == 0 )
-              {
-                switch( instance.getCustomVar( Variables::CurrEncounterId ) )
-                {
-                  case ENCOUNTER_RAMBADE:
-                  {
-                    warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_INSTANCE_CONTENT, { POPRANGE_4033741[ 0 ], POPRANGE_4033741[ 1 ], POPRANGE_4033741[ 2 ] }, POPRANGE_4033741[ 3 ] );
-                  }
-                  break;
-                  case ENCOUNTER_RAMBADE_2:
-                  {
-                    warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_INSTANCE_CONTENT, { POPRANGE_4033745[ 0 ], POPRANGE_4033745[ 1 ], POPRANGE_4033745[ 2 ] }, POPRANGE_4033745[ 3 ] );
-                  }
-                  break;
-                  case ENCOUNTER_DENN:
-                  {
-                    warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_INSTANCE_CONTENT, { POPRANGE_4165184[ 0 ], POPRANGE_4165184[ 1 ], POPRANGE_4165184[ 2 ] }, POPRANGE_4165184[ 3 ] );
-                  }
-                  break;
-                  default:
-                    break;
-                }
-              }
-          }
-        );
-      }
-    }
-    auto pEncounter = instance.getEncounter( "Denn" );
-    if( pEncounter )
-    {
-      // todo: handle this all in TimelinePack
-      const auto& name = eobj.getName();
-
-      if( name != "Unnaturalripples" && name != "Unnaturalripples_1" && name != "Unnaturalripples_2" && name != "Unnaturalripples_3" )
-        return;
-
+      auto pEncounter = instance.getEncounter( "Denn" );
       auto pTimeline = pEncounter->getTimelinePack();
       if( !pTimeline || pEncounter->getStatus() != EncounterStatus::ACTIVE )
         return;
 
-      // handle ripples talk. only play the action if bubbling
       if( pTimeline->isPhaseActive( name, "Bubbles" ) )
       {
-        eventMgr().eventActionStart( player, getId(), EventActionTouch, [ pTimeline, name ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-          if( pTimeline->isPhaseActive( name, "Bubbles" ) )
-            pTimeline->requestPhaseTransition( name, "Bubbles Interrupt" );
-        }, nullptr, getId() );
+        eventMgr().eventActionStart( player, getId(), EventActionTouch, [ pEncounter, pTimeline, name ]( Entity::Player&, uint32_t, uint64_t ) {
+          if( pEncounter->getStatus() == EncounterStatus::ACTIVE && pEncounter->getTimelinePack() == pTimeline &&
+              pTimeline->isPhaseActive( name, "Bubbles" ) )
+            pTimeline->requestPhaseTransition( name, "Bubbles Interrupt" ); }, nullptr, getId() );
       }
-      // no bubbles
-      else if( pTimeline->isPhaseActive( name, "Setup Phase" ) )
-      {
-        playerMgr().sendLogMessage( player, 2039 ); // There is nothing out of the ordinary.
-      }
-      
+      else
+        playerMgr().sendLogMessage( player, 2039 );
     }
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
   }
 
   void onCustomVarChange( InstanceContent& instance, uint32_t var, uint64_t val ) override
@@ -467,6 +771,9 @@ public:
       {
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
         instance.getEncounter( "Madison" )->init();
+        // Both groups in the Deckhands' Quarters are nonpop layouts.
+        for( auto layout : { 4138739, 4142091, 4142092, 4142094, 4142095, 4142096 } )
+          spawnEnemy( instance, layout, layout == 4138739 || layout == 4142094 ? 994 : 905 );
       }
       else if( val == ENCOUNTER_RAMBADE_2 )
       {
@@ -475,9 +782,9 @@ public:
       }
       else if( val == ENCOUNTER_DENN )
       {
-        // todo: play cutscene 175
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
         instance.getEncounter( "Denn" )->init();
+        stageDennIntro( instance );
       }
     }
   }
@@ -486,7 +793,10 @@ public:
   {
     if( var == 0 && val == SeqFinish )
     {
-      instance.sendDutyComplete();
+      for( const auto name : { "Unnaturalripples", "Unnaturalripples_1", "Unnaturalripples_2", "Unnaturalripples_3" } )
+        instance.getEObjByName( name )->setPermissionInvisibility( 7 );
+      instance.getEObjByName( "Exit" )->setPermissionInvisibility( 0 );
+      instance.setState( InstanceContentState::DutyFinished );
     }
   }
 
@@ -513,47 +823,24 @@ public:
     }
   }
 
-  void onEnterMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override
-  {
-    playerMgr().sendDebug( player, "Entered MapRange {}", mapRange.header.InstanceID );
-  }
-
-  void onExitMapRange( InstanceContent& instance, Entity::Player& player, const MapRangeEntry& mapRange ) override
-  {
-    playerMgr().sendDebug( player, "Exited MapRange {}", mapRange.header.InstanceID );
-  }
-
   void onEnterEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
   {
-    // sastasha boss room layer instance object id
-    if( gimmickRect.header.InstanceID == 4069552 && instance.getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
+    if( gimmickRect.header.InstanceID != 4069552 || instance.getCustomVar( CurrEncounterId ) != ENCOUNTER_DENN ||
+        instance.getCustomVar( DennIntro ) || instance.getEncounter( "Denn" )->getStatus() != EncounterStatus::IDLE )
+      return;
+
+    for( const auto& [ id, pPlayer ] : instance.getPlayers() )
     {
-      uint32_t CUTSCENE_DENN = 175;
-      auto pInstance = instance.getAsInstanceContent();
-      for( const auto& [ id, pPlayer ] : instance.getPlayers() )
-      {
-        // dont queue an event if they already have one active
-        if( pPlayer->hasCondition( Common::PlayerCondition::WatchingCutscene ) || pPlayer->hasCondition( Common::PlayerCondition::InNpcEvent ) )
-          continue;
+      if( pPlayer->hasCondition( Common::PlayerCondition::WatchingCutscene ) || pPlayer->hasCondition( Common::PlayerCondition::InNpcEvent ) )
+        continue;
 
-        eventMgr().eventStart( *pPlayer, pPlayer->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
-        eventMgr().playScene( *pPlayer, instance.getDirectorId(), 3,
-                              CONDITION_CUTSCENE,
-                              { CUTSCENE_DENN, 1, 1 },
-                              [ pInstance ]( Entity::Player& player, const Event::SceneResult& result ) {
-                                if( pInstance && pInstance->getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
-                                {
-                                  pInstance->setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
-                                }
-                              } );
-      }
+      instance.setCustomVar( DennIntro, 1 );
+      eventMgr().eventStart( *pPlayer, pPlayer->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
+      eventMgr().playScene( *pPlayer, instance.getDirectorId(), 3, CONDITION_CUTSCENE, { 175, 1, 1 },
+                            [ pInstance = instance.getAsInstanceContent() ]( Entity::Player&, const Event::SceneResult& ) {
+                              endDennIntro( *pInstance );
+                            } );
     }
-    playerMgr().sendDebug( player, "Entered EventRange {}", gimmickRect.header.InstanceID );
-  }
-
-  void onExitEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
-  {
-    playerMgr().sendDebug( player, "Exited EventRange {}", gimmickRect.header.InstanceID );
   }
 };
 

@@ -75,7 +75,7 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 using namespace Sapphire::World::Manager;
 
-BNpc::BNpc() : Npc( ObjKind::BattleNpc )
+BNpc::BNpc() : Npc( ObjKind::BattleNpc ), m_flags( 0 )
 {
 }
 
@@ -970,7 +970,7 @@ void BNpc::setTimeOfDeath( uint32_t timeOfDeath )
 
 void BNpc::checkAggro()
 {
-  if( !isAlive() || m_state == BNpcState::Retreat )
+  if( !isAlive() || m_state == BNpcState::Retreat || hasFlag( Untargetable ) )
     return;
 
   // passive mobs should ignore players unless aggro'd

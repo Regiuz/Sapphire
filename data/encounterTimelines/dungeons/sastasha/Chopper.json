@@ -29,7 +29,7 @@
   },
   "actors": [
     {
-      "hp": 400,
+      "hp": 3828,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 4035011,
@@ -69,7 +69,7 @@
               "description": "",
               "id": 1,
               "loopCount": 1,
-              "loopType": "none",
+              "loopType": "infinite",
               "name": "Schedule 1",
               "timepoints": [
                 {
@@ -84,7 +84,7 @@
                   },
                   "description": "",
                   "id": 1,
-                  "startTime": 16000,
+                  "startTime": 10000,
                   "type": "castAction"
                 }
               ]

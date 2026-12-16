@@ -4594,7 +4594,7 @@
   },
   "351": {
     "name": "Charged Whisker",
-    "potency": 100,
+    "potency": 0,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -4602,11 +4602,19 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 2,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 17,
+          "duration": 10000,
+          "maxDuration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802
+        }
+      ]
     }
   },
   "352": {
@@ -7316,7 +7324,7 @@
   },
   "541": {
     "name": "Gnaw",
-    "potency": 0,
+    "potency": 110,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -7324,7 +7332,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -7367,7 +7375,7 @@
   },
   "544": {
     "name": "Feeding Frenzy",
-    "potency": 0,
+    "potency": 100,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -7375,7 +7383,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -7571,7 +7579,7 @@
   },
   "556": {
     "name": "Hydroball",
-    "potency": 0,
+    "potency": 100,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -7579,11 +7587,19 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 7,
+          "duration": 5000,
+          "maxDuration": 5000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802
+        }
+      ]
     }
   },
   "557": {
@@ -8064,7 +8080,7 @@
   },
   "588": {
     "name": "Numbing Tendrils",
-    "potency": 0,
+    "potency": 80,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -8072,11 +8088,19 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 17,
+          "duration": 8000,
+          "maxDuration": 8000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802
+        }
+      ]
     }
   },
   "589": {
@@ -9883,7 +9907,7 @@
   },
   "717": {
     "name": "Fast Blade",
-    "potency": 0,
+    "potency": 120,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -9891,7 +9915,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -9968,7 +9992,7 @@
   },
   "722": {
     "name": "True Thrust",
-    "potency": 0,
+    "potency": 120,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -9976,7 +10000,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -11566,7 +11590,7 @@
   },
   "834": {
     "name": "Jumping Thrust",
-    "potency": 0,
+    "potency": 140,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -11574,7 +11598,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -12518,7 +12542,7 @@
   },
   "907": {
     "name": "Small Claw",
-    "potency": 0,
+    "potency": 100,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -12526,7 +12550,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -13453,7 +13477,7 @@
   },
   "966": {
     "name": "Fire",
-    "potency": 0,
+    "potency": 90,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -13461,7 +13485,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -14005,11 +14029,19 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 28,
+          "duration": 15000,
+          "maxDuration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802
+        }
+      ]
     }
   },
   "1001": {

@@ -200,7 +200,13 @@ namespace Sapphire::World::Encounter
       if( step.at( "type" ) == "setEObjTimeline" )
         pObject->setAnimation( args.at( "mask" ).get< uint32_t >() );
       else
+      {
         pObject->setState( args.at( "state" ).get< uint8_t >() );
+        if( args.contains( "permissionInvisibility" ) )
+          pObject->setPermissionInvisibility( args.at( "permissionInvisibility" ).get< uint8_t >() );
+        if( args.contains( "collision" ) )
+          pObject->setCollisionEnabled( args.at( "collision" ).get< bool >() );
+      }
     }
   }
 
@@ -237,6 +243,8 @@ namespace Sapphire::World::Encounter
 
     auto baseFlags = defined ? it->flags : pBNpc->getFlags();
     pBNpc->resetFlags( ( baseFlags & ~mask ) | ( flags & mask ) );
+    if( !invincibility && pBNpc->hasFlag( Entity::StayAlive ) )
+      invincibility = Common::InvincibilityStayAlive;
     pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( invincibility ) );
     pBNpc->setEncounterHp( hp );
     if( pPos )
@@ -418,6 +426,8 @@ namespace Sapphire::World::Encounter
         if( it->second->getBoundEncounterId() == m_id )
           unbindActor( it->second );
 
+        if( !it->second->getHateList().empty() )
+          it->second->hateListClear();
         it->second->cancelSubActors();
         m_pTeri->removeActor( it->second );
         it = m_bnpcs.erase( it );

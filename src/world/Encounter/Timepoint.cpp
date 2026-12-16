@@ -637,23 +637,13 @@ namespace Sapphire::World::Encounter
             {
               if( targetId != pBNpc->getId() )
               {
-                // stall if not facing target
+                // Retry this cast without freezing independent mechanics and other actors.
                 if( !pBNpc->isFacingTarget( *pTargetChara, 0.99f ) )
-                {
-                  pack.pause( 1000 );
                   return false;
-                }
-                auto bnpcPos = pBNpc->getPos();
-                auto targPos = pTargetChara->getPos();
 
-                auto distance = Common::Util::distance( bnpcPos.x, bnpcPos.y, bnpcPos.z, targPos.x, targPos.y, targPos.z );
+                const auto distance = Common::Util::distance( pBNpc->getPos(), pTargetChara->getPos() );
                 if( distance >= 3.f + pBNpc->getRadius() + pTargetChara->getRadius() )
-                {
-                  // todo: only stall if the current actor is boss?
-                  // stall if target out of range
-                  pack.pause( 1000 );
                   return false;
-                }
               }
             }
           }
@@ -1367,12 +1357,13 @@ namespace Sapphire::World::Encounter
               return false;
 
             auto pPath = pTeri->getServerPath( pPathData->m_serverPathId );
-            if( pPath )
-              pos = {
-                pPath->position.x + pPath->points[ 0 ].Translation.x,
-                pPath->position.y + pPath->points[ 0 ].Translation.y,
-                pPath->position.z + pPath->points[ 0 ].Translation.z
-              };
+            if( !pPath || pPath->points.empty() )
+              return false;
+
+            pos = {
+                    pPath->position.x + pPath->points[ 0 ].Translation.x,
+                    pPath->position.y + pPath->points[ 0 ].Translation.y,
+                    pPath->position.z + pPath->points[ 0 ].Translation.z };
           }
           break;
           default:
@@ -1384,10 +1375,10 @@ namespace Sapphire::World::Encounter
           if( pPathData->m_type == PathToTargetType::ServerPath )
           {
             auto serverPathId = pPathData->m_serverPathId;
-            auto onReachFirstPoint = [ pActor, serverPathId, flags ]()
-            {
-              if( pActor->getController() )
-                pActor->getController()->followServerPath( serverPathId, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
+            std::weak_ptr< Entity::GameObject > weakActor = pActor;
+            auto onReachFirstPoint = [ weakActor, serverPathId, flags ]() {
+              if( auto pOwner = weakActor.lock(); pOwner && pOwner->getController() )
+                pOwner->getController()->followServerPath( serverPathId, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
             };
 
             pController->pathTo( { pos.x, pos.y, pos.z }, 0.5f, static_cast< AI::Controller::Controller::PathFlags >( flags ), nullptr, onReachFirstPoint );

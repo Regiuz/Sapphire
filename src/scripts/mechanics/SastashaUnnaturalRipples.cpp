@@ -4,8 +4,6 @@
 #include <Actor/BNpc.h>
 #include <Encounter/Encounter.h>
 #include <Encounter/TimelinePack.h>
-#include <Logging/Logger.h>
-
 #include <array>
 #include <set>
 #include <string>
@@ -18,211 +16,124 @@ class SastashaUnnaturalRipples : public ScriptAPI::MechanicScript
 public:
   void arm( const nlohmann::json& args, TimelinePack& pack, EncounterPtr pEncounter )
   {
-    m_intervalMs = args.value( "intervalMs", uint64_t{ 1000 } );
-    m_maxUpdates = args.value( "maxUpdates", uint32_t{ 3 } );
-    m_lastTick = 0;
-    m_updateCount = 0;
-    m_lastUnnaturalRipplesStart = 0;
+    m_intervalMs = args.value( "intervalMs", uint64_t{ 500 } );
+    m_nextUpdate = 0;
+    m_wave = 0;
+    m_releaseAt = 0;
+    m_ambuscadeQueue.clear();
     m_armed = true;
-
-    m_availableGuards = { 3978770, 3978761, 4064938, 4064937 };
-    m_ambuscadeQueue = {};
-
-    Logger::info( "SastashaUnnaturalRipples armed" );
   }
 
-  void disarm( const nlohmann::json& args, TimelinePack& pack, EncounterPtr pEncounter )
+  void disarm( const nlohmann::json&, TimelinePack&, EncounterPtr )
   {
     m_armed = false;
-    Logger::info( "SastashaUnnaturalRipples disarmed" );
+    m_ambuscadeQueue.clear();
   }
 
   void update( uint64_t tick, TimelinePack& pack, EncounterPtr pEncounter ) override
   {
-    if( !m_armed )
+    if( !m_armed || !pEncounter || tick < m_nextUpdate )
       return;
 
-    if( m_lastTick == 0 )
-    {
-      m_lastTick = tick;
-      return;
-    }
-
-    if( tick - m_lastTick < m_intervalMs )
-      return;
-
-    if( !pEncounter )
-      return;
-
+    m_nextUpdate = tick + m_intervalMs;
     auto pDenn = pack.getBNpcByRef( "Denn The Orcatoothed", pEncounter );
-    if( pDenn && pDenn->getState() == Entity::BNpcState::Combat && !m_availableGuards.empty() )
+    if( !pDenn || !pDenn->isAlive() || pDenn->getState() != Entity::BNpcState::Combat )
+      return;
+
+    for( auto id : m_ambuscadeQueue )
     {
-      auto dennHpp = pDenn->getHpPercent();
-      bool sendLogMessage = false;
+      if( auto pGuard = pEncounter->getBNpc( id ); pGuard && pGuard->isAlive() )
+        actionMgr().handleTargetedAction( *pGuard, 835, pGuard->getId(), 0 );
+    }
+    m_ambuscadeQueue.clear();
 
-      if( m_lastUnnaturalRipplesStart == 0 )
-      {
-        Logger::info( "Unnatural ripples last start time 0" );
-      }
+    // Each HP threshold adds new grates. Interrupting one keeps it closed for this sequence.
+    static constexpr uint32_t thresholds[] = { 80, 60, 40 };
+    if( m_wave < std::size( thresholds ) && pDenn->getHpPercent() <= thresholds[ m_wave ] )
+    {
+      if( pDenn->getCurrentAction() )
+        return;
+      if( auto pTarget = pDenn->hateListGetHighest(); pTarget && pTarget->isAlive() )
+        actionMgr().handleTargetedAction( *pDenn, 834, pTarget->getId(), 0 );
 
-      auto elapsed = tick - m_lastUnnaturalRipplesStart;
-      if( elapsed > 12000 )
-      {
-        // Logger::info( "Unnatural ripples elapsed" );
-        // Logger::info( "Denn HP {} MaxHP {} HPP {}", pDenn->getHp(), pDenn->getMaxHp(), dennHpp );
+      const auto first = m_wave == 0 ? 0 : m_wave + 1;
+      for( size_t i = first; i < m_wave + 2; ++i )
+        pack.requestPhaseTransition( Grates[ i ].name, "Bubbles" );
 
-        if( dennHpp < 40 )
-        {
-          // Logger::info( "HP Breakpoint 40" );
+      if( !m_releaseAt )
+        m_releaseAt = tick + 45000;
+      if( ++m_wave == std::size( thresholds ) )
+        m_releaseAt = std::min< uint64_t >( m_releaseAt, tick + 15000 );
 
-          if( pack.isPhaseActive( "Unnaturalripples", "Setup Phase" ) )
-          {
-            pack.requestPhaseTransition( "Unnaturalripples", "Bubbles" );
-            sendLogMessage = true;
-          }
-        }
-
-        if( dennHpp < 60 )
-        {
-          // Logger::info( "HP Breakpoint 60" );
-          if( pack.isPhaseActive( "Unnaturalripples_1", "Setup Phase" ) )
-          {
-            pack.requestPhaseTransition( "Unnaturalripples_1", "Bubbles" );
-            sendLogMessage = true;
-          }
-        }
-
-        if( dennHpp < 80 )
-        {
-          // Logger::info( "HP Breakpoint 80" );
-
-          if( pack.isPhaseActive( "Unnaturalripples_2", "Setup Phase" ) )
-          {
-            pack.requestPhaseTransition( "Unnaturalripples_2", "Bubbles" );
-            sendLogMessage = true;
-          }
-
-          if( pack.isPhaseActive( "Unnaturalripples_3", "Setup Phase" ) )
-          {
-            pack.requestPhaseTransition( "Unnaturalripples_3", "Bubbles" );
-            sendLogMessage = true;
-          }
-        }
-
-        if( sendLogMessage )
-        {
-          for( auto& pPlayer : pEncounter->getPlayersInside() )
-          {
-            playerMgr().sendLogMessage( *pPlayer, 2040 );
-          }
-          // Logger::info( "Unnatural ripples started bubbling" );
-          m_lastUnnaturalRipplesStart = tick;
-        }
-      }
-
+      for( auto& pPlayer : pEncounter->getPlayersInside() )
+        playerMgr().sendLogMessage( *pPlayer, 2040 );
     }
 
-    constexpr std::array< const char*, 4 > eobjNames = { "Unnaturalripples", "Unnaturalripples_1", "Unnaturalripples_2", "Unnaturalripples_3" };
-    // no more guards to spawn, stop bubbling
-    if( m_availableGuards.empty() )
-      for( const auto& name : eobjNames )
-        if( pack.isPhaseActive( name, "Bubbles" ) )
-          pack.requestPhaseTransition( name, "Bubbles Interrupt" );
+    if( !m_releaseAt || tick < m_releaseAt )
+      return;
 
-    if( !m_ambuscadeQueue.empty() )
+    m_releaseAt = 0;
+    uint32_t count = 0;
+    for( const auto& grate : Grates )
     {
-      for( auto guardId : m_ambuscadeQueue )
-        if( auto pGuard = pEncounter->getBNpc( guardId ); pGuard && pGuard->isAlive() )
-          actionMgr().handleTargetedAction( *pGuard, 835, pGuard->getId(), 0 );
-      m_ambuscadeQueue.clear();
+      if( pack.isPhaseActive( grate.name, "Bubbles" ) )
+      {
+        pack.requestPhaseTransition( grate.name, "Guard Spawn" );
+        ++count;
+      }
     }
-    m_lastTick = tick;
-    ++m_updateCount;
 
-    if( m_maxUpdates != 0 && m_updateCount >= m_maxUpdates )
-      m_armed = false;
+    if( count )
+      for( auto& pPlayer : pEncounter->getPlayersInside() )
+        playerMgr().sendLogMessage( *pPlayer, 2009, count );
   }
 
   void spawnGuardForEObj( const nlohmann::json& args, TimelinePack& pack, EncounterPtr pEncounter )
   {
-    if( !m_armed )
-      return;
-
-    if( !pEncounter )
-      return;
-
-    if( m_availableGuards.empty() )
+    if( !m_armed || !pEncounter )
       return;
 
     auto pDenn = pack.getBNpcByRef( "Denn The Orcatoothed", pEncounter );
-    if( !pDenn || !pDenn->isAlive() )
+    if( !pDenn || !pDenn->isAlive() || pDenn->getState() != Entity::BNpcState::Combat )
       return;
 
-    auto& eobjName = args.at( "eobjName" );
-    auto pEObj = pEncounter->getEObjByName( eobjName );
-    if( pEObj )
+    const auto name = args.at( "eobjName" ).get< std::string >();
+    for( const auto& grate : Grates )
     {
-      auto pos = pEObj->getPos();
-      auto rot = -1.5f;
+      if( name != grate.name )
+        continue;
+      if( auto pExisting = pEncounter->getBNpc( grate.layout ); pExisting && pExisting->isAlive() )
+        return;
 
-      if( eobjName == "Unnaturalripples" || eobjName == "Unnaturalripples_1" )
-        rot = -1.5f;
-      else
-        rot = 1.5f;
+      // Each dormant layout sits beside its corresponding grate.
+      auto pGuard = pEncounter->spawnParticipant( grate.layout );
+      if( !pGuard )
+        return;
 
-      pos = Common::Util::getOffsettedPosition( pos, rot, 0.f, 0.f, 2.5f );
-      auto pTeri = pEncounter->getTeriPtr();
-
-      auto tmpAvailable = m_availableGuards;
-      for( auto guardId : tmpAvailable )
-      {
-        auto pGuard = pEncounter->getBNpc( guardId );
-        bool createBNpc = false;
-        if( pGuard )
-        {
-          if( !pGuard->isAlive() )
-          {
-            pEncounter->removeBNpc( guardId );
-            pTeri->removeActor( pGuard );
-            createBNpc = true;
-          }
-        }
-        else
-        {
-          createBNpc = true;
-        }
-
-        if( createBNpc )
-        {
-          pGuard = pEncounter->spawnParticipant( guardId, 0, 0, 0, &pos, rot );
-          if( pGuard )
-          {
-            m_availableGuards.erase( guardId );
-
-            // ::update runs on 1s (intervalMs) tick, wait til guard is spawned so client can animate the action
-            m_ambuscadeQueue.insert( guardId );
-
-            for( auto& pPlayer : pEncounter->getPlayersInside() )
-            {
-              playerMgr().sendLogMessage( *pPlayer, 2042, 1207 );// A Baleen Guard appears!
-              pGuard->aggro( pPlayer );
-            }
-            break;
-          }
-        }
-      }
+      m_ambuscadeQueue.insert( grate.layout );
+      if( auto pTarget = pDenn->hateListGetHighest(); pTarget && pTarget->isAlive() )
+        pGuard->aggro( pTarget );
+      return;
     }
   }
 
 private:
-  bool m_armed{ false };
+  struct Grate {
+    const char* name;
+    uint32_t layout;
+  };
 
-  uint64_t m_intervalMs{ 1000 };
-  uint64_t m_lastTick{ 0 };
-  uint64_t m_lastUnnaturalRipplesStart{ 0 };
-  uint32_t m_maxUpdates{ 0 };
-  uint32_t m_updateCount{ 0 };
-  std::set< uint32_t > m_availableGuards;
+  static constexpr Grate Grates[] = {
+          { "Unnaturalripples", 3978761 },
+          { "Unnaturalripples_2", 4064937 },
+          { "Unnaturalripples_1", 3978770 },
+          { "Unnaturalripples_3", 4064938 } };
+
+  bool m_armed{ false };
+  uint64_t m_intervalMs{ 500 };
+  uint64_t m_nextUpdate{ 0 };
+  uint64_t m_releaseAt{ 0 };
+  size_t m_wave{ 0 };
   std::set< uint32_t > m_ambuscadeQueue;
 };
 

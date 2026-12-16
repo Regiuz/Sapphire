@@ -586,7 +586,7 @@ namespace Sapphire::World::Encounter
                                    const nlohmann::json& args )
   {
     if( m_paused )
-      Logger::warn( "TimelinePack '{}': calling mechanic {} function {} while paused", instanceName, function );
+      Logger::warn( "TimelinePack '{}': calling mechanic {} function {} while paused", m_name, instanceName, function );
 
     auto definitionIt = m_mechanicDefinitions.find( instanceName );
     if( definitionIt == m_mechanicDefinitions.end() )

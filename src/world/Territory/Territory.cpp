@@ -1144,7 +1144,8 @@ void Territory::updateSpawnPoints()
 
   for( auto& spawn : m_spawnInfo )
   {
-    if( !spawn.bnpcPtr && ( Common::Util::getTimeSeconds() - spawn.timeOfDeath ) > spawn.infoPtr->PopInterval )
+    if( !spawn.bnpcPtr && ( !spawn.timeOfDeath || !spawn.infoPtr->InvalidRepop ) &&
+        ( Common::Util::getTimeSeconds() - spawn.timeOfDeath ) > spawn.infoPtr->PopInterval )
     {
       auto pBNpc = std::make_shared< Entity::BNpc >( getNextActorId(), spawn.infoPtr, *this );
       pBNpc->init();

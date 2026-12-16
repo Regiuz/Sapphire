@@ -185,7 +185,10 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         m_instanceResetFinishTime = tickCount + 5000;
 
         for( auto& [ name, pEncounter ] : m_encounters )
-          pEncounter->reset();
+        {
+          if( pEncounter->getStatus() != World::Encounter::EncounterStatus::SUCCESS )
+            pEncounter->reset();
+        }
 
         if( m_pControllerEncounter )
           m_pControllerEncounter->reset();

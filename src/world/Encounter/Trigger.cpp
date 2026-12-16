@@ -51,6 +51,8 @@ namespace Sapphire::World::Encounter
 
   void Trigger::execute( TimelineActor& self, TimelinePack& pack, PhaseState& state, EncounterPtr pEncounter, uint64_t time ) const
   {
+    // A transition replaces the trigger state. Consume this trigger in its original phase.
+    setEnabled( state, false );
     switch( m_pAction->m_type )
     {
       case TriggerAction::Type::TransitionPhase:
@@ -76,8 +78,6 @@ namespace Sapphire::World::Encounter
       default:
         break;
     }
-    // only fire once
-    setEnabled( state, false );
   }
 
   void Trigger::setEnabled( PhaseState& state, bool enabled ) const
@@ -89,4 +89,4 @@ namespace Sapphire::World::Encounter
   {
     return m_pAction->m_phaseId;
   }
-};
+};// namespace Sapphire::World::Encounter

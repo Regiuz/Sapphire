@@ -35,6 +35,7 @@
 #include "Inventory/ItemContainer.h"
 #include "Manager/ActionMgr.h"
 #include "Encounter/Encounter.h"
+#include "Script/ScriptMgr.h"
 #include "Actor/EventObject.h"
 #include "Encounter/TimelinePack.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
@@ -1265,7 +1266,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( !pMob || !pMob->isAlive() || pMob->getTerritoryId() != owner.getTerritoryId() )
       continue;
     obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
-    if( !waiting && owner.isInCombat() && pMob->getId() == owner.getTargetId() &&
+    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) && pMob->getId() == owner.getTargetId() &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
         Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       pEnemy = pMob;
@@ -1617,6 +1618,227 @@ static bool testEncounterDefinitions()
   return true;
 }
 
+static bool testSastashaClams( InstanceContent& instance )
+{
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  const auto start = Common::Util::getTimeMs();
+  auto advance = [ & ]( uint64_t elapsed ) { scripts.onInstanceUpdate( instance, start + elapsed ); };
+  for( const auto layout : { 3637470, 3637472, 3637473, 3637474, 3637475, 3637476 } )
+  {
+    auto pClam = instance.getActiveBNpcByLayoutId( layout );
+    if( !pClam || !pClam->isAlive() || pClam->getSubActorCount() != 2 || !pClam->hasFlag( Entity::Untargetable ) )
+      return false;
+  }
+
+  auto pClam = instance.getActiveBNpcByLayoutId( 3637470 );
+  auto pShell = instance.getEObjByName( "Giantclam" );
+  advance( 0 );
+  pClam->takeDamage( 1, false );
+  if( !pShell || pClam->getHp() != 319 || pShell->getAnimation() != 21 )
+    return false;
+
+  advance( 2000 );
+  pClam->takeDamage( 1, false );
+  auto pFirst = instance.getActiveBNpcByLayoutIdAndTriggerOwner( 3281765, pClam->getId() );
+  if( !pFirst || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != 6 )
+    return false;
+
+  advance( 6000 );
+  if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
+    return false;
+  advance( 17000 );
+  // The first clam's two reserved seeker slots are instance variables 18 and 19.
+  const auto second = static_cast< uint32_t >( instance.getCustomVar( 19 ) );
+  if( !instance.getActiveBNpcByEntityId( second ) || second == pFirst->getId() )
+    return false;
+  advance( 21000 );
+  advance( 32000 );
+  if( instance.getCustomVar( 18 ) != pFirst->getId() || instance.getCustomVar( 19 ) != second )
+    return false;
+
+  pFirst->takeDamage( pFirst->getHp(), false );
+  advance( 36000 );
+  advance( 47000 );
+  const auto replacement = static_cast< uint32_t >( instance.getCustomVar( 18 ) );
+  if( !instance.getActiveBNpcByEntityId( replacement ) || replacement == pFirst->getId() || instance.getCustomVar( 19 ) != second )
+    return false;
+  pClam->takeDamage( pClam->getHp(), false );
+  advance( 51000 );
+  advance( 62000 );
+  if( pShell->getAnimation() != 14 )
+    return false;
+
+  for( const auto& name : { "Captainsquarterskey", "WaveriderGatekey", "KeytotheHole", "Exit" } )
+    if( !instance.getEObjByName( name )->getPermissionInvisibility() )
+      return false;
+
+  Logger::info( "Sastasha clam vulnerability, seeker cap, replacement, death and hidden keys passed" );
+  return true;
+}
+
+static bool testSastashaProgression( InstanceContent& instance )
+{
+  using namespace Sapphire::World::Encounter;
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  auto pPlayer = Entity::make_Player();
+  pPlayer->setId( 0x10000001 );
+  pPlayer->setTerritoryId( instance.getGuId() );
+  pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
+  pPlayer->setHp( 100 );
+  const auto director = instance.getDirectorId();
+  const auto start = Common::Util::getTimeMs();
+  auto advance = [ & ]( uint64_t elapsed ) { scripts.onInstanceUpdate( instance, start + elapsed ); };
+  auto touch = [ & ]( const char* name, bool scene = false ) {
+    auto pObject = instance.getEObjByName( name );
+    pPlayer->setPos( pObject->getPos(), false );
+    events.eventStart( *pPlayer, pObject->getId(), director, Event::EventHandler::Talk, 0, 0 );
+    instance.onTalk( *pPlayer, director, pObject->getId() );
+    if( scene )
+      events.handleReturnEventScene( *pPlayer, director, 1, 0, 1, { 0 } );
+    if( auto pAction = pPlayer->getCurrentAction() )
+    {
+      pAction->execute();
+      pPlayer->setCurrentAction( nullptr );
+    }
+    events.checkEvent( *pPlayer, director );
+  };
+
+  auto pSwitch = instance.getEObjByName( "Inconspicuousswitch" );
+  const char* correct = nullptr;
+  for( const auto name : { "Bluecoralformation", "Redcoralformation", "Greencoralformation" } )
+  {
+    if( instance.getEObjByName( name )->getBaseId() == instance.getCustomVar( 0 ) )
+      correct = name;
+    else
+      touch( name, true );
+  }
+  if( !correct || !pSwitch->getPermissionInvisibility() || !instance.getActiveBNpcByLayoutId( 4217967 ) ||
+      !instance.getActiveBNpcByLayoutId( 4217968 ) )
+    return false;
+  touch( correct, true );
+  touch( "Inconspicuousswitch" );
+  auto pChopper = instance.getActiveBNpcByLayoutId( 4035011 );
+  if( !pChopper || !instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
+    return false;
+  pChopper->setHp( 0 );
+  advance( 100 );
+  touch( "Inconspicuousswitch" );
+  if( instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
+    return false;
+  Logger::info( "Sastasha coral traps, switch and Chopper passed" );
+
+  auto pFirst = instance.getActiveBNpcByLayoutId( 3988325 );
+  if( !pFirst )
+    return false;
+  pFirst->takeDamage( pFirst->getHp(), false );
+  advance( 200 );
+  auto pGuard = instance.getActiveBNpcByLayoutId( 3981878 );
+  if( !pFirst->isAlive() || !pFirst->hasFlag( Entity::Untargetable ) || !pGuard ||
+      instance.getEObjByName( "Rambadedoor" )->isCollisionEnabled() )
+    return false;
+
+  touch( "KeytotheHole" );
+  touch( "TheHole", true );
+  if( instance.getEObjByName( "TheHole" )->isCollisionEnabled() || !instance.getActiveBNpcByLayoutId( 4138739 ) ||
+      !instance.getActiveBNpcByLayoutId( 4142096 ) )
+    return false;
+
+  touch( "Captainsquarters" );
+  if( !instance.getEObjByName( "Captainsquarters" )->isCollisionEnabled() )
+    return false;
+  pGuard->takeDamage( pGuard->getHp(), false );
+  touch( "Captainsquarterskey" );
+  touch( "Captainsquarters", true );
+  auto pReaver = instance.getActiveBNpcByLayoutId( 3282344 );
+  if( !pReaver || instance.getEObjByName( "Captainsquarters" )->isCollisionEnabled() )
+    return false;
+  pReaver->takeDamage( pReaver->getHp(), false );
+  touch( "WaveriderGatekey" );
+  touch( "WaveriderGate", true );
+  if( instance.getEObjByName( "WaveriderGate" )->isCollisionEnabled() )
+    return false;
+  Logger::info( "Madison retreat, key drops and Waverider Gate passed" );
+
+  auto pSecond = instance.getEncounter( "Madison2" );
+  auto pGate = instance.getEObjByName( "sgbg_s1d1_m1_pri1" );
+  auto pCaptain = pSecond->getBNpc( 4035056 );
+  if( !pCaptain || !pSecond->getBNpc( 3978797 ) || !pSecond->getBNpc( 3988324 ) ||
+      !pGate->isCollisionEnabled() || pSecond->getBNpc( 3988322 ) )
+    return false;
+  pPlayer->setPos( pCaptain->getPos(), false );
+  pSecond->getBNpc( 3978797 )->aggro( pPlayer );
+  advance( 300 );
+  pCaptain->setHp( pCaptain->getMaxHp() / 2 );
+  advance( 400 );
+  advance( 500 );
+  for( auto layout : { 3988322, 3988323, 4087814, 4087815 } )
+  {
+    auto pDog = pSecond->getBNpc( layout );
+    if( !pDog || !pDog->hateListHasActor( pPlayer ) || pGate->isCollisionEnabled() )
+    {
+      Logger::error( "Madison hound {} missing or idle, gate closed {}", layout, pGate->isCollisionEnabled() );
+      return false;
+    }
+  }
+  pSecond->reset();
+  if( !pGate->isCollisionEnabled() || pSecond->getBNpc( 3988322 ) )
+    return false;
+  pCaptain = pSecond->getBNpc( 4035056 );
+  pCaptain->takeDamage( pCaptain->getHp(), false );
+  advance( 600 );
+  if( !pCaptain->isAlive() || !pCaptain->hasFlag( Entity::Untargetable ) || pSecond->getStatus() != EncounterStatus::SUCCESS )
+    return false;
+  advance( 9000 );
+  if( instance.getActiveBNpcByLayoutId( 3988325 ) || instance.getActiveBNpcByLayoutId( 4035056 ) )
+    return false;
+  Logger::info( "Madison crew, four hounds, enmity, reset and retreat passed" );
+
+  auto pDenn = instance.getEncounter( "Denn" );
+  auto pBoss = pDenn->getBNpc( 3978771 );
+  auto pTimeline = pDenn->getTimelinePack();
+  if( !pBoss || !pTimeline || !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
+    return false;
+  pPlayer->setPos( pBoss->getPos(), false );
+  pBoss->aggro( pPlayer );
+  pBoss->setHp( pBoss->getMaxHp() * 8 / 10 );
+  advance( 9100 );
+  advance( 9200 );
+  if( instance.getActiveBNpcByLayoutId( 4334189 ) || instance.getActiveBNpcByLayoutId( 4334190 ) )
+    return false;
+  if( !pTimeline->isPhaseActive( "Unnaturalripples_2", "Bubbles" ) ||
+      !pTimeline->isPhaseActive( "Unnaturalripples", "Bubbles" ) ||
+      pTimeline->isPhaseActive( "Unnaturalripples_1", "Bubbles" ) )
+    return false;
+  touch( "Unnaturalripples_2" );
+  if( !pTimeline->isPhaseActive( "Unnaturalripples_2", "Bubbles Interrupt" ) )
+    return false;
+  pBoss->setHp( pBoss->getMaxHp() * 6 / 10 );
+  advance( 19100 );
+  pBoss->setHp( pBoss->getMaxHp() * 4 / 10 );
+  advance( 28100 );
+  advance( 43000 );
+  if( !pTimeline->isPhaseActive( "Unnaturalripples_3", "Bubbles" ) || pDenn->getBNpc( 3978761 ) )
+    return false;
+  advance( 43600 );
+  if( pDenn->getBNpc( 4064937 ) || !pDenn->getBNpc( 4064938 ) || !pDenn->getBNpc( 3978761 ) || !pDenn->getBNpc( 3978770 ) )
+  {
+    Logger::error( "Denn guard spawn or interruption failed" );
+    return false;
+  }
+  Logger::info( "Denn guard and interrupt passed" );
+  pDenn->reset();
+  if( pDenn->getBNpc( 4064938 ) || instance.getEObjByName( "Unnaturalripples_3" )->getAnimation() != 10 )
+    return false;
+  pDenn->getBNpc( 3978771 )->setHp( 0 );
+  Logger::info( "Denn reset passed" );
+  advance( 45000 );
+  if( instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+    return false;
+  Logger::info( "Denn bubbles, interruption, guard spawn, reset and duty completion passed" );
+  return true;
+}
+
 static bool testEncounterInstances()
 {
   using namespace Sapphire::World::Encounter;
@@ -1637,27 +1859,15 @@ static bool testEncounterInstances()
 
     if( contentId == 4 )
     {
-      for( const auto& key : { "Chopper", "Madison", "Madison2", "Denn" } )
+      try
       {
-        auto pEncounter = pInstance->getEncounter( key );
-        if( !pEncounter )
+        if( !testSastashaClams( *pInstance ) || !testSastashaProgression( *pInstance ) )
           return false;
-        pEncounter->init();
-        if( pEncounter->getStatus() != EncounterStatus::IDLE || !pEncounter->getEObjByName( "EntranceWall" ) )
-          return false;
+      } catch( const std::exception& e )
+      {
+        Logger::error( "Sastasha progression failed: {}", e.what() );
+        return false;
       }
-      auto pDenn = pInstance->getEncounter( "Denn" );
-      auto pGrate = pInstance->getEObjByName( "Unnaturalripples" );
-      if( !pGrate || pDenn->getEObjByName( "Unnaturalripples" ) != pGrate || pGrate->getAnimation() != 10 ||
-          pDenn->getBNpc( 3978770 ) || !pDenn->spawnParticipant( 3978770 ) )
-        return false;
-      nlohmann::json args = nlohmann::json::object();
-      if( !pDenn->callMechanic( "ripples", "arm", args ) )
-        return false;
-      pGrate->setAnimation( 1 );
-      pDenn->reset();
-      if( pDenn->getBNpc( 3978770 ) || pGrate->getAnimation() != 10 || pDenn->getEObjByName( "Unnaturalripples" ) != pGrate )
-        return false;
     }
     else
     {
