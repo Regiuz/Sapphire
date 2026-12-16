@@ -1064,8 +1064,18 @@ bool Chara::isFacingTarget( const Chara& other, float threshold )
   return dot >= threshold;
 }
 
+bool Chara::canInteractWithFate( const Chara& target ) const
+{
+  if( ( isBattleNpc() && getFateId() ) || ( target.isBattleNpc() && target.getFateId() ) )
+    return getFateId() == target.getFateId();
+  return true;
+}
+
 bool Sapphire::Entity::Chara::isHostile( Chara& chara )
 {
+  if( !canInteractWithFate( chara ) )
+    return false;
+
   static auto pBattalionFilter = std::make_shared< AI::OwnBattalionFilter >();
 
   auto pTarget = chara.getAsChara();

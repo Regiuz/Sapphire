@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "TheLindwurmHasTurned",
+  "name": "The Lindwurm Has Turned",
+  "arena": {"type": "cylinder", "center": [-323.82, 62.66, -188.93], "radius": 50, "height": 10},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 600, "level": 31, "syncLevel": 36, "rangeId": 4321538, "duration": 900, "cooldown": 300, "exp": 3200, "gil": 62, "seals": 178},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Lindwurm",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1162403,
+      "hp": 887,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "The Lindwurm Has Turned",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Lindwurm",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[-304.48, 62.13, -168.3], [-293.34, 61.81, -176.33], [-304.03, 60.96, -161.43], [-293.36, 61.25, -170.19]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

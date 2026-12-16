@@ -34,6 +34,7 @@
 #include "AI/Controller/Controller.h"
 
 #include <Encounter/Encounter.h>
+#include <Manager/FateMgr.h>
 
 #include "Network/GameConnection.h"
 
@@ -242,6 +243,9 @@ bool Territory::init()
     Logger::warn( "No navmesh found for TerritoryType#{} ({}, {})", getTerritoryTypeId(), getInternalName(), lvb );
   }
 
+  if( std::filesystem::is_directory( "data/encounterTimelines/fates/" + getInternalName() ) )
+    m_pFateMgr = std::make_unique< World::Manager::FateMgr >( *this );
+
   const auto elapsedMs = Common::Util::getTimeMs() - startMs;
   if( elapsedMs >= 25 )
   {
@@ -426,6 +430,8 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
       uint32_t y = getPosY( pActor->getPos().z );
       updateCellActivity( x, y, 3 );
     }
+    if( m_pFateMgr )
+      m_pFateMgr->leave( *pActor->getAsPlayer() );
     m_playerMap.erase( pActor->getId() );
 
     onLeaveTerritory( *pActor->getAsPlayer() );
@@ -1033,6 +1039,8 @@ void Territory::onLeaveTerritory( Entity::Player& player )
 
 void Territory::onUpdate( uint64_t tickCount )
 {
+  if( m_pFateMgr )
+    m_pFateMgr->update( tickCount );
   updateSpawnPoints();
   updateBNpcs( tickCount );
 }
@@ -1241,6 +1249,41 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutIdNoPush( uint32_t layoutId, uint
   pBNpc->init();
   pBNpc->setTriggerOwnerId( triggerOwnerId );
   return pBNpc;
+}
+
+Entity::BNpcPtr Territory::createFateBNpc( uint32_t layoutId, uint8_t level, const Common::Vector3& position,
+                                           uint32_t baseId, uint32_t nameId )
+{
+  auto it = m_bNpcBaseMap.find( layoutId );
+  if( it == m_bNpcBaseMap.end() )
+    return nullptr;
+
+  // A wave borrows a template without claiming its world spawn or respawn timer.
+  auto pInfo = std::make_shared< Common::BNpcCacheEntry >( *it->second );
+  pInfo->instanceId = 0;
+  pInfo->Level = level;
+  pInfo->LinkGroup = 0;
+  pInfo->LinkFamily = 0;
+  pInfo->LinkParent = 0;
+  if( baseId && nameId )
+  {
+    pInfo->BaseId = baseId;
+    pInfo->NameId = nameId;
+  }
+  auto spawn = position;
+  if( m_pNaviProvider )
+  {
+    const auto nearest = m_pNaviProvider->findNearestPosition( position.x, position.y, position.z );
+    if( Common::Util::distance( nearest, position ) < 3.f )
+      spawn = nearest;
+  }
+  pInfo->x = spawn.x;
+  pInfo->y = spawn.y;
+  pInfo->z = spawn.z;
+  auto pNpc = std::make_shared< Entity::BNpc >( getNextActorId(), pInfo, *this );
+  pNpc->setTriggerOwnerId( 0 );
+  pNpc->init();
+  return pNpc;
 }
 
 Entity::GameObjectPtr Territory::getEntityById( uint32_t entityId )

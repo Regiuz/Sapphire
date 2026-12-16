@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "ThereSSomethingAboutLou",
+  "name": "There's Something about Lou",
+  "arena": {"type": "cylinder", "center": [-334.97, 21.2, 191.55], "radius": 62.97, "height": 11.2},
+  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3863423},
+  "fate": {"id": 142, "level": 14, "syncLevel": 19, "rangeId": 3852613, "duration": 900, "cooldown": 480, "exp": 1380, "gil": 28, "seals": 80},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LouCarcolh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3863423,
+      "hp": 1758,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "There's Something about Lou",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LouCarcolh"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

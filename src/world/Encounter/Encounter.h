@@ -93,6 +93,8 @@ namespace Sapphire::World::Encounter
     std::string spawnEvent;
     std::string despawnEvent;
     bool targetInstigator{ false };
+    uint32_t baseId{ 0 };
+    uint32_t nameId{ 0 };
   };
 
   struct EncounterDefinition
@@ -108,6 +110,8 @@ namespace Sapphire::World::Encounter
     std::string retreatPhase;
     std::string retreatActor;
     bool ambient{ false };
+    uint16_t fateId{ 0 };
+    uint8_t fateLevel{ 0 };
     bool linkParticipants{ false };
     std::map< uint32_t, std::vector< EncounterAction > > actions;
     std::map< std::string, std::string > objectBindings;
@@ -202,7 +206,7 @@ namespace Sapphire::World::Encounter
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
-    void spawnWave( Entity::BNpc& owner, const TimepointDataBNpcSpawner& spawner );
+    void spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner );
     void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );
 

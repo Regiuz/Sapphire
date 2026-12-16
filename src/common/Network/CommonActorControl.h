@@ -107,6 +107,8 @@ namespace Sapphire::Network::ActorControl
     SetFateState = 0x74,
     ObtainFateItem = 0x75,
     FateReqFailMsg = 0x76,
+    CreateFate = 0x78,
+    RemoveFate = 0x79,
     DutyQuestScreenMsg = 0x7B,
 
     SetContentClearFlag = 0x82,

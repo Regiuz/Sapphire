@@ -32,6 +32,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       //m_data.ActiveType = static_cast< uint8_t >( bnpc.getStatus() );
 
       m_data.LayoutId = bnpc.getLayoutId();
+      m_data.FATE = bnpc.getFateId();
       m_data.Hp = bnpc.getHp();
       m_data.Mp = bnpc.getMp();
       m_data.HpMax = bnpc.getMaxHp();

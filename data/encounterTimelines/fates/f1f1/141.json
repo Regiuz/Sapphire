@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "LoveIsInTheAir",
+  "name": "Love Is in the Air",
+  "arena": {"type": "cylinder", "center": [45.8, -23.99, 230.95], "radius": 53.51, "height": 14.15},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 141, "level": 11, "syncLevel": 16, "rangeId": 3852600, "duration": 900, "cooldown": 300, "exp": 1000, "gil": 22, "seals": 63},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Diremite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1133206,
+      "hp": 217,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Love Is in the Air",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Diremite",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[41.86, -24.92, 237.65], [38.11, -25.83, 240.51], [28.55, -24.06, 233.3], [37.96, -26.77, 257.59]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

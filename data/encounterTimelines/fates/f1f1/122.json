@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "SprigCleaning",
+  "name": "Sprig Cleaning",
+  "arena": {"type": "cylinder", "center": [-282.99, 60.21, -170.06], "radius": 57.51, "height": 10.78},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 122, "level": 30, "syncLevel": 35, "rangeId": 3841592, "duration": 900, "cooldown": 300, "exp": 3120, "gil": 60, "seals": 172},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Spriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2154940,
+      "hp": 780,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Sprig Cleaning",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Spriggan",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[-288.58, 61.25, -169.22], [-288.77, 61.81, -173.9], [-300.14, 62.13, -166.87], [-300.23, 60.96, -160.57]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

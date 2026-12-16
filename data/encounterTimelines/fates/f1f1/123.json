@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "SomethingInTheWater",
+  "name": "Something in the Water",
+  "arena": {"type": "cylinder", "center": [112.34, -11.8, 121.07], "radius": 33.22, "height": 13.68},
+  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3854662},
+  "fate": {"id": 123, "level": 8, "syncLevel": 13, "rangeId": 3852456, "duration": 900, "cooldown": 480, "exp": 680, "gil": 16, "seals": 46},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "StagnantWaterSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3854662,
+      "hp": 858,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Something in the Water",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "StagnantWaterSprite"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

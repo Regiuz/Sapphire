@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "SpiritholdRun",
+  "name": "Spirithold Run",
+  "arena": {"type": "cylinder", "center": [318.29, 9.56, 124.78], "radius": 50.15, "height": 10.04},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 140, "level": 10, "syncLevel": 15, "rangeId": 3852575, "duration": 900, "cooldown": 300, "exp": 855, "gil": 20, "seals": 57},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TricksterImp",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1135646,
+      "hp": 192,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Spirithold Run",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TricksterImp",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[317.76, 8.02, 125.86], [321.84, 9.74, 130.61], [310.11, 2.98, 100.23], [318.92, 13.83, 153.36]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

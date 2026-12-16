@@ -1,0 +1,66 @@
+{
+  "version": 31,
+  "key": "TrainingDay",
+  "name": "Training Day",
+  "arena": {"type": "cylinder", "center": [130.55, -7, -83.05], "radius": 24.24, "height": 10.92},
+  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3876580, "protectLayout": 3895606},
+  "fate": {"id": 136, "level": 5, "syncLevel": 10, "rangeId": 3867428, "duration": 900, "cooldown": 480, "exp": 350, "gil": 10, "seals": 28},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Recruit",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3895606,
+      "hp": 364,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "MiraudontTheMadder",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3876580,
+      "hp": 364,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Training Day",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Recruit"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "MiraudontTheMadder", "engageActor": "Recruit"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

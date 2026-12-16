@@ -23,6 +23,11 @@
 
 namespace Sapphire
 {
+  namespace World::Manager
+  {
+    class FateMgr;
+  }
+
   using FestivalPair = std::pair< uint16_t, uint16_t >;
 
   namespace Data
@@ -89,6 +94,7 @@ namespace Sapphire
     Common::TerritoryIdent m_ident;
 
     float m_inRangeDistance;
+    std::unique_ptr< World::Manager::FateMgr > m_pFateMgr;
 
   public:
     Territory();
@@ -197,8 +203,13 @@ namespace Sapphire
     Entity::BNpcPtr createBNpcFromLayoutId( uint32_t levelId, uint32_t hp, Common::BNpcType bnpcType, uint32_t triggerOwnerId = 0, World::AI::Controller::ControllerUPtr pController = nullptr );
     Entity::BNpcPtr createBNpcFromLayoutIdNoPush( uint32_t levelId, uint32_t hp, Common::BNpcType bnpcType, uint32_t triggerOwnerId = 0, World::AI::Controller::ControllerUPtr pController = nullptr );
 
+    World::Manager::FateMgr* getFateMgr() const { return m_pFateMgr.get(); }
+    Entity::BNpcPtr createFateBNpc( uint32_t layoutId, uint8_t level, const Common::Vector3& position,
+                                    uint32_t baseId, uint32_t nameId );
+
     Entity::GameObjectPtr getEntityById( uint32_t entityId );
 
+    const std::unordered_map< uint32_t, Entity::BNpcPtr >& getBNpcs() const { return m_bNpcMap; }
     Entity::BNpcPtr getActiveBNpcByEntityId( uint32_t entityId );
 
     Entity::BNpcPtr getActiveBNpcByLayoutId( uint32_t instanceId );

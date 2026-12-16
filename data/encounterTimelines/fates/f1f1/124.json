@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "TheSting",
+  "name": "The Sting",
+  "arena": {"type": "cylinder", "center": [296.71, -35.1, 392.99], "radius": 62.18, "height": 14.91},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 124, "level": 11, "syncLevel": 16, "rangeId": 3841343, "duration": 900, "cooldown": 300, "exp": 1000, "gil": 22, "seals": 63},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "HornetSwarm",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2320651,
+      "hp": 217,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "The Sting",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "HornetSwarm",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[298.86, -31.63, 399.87], [306.35, -32.27, 397.18], [299.93, -32.79, 409.43], [279.72, -31.64, 390.24]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

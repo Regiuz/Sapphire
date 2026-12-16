@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "TastesLikeChick",
+  "name": "Tastes Like Chick",
+  "arena": {"type": "cylinder", "center": [73.38, -14.96, 178.57], "radius": 26.38, "height": 6.21},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 138, "level": 10, "syncLevel": 15, "rangeId": 3852555, "duration": 900, "cooldown": 300, "exp": 855, "gil": 20, "seals": 57},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TreeSlug",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1133179,
+      "hp": 192,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Tastes Like Chick",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TreeSlug",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[71.25, -17.73, 185.81], [82.74, -11.15, 172.03], [71.77, -11.89, 163.97], [90.34, -10.9, 173.93]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

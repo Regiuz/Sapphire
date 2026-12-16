@@ -27,6 +27,7 @@
 #include <ForwardsCommon.h>
 #include <Service.h>
 #include <Manager/TerritoryMgr.h>
+#include <Manager/FateMgr.h>
 #include <Manager/PlayerMgr.h>
 #include <Random/RNGMgr.h>
 
@@ -412,6 +413,14 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
   switch( data.Id )
   {
+    case PacketCommand::FATE_INIT_RETURN:
+    case PacketCommand::FATE_SYNC_CONTEXT_WORK:
+    case PacketCommand::FATE_LEVEL_SYNC:
+    {
+      if( pZone && pZone->getFateMgr() )
+        pZone->getFateMgr()->handleCommand( player, data.Id, data.Arg0, data.Arg1 );
+      break;
+    }
     case PacketCommand::DRAWN_SWORD:  // Toggle sheathe
     {
       player.setStance( data.Arg0 == 1 ? Stance::Active : Stance::Passive, data.Arg1 );

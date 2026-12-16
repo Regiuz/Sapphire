@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "RevenantThings",
+  "name": "Revenant Things",
+  "arena": {"type": "cylinder", "center": [-431.34, 53.73, -63.87], "radius": 55, "height": 20},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 602, "level": 31, "syncLevel": 36, "rangeId": 4309238, "duration": 900, "cooldown": 300, "exp": 3200, "gil": 62, "seals": 178},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Revenant",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3693180,
+      "hp": 887,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Revenant Things",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Revenant",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[-418.46, 65.48, -57.13], [-419.87, 64.38, -52.9], [-419.86, 58.27, -36.8], [-415.42, 60.47, -96.08]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

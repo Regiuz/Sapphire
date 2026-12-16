@@ -35,8 +35,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     };
   };
   template< typename... Args >
-  std::shared_ptr< InitZonePacket > makeInitZone( Args... args )
+  std::shared_ptr< InitZonePacket > makeInitZone( Args&&... args )
   {
-    return std::make_shared< InitZonePacket >( args... );
+    return std::make_shared< InitZonePacket >( std::forward< Args >( args )... );
   }
-}
+}// namespace Sapphire::Network::Packets::WorldPackets::Server

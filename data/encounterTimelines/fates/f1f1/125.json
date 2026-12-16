@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "AsipatraAttacks",
+  "name": "Asipatra Attacks",
+  "arena": {"type": "cylinder", "center": [-212.46, 77.19, 38.49], "radius": 59.87, "height": 28.79},
+  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3854653},
+  "fate": {"id": 125, "level": 34, "syncLevel": 39, "rangeId": 3854646, "duration": 900, "cooldown": 480, "exp": 3655, "gil": 68, "seals": 195},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Asipatra",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3854653,
+      "hp": 6852,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Asipatra Attacks",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Asipatra"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

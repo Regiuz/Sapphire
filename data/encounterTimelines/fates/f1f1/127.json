@@ -1,0 +1,65 @@
+{
+  "version": 31,
+  "key": "AMotherScorned",
+  "name": "A Mother Scorned",
+  "arena": {"type": "cylinder", "center": [427.7, 30.2, 101.66], "radius": 56.03, "height": 15.68},
+  "completion": {"type": "defeatCount", "count": 8},
+  "fate": {"id": 127, "level": 8, "syncLevel": 13, "rangeId": 3872319, "duration": 900, "cooldown": 300, "exp": 680, "gil": 16, "seals": 46},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ChargingHog",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2320722,
+      "hp": 143,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "baseId": 16,
+      "nameId": 542
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "A Mother Scorned",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ChargingHog",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[422, 27.11, 102.2], [433.58, 32.21, 101.77], [436.86, 32.76, 99.3], [428.25, 31.72, 122.21]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

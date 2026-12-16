@@ -63,7 +63,27 @@ namespace Sapphire::World::Encounter
     }
 
     const auto& completion = data.at( "completion" );
-    if( completion.at( "type" ) == "retreatBelowPercent" )
+    if( data.contains( "fate" ) )
+    {
+      const auto& fate = data.at( "fate" );
+      require( arena.at( "type" ) == "cylinder" && completion.at( "type" ) == "defeatCount", "Invalid FATE arena or objective" );
+      require( positive( fate.at( "id" ) ) <= UINT16_MAX && positive( fate.at( "level" ) ) <= 60 &&
+                       positive( fate.at( "syncLevel" ) ) >= fate.at( "level" ) && fate.at( "syncLevel" ) <= 60,
+               "Invalid FATE id or level" );
+      require( def.position2.x <= 655.35f && def.position2.y <= 655.35f, "FATE range exceeds packet limits" );
+      for( const auto* key : { "exp", "gil", "seals" } )
+      {
+        const auto& amount = fate.at( key );
+        require( amount.is_number_integer() && amount >= 0 && amount <= UINT32_MAX, "Invalid FATE reward" );
+      }
+      positive( fate.at( "rangeId" ) );
+      positive( completion.at( "count" ) );
+      positive( fate.at( "duration" ) );
+      positive( fate.at( "cooldown" ) );
+      def.fateId = fate.at( "id" ).get< uint16_t >();
+      def.fateLevel = fate.at( "level" ).get< uint8_t >();
+    }
+    else if( completion.at( "type" ) == "retreatBelowPercent" )
     {
       def.retreatBelowPercent = positive( completion.at( "percent" ) );
       require( def.retreatBelowPercent <= 100, "Invalid retreat threshold" );
@@ -144,8 +164,14 @@ namespace Sapphire::World::Encounter
       const auto& binding = actor.at( "binding" );
       require( actor.at( "type" ) == "bnpc" && binding.at( "source" ) == "definition", "Invalid BNpc binding" );
       EncounterBNpc npc{};
-      npc.type = Common::BNpcType::Enemy;
+      npc.type = actor.value( "friendly", false ) ? Common::BNpcType::Friendly : Common::BNpcType::Enemy;
       npc.layoutId = positive( actor.at( "layoutId" ) );
+      if( actor.contains( "baseId" ) || actor.contains( "nameId" ) )
+      {
+        require( def.fateId && binding.at( "activation" ) == "timeline", "Only FATE wave templates may override a BNpc" );
+        npc.baseId = positive( actor.at( "baseId" ) );
+        npc.nameId = positive( actor.at( "nameId" ) );
+      }
       require( layouts.insert( npc.layoutId ).second, "Duplicate actor layout" );
       if( !def.ambient || actor.at( "hp" ) != 0 )
         npc.hp = positive( actor.at( "hp" ) );
@@ -187,7 +213,23 @@ namespace Sapphire::World::Encounter
       }
       def.participants.emplace_back( npc );
     }
-    require( required != def.ambient, "Only boss encounters must have a required participant" );
+    require( required != ( def.ambient || def.fateId ), "Only boss encounters must have a required participant" );
+    if( def.fateId )
+    {
+      require( !layouts.empty() && data.contains( "director" ), "Expected FATE participants and a director" );
+      for( const auto* key : { "targetLayout", "protectLayout" } )
+        if( completion.contains( key ) )
+          require( layouts.count( positive( completion.at( key ) ) ) != 0, "Unknown FATE objective layout" );
+      if( completion.contains( "targetLayout" ) )
+        require( completion.at( "count" ) == 1 && completion.at( "targetLayout" ) != completion.value( "protectLayout", 0u ),
+                 "Invalid FATE boss objective" );
+    }
+    if( data.contains( "director" ) )
+    {
+      require( def.fateId, "A FATE director requires a FATE definition" );
+      readName( data.at( "director" ) );
+      checkPhases( data.at( "director" ) );
+    }
 
     std::set< std::string > objects;
     for( const auto& object : data.at( "eobjs" ) )
@@ -202,7 +244,7 @@ namespace Sapphire::World::Encounter
     }
     const auto& lockout = data.at( "lockout" );
     def.hasLockout = lockout.at( "enabled" ).get< bool >();
-    require( !def.ambient || !def.hasLockout, "Ambient timelines cannot seal the territory" );
+    require( !( def.ambient || def.fateId ) || !def.hasLockout, "Ambient timelines cannot seal the territory" );
     require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
     def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();
     std::set< std::string > doors;

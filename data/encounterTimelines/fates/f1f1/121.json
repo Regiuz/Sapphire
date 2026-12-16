@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "OneEnchantedEve",
+  "name": "One Enchanted Eve",
+  "arena": {"type": "cylinder", "center": [193.98, -4.01, -141.55], "radius": 60.38, "height": 32.38},
+  "completion": {"type": "defeatCount", "count": 8},
+  "fate": {"id": 121, "level": 4, "syncLevel": 9, "rangeId": 3841494, "duration": 900, "cooldown": 300, "exp": 260, "gil": 8, "seals": 23},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ForestFunguar",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1132991,
+      "hp": 68,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "One Enchanted Eve",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ForestFunguar",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[196.17, -2.8, -153.24], [180.75, -1.61, -140.77], [171.94, -0.58, -143.13], [218.81, -6.46, -138.38]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

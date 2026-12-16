@@ -34,6 +34,7 @@
 #include "Common.h"
 
 #include <Manager/TerritoryMgr.h>
+#include <Manager/FateMgr.h>
 #include <Random/RNGMgr.h>
 #include <Manager/InventoryMgr.h>
 #include <Manager/LootTableMgr.h>
@@ -663,7 +664,7 @@ CharaPtr BNpc::hateListGetHighest()
 
 void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
 {
-  if( !isAlive() )
+  if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
   if( hateAmount > 0 )
@@ -692,7 +693,7 @@ void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
 
 void BNpc::hateListAddDelayed( const CharaPtr& pChara, int32_t hateAmount )
 {
-  if( !isAlive() )
+  if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
   auto& taskMgr = Common::Service< World::Manager::TaskMgr >::ref();
@@ -702,7 +703,7 @@ void BNpc::hateListAddDelayed( const CharaPtr& pChara, int32_t hateAmount )
 
 void BNpc::hateListUpdate( const CharaPtr& pChara, int32_t hateAmount )
 {
-  if( !isAlive() )
+  if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
   auto pos = m_hateList.find( pChara->getId() );
@@ -789,7 +790,7 @@ void BNpc::hateListUpdatePlayers()
 
 void BNpc::aggro( const Sapphire::Entity::CharaPtr& pChara )
 {
-  if( !isAlive() )
+  if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
   auto& pRNGMgr = Common::Service< Common::Random::RNGMgr >::ref();
@@ -916,6 +917,12 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 
 void BNpc::onDeath()
 {
+  if( getFateId() )
+  {
+    auto pZone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
+    if( pZone && pZone->getFateMgr() )
+      pZone->getFateMgr()->onDeath( *this );
+  }
   cancelSubActors();
   auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
   auto& taskMgr = Common::Service< World::Manager::TaskMgr >::ref();
@@ -1034,7 +1041,7 @@ void BNpc::checkAggro()
             continue;
 
           // if this chara is in our battalion, dont aggro
-          if( pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
+          if( !canInteractWithFate( *pCharaTarget ) || pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
             continue;
 
           if( auto pBNpc = pCharaTarget->getAsBNpc() )
@@ -1074,7 +1081,7 @@ void BNpc::checkAggro()
           auto pCharaTarget = actor->getAsChara();
 
           // if this chara is in our battalion, dont aggro
-          if( pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
+          if( !canInteractWithFate( *pCharaTarget ) || pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
             continue;
 
 
@@ -1144,7 +1151,7 @@ void BNpc::checkAggro()
           auto pCharaTarget = actor->getAsChara();
 
           // if this chara is in our battalion, dont aggro
-          if( pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
+          if( !canInteractWithFate( *pCharaTarget ) || pBattalionFilter->isApplicable( pCharaSelf, pCharaTarget ) )
             continue;
 
           if( auto pBNpc = pCharaTarget->getAsBNpc() )

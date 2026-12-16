@@ -1,0 +1,63 @@
+{
+  "version": 31,
+  "key": "LetheOnMyMind",
+  "name": "Lethe on My Mind",
+  "arena": {"type": "cylinder", "center": [-154.82, 25.29, -86.87], "radius": 61.86, "height": 39.39},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 131, "level": 10, "syncLevel": 15, "rangeId": 3872331, "duration": 900, "cooldown": 300, "exp": 855, "gil": 20, "seals": 57},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ArborBuzzard",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3693140,
+      "hp": 192,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Lethe on My Mind",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ArborBuzzard",
+                  "count": 3,
+                  "maxCount": 4,
+                  "positions": [[-167.95, 27.55, -86.05], [-159.21, 18.11, -70.71], [-177.78, 2.73, -102.13], [-186.7, 2.36, -83.3]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

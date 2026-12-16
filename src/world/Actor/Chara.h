@@ -72,6 +72,7 @@ namespace Sapphire::Entity
     /*! Current class of the actor */
     Common::ClassJob m_class;
     uint8_t m_levelSync{ 0 };
+    uint16_t m_fateId{ 0 };
     /*! Ptr to a queued action */
     World::Action::ActionPtr m_pCurrentAction;
     /*! id of the director this chara is assigned to */
@@ -294,6 +295,10 @@ namespace Sapphire::Entity
     uint8_t getEffectiveLevel() const;
 
     uint8_t getLevelSync() const;
+
+    uint16_t getFateId() const { return m_fateId; }
+    void setFateId( uint16_t id ) { m_fateId = id; }
+    bool canInteractWithFate( const Chara& target ) const;
 
     virtual void takeDamage( uint32_t damage, bool broadcastUpdate = true );
 

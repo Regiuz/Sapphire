@@ -52,7 +52,8 @@ namespace Sapphire::World::Encounter
     const static std::unordered_map< std::string, TimelineActorType > actorTypeMap =
     {
       { "bnpc", TimelineActorType::BattleNpc },
-      { "eobj", TimelineActorType::EventObject }
+      { "eobj", TimelineActorType::EventObject },
+      { "director", TimelineActorType::Director }
     };
 
     const static std::unordered_map< std::string, ConditionType > conditionMap =
@@ -99,6 +100,15 @@ namespace Sapphire::World::Encounter
     if( json.value( "version", 30 ) == 31 )
     {
       EncounterDefinition::parse( json, name );
+      if( json.contains( "director" ) )
+      {
+        auto director = json.at( "director" );
+        director[ "type" ] = "director";
+        director[ "layoutId" ] = 0;
+        director[ "hp" ] = 0;
+        director[ "subactors" ] = nlohmann::json::array();
+        json[ "actors" ].push_back( std::move( director ) );
+      }
       for( auto object : json.at( "eobjs" ) )
       {
         object[ "type" ] = "eobj";
@@ -141,6 +151,7 @@ namespace Sapphire::World::Encounter
       actor.m_initialPhaseId = actorV.value( "initialPhaseId", 1u );
 
       auto actorType = actorTypeMap.at( actorV.at( "type" ).get< std::string >() );
+      actor.m_type = actorType;
       if( actorType == TimelineActorType::BattleNpc )
       {
         actor.setTypeBNpc( actor.m_name, actor.m_layoutId );

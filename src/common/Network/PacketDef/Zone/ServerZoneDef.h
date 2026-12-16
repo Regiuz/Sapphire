@@ -12,6 +12,49 @@
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
 
+  struct FFXIVIpcFateActiveRange : FFXIVIpcBasePacket< FateActiveRange >
+  {
+    uint16_t fateId;
+    uint16_t padding;
+    uint32_t actorId;
+    uint16_t radius;
+    uint16_t height;
+    int32_t position[ 3 ];
+  };
+
+  struct FFXIVIpcFateSyncLimitTime : FFXIVIpcBasePacket< FateSyncLimitTime >
+  {
+    uint32_t fateId;
+    uint32_t padding;
+    uint64_t start;
+    uint64_t duration;
+  };
+
+  struct FFXIVIpcFateContextWork : FFXIVIpcBasePacket< FateContextWork >
+  {
+    uint16_t fateId;
+    uint8_t progress;
+    uint8_t work[ 12 ];
+    uint8_t padding;
+  };
+
+  struct FFXIVIpcFateReward : FFXIVIpcBasePacket< FateReward >
+  {
+    uint16_t fateId;
+    uint8_t flags;
+    uint8_t rank;
+    uint32_t exp;
+    uint32_t bonusExp;
+    uint32_t gil;
+    uint32_t seals;
+    struct
+    {
+      uint32_t itemId;
+      uint32_t count;
+    } items[ 4 ];
+    uint32_t padding;
+  };
+
   struct ZoneProtoDownServerPos
   {
     uint32_t originEntityId;

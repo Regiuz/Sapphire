@@ -295,6 +295,7 @@ namespace Sapphire::World::Encounter
     uint32_t m_type{ 0 };
 
     std::string m_hateSource;
+    std::string m_engageActor;
 
     TimepointDataBNpcSpawn( uint32_t layoutId, uint32_t flags, uint32_t flagsMask, uint32_t invincibilityType, uint32_t type ) :
       TimepointData( TimepointDataType::BNpcSpawn ),
@@ -315,6 +316,7 @@ namespace Sapphire::World::Encounter
     uint32_t m_maxCount;
     std::vector< std::string > m_emitters;
     std::vector< std::vector< float > > m_offsets;
+    std::vector< std::vector< float > > m_positions;
   };
 
   struct TimepointDataEObjTimeline : public TimepointData {

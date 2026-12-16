@@ -48,6 +48,7 @@
 #include "Manager/QuestMgr.h"
 #include "Manager/TaskMgr.h"
 #include "Manager/TerritoryMgr.h"
+#include "Manager/FateMgr.h"
 #include "Math/CalcStats.h"
 #include "Network/PacketWrappers/ConditionPacket.h"
 #include "Network/PacketWrappers/HudParamPacket.h"
@@ -683,6 +684,8 @@ std::set< Entity::GameObjectPtr > OfflineParty::getActionTargets( Entity::Chara&
 
 bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& target )
 {
+  if( !source.canInteractWithFate( target ) )
+    return false;
   if( !isCompanion( source.getId() ) && !isCompanion( target.getId() ) )
     return true;
 
@@ -732,6 +735,7 @@ void OfflineParty::syncLevels( Entity::Player& owner )
     if( !pMember || pMember->getPartyId() != state.party )
       continue;
 
+    pMember->setFateId( owner.getFateId() );
     const auto level = std::min( companion.earnedLevel, state.levelCap );
     const auto previous = pMember->getLevel();
     if( previous == level )
@@ -1312,6 +1316,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     else if( !fighting && pMember->isInCombat() )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
     const bool hasEnemy = fighting && pEnemy && pEnemy->isAlive();
+    pMember->setFateId( owner.getFateId() );
     pMember->setBoundEncounterId( owner.getBoundEncounterId() );
     const auto hp = pMember->getHp();
     const auto mp = pMember->getMp();
@@ -1515,6 +1520,11 @@ void OfflineParty::credit( Entity::Player& owner, Entity::BNpc& npc )
 
   const auto amount = OfflineRules::get().companionExperience( growth->data().BaseExp );
   awardExp( owner, amount, false );
+}
+
+void OfflineParty::creditFate( Entity::Player& owner, uint32_t exp )
+{
+  awardExp( owner, exp, false );
 }
 
 void OfflineParty::creditQuest( Entity::Player& owner, uint32_t gainedExp )
@@ -2116,6 +2126,8 @@ bool OfflineParty::smokeTest()
   auto& territoryMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pCity = territoryMgr.getTerritoryByTypeId( 132 );
   auto pZone = territoryMgr.getTerritoryByTypeId( 148 );
+  if( !pZone || !Manager::FateMgr::smokeTest( *pZone ) )
+    return false;
   Common::Vector3 start{};
   if( !pCity || !CompanionNavigation::smokeTest( pCity->getNaviProvider(), start ) )
     return false;

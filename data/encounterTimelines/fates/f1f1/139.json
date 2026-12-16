@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "SleepTight",
+  "name": "Sleep Tight",
+  "arena": {"type": "cylinder", "center": [-135.43, -24.28, 299.02], "radius": 55.01, "height": 8.02},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {"id": 139, "level": 12, "syncLevel": 17, "rangeId": 3852559, "duration": 900, "cooldown": 300, "exp": 1155, "gil": 24, "seals": 69},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MagickedBones",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1415346,
+      "hp": 243,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "ZombieMage",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1135937,
+      "hp": 243,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "baseId": 517,
+      "nameId": 19
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Reinforcements",
+            "description": "Sleep Tight",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 12000,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "MagickedBones", "count": 2, "maxCount": 2, "positions": [[-140.51, -30.19, 307.7], [-163.22, -27.71, 293.55]]}
+              },
+              {
+                "id": 2,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "ZombieMage", "count": 1, "maxCount": 2, "positions": [[-138.41, -23.38, 267.29], [-167.69, -27.62, 297.9]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

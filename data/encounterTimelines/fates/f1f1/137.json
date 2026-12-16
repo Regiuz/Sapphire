@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "BleedingGreen",
+  "name": "Bleeding Green",
+  "arena": {"type": "cylinder", "center": [-58.7, -36.9, 468.09], "radius": 52.61, "height": 13.9},
+  "completion": {"type": "defeatCount", "count": 1, "targetLayout": 3862268},
+  "fate": {"id": 137, "level": 13, "syncLevel": 18, "rangeId": 3852490, "duration": 900, "cooldown": 480, "exp": 1320, "gil": 26, "seals": 74},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Matagaigai",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3862268,
+      "hp": 1608,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bleeding Green",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Matagaigai"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

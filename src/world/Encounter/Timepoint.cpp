@@ -368,6 +368,10 @@ namespace Sapphire::World::Encounter
         // Older timelines carry an unused object placeholder in this field.
         if( auto source = data.find( "hateSource" ); source != data.end() && source->is_string() )
           pSpawn->m_hateSource = source->get< std::string >();
+        pSpawn->m_engageActor = data.value( "engageActor", std::string{} );
+        if( !pSpawn->m_engageActor.empty() && ( actors.at( pSpawn->m_engageActor ).getType() != TimelineActorType::BattleNpc ||
+                                                actors.at( pSpawn->m_engageActor ).getLayoutId() == actor.getLayoutId() || !pSpawn->m_hateSource.empty() ) )
+          throw std::invalid_argument( "Invalid engagement target" );
         if( actor.getType() != TimelineActorType::BattleNpc ||
             ( !pSpawn->m_hateSource.empty() && actors.at( pSpawn->m_hateSource ).getType() != TimelineActorType::BattleNpc ) )
           throw std::invalid_argument( "Invalid BNpc spawn or hate source" );
@@ -384,7 +388,7 @@ namespace Sapphire::World::Encounter
         auto pSpawn = std::make_shared< TimepointDataBNpcSpawner >();
         const auto& count = data.at( "count" );
         const auto& maxCount = data.at( "maxCount" );
-        if( owner == actors.end() || !actor.m_spawnTemplate || actor.getLayoutId() == selfLayoutId ||
+        if( ( selfLayoutId && owner == actors.end() ) || !actor.m_spawnTemplate || actor.getLayoutId() == selfLayoutId ||
             !count.is_number_integer() || !maxCount.is_number_integer() || count <= 0 || count > maxCount || maxCount > Common::MAX_DISPLAYED_ACTORS )
           throw std::invalid_argument( "Invalid BNpc spawner actors or limits" );
         pSpawn->m_layoutId = actor.getLayoutId();
@@ -395,10 +399,24 @@ namespace Sapphire::World::Encounter
         if( ( !pSpawn->m_emitters.empty() && pSpawn->m_emitters.size() != pSpawn->m_count ) ||
             ( !pSpawn->m_offsets.empty() && pSpawn->m_offsets.size() != pSpawn->m_maxCount ) )
           throw std::invalid_argument( "Expected one emitter per spawn and one offset per slot" );
-        const auto& names = owner->second.getSubActorNames();
-        for( const auto& emitter : pSpawn->m_emitters )
-          if( std::find( names.begin(), names.end(), emitter ) == names.end() )
-            throw std::invalid_argument( "Unknown spawner subactor " + emitter );
+        pSpawn->m_positions = data.value( "positions", std::vector< std::vector< float > >{} );
+        if( !selfLayoutId )
+        {
+          if( !pSpawn->m_emitters.empty() || !pSpawn->m_offsets.empty() || pSpawn->m_positions.size() != pSpawn->m_maxCount )
+            throw std::invalid_argument( "Director waves require one absolute position per slot" );
+          for( const auto& point : pSpawn->m_positions )
+            if( point.size() != 3 )
+              throw std::invalid_argument( "Expected three spawn coordinates" );
+        }
+        else
+        {
+          if( !pSpawn->m_positions.empty() )
+            throw std::invalid_argument( "Only director waves support absolute positions" );
+          const auto& names = owner->second.getSubActorNames();
+          for( const auto& emitter : pSpawn->m_emitters )
+            if( std::find( names.begin(), names.end(), emitter ) == names.end() )
+              throw std::invalid_argument( "Unknown spawner subactor " + emitter );
+        }
         for( const auto& offset : pSpawn->m_offsets )
           if( offset.size() != 3 )
             throw std::invalid_argument( "Expected three spawn coordinates" );
@@ -1084,6 +1102,12 @@ namespace Sapphire::World::Encounter
         auto pSpawnData = std::dynamic_pointer_cast< TimepointDataBNpcSpawn, TimepointData >( m_pData );
         auto pActor = pEncounter->spawnParticipant( pSpawnData->m_layoutId, pSpawnData->m_flags, pSpawnData->m_flagsMask,
                                                     pSpawnData->m_invincibilityType );
+        if( pActor && !pSpawnData->m_engageActor.empty() )
+          if( auto pTarget = pack.getBNpcByRef( pSpawnData->m_engageActor, pEncounter ); pTarget && pTarget->isAlive() )
+          {
+            pActor->aggro( pTarget );
+            pTarget->aggro( pActor );
+          }
         if( pActor && !pSpawnData->m_hateSource.empty() )
           if( auto pSource = pack.getBNpcByRef( pSpawnData->m_hateSource, pEncounter ) )
             if( auto pTarget = pSource->hateListGetHighest(); pTarget && pTarget->isAlive() )
@@ -1092,8 +1116,9 @@ namespace Sapphire::World::Encounter
       break;
       case TimepointDataType::BNpcSpawner:
       {
-        if( auto pOwner = pEncounter->getBNpc( self.getLayoutId() ); pOwner && pOwner->isAlive() )
-          pEncounter->spawnWave( *pOwner, *std::static_pointer_cast< TimepointDataBNpcSpawner >( m_pData ) );
+        auto pOwner = pEncounter->getBNpc( self.getLayoutId() );
+        if( self.getType() == TimelineActorType::Director || ( pOwner && pOwner->isAlive() ) )
+          pEncounter->spawnWave( pOwner, *std::static_pointer_cast< TimepointDataBNpcSpawner >( m_pData ) );
       }
       break;
       case TimepointDataType::SetEObjTimeline:
