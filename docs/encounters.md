@@ -21,7 +21,7 @@ The examples in [Sastasha](../data/encounterTimelines/dungeons/sastasha) and [If
 
 Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first matching `ambientActions` rule for a BNpc name ID and HP threshold controls its action, range and cooldown. Cooldowns are per entity.
 
-An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each clam opens every 11 seconds, remains vulnerable for four seconds and stops on death. This timepoint releases up to two seekers on opening.
+An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each clam opens every 11 seconds, remains vulnerable for four seconds and stops on death. Each clam uses a single spawner with four position offsets and no subactors. This timepoint releases up to two seekers on opening.
 
 ```json
 {
@@ -31,7 +31,6 @@ An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepo
     "spawnActor": "Seeker1",
     "count": 2,
     "maxCount": 4,
-    "emitters": ["Clam1Left", "Clam1Right"],
     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
   }
 }

@@ -1649,10 +1649,11 @@ static bool testSastashaClams( InstanceContent& instance )
   auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
   const auto start = Common::Util::getTimeMs();
   auto advance = [ & ]( uint64_t elapsed ) { scripts.onInstanceUpdate( instance, start + elapsed ); };
-  for( const auto layout : { 3637470, 3637472, 3637473, 3637474, 3637475, 3637476 } )
+  constexpr uint32_t clamLayouts[] = { 3637470, 3637472, 3637473, 3637474, 3637475, 3637476 };
+  for( const auto layout : clamLayouts )
   {
     auto pClam = instance.getActiveBNpcByLayoutId( layout );
-    if( !pClam || !pClam->isAlive() || pClam->getSubActorCount() != 2 || !pClam->hasFlag( Entity::Untargetable ) )
+    if( !pClam || !pClam->isAlive() || pClam->getSubActorCount() != 0 || !pClam->hasFlag( Entity::Untargetable ) )
       return false;
   }
 
@@ -1683,6 +1684,14 @@ static bool testSastashaClams( InstanceContent& instance )
   advance( 6000 );
   if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
     return false;
+
+  // All six clams have opened once. The spawner places each pair independently of subactors.
+  for( const auto layout : clamLayouts )
+  {
+    const auto wave = seekers( instance.getActiveBNpcByLayoutId( layout ) );
+    if( wave.size() != 2 || Common::Util::distance( ( *wave.begin() )->getPos(), ( *wave.rbegin() )->getPos() ) < 1.f )
+      return false;
+  }
   advance( 12999 );
   if( seekers( pClam ).size() != 2 || !pClam->hasFlag( Entity::Untargetable ) )
     return false;
