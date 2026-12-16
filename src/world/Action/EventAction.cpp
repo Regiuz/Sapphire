@@ -61,8 +61,11 @@ void Action::EventAction::start()
     
     server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), control );
 
-    if( pPlayer->hasCondition( PlayerCondition::InNpcEvent ) )
-      pPlayer->removeCondition( PlayerCondition::InNpcEvent );
+    if( auto pEvent = pPlayer->getEvent( m_eventId ) )
+    {
+      pEvent->setSceneState( Event::EventHandler::SceneState::EventAction );
+      pPlayer->refreshEventConditions();
+    }
   }
   else
     server().queueForPlayers( m_pSource->getInRangePlayerIds(), control );
@@ -83,22 +86,19 @@ void Action::EventAction::execute()
       Logger::error( "EventAction::execute missing event {} for player {}", m_eventId, m_pSource->getId() );
       return;
     }
-    
-    pEvent->setPlayedScene( false );
+
+    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
 
     if( m_onActionFinishClb )
       m_onActionFinishClb( *m_pSource->getAsPlayer(), m_eventId, m_additional );
 
     auto control = makeActorControl( m_pSource->getId(), ActorControlType::CastStart, 0, m_id );
 
-    if( !pEvent->hasPlayedScene() )
+    if( !pEvent->hasPlayedScene() && m_pSource->getAsPlayer()->getEvent( m_eventId ) == pEvent )
       eventMgr.eventFinish( *m_pSource->getAsPlayer(), m_eventId, 1 );
-    else
-      pEvent->setPlayedScene( false );
 
     if( m_pSource->isPlayer() )
     {
-      //m_pSource->getAsPlayer()->unsetStateFlag( PlayerStateFlag::Occupied2 );
       server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), control );
     }
     else
@@ -125,8 +125,6 @@ void Action::EventAction::interrupt()
     {
       auto control1 = makeActorControlSelf( m_pSource->getId(), ActorControlType::SetRollbackFlag, m_eventId );
 
-      //m_pSource->getAsPlayer()->unsetStateFlag( PlayerStateFlag::NoCombat );
-      //m_pSource->getAsPlayer()->unsetStateFlag( PlayerStateFlag::Occupied1 );
       server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), control );
       server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), control1 );
 

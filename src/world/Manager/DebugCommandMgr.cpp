@@ -262,7 +262,11 @@ void DebugCommandMgr::set( char* data, Entity::Player& player, std::shared_ptr< 
   else if( ( subCommand == "condition" ) && ( !params.empty() ) )
   {
     int32_t conditionId, value;
-    sscanf( params.c_str(), "%i %i", &conditionId, &value );
+    if( sscanf( params.c_str(), "%i %i", &conditionId, &value ) != 2 || conditionId < 0 ||
+        conditionId >= static_cast< int32_t >( Common::PlayerCondition::Count ) ||
+        !Common::isServerCondition( static_cast< Common::PlayerCondition >( conditionId ) ) ||
+        ( value != 0 && value != 1 ) )
+      return;
 
     if( value == 1 )
       player.setCondition( static_cast< Common::PlayerCondition >( conditionId ) );

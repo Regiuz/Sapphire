@@ -94,6 +94,6 @@ namespace Sapphire::World::Manager
     void sendNotice( Entity::Player& player, uint32_t questId, int8_t noticeId, std::vector< uint32_t > args = {} );
 
     /*! setup the event and return a ptr to it */
-    Event::EventHandlerPtr bootstrapSceneEvent( Entity::Player& player, uint32_t eventId, uint32_t flags );
+    Event::EventHandlerPtr bootstrapSceneEvent( Entity::Player& player, uint32_t eventId );
   };
 }

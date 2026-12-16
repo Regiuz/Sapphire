@@ -144,9 +144,18 @@ namespace Sapphire::Event
 
     uint32_t getEventParam() const;
 
-    bool hasPlayedScene() const;
+    enum class SceneState : uint8_t
+    {
+      Idle,
+      Playing,
+      Cutscene,
+      EventAction
+    };
 
-    void setPlayedScene( bool playedScene );
+    bool hasPlayedScene() const { return m_sceneState != SceneState::Idle; }
+    bool isCutscene() const { return m_sceneState == SceneState::Cutscene; }
+    bool isEventAction() const { return m_sceneState == SceneState::EventAction; }
+    void setSceneState( SceneState state ) { m_sceneState = state; }
 
     SceneReturnCallback getEventReturnCallback() const;
 
@@ -183,7 +192,7 @@ namespace Sapphire::Event
     uint32_t m_eventParam;
     ScenePlayParam m_scenePlayParams;
     EventHandlerPtr m_pNestedEvent;
-    bool m_playedScene;
+    SceneState m_sceneState = SceneState::Idle;
     SceneReturnCallback m_returnCallback;
     SceneChainCallback m_chainCallback;
     QuestSceneChainCallback m_questChainCallback;

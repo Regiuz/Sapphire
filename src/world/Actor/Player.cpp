@@ -57,6 +57,38 @@ using InventoryMap = std::map< uint16_t, Sapphire::ItemContainerPtr >;
 using InvSlotPair = std::pair< uint16_t, int8_t >;
 using InvSlotPairVec = std::vector< InvSlotPair >;
 
+namespace
+{
+  bool testCondition( const Player::Condition& conditions, PlayerCondition flag )
+  {
+    const auto index = static_cast< uint8_t >( flag );
+    return ( conditions[ index / 8 ] & ( 1u << ( index % 8 ) ) ) != 0;
+  }
+
+  void writeCondition( Player::Condition& conditions, PlayerCondition flag, bool enabled )
+  {
+    if( !isServerCondition( flag ) )
+      return;
+
+    const auto setBit = [ &conditions ]( PlayerCondition condition, bool value ) {
+      const auto index = static_cast< uint8_t >( condition );
+      auto& byte = conditions[ index / 8 ];
+      const auto mask = static_cast< uint8_t >( 1u << ( index % 8 ) );
+      if( value )
+        byte |= mask;
+      else
+        byte &= ~mask;
+    };
+
+    // SetBattle writes both conditions. A later full snapshot must agree.
+    setBit( flag, enabled );
+    if( flag == PlayerCondition::InCombat )
+      setBit( PlayerCondition::OutOfCombat, !enabled );
+    else if( flag == PlayerCondition::OutOfCombat )
+      setBit( PlayerCondition::InCombat, !enabled );
+  }
+}// namespace
+
 // player constructor
 Player::Player() :
   Chara( ObjKind::Player ),
@@ -94,7 +126,7 @@ Player::Player() :
   memset( m_name, 0, sizeof( m_name ) );
   memset( m_searchMessage, 0, sizeof( m_searchMessage ) );
   std::fill( std::begin( m_questTracking ), std::end( m_questTracking ), 0 );
-  std::fill( std::begin( m_condition ), std::end( m_condition ), 0 );
+  writeCondition( m_condition, PlayerCondition::OutOfCombat, true );
   std::fill( std::begin( m_classArray ), std::end( m_classArray ), 0 );
   std::fill( std::begin( m_expArray ), std::end( m_expArray ), 0 );
 
@@ -770,57 +802,102 @@ const Player::Condition& Player::getConditions() const
   return m_condition;
 }
 
-bool Player::hasCondition( Common::PlayerCondition flag ) const
+bool Player::hasCondition( PlayerCondition flag ) const
 {
-  auto iFlag = static_cast< int32_t >( flag );
-
-  uint16_t index;
-  uint8_t value;
-  Util::valueToFlagByteIndexValue( iFlag, value, index );
-
-  return ( m_condition[ index ] & value ) != 0;
+  return isServerCondition( flag ) && testCondition( m_condition, flag );
 }
 
-void Player::setCondition( Common::PlayerCondition flag )
+void Player::applyConditions( const Condition& next )
 {
-  auto iFlag = static_cast< int32_t >( flag );
-
-  uint16_t index;
-  uint8_t value;
-  Util::valueToFlagByteIndexValue( iFlag, value, index );
-
-  m_condition[ index ] |= value;
-  Network::Util::Packet::sendCondition( *this );
-}
-
-void Player::setConditions( const std::vector< Common::PlayerCondition >& flags )
-{
-  for( auto flag : flags )
-  {
-    auto iFlag = static_cast< int32_t >( flag );
-
-    uint16_t index;
-    uint8_t value;
-    Util::valueToFlagByteIndexValue( iFlag, value, index );
-
-    m_condition[ index ] |= value;
-  }
-  Network::Util::Packet::sendCondition( *this );
-}
-
-void Player::removeCondition( Common::PlayerCondition flag )
-{
-  if( !hasCondition( flag ) )
+  if( m_condition == next )
     return;
 
-  auto iFlag = static_cast< int32_t >( flag );
-
-  uint16_t index;
-  uint8_t value;
-  Util::valueToFlagByteIndexValue( iFlag, value, index );
-
-  m_condition[ index ] ^= value;
+  for( uint8_t i = 0; i < static_cast< uint8_t >( PlayerCondition::Count ); ++i )
+  {
+    const auto flag = static_cast< PlayerCondition >( i );
+    if( testCondition( m_condition, flag ) != testCondition( next, flag ) )
+      Logger::debug( "[Conditions] {} {}{}", getName(), testCondition( next, flag ) ? "+" : "-", i );
+  }
+  m_condition = next;
   Network::Util::Packet::sendCondition( *this );
+}
+
+void Player::setCondition( PlayerCondition flag )
+{
+  auto next = m_condition;
+  writeCondition( next, flag, true );
+  applyConditions( next );
+}
+
+void Player::setConditions( const std::vector< PlayerCondition >& flags )
+{
+  auto next = m_condition;
+  for( auto flag : flags )
+    writeCondition( next, flag, true );
+  applyConditions( next );
+}
+
+void Player::removeCondition( PlayerCondition flag )
+{
+  auto next = m_condition;
+  writeCondition( next, flag, false );
+  applyConditions( next );
+}
+
+bool Player::isInCutscene() const
+{
+  return hasCondition( PlayerCondition::OccupiedInCutscene ) ||
+         hasCondition( PlayerCondition::WatchingCutscene ) ||
+         hasCondition( PlayerCondition::WatchingCutscene70 );
+}
+
+bool Player::isOccupiedByEvent() const
+{
+  return isInCutscene() || hasCondition( PlayerCondition::EventAction ) ||
+         hasCondition( PlayerCondition::InNpcEvent ) || hasCondition( PlayerCondition::InQuestEvent ) ||
+         hasCondition( PlayerCondition::TerritoryEvent ) || hasCondition( PlayerCondition::Occupied42 );
+}
+
+void Player::refreshEventConditions( bool freePlayer )
+{
+  using Handler = Event::EventHandler;
+  auto next = m_condition;
+  // Only release conditions owned by event handlers. A regular cast or a duty
+  // can outlive an event, as can a parent scene while a nested event finishes.
+  for( auto flag : { PlayerCondition::EventAction, PlayerCondition::InNpcEvent, PlayerCondition::InQuestEvent,
+                     PlayerCondition::TerritoryEvent, PlayerCondition::OccupiedInCutscene } )
+    writeCondition( next, flag, false );
+
+  for( const auto& [ id, pEvent ] : m_eventHandlerMap )
+  {
+    if( pEvent->isCutscene() )
+      writeCondition( next, PlayerCondition::OccupiedInCutscene, true );
+
+    if( pEvent->isEventAction() )
+    {
+      writeCondition( next, PlayerCondition::EventAction, true );
+      continue;
+    }
+
+    // Nested talk inherits its parent's occupation.
+    if( pEvent->getEventType() == Handler::Nest && m_eventHandlerMap.size() > 1 )
+      continue;
+
+    auto flag = PlayerCondition::InNpcEvent;
+    if( pEvent->getType() == Handler::Quest || pEvent->getType() == Handler::CustomTalk )
+    {
+      flag = PlayerCondition::InQuestEvent;
+      if( pEvent->getType() == Handler::Quest && pEvent->getEventType() == Handler::EnterTerritory )
+        flag = PlayerCondition::TerritoryEvent;
+    }
+    writeCondition( next, flag, true );
+  }
+
+  // A quest can hand control straight to a warp or the next event.
+  if( !freePlayer && m_eventHandlerMap.empty() )
+    writeCondition( next, PlayerCondition::InNpcEvent, true );
+
+  applyConditions( next );
 }
 
 void Player::freePlayerSpawnId( uint32_t actorId )
@@ -1063,7 +1140,13 @@ const std::map< uint32_t, uint8_t >& Player::getActorIdToHateSlotMap()
 
 void Player::onMobAggro( const BNpc& bnpc )
 {
+  if( m_actorIdTohateSlotMap.count( bnpc.getId() ) )
+    return;
+
   hateListAdd( bnpc );
+  if( isInCombat() )
+    return;
+
   setCondition( PlayerCondition::InCombat );
   Network::Util::Packet::sendActorControl( *this, getId(), SetBattle, 1 );
 }
@@ -1071,7 +1154,7 @@ void Player::onMobAggro( const BNpc& bnpc )
 void Player::onMobDeaggro( const BNpc& bnpc )
 {
   hateListRemove( bnpc );
-  if( m_actorIdTohateSlotMap.empty() )
+  if( isInCombat() && m_actorIdTohateSlotMap.empty() )
   {
     removeCondition( PlayerCondition::InCombat );
     Network::Util::Packet::sendActorControl( *this, getId(), SetBattle, 0 );
@@ -1401,7 +1484,6 @@ void Player::dyeItemFromDyeingInfo()
   uint32_t dyeBagContainer = m_dyeingInfo.dyeBagContainer;
   uint32_t dyeBagSlot = m_dyeingInfo.dyeBagSlot;
 
-  setCondition( Common::PlayerCondition::None1 );
   auto itemToDye = getItemAt( itemToDyeContainer, itemToDyeSlot );
   auto dyeToUse = getItemAt( dyeBagContainer, dyeBagSlot );
 
@@ -1589,12 +1671,14 @@ void Player::resetRecastGroups()
 
 void Player::processActions()
 {
-  if( m_pCurrentAction == nullptr )
+  // An event callback can install a new action during update.
+  auto pAction = m_pCurrentAction;
+  if( !pAction )
     return;
 
-  if( m_pCurrentAction->update() )
+  if( pAction->update() && pAction == m_pCurrentAction )
   {
-    if( m_pCurrentAction->isInterrupted() && m_pCurrentAction->getInterruptType() != Common::ActionInterruptType::DamageInterrupt )
+    if( pAction->isInterrupted() && pAction->getInterruptType() != Common::ActionInterruptType::DamageInterrupt )
       m_pQueuedAction = nullptr;
     m_pCurrentAction = nullptr;
 

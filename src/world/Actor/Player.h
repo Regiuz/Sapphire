@@ -528,6 +528,10 @@ namespace Sapphire::Entity
     /* reset a specified flag */
     void removeCondition( Common::PlayerCondition flag );
 
+    bool isInCutscene() const;
+    bool isOccupiedByEvent() const;
+    void refreshEventConditions( bool freePlayer = true );
+
     /*! return the userlevel */
     uint8_t getUserLevel() const;
 
@@ -812,6 +816,8 @@ namespace Sapphire::Entity
 
   private:
     using InventoryMap = std::map< uint16_t, ItemContainerPtr >;
+
+    void applyConditions( const Condition& next );
 
     uint64_t m_lastDBWrite;
 

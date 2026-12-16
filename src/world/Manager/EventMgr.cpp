@@ -262,7 +262,7 @@ void EventMgr::handleReturnEventScene( Entity::Player& player, uint32_t eventId,
   auto pEvent = player.getEvent( eventId );
   if( pEvent )
   {
-    pEvent->setPlayedScene( false );
+    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
     // try to retrieve a stored callback
     // if there is one, proceed to call it
     Event::SceneResult result;
@@ -327,7 +327,8 @@ void EventMgr::handleReturnEventScene( Entity::Player& player, uint32_t eventId,
     }
   }
 
-  checkEvent( player, eventId );
+  if( player.getEvent( eventId ) == pEvent )
+    checkEvent( player, eventId );
 }
 
 void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId, uint8_t resumeId,
@@ -395,7 +396,7 @@ void EventMgr::handleReturnStringEventScene( Entity::Player& player, uint32_t ev
 
   if( pEvent )
   {
-    pEvent->setPlayedScene( false );
+    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
     // try to retrieve a stored callback
     // if there is one, proceed to call it
     Event::SceneResult result;
@@ -458,7 +459,8 @@ void EventMgr::handleReturnStringEventScene( Entity::Player& player, uint32_t ev
     }
   }
 
-  checkEvent( player, eventId );
+  if( player.getEvent( eventId ) == pEvent )
+    checkEvent( player, eventId );
 }
 
 void EventMgr::handleReturnIntAndStringEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId,
@@ -474,7 +476,7 @@ void EventMgr::handleReturnIntAndStringEventScene( Entity::Player& player, uint3
 
   if( pEvent )
   {
-    pEvent->setPlayedScene( false );
+    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
     // try to retrieve a stored callback
     // if there is one, proceed to call it
     Event::SceneResult result;
@@ -494,6 +496,8 @@ void EventMgr::handleReturnIntAndStringEventScene( Entity::Player& player, uint3
     else if( auto chainCallback = pEvent->getSceneChainCallback() )
       chainCallback( player );
   }
+  if( player.getEvent( eventId ) == pEvent )
+    checkEvent( player, eventId );
 }
 
 
@@ -517,61 +521,43 @@ void EventMgr::eventFinish( Sapphire::Entity::Player& player, uint32_t eventId, 
     return;
   }
 
-  if( player.getEventCount() > 1 && pEvent->getEventType() != Event::EventHandler::Nest )
+  if( pEvent->getEventType() != Event::EventHandler::Nest )
   {
-    // this is the parent of a nested event, we can't finish it until the parent finishes
-    return;
-  }
-
-  switch( pEvent->getEventType() )
-  {
-    case Event::EventHandler::Nest:
+    for( const auto& entry : player.getEventListRef() )
     {
-      server.queueForPlayer( player.getCharacterId(),
-                             std::make_shared< EventFinishPacket >( player.getId(), pEvent->getId(),
-                                                                    pEvent->getEventType(), pEvent->getEventParam() ) );
-      player.removeEvent( pEvent->getId() );
-
-      auto callback = pEvent->getEventFinishCallback();
-
-      if( callback )
-        callback( player, pEvent->getActorId() );
-      else
+      if( entry.second->getEventType() == Event::EventHandler::Nest )
       {
-        auto events = player.getEventListRef();
-        for( const auto& it : events )
-        {
-          if( !it.second->hasPlayedScene() )
-          {
-            server.queueForPlayer( player.getCharacterId(),
-                                   std::make_shared< EventFinishPacket >(
-                                     player.getId(), it.second->getId(), it.second->getEventType(),
-                                     it.second->getEventParam() ) );
-            player.removeEvent( it.second->getId() );
-          }
-        }
+        player.refreshEventConditions();
+        return;
       }
-      break;
-    }
-    default:
-    {
-      server.queueForPlayer( player.getCharacterId(),
-                             std::make_shared< EventFinishPacket >( player.getId(), pEvent->getId(),
-                                                                    pEvent->getEventType(), pEvent->getEventParam() ) );
-      break;
     }
   }
 
-  if( player.hasCondition( Common::PlayerCondition::WatchingCutscene ) )
-    player.removeCondition( Common::PlayerCondition::WatchingCutscene );
+  auto finish = [ & ]( const Event::EventHandlerPtr& pHandler ) {
+    server.queueForPlayer( player.getCharacterId(),
+                           std::make_shared< EventFinishPacket >( player.getId(), pHandler->getId(),
+                                                                  pHandler->getEventType(), pHandler->getEventParam() ) );
+    player.removeEvent( pHandler->getId() );
+  };
 
-  if( player.hasCondition( Common::PlayerCondition::Casting ) )
-    player.removeCondition( Common::PlayerCondition::Casting );
+  // Retire this handler before the callback. It may immediately reuse the same event id.
+  finish( pEvent );
+  if( pEvent->getEventType() == Event::EventHandler::Nest )
+  {
+    if( auto callback = pEvent->getEventFinishCallback() )
+      callback( player, pEvent->getActorId() );
+    else
+    {
+      const auto remaining = player.getEventListRef();
+      for( const auto& entry : remaining )
+      {
+        if( !entry.second->hasPlayedScene() )
+          finish( entry.second );
+      }
+    }
+  }
 
-  player.removeEvent( pEvent->getId() );
-
-  if( freePlayer == 1 )
-    player.removeCondition( Common::PlayerCondition::InNpcEvent );
+  player.refreshEventConditions( freePlayer == 1 );
 }
 
 void EventMgr::eventStart( Entity::Player& player, uint64_t actorId, uint32_t eventId,
@@ -583,7 +569,7 @@ void EventMgr::eventStart( Entity::Player& player, uint64_t actorId, uint32_t ev
   newEvent->setEventFinishCallback( std::move( callback ) );
   player.addEvent( newEvent );
 
-  player.setCondition( Common::PlayerCondition::InNpcEvent );
+  player.refreshEventConditions();
 
   server.queueForPlayer( player.getCharacterId(), std::make_shared< EventStartPacket >( player.getId(), actorId,
                            eventId, eventType, eventParam1, eventParam2 ) );
@@ -603,16 +589,12 @@ void EventMgr::eventActionStart( Entity::Player& player, uint32_t eventId, uint3
   {
     // We're trying to play a nested event, need to start it first.
     eventStart( player, player.getId(), eventId, Event::EventHandler::Nest, 0, 0 );
-    pEvent = player.getEvent( eventId );
   }
   else if( !pEvent )
   {
     Logger::error( "Could not find event #{0}, event has not been started!", eventId );
     return;
   }
-
-  if( pEvent )
-    pEvent->setPlayedScene( true );
 
   player.setCurrentAction( pEventAction );
   pEventAction->start();
@@ -650,10 +632,6 @@ bool EventMgr::checkHitEobject( Entity::Player& player, Common::Vector3 targetPo
 void EventMgr::playGilShop( Entity::Player& player, uint32_t eventId, uint32_t flags, uint32_t param1,
                             Event::EventHandler::SceneReturnCallback eventCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
-  if( !pEvent )
-    return;
-
   if( param1 == 0 ) //list items
   {
     auto& shopMgr = Common::Service< ShopMgr >::ref();
@@ -708,11 +686,10 @@ void EventMgr::playScene( Entity::Player& player, uint32_t eventId, uint32_t sce
                           std::vector< uint32_t > values,
                           Event::EventHandler::SceneReturnCallback eventCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setEventReturnCallback( eventCallback );
   pEvent->setSceneChainCallback( nullptr );
   pEvent->getScenePlayParams()->setParams( scene, values );
@@ -758,11 +735,10 @@ void EventMgr::resumeScene( Entity::Player& player, uint32_t eventId, uint32_t s
 void EventMgr::playScene( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,
                           Event::EventHandler::SceneReturnCallback eventCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setEventReturnCallback( std::move( eventCallback ) );
   pEvent->setSceneChainCallback( nullptr );
 
@@ -772,11 +748,10 @@ void EventMgr::playScene( Entity::Player& player, uint32_t eventId, uint32_t sce
 void EventMgr::playQuestScene( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,
                                Event::EventHandler::QuestSceneReturnCallback eventCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setQuestEventReturnCallback( std::move( eventCallback ) );
   pEvent->setSceneChainCallback( nullptr );
 
@@ -786,11 +761,10 @@ void EventMgr::playQuestScene( Entity::Player& player, uint32_t eventId, uint32_
 void EventMgr::playSceneChain( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,
                                Sapphire::Event::EventHandler::SceneChainCallback sceneChainCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setSceneChainCallback( std::move( sceneChainCallback ) );
   pEvent->setEventReturnCallback( nullptr );
 
@@ -801,11 +775,10 @@ void EventMgr::playSceneChain( Entity::Player& player, uint32_t eventId, uint32_
                                std::vector< uint32_t > values,
                                Sapphire::Event::EventHandler::SceneChainCallback sceneChainCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setSceneChainCallback( sceneChainCallback );
   pEvent->setEventReturnCallback( nullptr );
   pEvent->getScenePlayParams()->setParams( scene, values );
@@ -816,11 +789,10 @@ void EventMgr::playSceneChain( Entity::Player& player, uint32_t eventId, uint32_
 void EventMgr::playQuestSceneChain( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,
                                     Sapphire::Event::EventHandler::QuestSceneChainCallback sceneChainCallback )
 {
-  auto pEvent = bootstrapSceneEvent( player, eventId, flags );
+  auto pEvent = bootstrapSceneEvent( player, eventId );
   if( !pEvent )
     return;
 
-  pEvent->setPlayedScene( true );
   pEvent->setQuestSceneChainCallback( std::move( sceneChainCallback ) );
   pEvent->setEventReturnCallback( nullptr );
   pEvent->setQuestEventReturnCallback( nullptr );
@@ -869,9 +841,13 @@ bool EventMgr::sendEventPlay( Entity::Player& player, uint32_t eventId, uint32_t
   
   if( !pPacket )
   {
-      Logger::error( "EventMgr: failed to allocate event packet for paramCount={}", paramCount );
-      return false;
+    Logger::error( "EventMgr: failed to allocate event packet for paramCount={}", paramCount );
+    return false;
   }
+
+  using State = Event::EventHandler::SceneState;
+  pEvent->setSceneState( flags & CONDITION_CUTSCENE ? State::Cutscene : State::Playing );
+  player.refreshEventConditions();
 
   auto& server = Common::Service< World::WorldServer >::ref();
   server.queueForPlayer( player.getCharacterId(), pPacket );
@@ -880,8 +856,7 @@ bool EventMgr::sendEventPlay( Entity::Player& player, uint32_t eventId, uint32_t
 }
 
 
-Sapphire::Event::EventHandlerPtr EventMgr::bootstrapSceneEvent( Entity::Player& player, uint32_t eventId,
-                                                                uint32_t flags )
+Sapphire::Event::EventHandlerPtr EventMgr::bootstrapSceneEvent( Entity::Player& player, uint32_t eventId )
 {
   auto pEvent = player.getEvent( eventId );
   if( !pEvent )
@@ -889,9 +864,6 @@ Sapphire::Event::EventHandlerPtr EventMgr::bootstrapSceneEvent( Entity::Player& 
     Logger::error( "Could not find event #{0}, event has not been started!", eventId );
     return nullptr;
   }
-
-  if( flags & CONDITION_CUTSCENE )
-    player.setCondition( Common::PlayerCondition::WatchingCutscene );
 
   return pEvent;
 }

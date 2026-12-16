@@ -160,7 +160,7 @@ void Sapphire::Network::GameConnection::joinChatChannelHandler( const Packets::F
 
 void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
-  if( player.hasCondition( Common::BetweenAreas ) )
+  if( player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
     return;
   const auto updatePositionPacket = ZoneChannelPacket< Client::FFXIVIpcUpdatePosition >( inPacket );
   auto& data = updatePositionPacket.data();
@@ -372,6 +372,7 @@ void Sapphire::Network::GameConnection::setLanguageHandler( const Packets::FFXIV
 
   // spawn the player for himself
   player.spawn( player.getAsPlayer() );
+  Network::Util::Packet::sendCondition( player );
 
   // notify the zone of a change in position to force an "inRangeActor" update
   pCurrentZone->updateActorPosition( player );

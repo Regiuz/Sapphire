@@ -133,6 +133,8 @@ void WarpMgr::finishWarp( Entity::Player& player )
   Network::Util::Packet::sendActorControl( player.getInRangePlayerIds( true ), player.getId(), SetStatus, static_cast< uint8_t >( player.getStatus() ) );
 
   player.removeCondition( PlayerCondition::BetweenAreas );
+  if( !player.getEventCount() && player.hasCondition( PlayerCondition::InNpcEvent ) )
+    player.refreshEventConditions();
 
   Common::Service< WorldServer >::ref().playerEvents().warpFinished.publish( { player, warpType } );
 }

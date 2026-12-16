@@ -744,9 +744,9 @@ void BNpc::aggro( const Sapphire::Entity::CharaPtr& pChara )
 
 void BNpc::deaggro( const CharaPtr& pChara )
 {
-  if( hateListHasActor( pChara ) )
+  // notifyPlayerDeaggro below owns the player notification for this path.
+  if( m_hateList.erase( pChara->getId() ) )
   {
-    hateListRemove( pChara );
     if( getTargetId() == pChara->getId() )
     {
       updateAggroTarget();

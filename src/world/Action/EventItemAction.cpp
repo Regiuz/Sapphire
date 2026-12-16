@@ -71,6 +71,13 @@ void EventItemAction::execute()
   if( !pPlayer )
     return;
 
+  // Event items use Action::start but finish through their own script callbacks.
+  if( hasCastTime() && pPlayer->getCurrentAction().get() == this )
+  {
+    pPlayer->setLastActionTick( 0 );
+    pPlayer->removeCondition( Common::PlayerCondition::Casting );
+  }
+
   Manager::PlayerMgr::sendDebug( *pPlayer, "EventItemAction type {0} execute called.", m_eventItemAction->data().Action );
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();

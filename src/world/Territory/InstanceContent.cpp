@@ -102,8 +102,7 @@ void Sapphire::InstanceContent::onPlayerZoneIn( Entity::Player& player )
     return;
   }
 
-  // mark player as "bound by duty"
-  //player.setCondition( PlayerCondition::BoundByDuty );
+  player.setCondition( PlayerCondition::BoundByDuty );
 
   sendDirectorInit( player );
 }
@@ -143,7 +142,7 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         auto pPlayer = it->second;
         if( !pPlayer->isLoadingComplete() ||
             !pPlayer->isDirectorInitialized() ||
-            pPlayer->hasCondition( PlayerCondition::WatchingCutscene ) )
+            pPlayer->isInCutscene() )
           return;
       }
 
@@ -224,7 +223,7 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
         if( !pPlayer->isLoadingComplete() ||
             !pPlayer->isDirectorInitialized() ||
-            pPlayer->hasCondition( PlayerCondition::WatchingCutscene ) )
+            pPlayer->isInCutscene() )
           return;
       }
 
@@ -755,8 +754,7 @@ void Sapphire::InstanceContent::clearDirector( Entity::Player& player )
   sendDirectorClear( player );
 
   player.setDirectorInitialized( false );
-  // remove "bound by duty" state
-  //player.removeCondition( PlayerCondition::BoundByDuty );
+  player.removeCondition( PlayerCondition::BoundByDuty );
 }
 
 uint32_t Sapphire::InstanceContent::getExpireValue()

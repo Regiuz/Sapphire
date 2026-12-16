@@ -1460,36 +1460,91 @@ namespace Sapphire::Common
     REJECT_INVITE = 0x05,
   };
 
-  enum PlayerCondition : uint8_t
+  // Windows 3.3, Permission columns and LogMessage rows 4500 + index.
+  // Character mode owns 0..14. The condition packet updates 17..79 except 40 and 49.
+  enum class PlayerCondition : uint8_t
   {
-    None1 = 0,
-    HideUILockChar = 1, // as the name suggests, hides the ui and logs the char...
-
-    EventAction = 21,
-    InNpcEvent = 23, // when talking to an npc, locks ui giving "occupied" message
-
- //   InNpcEvent1 = 10, // Sent together with InNpcEvent, when waiting for input? just a guess...
-
-    //fixed for 3.35
-
-    InCombat = 18, // in Combat, locks gearchange/return/teleport
+    None = 0,
+    Normal = 1,
+    Unconscious = 2,
+    Emote = 3,
+    Mounted = 4,
+    CraftingMode = 5,
+    GatheringMode = 6,
+    MeldingMateria = 7,
+    OperatingSiegeMachine = 8,
+    CarryingObject = 9,
+    Mounted10 = 10,
+    PositionLocked = 11,
+    ChocoboRacing = 12,
+    MiniGame = 13,
+    LordOfVerminion = 14,
+    Reserved15 = 15,
+    Reserved16 = 16,
+    OutOfCombat = 17,
+    InCombat = 18,
     Casting = 19,
-
+    StatusAffliction20 = 20,
+    StatusAffliction21 = 21,
+    EventAction = 22,
+    InNpcEvent = 23,
+    InQuestEvent = 24,
+    TerritoryEvent = 25,
     BoundByDuty = 26,
-
+    OccupiedInCutscene = 27,
+    Unknown28 = 28,
+    Trading = 29,
+    Unknown30 = 30,
+    HandlingItems = 31,
     Crafting = 32,
     PreparingToCraft = 33,
     Gathering = 34,
     Fishing = 35,
-
+    Unknown36 = 36,
     BetweenAreas = 37,
     Stealthed = 38,
-
+    Unknown39 = 39,
+    Jumping = 40,
     AutoRunActive = 41,
-
+    Occupied42 = 42,
+    BetweenAreas43 = 43,
+    SystemError = 44,
+    LoggingOut = 45,
+    LocationRestricted = 46,
+    WaitingForDuty = 47,
+    BoundByDuty48 = 48,
+    Mounting = 49,
     WatchingCutscene = 50,
-
+    WaitingForDutyFinder = 51,
+    CreatingCharacter = 52,
+    Jumping53 = 53,
+    PvPDisplay = 54,
+    StatusAffliction55 = 55,
+    Mounting56 = 56,
+    CarryingItem = 57,
+    PartyFinder = 58,
+    Housing = 59,
+    Transformed = 60,
+    FreeTrial = 61,
+    BeingMoved = 62,
+    Mounting63 = 63,
+    StatusAffliction64 = 64,
+    StatusAffliction65 = 65,
+    RegisteringForRaceOrMatch = 66,
+    WaitingForRaceOrMatch = 67,
+    WaitingForTripleTriad = 68,
+    Flying = 69,
+    WatchingCutscene70 = 70,
+    DeepDungeon = 71,
+    // 72..79 have no named denial message in this build.
+    Count = 80
   };
+
+  constexpr bool isServerCondition( PlayerCondition flag )
+  {
+    return flag >= PlayerCondition::OutOfCombat && flag < PlayerCondition::Count &&
+           flag != PlayerCondition::Jumping && flag != PlayerCondition::Mounting;
+  }
 
   enum struct FateStatus : uint8_t
   {

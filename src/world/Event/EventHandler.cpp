@@ -4,11 +4,9 @@
 
 using namespace Sapphire;
 
-Event::EventHandler::EventHandler( uint64_t actorId, uint32_t eventId, EventType eventType, uint32_t eventParam ) :
-  m_actorId( actorId ),
-  m_eventId( eventId ),
-  m_eventType( eventType ),
-  m_playedScene( false )
+Event::EventHandler::EventHandler( uint64_t actorId, uint32_t eventId, EventType eventType, uint32_t eventParam ) : m_actorId( actorId ),
+                                                                                                                    m_eventId( eventId ),
+                                                                                                                    m_eventType( eventType )
 {
   m_entryId = static_cast< uint16_t >( eventId );
   m_type = static_cast< uint16_t >( eventId >> 16 );
@@ -94,16 +92,6 @@ Event::EventHandler::EventFinishCallback Event::EventHandler::getEventFinishCall
 void Event::EventHandler::setEventFinishCallback( EventFinishCallback callback )
 {
   m_finishCallback = std::move( callback );
-}
-
-bool Event::EventHandler::hasPlayedScene() const
-{
-  return m_playedScene;
-}
-
-void Event::EventHandler::setPlayedScene( bool playedScene )
-{
-  m_playedScene = playedScene;
 }
 
 bool Event::EventHandler::hasNestedEvent() const
