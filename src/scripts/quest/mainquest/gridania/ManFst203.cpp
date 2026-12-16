@@ -197,7 +197,6 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO:Unlock Sastasha
     eventMgr().sendEventNotice( player, getId(), 1, 0 );
     quest.setSeq( Seq3 );
   }

@@ -14,6 +14,11 @@ using namespace Sapphire::World;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
+DutyProgress& Player::getDutyProgress()
+{
+  return m_dutyProgress;
+}
+
 void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
 {
   removeQuest( questId );
@@ -83,6 +88,7 @@ void Player::updateQuest( const World::Quest& quest )
   {
     uint8_t index = getQuestIndex( quest.getId() );
     m_quests[ index ] = quest;
+    m_dutyProgress.onQuest( *this, quest );
     Common::Service< WorldServer >::ref().playerEvents().activeQuestChanged.publish(
       { *this, quest.getId(), index, Notifications::ActiveQuestChanged::Kind::Updated } );
   }
@@ -102,6 +108,7 @@ bool Player::addQuest( const World::Quest& quest )
 
   m_quests[ idx ] = quest;
 
+  m_dutyProgress.onQuest( *this, quest );
   insertDbQuest( quest, idx );
   addQuestTracking( idx );
 

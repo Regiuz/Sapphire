@@ -45,62 +45,28 @@ void Sapphire::Network::GameConnection::requestBonus( const Packets::FFXIVARR_PA
 
 void Sapphire::Network::GameConnection::findContent( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
-  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
-  auto& contentFinder = Common::Service< World::ContentFinder >::ref();
-
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcFindContent >( inPacket );
-
-  PlayerMgr::sendDebug( player, "Duty register request for terriId#{0}", packet.data().territoryType );
-
-  auto contentId = teriMgr.getInstanceContentId( packet.data().territoryType );
-
-  if( contentId == 0 )
-    return;
-
-  contentFinder.registerContentRequest( player, contentId, packet.data().flags );
-
+  auto& contentFinder = Common::Service< World::ContentFinder >::ref();
+  contentFinder.registerContentRequest( player, packet.data().territoryType, packet.data().flags );
 }
 
 void Sapphire::Network::GameConnection::find5Contents( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto& contentFinder = Common::Service< World::ContentFinder >::ref();
-
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcFind5Contents >( inPacket );
-
-  std::set< uint16_t > selectedContent;
-
-  for( auto territoryType : packet.data().territoryTypes )
-    if( territoryType != 0 )
-      selectedContent.insert( territoryType );
-
-  std::vector< uint32_t > idList;
-
-  auto contentFinderList = exdData.getRows< Excel::InstanceContent >();
-  
-  for( const auto& [ id, instanceContent ] : contentFinderList )
+  std::vector< uint32_t > territories;
+  for( const auto type : packet.data().territoryTypes )
   {
-    if( selectedContent.count( instanceContent->data().TerritoryType ) )
-    {
-      idList.push_back( id );
-    }
+    if( type )
+      territories.push_back( type );
   }
-
-  if( !idList.empty() )
-    contentFinder.registerContentsRequest( player, idList );
-
+  Common::Service< World::ContentFinder >::ref().registerContentsRequest( player, territories, packet.data().flags );
 }
 
 void Sapphire::Network::GameConnection::findContentAsRandom( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
   auto& contentFinder = Common::Service< World::ContentFinder >::ref();
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcFindContentAsRandom >( inPacket );
-  contentFinder.registerRandomContentRequest( player, packet.data().randomContentType );
-}
-
-void Sapphire::Network::GameConnection::cfDutyAccepted( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
-{
-  PlayerMgr::sendDebug( player, "TODO: Duty accept" );
+  contentFinder.registerRandomContentRequest( player, packet.data().randomContentType, packet.data().flags );
 }
 
 void Sapphire::Network::GameConnection::cancelFindContent( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
@@ -117,12 +83,10 @@ void Sapphire::Network::GameConnection::acceptContent( const Packets::FFXIVARR_P
 {
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcAcceptContent >( inPacket );
 
-  PlayerMgr::sendDebug( player, "acceptContent: accept: {}, terriId: {}, terryType: {}",
-                        packet.data().accept, packet.data().territoryId, packet.data().territoryType );
   auto& contentFinder = Common::Service< World::ContentFinder >::ref();
 
   if( packet.data().accept == 0 )
-    contentFinder.accept( player ); 
+    contentFinder.accept( player );
   else
     contentFinder.withdraw( player );
 }

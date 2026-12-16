@@ -21,11 +21,19 @@ using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets;
 using namespace Sapphire::World::Manager;
 
+namespace
+{
+  bool canChangeParty( const Sapphire::Entity::Player& player )
+  {
+    return player.getPartyId() && !player.hasCondition( PlayerCondition::BoundByDuty ) &&
+           !player.hasCondition( PlayerCondition::BetweenAreas );
+  }
+}// namespace
 
 void Sapphire::Network::GameConnection::pcPartyLeaveHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                              Entity::Player& player )
 {
-  if( player.getPartyId() == 0 )
+  if( !canChangeParty( player ) )
     return;
 
   auto& partyMgr = Common::Service< Sapphire::World::Manager::PartyMgr >::ref();
@@ -36,7 +44,7 @@ void Sapphire::Network::GameConnection::pcPartyLeaveHandler( const Packets::FFXI
 void Sapphire::Network::GameConnection::pcPartyDisbandHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                                Entity::Player& player )
 {
-  if( player.getPartyId() == 0 )
+  if( !canChangeParty( player ) )
     return;
 
   auto& partyMgr = Common::Service< Sapphire::World::Manager::PartyMgr >::ref();
@@ -47,7 +55,7 @@ void Sapphire::Network::GameConnection::pcPartyDisbandHandler( const Packets::FF
 void Sapphire::Network::GameConnection::pcPartyKickHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                             Entity::Player& player )
 {
-  if( player.getPartyId() == 0 )
+  if( !canChangeParty( player ) )
     return;
 
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcPcPartyKick >( inPacket );
@@ -74,7 +82,7 @@ void Sapphire::Network::GameConnection::pcPartyKickHandler( const Packets::FFXIV
 void Sapphire::Network::GameConnection::pcPartyChangeLeaderHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                                     Entity::Player& player )
 {
-  if( player.getPartyId() == 0 )
+  if( !canChangeParty( player ) )
     return;
 
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcPcPartyChangeLeader >( inPacket );

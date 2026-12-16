@@ -46,13 +46,13 @@ namespace Sapphire::World
   {
     friend class ContentFinder;
   public:
-    explicit QueuedPlayer( const Entity::Player& player, uint8_t registerId );
+    explicit QueuedPlayer( const Entity::Player& player, uint32_t registerId );
     ~QueuedPlayer() = default;
 
     Sapphire::Common::Role getRole() const;
 
-    void setActiveRegisterId( uint8_t registerId );
-    uint8_t getActiveRegisterId() const;
+    void setActiveRegisterId( uint32_t registerId );
+    uint32_t getActiveRegisterId() const;
 
     uint64_t getCharacterId() const;
     uint32_t getEntityId() const;
@@ -64,7 +64,8 @@ namespace Sapphire::World
     Common::Role m_role;
     uint8_t m_level;
     bool m_allowInProgress;
-    uint8_t m_activeRegisterId;
+    uint32_t m_activeRegisterId;
+    bool m_accepted{ false };
   };
 
   class QueuedContent
@@ -86,7 +87,11 @@ namespace Sapphire::World
     uint32_t m_registerId;
     uint32_t m_contentFinderId;
 
-    uint32_t m_contentPopTime;
+    uint64_t m_contentPopTime{};
+    uint8_t m_companionSlots{};
+    uint16_t m_territoryType{};
+    uint32_t m_origin{};
+    uint32_t m_instanceContentId{};
 
     uint8_t m_partyMemberCount{};
     uint8_t m_partyCount{};
@@ -122,13 +127,15 @@ namespace Sapphire::World
     void update();
 
     void registerContentRequest( Entity::Player& player, uint32_t contentId, uint8_t flags );
-    void registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& contentIds );
-    void registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId );
+    void registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0 );
+    void registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags );
 
     QueuedContentPtrList getMatchingContentList( Sapphire::Entity::Player &player, uint32_t contentId );
 
     void accept( Entity::Player& player );
     void withdraw( Entity::Player& player );
+    void onLogout( Entity::Player& player );
+    bool isQueued( const Entity::Player& player ) const;
 
     uint32_t getNextRegisterId();
 
@@ -140,7 +147,11 @@ namespace Sapphire::World
     std::unordered_map< uint32_t, std::shared_ptr< QueuedContent > > m_queuedContent;
     std::unordered_map< uint32_t, std::shared_ptr< QueuedPlayer > > m_queuedPlayer;
 
-    void queueForContent( Entity::Player &player, const std::vector< uint32_t >& contentIds );
+    void queueForContent( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0 );
+    void cancel( QueuedContent& content, const std::string& reason );
+    void removePlayer( uint32_t entityId );
+    bool validateMatch( const QueuedContent& content );
+    void enterInstance( QueuedContent& content );
 
     void completeRegistration( const Entity::Player &player, uint8_t flags = 0 );
   };

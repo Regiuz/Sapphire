@@ -741,6 +741,8 @@ bool OfflineParty::dismissByName( Entity::Player& owner, const std::string& name
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() || !owner.getPartyId() || owner.getPartyId() != it->second.party )
     return false;
+  if( it->second.inDuty )
+    return false;
   auto pParty = getPartyMgr().getParty( owner.getPartyId() );
   if( !pParty || pParty->LeaderId != owner.getId() )
     return false;
@@ -805,7 +807,8 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   }
   auto& state = it->second;
   pruneDeparted( owner, state );
-  refreshLineup( owner );
+  if( !state.inDuty )
+    refreshLineup( owner );
   if( verb == "raise" )
   {
     if( !Action::Resurrection::accept( owner ) )
@@ -891,6 +894,12 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( verb != "call" && verb != "dismiss" )
   {
     reply( "Use !vparty list, !vparty call or !vparty dismiss." );
+    return true;
+  }
+
+  if( state.inDuty )
+  {
+    reply( "Your duty party is fixed until you leave the instance." );
     return true;
   }
 
@@ -1085,7 +1094,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   if( tickCount >= state.nextRosterCheck )
   {
     state.nextRosterCheck = tickCount + 500;
-    refreshLineup( owner );
+    if( !state.inDuty )
+      refreshLineup( owner );
     if( !owner.isInCombat() )
     {
       for( size_t i = 0; i < state.companions.size(); ++i )
@@ -1502,6 +1512,82 @@ void OfflineParty::awardExp( Entity::Player& owner, uint32_t amount, bool quest 
 
   if( leveled )
     syncLevels( owner );
+}
+
+bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
+{
+  if( !enabled )
+    return true;
+
+  auto& state = rosters[ owner.getCharacterId() ];
+  if( state.inDuty || state.party != owner.getPartyId() )
+    return false;
+
+  uint8_t called = 0;
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    auto pMember = state.companions[ i ].pActor;
+    if( pMember && pMember->getPartyId() == owner.getPartyId() )
+      called |= 1u << i;
+  }
+  if( ( slots & called ) != slots )
+    return false;
+
+  state.inDuty = true;
+  state.reservedSlots = called & ~slots;
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    if( state.reservedSlots & ( 1u << i ) )
+      getPartyMgr().onKick( *state.companions[ i ].pActor, owner );
+    else if( auto pMember = state.companions[ i ].pActor )
+      pMember->setCondition( Common::PlayerCondition::BoundByDuty );
+  }
+  pruneDeparted( owner, state );
+  return true;
+}
+
+void OfflineParty::resetDuty( Entity::Player& owner )
+{
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.inDuty )
+    return;
+
+  auto& state = it->second;
+  state.territory = 0;
+  state.pNavigation.reset();
+  for( auto& companion : state.companions )
+  {
+    auto pMember = companion.pActor;
+    if( !pMember )
+      continue;
+    companion.detach();
+    companion.clearEffects();
+    companion.raisePendingUntil = 0;
+    pMember->setStatus( Common::ActorStatus::Idle );
+    pMember->resetHp();
+    pMember->resetMp();
+    pMember->setTp( 1000 );
+  }
+}
+
+void OfflineParty::endDuty( Entity::Player& owner )
+{
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.inDuty )
+    return;
+
+  auto& state = it->second;
+  resetDuty( owner );
+  state.inDuty = false;
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    if( auto pMember = state.companions[ i ].pActor )
+      pMember->removeCondition( Common::PlayerCondition::BoundByDuty );
+    if( state.reservedSlots & ( 1u << i ) )
+      summon( owner, i );
+  }
+  state.reservedSlots = 0;
+  state.nextRosterCheck = 0;
 }
 
 void OfflineParty::logout( Entity::Player& owner )

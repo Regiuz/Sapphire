@@ -25,6 +25,8 @@ target_sources( world PRIVATE
   GroundMesh.h
   OfflineGear.h
   OfflineMode.h
+  OfflineDuty.cpp
+  OfflineDuty.h
   OfflineParty.cpp
   OfflineParty.h
   OfflinePartyInternal.h

@@ -2,6 +2,7 @@
 
 #include "xiv_offline/OfflineMode.h"
 #include "xiv_offline/OfflineParty.h"
+#include "ContentFinder/ContentFinder.h"
 #include "xiv_offline/OfflineRules.h"
 #include <Service.h>
 
@@ -259,7 +260,11 @@ void PlayerMgr::onLogin( const Notifications::PlayerLoggedIn& )
 
 void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& event )
 {
+  Common::Service< World::ContentFinder >::ref().onLogout( event.player );
   OfflineParty::logout( event.player );
+  auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( event.player.getTerritoryId() );
+  if( auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr )
+    pInstance->unbindPlayer( event.player.getId() );
 }
 
 void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
@@ -628,12 +633,25 @@ void PlayerMgr::onExitInstance( Entity::Player& player )
 {
   auto& warpMgr = Common::Service< WarpMgr >::ref();
 
+  auto& territoryMgr = Common::Service< TerritoryMgr >::ref();
+  auto pZone = territoryMgr.getTerritoryByGuId( player.getTerritoryId() );
+  auto pPrevious = territoryMgr.getTerritoryByGuId( player.getPrevTerritoryId() );
+  if( !pPrevious || pPrevious->getTerritoryTypeId() != player.getPrevTerritoryTypeId() )
+    pPrevious = territoryMgr.getTerritoryByTypeId( player.getPrevTerritoryTypeId() );
+  if( !pPrevious || pPrevious == pZone )
+    return;
+  if( auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr )
+  {
+    if( !pInstance->requestExit( player.getId() ) )
+      return;
+  }
+
   player.resetHp();
   player.resetMp();
+  player.setStatus( Common::ActorStatus::Idle );
 
   warpMgr.requestMoveTerritory( player, Common::WarpType::WARP_TYPE_CONTENT_END_RETURN,
-                                player.getPrevTerritoryId(), player.getPrevPos(), player.getPrevRot() );
-
+                                pPrevious->getGuId(), player.getPrevPos(), player.getPrevRot() );
 }
 
 void PlayerMgr::onClassJobChanged( Entity::Player& player, Common::ClassJob classJob )

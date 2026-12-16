@@ -185,7 +185,8 @@ namespace Sapphire
     Entity::EventObjectPtr getEObjById( uint32_t eobjId );
 
     /*! binds a player to the instance */
-    bool bindPlayer( uint32_t playerId );
+    bool bindPlayer( uint32_t playerId, uint8_t partySize = 1 );
+    bool requestExit( uint32_t playerId );
 
     /*! removes bind of player from the instance */
     void unbindPlayer( uint32_t playerId );
@@ -229,6 +230,7 @@ namespace Sapphire
     uint32_t m_instanceExpireTime;
     uint64_t m_instanceTerminateTime;
     uint64_t m_instanceCommenceTime;
+    uint64_t m_wipeDeadline{ 0 };
     uint64_t m_instanceResetTime;
     uint64_t m_instanceResetFinishTime;
 
@@ -243,6 +245,9 @@ namespace Sapphire
 
     // the players which are bound to the instance, regardless of inside or offline
     std::set< uint32_t > m_boundPlayerIds;
+    std::set< uint32_t > m_exitingPlayers;
+    std::map< uint32_t, uint8_t > m_partySizes;
+    bool m_completionSent{ false };
 
     World::Encounter::EncounterPtr m_pControllerEncounter;
   };

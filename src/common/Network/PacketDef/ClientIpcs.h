@@ -235,7 +235,6 @@ namespace Sapphire::Network::Packets
 
       //////////////////////////////////////
 
-      CFCommenceHandler = 0x0078, // updated 5.21 hotfix
 
       //CFRegisterDuty = 0x1118, // updated 5.21 hotfix
 

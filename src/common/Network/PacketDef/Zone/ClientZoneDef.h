@@ -350,25 +350,30 @@ struct FFXIVIpcFindContent : FFXIVIpcBasePacket< FindContent >
 {
   uint16_t territoryType;
   uint8_t unknown1;
-  uint8_t unknown2; // 0xC2(?)
+  uint8_t padding;
   uint8_t acceptHalfway;
   uint8_t language;
   uint8_t flags;
+  uint8_t minimumItemLevel;
+  uint8_t lootRule;
 };
 
 struct FFXIVIpcFind5Contents : FFXIVIpcBasePacket< Find5Contents >
 {
+  uint8_t unknown1;
+  uint8_t padding[ 3 ];
   uint8_t acceptHalfway;
   uint8_t language;
+  uint8_t flags;
+  uint8_t minimumItemLevel;
+  uint8_t lootRule;
+  uint8_t padding1;
   uint16_t territoryTypes[5];
 };
 
 struct FFXIVIpcAcceptContent : FFXIVIpcBasePacket< AcceptContent >
 {
   uint8_t accept;
-  uint8_t padding1;
-  uint16_t territoryType;
-  uint64_t territoryId;
 };
 
 struct FFXIVIpcCancelFindContent : FFXIVIpcBasePacket< CancelFindContent >
@@ -376,11 +381,14 @@ struct FFXIVIpcCancelFindContent : FFXIVIpcBasePacket< CancelFindContent >
   uint8_t cause;
 };
 
-  struct FFXIVIpcFindContentAsRandom : FFXIVIpcBasePacket< FindContentAsRandom >
-{
+struct FFXIVIpcFindContentAsRandom : FFXIVIpcBasePacket< FindContentAsRandom > {
   uint8_t randomContentType;
+  uint8_t padding[ 3 ];
   uint8_t acceptHalfway;
   uint8_t language;
+  uint8_t flags;
+  uint8_t minimumItemLevel;
+  uint8_t lootRule;
 };
 
 struct FFXIVIpcRequestPenalties : FFXIVIpcBasePacket< RequestPenalties >

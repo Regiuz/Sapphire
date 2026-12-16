@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "Chara.h"
+#include "ContentFinder/DutyProgress.h"
 #include "Quest/Quest.h"
 #include "Event/EventHandler.h"
 
@@ -648,7 +649,9 @@ namespace Sapphire::Entity
 
     // Content Finder handling
     //////////////////////////////////////////////////////////////////////////////////////////////////////
-    /*! Get an unix time when the player can register into content finder again. */
+    World::DutyProgress& getDutyProgress();
+
+    /*! Get the time when the player can register in Content Finder again. */
     uint32_t getCFPenaltyTimestamp() const;
 
     /*! Set an unix time when the player can register into content finder again. */
@@ -892,6 +895,7 @@ namespace Sapphire::Entity
     MinionList m_minionGuide{};
     MountList m_mountGuide{};
     QuestComplete m_questCompleteFlags{};
+    World::DutyProgress m_dutyProgress;
     Discovery m_discovery{};
     AetheryteList m_aetheryte{};
     UnlockList m_unlocks{};

@@ -1,0 +1,57 @@
+# Duty Finder and instance progression
+
+## Adding a duty
+
+1. Check the 3.3 sheet links. A registration carries a territory type. Look up `TerritoryType.ContentFinderConditionId`, then `ContentFinderCondition.InstanceContentId`. Check the reverse link through `InstanceContent.TerritoryType`. Using the condition row as the instance ID happens to work for some dungeons, but fails for trials.
+2. Add the full quest row ID, instance content ID, unlock sequence and post-clear sequence to [dutyQuests.json](../data/dutyQuests.json). Quest storage uses the low 16 bits. A post-clear sequence of 255 makes a quest ready for turn-in. The quest script still owns dialogue and turn-in.
+3. Implement encounter mechanics in [timelines](encounters.md). Set the instance state to `DutyFinished` on actual success. Only bound participants receive credit. Never give completion for an exit or a wipe. First-clear rewards use the beginner bonus fields. The sheet totals include other sources of experience and gil.
+4. Extend [the duty suite](../tests/xiv_offline/DutyFinderTests.cpp). Check eligibility before the unlock, after reaching the objective, after a clear and after loading saved flags. Exercise an interrupted transfer and return to the original zone.
+
+| Duty | Territory | Finder condition | Instance | Quest | Unlock → clear |
+| --- | ---: | ---: | ---: | --- | --- |
+| Sastasha | 157 | 4 | 4 | 66211, legacy 65781 | 3 → 255 |
+| Tam-Tara | 164 | 2 | 2 | 66213 | 2 → 255 |
+| Copperbell | 161 | 3 | 3 | 66196 | 3 → 4 |
+| Bowl of Embers | 202 | 56 | 20001 | 65879 | 4 → 5 |
+
+Each row uses ContentMemberType 2, one party of four. The four duties have no item level cap. Tam-Tara and Copperbell still need encounter work. The initial scope excludes alliance matchmaking, roulette bonuses, backfill, minimum item level mode and loot rule overrides.
+
+## Client evidence
+
+Static inspection of the local 3.3 IDA databases. Addresses are virtual addresses in the analyzed builds. The DX9 executable has MD5 `d1250f062d15c36a1449d46b9bacf63b` and DX11 has MD5 `719d9a64ab7f9630ad6d4e631383dbd5`.
+
+| Query | DX9 entry → reader | DX11 entry → reader |
+| --- | --- | --- |
+| IsInstanceContentUnlocked | 8FFE30 → E31320 | 14062DAE0 → 140C9DF10 |
+| IsInstanceContentCompleted | 8FFEC0 → E2CAD0 | 14062DB80 → 140C98940 |
+| IsContentFinderUnlocked | 901230 → E2B3C0 | 14062F2B0 → 140C96B20 |
+| Bit lookup | E27DF0 | 140C92A70 |
+
+DX9 E27F00 reads unlocks at CharaPc +2360 and E27F90 reads clears at +2294 (decimal). Each array occupies 66 bytes. The general finder check scans the unlock banks. For an ID in a bank, subtract its first ID and use the low bit first within each byte. The banks have padding between the used ranges.
+
+| Instance IDs | Byte offset | Bank size in bytes |
+| --- | ---: | ---: |
+| 30001–30038 | 0 | 28 |
+| 1–46 | 28 | 18 |
+| 10001–10014 | 46 | 10 |
+| 20001–20042 | 56 | 6 |
+| 40001–40012 | 62 | 2 |
+| 50001–50005 | 64 | 2 |
+
+DX9 F3EDAC and F3EDDE dispatch 0x2E2 to E4DE30 (clears) and 0x2E3 to E4DF10 (unlocks). The incremental actor controls at E5D939 and E5D9A6 use 0x82 and 0x83 respectively, with the instance content ID and a value of 1 to set the bit. The migration stores both arrays on each character. Login also reconstructs flags from active and completed quests for older saves.
+
+| DX9 routine | Packet or lookup |
+| --- | --- |
+| ADB670, 85F890, E25E60 | InstanceContent +104 gives the territory. TerritoryType +36 gives the finder condition. |
+| 860770, E9FA20 | 0x1F9 carries a 16-bit territory at payload offset 0. For 0x1FD the five 16-bit territories begin at offset 10. Options occupy bytes 4–8, including undersized at byte 6. |
+| E9FBA0 | 0x1FE carries a random content type in byte 0. |
+| E9FCE0, E9FC60 | 0x1FB carries a single response byte. Zero accepts, 1 or 2 declines. 0x1FC cancels registration. |
+| E9FDE0, E9F930 | Registration update kind 0 uses value 2 for class and value 3 for flags. Status includes tank, damage and healer counts. |
+| EA0160 | 0x339 reads the party size, territory and match flags at offset 12. Bits 0x20 and 0x40 identify undersized and own request. |
+| EA03A0 | 0x2E4 uses update kind 0 for entry and 5 for departure. |
+
+## Offline policy and verification
+
+Only the owner has a connection. The match reserves one place per selected combatant and waits for a single director acknowledgement. The owner counts toward the role limits. Called companions qualify using their earned level and actual job. The server rechecks the owner, territory and selected slots before entry. The local invitation expires after 45 seconds. Undersized parties keep level sync in this implementation.
+
+Run `test.cmd` from XIV Offline for the server checks. For a live client check, reach the Sastasha objective, relog and inspect the unlocked entry. Decline once, then accept with a full roster. Verify the four party frames, entrance barrier, level sync, a wipe and the return point. Clear the duty and relog before turn-in. Confirm the quest objective and completed marker survive, then repeat the duty and compare rewards. Check the Bowl of Embers separately because its three ID values differ.

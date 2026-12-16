@@ -12,5 +12,6 @@ The executable links the production `world` library. Its [main function](main.cp
 | [QuestTests.cpp](QuestTests.cpp) | Gridania quests and solo duties |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, movement packets and progression |
+| [DutyFinderTests.cpp](DutyFinderTests.cpp) | Quest flags, registration, companion selection, instance start, level sync, wipes, disconnects and cleanup |
 
 Add scenarios to the relevant suite. For a new suite, list its source in [CMakeLists.txt](CMakeLists.txt), declare its entry point in [TestSuites.h](TestSuites.h) and call it from `runTests()`. Return `false` on failure and log enough context to identify the failed scenario. Checks that need the synthetic party's actors can run from `PartyTests.cpp`, as the condition and subactor checks do.

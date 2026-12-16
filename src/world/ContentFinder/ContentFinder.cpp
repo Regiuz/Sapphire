@@ -18,6 +18,13 @@
 #include "Manager/WarpMgr.h"
 
 #include <WorldServer.h>
+#include <algorithm>
+#include <random>
+#include <Util/Util.h>
+#include "Network/Util/PacketUtil.h"
+#include "xiv_offline/OfflineDuty.h"
+#include "xiv_offline/OfflineMode.h"
+#include "xiv_offline/OfflineParty.h"
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -27,194 +34,228 @@ using namespace Sapphire::Network::Packets::WorldPackets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::World::Manager;
 
+namespace
+{
+  using namespace Sapphire::World;
+
+  void reject( Entity::Player& player, uint16_t territory, const std::string& reason )
+  {
+    player.removeCondition( PlayerCondition::WaitingForDutyFinder );
+    player.removeCondition( PlayerCondition::WaitingForDuty );
+    Service< WorldServer >::ref().queueForPlayer( player.getCharacterId(),
+                                                  makeUpdateFindContent( player.getId(), territory, SetResultFailed2 ) );
+    if( !reason.empty() )
+      Network::Util::Packet::sendChat( player, ChatType::SystemMessage, reason );
+  }
+
+  std::string checkEligibility( Entity::Player& player, const Excel::ContentFinderCondition& condition, bool undersized )
+  {
+    if( !player.isConnected() || !player.isLoadingComplete() || !player.isAlive() || player.isInCombat() ||
+        player.isOccupiedByEvent() || player.hasCondition( PlayerCondition::BetweenAreas ) ||
+        player.hasCondition( PlayerCondition::BoundByDuty ) )
+      return "You cannot enter a duty right now.";
+    if( !player.getDutyProgress().isUnlocked( condition.InstanceContentId ) )
+      return "You have not unlocked this duty.";
+    if( player.getCFPenaltyMinutes() )
+      return "Your duty registration penalty has not expired.";
+    if( player.getLevel() < condition.LevelMin )
+      return "Your level is too low for this duty.";
+    if( !undersized && player.getItemLevel() < condition.ItemLevel )
+      return "Your average item level is too low for this duty.";
+    if( player.getRole() == Role::None || player.getRole() == Role::Gatherer || player.getRole() == Role::Crafter )
+      return "Change to a combat class or job to enter a duty.";
+    return {};
+  }
+}
+
+void World::ContentFinder::registerContentRequest( Entity::Player& player, uint32_t territory, uint8_t flags )
+{
+  registerContentsRequest( player, { territory }, flags );
+}
+
+void World::ContentFinder::registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags )
+{
+  if( isQueued( player ) )
+    return;
+
+  queueForContent( player, territories, flags );
+}
+
+void World::ContentFinder::registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags )
+{
+  auto& exd = Service< Data::ExdData >::ref();
+  std::vector< uint32_t > territories;
+  for( const auto& [ id, pCondition ] : exd.getRows< Excel::ContentFinderCondition >() )
+  {
+    const auto& condition = pCondition->data();
+    if( !randomContentTypeId || condition.RandomContentType != randomContentTypeId ||
+        !player.getDutyProgress().isUnlocked( condition.InstanceContentId ) )
+      continue;
+    auto pContent = exd.getRow< Excel::InstanceContent >( condition.InstanceContentId );
+    if( !pContent )
+      continue;
+    auto pTerritory = exd.getRow< Excel::TerritoryType >( pContent->data().TerritoryType );
+    if( pTerritory && pTerritory->data().ContentFinderConditionId == id )
+      territories.push_back( pContent->data().TerritoryType );
+  }
+  std::shuffle( territories.begin(), territories.end(), std::mt19937{ std::random_device{}() } );
+  registerContentsRequest( player, territories, flags );
+}
+
+void World::ContentFinder::queueForContent( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags )
+{
+  auto& exd = Service< Data::ExdData >::ref();
+  const bool undersized = ( flags & 1 ) != 0;
+  const bool offline = Common::isOfflineSession();
+  std::string error = "No eligible duty was found.";
+  for( const auto territory : territories )
+  {
+    // The wire ID is TerritoryType. Its finder row links to the InstanceContent row.
+    auto pTerritory = exd.getRow< Excel::TerritoryType >( territory );
+    if( !pTerritory || !pTerritory->data().ContentFinderConditionId )
+      continue;
+    const auto conditionId = pTerritory->data().ContentFinderConditionId;
+    auto pCondition = exd.getRow< Excel::ContentFinderCondition >( conditionId );
+    if( !pCondition )
+      continue;
+    const auto& condition = pCondition->data();
+    auto pContent = exd.getRow< Excel::InstanceContent >( condition.InstanceContentId );
+    auto pType = exd.getRow< Excel::ContentMemberType >( condition.ContentMemberType );
+    if( !pContent || !pType || !pType->data().PartyMemberCount || pContent->data().TerritoryType != territory )
+      continue;
+
+    error = checkEligibility( player, condition, undersized );
+    if( !error.empty() )
+      continue;
+    DutyParty party;
+    if( offline )
+    {
+      error = OfflineDuty::selectParty( player, conditionId, undersized, party );
+      if( !error.empty() )
+        continue;
+    }
+
+    auto pMatch = offline || undersized ? std::make_shared< QueuedContent >( getNextRegisterId(), conditionId )
+                                        : getMatchingContentList( player, conditionId ).front();
+    auto pQueued = std::make_shared< QueuedPlayer >( player, pMatch->getRegisterId() );
+    pMatch->m_instanceContentId = condition.InstanceContentId;
+    pMatch->m_territoryType = static_cast< uint16_t >( territory );
+    pMatch->m_origin = player.getTerritoryId();
+    pMatch->m_flags = undersized ? FindContentFlag::Undersized : 0;
+    pMatch->queuePlayer( pQueued );
+    if( offline )
+    {
+      pMatch->m_companionSlots = party.slots;
+      pMatch->m_partyMemberCount = party.size();
+      pMatch->m_tankCount = party.tanks;
+      pMatch->m_healerCount = party.healers;
+      pMatch->m_attackerCount = party.damage;
+      pMatch->m_rangeCount = 0;
+    }
+
+    m_queuedPlayer.emplace( player.getId(), pQueued );
+    m_queuedContent.emplace( pMatch->getRegisterId(), pMatch );
+    player.setCondition( PlayerCondition::WaitingForDutyFinder );
+    if( undersized || pMatch->m_partyMemberCount == pType->data().PartyMemberCount )
+      pMatch->setState( MatchingComplete );
+    completeRegistration( player, pMatch->m_flags );
+    return;
+  }
+  reject( player, territories.empty() ? 0 : territories.front(), error );
+}
+
+void World::ContentFinder::completeRegistration( const Entity::Player& player, uint8_t flags )
+{
+  auto& server = Service< WorldServer >::ref();
+  auto pMatch = m_queuedContent.at( m_queuedPlayer.at( player.getId() )->getActiveRegisterId() );
+  server.queueForPlayer( player.getCharacterId(), makeUpdateFindContent( player.getId(), pMatch->m_territoryType,
+                                                                         CompleteRegistration, 1, static_cast< uint32_t >( player.getClass() ), flags ) );
+
+  for( const auto& pMember : pMatch->m_players )
+  {
+    server.queueForPlayer( pMember->getCharacterId(), makeNotifyFindContentStatus( pMember->getEntityId(),
+                                                                                   pMatch->m_territoryType, pMatch->getState() == MatchingComplete ? 2 : 1, pMatch->m_attackerCount + pMatch->m_rangeCount,
+                                                                                   pMatch->m_healerCount, pMatch->m_tankCount, 0 ) );
+  }
+}
+
+bool World::ContentFinder::isQueued( const Entity::Player& player ) const
+{
+  return m_queuedPlayer.count( player.getId() ) != 0;
+}
+
+bool World::ContentFinder::validateMatch( const QueuedContent& content )
+{
+  const auto pCondition = Service< Data::ExdData >::ref().getRow< Excel::ContentFinderCondition >( content.m_contentFinderId );
+  if( !pCondition || content.m_players.empty() )
+    return false;
+
+  const bool undersized = ( content.m_flags & Undersized ) != 0;
+  for( const auto& pQueued : content.m_players )
+  {
+    auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
+    if( !pPlayer || pPlayer->getCharacterId() != pQueued->getCharacterId() ||
+        static_cast< uint32_t >( pPlayer->getClass() ) != pQueued->m_classJob ||
+        !checkEligibility( *pPlayer, pCondition->data(), undersized ).empty() )
+      return false;
+    if( Common::isOfflineSession() )
+    {
+      DutyParty party;
+      if( pPlayer->getTerritoryId() != content.m_origin ||
+          !OfflineDuty::selectParty( *pPlayer, content.m_contentFinderId, undersized, party ).empty() ||
+          party.slots != content.m_companionSlots || party.tanks != content.m_tankCount ||
+          party.healers != content.m_healerCount || party.size() != content.m_partyMemberCount )
+        return false;
+    }
+  }
+  return true;
+}
+
 void World::ContentFinder::update()
 {
-  auto& exdData = Service< Data::ExdData >::ref();
+  const auto now = Common::Util::getTimeSeconds();
   auto& server = Service< WorldServer >::ref();
-  for( auto& contentIt : m_queuedContent )
+  for( auto it = m_queuedContent.begin(); it != m_queuedContent.end(); )
   {
-    auto& content = contentIt.second;
-
-    auto contentState = content->getState();
-    switch( contentState )
+    auto& content = *it->second;
+    switch( content.getState() )
     {
-      case None:
-        break;
-      case MatchingInProgress:
-        if( content->m_players.empty() )
-        {
-          Logger::info( "[ContentFinder] registerId#{} scheduled for removal, no more players in queue.", content->getRegisterId() );
-          content->setState( ToBeRemoved );
-        }
-        break;
       case MatchingComplete:
       {
-        auto contentInfo = exdData.getRow< Excel::InstanceContent >( content->getInstanceId() );
-        for( auto& queuedPlayer : content->m_players )
+        if( !validateMatch( content ) )
         {
-          uint32_t inProgress = 0; // 0x01 - in progress
-          uint32_t dutyProgress = 0;
-          // uint32_t flags = 0; // 0x20 freerole, 0x40 ownrequest, 0x100 random
-
-          auto finishContentMatchPacket = makeFinishContentMatchToClient( queuedPlayer->getEntityId(), contentInfo->data().TerritoryType,
-                                                                          queuedPlayer->m_classJob, ( uint8_t ) content->m_players.size(), dutyProgress, content->m_flags );
-          server.queueForPlayer( queuedPlayer->getCharacterId(), finishContentMatchPacket );
+          cancel( content, "The party changed. Please register again." );
+          break;
         }
-
-        content->setState( WaitingForAccept );
+        content.m_contentPopTime = now;
+        content.setState( WaitingForAccept );
+        for( const auto& pQueued : content.m_players )
+        {
+          auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
+          pPlayer->removeCondition( PlayerCondition::WaitingForDutyFinder );
+          pPlayer->setCondition( PlayerCondition::WaitingForDuty );
+          server.queueForPlayer( pQueued->getCharacterId(), makeFinishContentMatchToClient( pQueued->getEntityId(),
+                                                                                            content.m_territoryType, pQueued->m_classJob, content.m_partyMemberCount, 0, 0, content.m_flags | OwnRequest ) );
+        }
         break;
       }
-
       case WaitingForAccept:
+        if( now >= content.m_contentPopTime + 45 )
+          cancel( content, "The duty invitation expired." );
         break;
       case Accepted:
-      {
-        auto& terriMgr = Service< TerritoryMgr >::ref();
-        auto& warpMgr = Common::Service< WarpMgr >::ref();
-        auto contentFinderInfo = exdData.getRow< Excel::ContentFinderCondition >( content->getInstanceId() );
-        if( auto instance = terriMgr.createInstanceContent( content->getInstanceId() ) )
-        {
-          auto pInstanceContent = instance->getAsInstanceContent();
-
-          for( auto& queuedPlayer : content->m_players )
-          {
-            auto updatePacket = makeUpdateFindContent( queuedPlayer->getEntityId(), instance->getTerritoryTypeId(),
-                                                       SetResultReadyToEnter, 1 );
-            server.queueForPlayer( queuedPlayer->getCharacterId(), updatePacket );
-
-            pInstanceContent->bindPlayer( queuedPlayer->getEntityId() );
-            warpMgr.requestMoveTerritory( *playerMgr().getPlayer( queuedPlayer->getEntityId() ), WarpType::WARP_TYPE_INSTANCE_CONTENT, pInstanceContent->getGuId(), { 0.f, 0.f, 0.f }, 0.f );
-
-            auto zonePacket = makeUpdateContent( queuedPlayer->getEntityId(), instance->getTerritoryTypeId(), 0, pInstanceContent->getGuId() );
-            auto zonePacket2 = makeUpdateContent( queuedPlayer->getEntityId(), instance->getTerritoryTypeId(), content->m_partyMemberCount );
-            server.queueForPlayer( queuedPlayer->getCharacterId(), zonePacket );
-            server.queueForPlayer( queuedPlayer->getCharacterId(), zonePacket2 );
-          }
-        }
-
-        content->setState( InProgress );
+        enterInstance( content );
         break;
-      }
-      case InProgress:
-        break;
-      case InProgressRefill:
-        break;
-      case ToBeRemoved:
-        auto regId = content->getRegisterId();
-        bool contentRemoved = removeContentByRegisterId( regId );
-        if( contentRemoved )
-        {
-          Logger::info( "[ContentFinder] registerId#{} removed", regId );
-          return;
-        }
+      default:
         break;
     }
-  }
-
-}
-
-void World::ContentFinder::registerContentsRequest( Entity::Player &player, const std::vector< uint32_t >& contentIds )
-{
-  queueForContent( player, contentIds );
-  completeRegistration( player );
-}
-
-void World::ContentFinder::registerContentRequest( Entity::Player &player, uint32_t contentId, uint8_t flags )
-{
-  queueForContent( player, { contentId } );
-  completeRegistration( player, flags );
-}
-
-void World::ContentFinder::registerRandomContentRequest( Entity::Player &player, uint32_t randomContentTypeId )
-{
-  auto& exdData = Service< Data::ExdData >::ref();
-  auto contentFinderList = exdData.getRows< Excel::ContentFinderCondition >();
-  std::vector< uint32_t > idList;
-
-  for( const auto& [ id, instanceContent ] : contentFinderList )
-  {
-    if( instanceContent->data().RandomContentType == randomContentTypeId )
-    {
-      if( instanceContent->data().LevelMin <= player.getLevel() )
-        idList.push_back( instanceContent->data().InstanceContentId );
-    }
-  }
-
-  queueForContent( player, idList );
-  completeRegistration( player );
-}
-
-void World::ContentFinder::completeRegistration( const Entity::Player &player, uint8_t flags )
-{
-  auto& server = Service< WorldServer >::ref();
-  auto queuedContent = m_queuedContent[ m_queuedPlayer[ player.getId() ]->getActiveRegisterId() ];
-
-  auto& exdData = Service< Data::ExdData >::ref();
-
-  auto content = exdData.getRow< Excel::InstanceContent >( queuedContent->getInstanceId() );
-
-  // Undersized
-  if( flags & 0x01 )
-  {
-    auto updatePacket = makeUpdateFindContent( player.getId(), content->data().TerritoryType,
-                                               CompleteRegistration, 1, static_cast< uint32_t >( player.getClass() ), FindContentFlag::Undersized );
-    server.queueForPlayer( player.getCharacterId(), updatePacket );
-
-    auto statusPacket = makeNotifyFindContentStatus( player.getId(), content->data().TerritoryType, 2, queuedContent->m_attackerCount + queuedContent->m_rangeCount,
-                                                     queuedContent->m_healerCount, queuedContent->m_tankCount, 0 );
-    server.queueForPlayer( player.getCharacterId(), statusPacket );
-
-    queuedContent->m_flags |= FindContentFlag::Undersized;
-    queuedContent->setState( MatchingComplete );
-  }
-  else
-  {
-    auto updatePacket = makeUpdateFindContent( player.getId(), content->data().TerritoryType,
-                                               CompleteRegistration, 1, static_cast< uint32_t >( player.getClass() ) );
-    server.queueForPlayer( player.getCharacterId(), updatePacket );
-
-    auto statusPacket = makeNotifyFindContentStatus( player.getId(), content->data().TerritoryType, 1, queuedContent->m_attackerCount + queuedContent->m_rangeCount,
-                                                     queuedContent->m_healerCount, queuedContent->m_tankCount, 0xFF );
-
-    for( auto& queuedPlayer : queuedContent->m_players )
-    {
-      server.queueForPlayer( queuedPlayer->getCharacterId(), statusPacket );
-    }
+    if( content.getState() == ToBeRemoved )
+      it = m_queuedContent.erase( it );
+    else
+      ++it;
   }
 }
 
-void World::ContentFinder::queueForContent( Entity::Player &player, const std::vector< uint32_t >& contentIds )
-{
-  for( auto contentId : contentIds )
-  {
-    auto contentList = getMatchingContentList( player, contentId );
-
-    if( contentList.empty() )
-    {
-      Logger::error( "[ContentFinder] No matching content could be found or generated." );
-      return;
-    }
-
-    for( auto &content : contentList )
-    {
-      Logger::info( "[{2}][ContentFinder] Content registered, contentId#{0} registerId#{1}", contentId, content->getRegisterId(), player.getId() );
-      PlayerMgr::sendDebug( player, "Content registered, contentId#{0} registerId#{1}", contentId, content->getRegisterId() );
-      m_queuedContent[ content->getRegisterId() ] = content;
-
-      auto qPlayerIt = m_queuedPlayer.find( player.getId() );
-      if( qPlayerIt == m_queuedPlayer.end() )
-      {
-        auto pQPlayer = std::make_shared< QueuedPlayer >( player, content->getRegisterId() );
-        m_queuedPlayer[ player.getId() ] = pQPlayer;
-      }
-      else
-      {
-        m_queuedPlayer[ player.getId() ]->setActiveRegisterId( content->getRegisterId() );
-      }
-      content->queuePlayer( m_queuedPlayer[ player.getId() ] );
-    }
-  }
-}
 
 void World::QueuedContent::queuePlayer( const std::shared_ptr< QueuedPlayer >& pQPlayer )
 {
@@ -294,7 +335,7 @@ World::ContentFinder::QueuedContentPtrList World::ContentFinder::getMatchingCont
   for( auto& it : m_queuedContent )
   {
     auto& foundContent = it.second;
-    uint32_t leftContentId = foundContent->getInstanceId();
+    uint32_t leftContentId = foundContent->m_contentFinderId;
     if( leftContentId != contentFinderId )
       continue;
 
@@ -364,114 +405,126 @@ World::ContentFinder::QueuedContentPtrList World::ContentFinder::getMatchingCont
 
 void World::ContentFinder::accept( Entity::Player& player )
 {
-  auto& server = Service< WorldServer >::ref();
-  auto& exdData = Service< Data::ExdData >::ref();
-
-  auto queuedPlayer = m_queuedPlayer[ player.getId() ];
-  auto queuedContent = m_queuedContent[ queuedPlayer->getActiveRegisterId() ];
-
-  auto content = exdData.getRow< Excel::InstanceContent >( queuedContent->getInstanceId() );
-
-  // Something has gone quite wrong..
-  if( queuedContent->getState() != WaitingForAccept )
+  auto it = m_queuedPlayer.find( player.getId() );
+  if( it == m_queuedPlayer.end() || it->second->m_accepted )
     return;
-
-  switch( queuedPlayer->getRole() )
+  auto& queued = *it->second;
+  auto pMatch = findContentByRegisterId( queued.getActiveRegisterId() );
+  if( !pMatch || pMatch->getState() != WaitingForAccept || queued.getCharacterId() != player.getCharacterId() )
+    return;
+  if( Common::Util::getTimeSeconds() >= pMatch->m_contentPopTime + 45 )
   {
-    case Role::Tank:
-      ++queuedContent->m_tankAccepted;
-      break;
-    case Role::Healer:
-      ++queuedContent->m_healerAccepted;
-      break;
-    case Role::Melee:
-    case Role::RangedMagical:
-    case Role::RangedPhysical:
-      ++queuedContent->m_dpsAccepted;
-      break;
-    default:
-      break;
+    cancel( *pMatch, "The duty invitation expired." );
+    return;
   }
 
-  Logger::info( "[{2}][ContentFinder] Content accepted, contentId#{0} registerId#{1}",
-                queuedContent->getInstanceId(), queuedContent->getRegisterId(), player.getId() );
-
-  auto statusPacket = makeNotifyFindContentStatus( player.getId(), content->data().TerritoryType, 4, queuedContent->m_dpsAccepted,
-                                                   queuedContent->m_healerAccepted, queuedContent->m_tankAccepted, 1 );
-
-  for( auto& pPlayer : queuedContent->m_players )
+  queued.m_accepted = true;
+  if( Common::isOfflineSession() )
   {
-    if( pPlayer->getActiveRegisterId() != queuedContent->getRegisterId() )
-      continue;
+    // The local player confirms the complete party, including companions without a connection.
+    pMatch->m_tankAccepted = pMatch->m_tankCount;
+    pMatch->m_healerAccepted = pMatch->m_healerCount;
+    pMatch->m_dpsAccepted = pMatch->m_attackerCount + pMatch->m_rangeCount;
+  }
+  else if( queued.getRole() == Role::Tank )
+    ++pMatch->m_tankAccepted;
+  else if( queued.getRole() == Role::Healer )
+    ++pMatch->m_healerAccepted;
+  else
+    ++pMatch->m_dpsAccepted;
 
-    server.queueForPlayer( pPlayer->getCharacterId(), statusPacket );
+  for( const auto& pMember : pMatch->m_players )
+  {
+    Service< WorldServer >::ref().queueForPlayer( pMember->getCharacterId(), makeNotifyFindContentStatus( pMember->getEntityId(),
+                                                                                                          pMatch->m_territoryType, 4, pMatch->m_dpsAccepted, pMatch->m_healerAccepted, pMatch->m_tankAccepted, 1 ) );
+  }
+  if( std::all_of( pMatch->m_players.begin(), pMatch->m_players.end(), []( const auto& p ) { return p->m_accepted; } ) )
+    pMatch->setState( Accepted );
+}
+
+void World::ContentFinder::enterInstance( QueuedContent& content )
+{
+  if( !validateMatch( content ) )
+  {
+    cancel( content, "The party changed. Please register again." );
+    return;
   }
 
-  if( ( queuedContent->m_tankAccepted + queuedContent->m_healerAccepted + queuedContent->m_dpsAccepted ) == queuedContent->m_partyMemberCount )
-    queuedContent->setState( Accepted );
+  auto& mgr = Service< TerritoryMgr >::ref();
+  auto pZone = mgr.createInstanceContent( content.m_contentFinderId );
+  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+  if( !pInstance )
+  {
+    cancel( content, "The duty could not be created." );
+    return;
+  }
+  for( const auto& pQueued : content.m_players )
+  {
+    auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
+    if( !pPlayer || !pInstance->bindPlayer( pQueued->getEntityId(), Common::isOfflineSession() ? content.m_partyMemberCount : 1 ) ||
+        !OfflineParty::beginDuty( *pPlayer, content.m_companionSlots ) )
+    {
+      mgr.removeTerritoryInstance( pInstance->getGuId() );
+      cancel( content, "The party could not enter this duty." );
+      return;
+    }
+  }
+
+  auto& server = Service< WorldServer >::ref();
+  auto& warpMgr = Service< WarpMgr >::ref();
+  const auto [ pos, rot ] = pInstance->getEntrancePosition();
+  for( const auto& pQueued : content.m_players )
+  {
+    auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
+    removePlayer( pPlayer->getId() );
+    pPlayer->setCondition( PlayerCondition::BetweenAreas );
+    server.queueForPlayer( pPlayer->getCharacterId(), makeUpdateFindContent( pPlayer->getId(), content.m_territoryType,
+                                                                             SetResultReadyToEnter, 1 ) );
+    server.queueForPlayer( pPlayer->getCharacterId(), makeUpdateContent( pPlayer->getId(), content.m_territoryType, 0 ) );
+    warpMgr.requestMoveTerritory( *pPlayer, WarpType::WARP_TYPE_INSTANCE_CONTENT, pInstance->getGuId(), pos, rot );
+  }
+  content.setState( ToBeRemoved );
+}
+
+void World::ContentFinder::removePlayer( uint32_t entityId )
+{
+  if( auto pPlayer = playerMgr().findPlayer( entityId ) )
+  {
+    pPlayer->removeCondition( PlayerCondition::WaitingForDutyFinder );
+    pPlayer->removeCondition( PlayerCondition::WaitingForDuty );
+  }
+  m_queuedPlayer.erase( entityId );
+}
+
+void World::ContentFinder::cancel( QueuedContent& content, const std::string& reason )
+{
+  for( const auto& pQueued : content.m_players )
+  {
+    if( auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() ); pPlayer && pPlayer->isConnected() )
+      reject( *pPlayer, content.m_territoryType, reason );
+    removePlayer( pQueued->getEntityId() );
+  }
+  content.setState( ToBeRemoved );
 }
 
 void World::ContentFinder::withdraw( Entity::Player& player )
 {
-  auto& server = Service< WorldServer >::ref();
-  auto& exdData = Service< Data::ExdData >::ref();
-
-  auto queuedPlayer = m_queuedPlayer[ player.getId() ];
-
-  auto contentInfo = exdData.getRow< Excel::InstanceContent >( m_queuedContent[ queuedPlayer->getActiveRegisterId() ]->getInstanceId() );
-  if( !contentInfo )
-  {
-    Logger::error( "[{2}] Content withdraw failed, contentId#{0} registerId#{1}",
-                   m_queuedContent[ queuedPlayer->getActiveRegisterId() ]->getInstanceId(),
-                   m_queuedContent[ queuedPlayer->getActiveRegisterId() ]->getRegisterId(), player.getId() );
+  auto it = m_queuedPlayer.find( player.getId() );
+  if( it == m_queuedPlayer.end() )
     return;
-  }
-
-  // remove the player from the global CF list
-  m_queuedPlayer.erase( player.getId() );
-
-  // send packet to clear CF in the client. TODO needs to be moved elsewhere
-  auto updatePacket = makeUpdateFindContent( player.getId(), contentInfo->data().TerritoryType, SetResultFailed2 );
-  server.queueForPlayer( queuedPlayer->getCharacterId(), updatePacket );
-
-  // check all queued contents for the player and remove if needed
-  std::set< uint32_t > updateRegisterIdSet;
-  for( auto& content : m_queuedContent )
+  const auto id = it->second->getActiveRegisterId();
+  if( auto pMatch = findContentByRegisterId( id ) )
   {
-    if( content.second->withdrawPlayer( queuedPlayer ) )
-    {
-      Logger::info( "[{2}] Content withdrawn, contentId#{0} registerId#{1}",
-                    content.second->getInstanceId(), content.second->getRegisterId(), player.getId() );
-      updateRegisterIdSet.insert( content.second->getRegisterId() );
-    }
+    cancel( *pMatch, {} );
+    removeContentByRegisterId( id );
   }
+  else
+    removePlayer( player.getId() );
+}
 
-  // check for each queued content if players need to be updated
-  for( auto& content : m_queuedContent )
-  {
-    auto regId = content.second->getRegisterId();
-    // if this content does not require an update, skip.
-    if( updateRegisterIdSet.count( regId ) == 0 )
-      continue;
-
-    auto queuedContentInfo = exdData.getRow< Excel::InstanceContent >( content.second->getInstanceId() );
-
-    auto& playerList = content.second->m_players;
-    for( const auto& pPlayer : playerList )
-    {
-      // only update players which have this content active (shown in UI)
-      if( pPlayer->getActiveRegisterId() != regId )
-        continue;
-
-      auto statusPacket = makeNotifyFindContentStatus( player.getId(), queuedContentInfo->data().TerritoryType, 3,
-                                                       content.second->m_attackerCount + content.second->m_rangeCount,
-                                                       content.second->m_healerCount, content.second->m_tankCount, 0xff );
-
-      server.queueForPlayer( pPlayer->getCharacterId(), statusPacket );
-    }
-
-  }
-
+void World::ContentFinder::onLogout( Entity::Player& player )
+{
+  withdraw( player );
 }
 
 std::shared_ptr< World::QueuedContent > World::ContentFinder::findContentByRegisterId( uint32_t registerId )
@@ -495,7 +548,7 @@ bool World::ContentFinder::removeContentByRegisterId( uint32_t registerId )
 
 uint32_t World::QueuedContent::getInstanceId() const
 {
-  return m_contentFinderId;
+  return m_instanceContentId;
 }
 
 uint32_t World::QueuedContent::getRegisterId() const
@@ -503,16 +556,10 @@ uint32_t World::QueuedContent::getRegisterId() const
   return m_registerId;
 }
 
-World::QueuedContent::QueuedContent( uint32_t registerId, uint32_t contentId ) :
-  m_registerId( registerId ),
-  m_contentFinderId( contentId ),
-  m_state( QueuedContentState::MatchingInProgress ),
-  m_contentPopTime( 0 )
+World::QueuedContent::QueuedContent( uint32_t registerId, uint32_t contentId ) : m_registerId( registerId ),
+                                                                                 m_contentFinderId( contentId ),
+                                                                                 m_state( QueuedContentState::MatchingInProgress )
 {
- // auto& exdData = Common::Service< Data::ExdData >::ref();
- // auto content = exdData.getRow< Excel::InstanceContent >( contentId );
-
-
 }
 
 uint8_t World::QueuedContent::getRoleCount( Common::Role role ) const
@@ -549,7 +596,7 @@ void World::QueuedContent::setState( World::QueuedContentState state )
 //////////////////////////////////////////////////////////////////////
 
 
-World::QueuedPlayer::QueuedPlayer( const Entity::Player &player, uint8_t registerId  )
+World::QueuedPlayer::QueuedPlayer( const Entity::Player& player, uint32_t registerId )
 {
   m_characterId = player.getCharacterId();
   m_classJob = static_cast< uint32_t >( player.getClass() );
@@ -564,12 +611,12 @@ Common::Role World::QueuedPlayer::getRole() const
   return m_role;
 }
 
-void World::QueuedPlayer::setActiveRegisterId( uint8_t registerId )
+void World::QueuedPlayer::setActiveRegisterId( uint32_t registerId )
 {
   m_activeRegisterId = registerId;
 }
 
-uint8_t World::QueuedPlayer::getActiveRegisterId() const
+uint32_t World::QueuedPlayer::getActiveRegisterId() const
 {
   return m_activeRegisterId;
 }

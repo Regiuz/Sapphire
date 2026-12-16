@@ -1684,21 +1684,15 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     uint64_t startTime;
   };
 
-  /**
-  * Structural representation of the packet sent by the server
-  * to update contents available in duty finder or raid finder
-  *
-  * Do note that this packet has to come early in login phase (around initui packet)
-  * or it won't be applied until you reconnect
-  */
+  // The client maintains separate, equally sized banks for unlocks and clears.
+  struct FFXIVIpcContentClearFlags : FFXIVIpcBasePacket< ContentClearFlags > {
+    uint8_t flags[ 66 ];
+    uint8_t padding[ 6 ];
+  };
+
   struct FFXIVIpcContentAttainFlags : FFXIVIpcBasePacket< ContentAttainFlags >
   {
-    uint8_t raidAttainFlag[28];
-    uint8_t dungeonAttainFlag[18];
-    uint8_t guildOrderAttainFlag[10];
-    uint8_t bossBattleAttainFlag[6];
-    uint8_t colosseumAttainFlag[2];
-    uint8_t frontlineAttainFlag[2];
+    uint8_t flags[ 66 ];
     uint8_t padding[6];
   };
 

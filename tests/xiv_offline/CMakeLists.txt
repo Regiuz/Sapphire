@@ -2,6 +2,7 @@ add_executable( xiv_offline_tests
   main.cpp
   TestSuites.h
   ConditionTests.cpp
+  DutyFinderTests.cpp
   EncounterTests.cpp
   FateSmokeTest.cpp
   FateSmokeTest.h

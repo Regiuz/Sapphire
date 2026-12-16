@@ -10,7 +10,8 @@
 #include <Manager/FateMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Territory/Territory.h>
-#include <Manager/PlayerMgr.h>
+#include <Territory/InstanceContent.h>
+#include <xiv_offline/OfflineParty.h>
 #include <Network/PacketContainer.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 
@@ -29,6 +30,7 @@ MoveTerritoryTask::MoveTerritoryTask( Entity::Player& player, Common::WarpType w
                                       uint32_t targetTerritoryId, Common::Vector3 targetPos, float targetRot, uint64_t delayTime ) : Task( delayTime )
 {
   m_playerId = player.getId();
+  m_pPlayer = player.getAsPlayer();
   m_warpInfo = { targetTerritoryId, warpType, targetPos, targetRot };
 }
 
@@ -40,17 +42,31 @@ void MoveTerritoryTask::onQueue()
 void MoveTerritoryTask::execute()
 {
   auto& server = Common::Service< WorldServer >::ref();
-  auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
-  auto pPlayer = playerMgr.getPlayer( m_playerId );
-  if( !pPlayer )
+  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
+  auto pZone = teriMgr.getTerritoryByGuId( m_warpInfo.m_targetTerritoryId );
+  auto pPlayer = m_pPlayer.lock();
+  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+  if( !pPlayer || !pPlayer->isConnected() )
+  {
+    if( pInstance && pInstance->isPlayerBound( m_playerId ) )
+      pInstance->unbindPlayer( m_playerId );
     return;
+  }
+
+  if( !pZone || ( pInstance && !pInstance->isPlayerBound( m_playerId ) ) )
+  {
+    Logger::warn( "Cancelled transfer of player {} to territory {}", m_playerId, m_warpInfo.m_targetTerritoryId );
+    if( m_warpInfo.m_warpType == WarpType::WARP_TYPE_INSTANCE_CONTENT && !pPlayer->hasCondition( PlayerCondition::BoundByDuty ) )
+      OfflineParty::endDuty( *pPlayer );
+    pPlayer->removeCondition( Common::PlayerCondition::BetweenAreas );
+    return;
+  }
 
   pPlayer->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
   pPlayer->setStance( Common::Stance::Passive );
   pPlayer->setAutoattack( false );
 
   // The client can discard the director as soon as the zone transfer begins.
-  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
   if( auto pCurrent = teriMgr.getTerritoryByGuId( pPlayer->getTerritoryId() ); pCurrent && pCurrent->getFateMgr() )
     pCurrent->getFateMgr()->clearPlayer( *pPlayer );
 
@@ -82,23 +98,13 @@ void MoveTerritoryTask::execute()
 
   pPlayer->setOnEnterEventDone( false );
 
-  TerritoryPtr pZone;
-  if( m_warpInfo.m_targetTerritoryId != 0 )
-    pZone = teriMgr.getTerritoryByGuId( m_warpInfo.m_targetTerritoryId );
-
-  if( !pZone )
-  {
-    Logger::error( "Territory typeId#{} not found!", m_warpInfo.m_targetTerritoryId );
-    return;
-  }
-
   if( !teriMgr.movePlayer( *pZone, *pPlayer ) )
   {
     // todo: this will require proper handling, for now just return the player to their previous area
     pPlayer->setPos( pPlayer->getPrevPos(), false );
 
     auto pZone1 = teriMgr.getTerritoryByTypeId( pPlayer->getPrevTerritoryTypeId() );
-    if( !teriMgr.movePlayer( *pZone1, *pPlayer ) )
+    if( !pZone1 || !teriMgr.movePlayer( *pZone1, *pPlayer ) )
       return;
   }
 }

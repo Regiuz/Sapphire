@@ -496,29 +496,6 @@ public:
     }
   }
 
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-    if( instance.getDirectorVar( 0 ) != SeqFinish )
-      return;
-
-    if( auto quest = player.getQuest( 66211 ) )
-    {
-      if( quest->getSeq() == 3 )
-      {
-        quest->setSeq( 255 );
-        player.updateQuest( quest.value() );
-      }
-    }
-    else if( auto quest = player.getQuest( 65781 ) )
-    {
-      if( quest->getSeq() == 3 )
-      {
-        quest->setSeq( 255 );
-        player.updateQuest( quest.value() );
-      }
-    }
-  }
-
   void onEnterEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
   {
     if( gimmickRect.header.InstanceID != 4069552 || instance.getCustomVar( CurrEncounterId ) != ENCOUNTER_DENN ||

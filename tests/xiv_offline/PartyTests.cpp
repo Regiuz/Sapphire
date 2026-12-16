@@ -1242,6 +1242,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       Math::CalcStats::calcBNpcDamageTaken( *pSprite, *pUnarmoured, 200, 5 ) != 400 )
     return false;
   Logger::info( "BNpc action damage, level correction and armour passed" );
+  pOwner->setClassJob( Common::ClassJob::Gladiator );
+  pOwner->setLevel( 20 );
+  pOwner->setStatus( Common::ActorStatus::Idle );
+  pOwner->resetHp();
+  pOwner->removeCondition( Common::PlayerCondition::InCombat );
+  if( !testDutyFinder( *pOwner ) )
+    return false;
   playerMgr.m_playerMapById.erase( pOwner->getId() );
   partyFolder = original;
   return ok;

@@ -16,6 +16,9 @@ namespace Sapphire::World
     static void prepareGear();
     static void update( Entity::Player& owner, uint64_t tickCount );
     static void syncLevels( Entity::Player& owner );
+    static bool beginDuty( Entity::Player& owner, uint8_t slots );
+    static void endDuty( Entity::Player& owner );
+    static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );
     static void credit( Entity::Player& owner, Entity::BNpc& npc );
     static void creditFate( Entity::Player& owner, uint32_t exp );

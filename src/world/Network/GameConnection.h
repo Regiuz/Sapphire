@@ -187,7 +187,6 @@ namespace Sapphire::Network
     DECLARE_HANDLER( find5Contents );
     DECLARE_HANDLER( findContentAsRandom );
 
-    DECLARE_HANDLER( cfDutyAccepted );
 
     DECLARE_HANDLER( actionRequest );
 

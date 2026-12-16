@@ -425,10 +425,13 @@ TerritoryPtr TerritoryMgr::createInstanceContent( uint32_t contentFinderId )
   m_instanceContentIdToInstanceMap[ pContentFinderCondition->data().InstanceContentId ][ pZone->getGuId() ] = pZone;
   m_guIdToTerritoryPtrMap[ pZone->getGuId() ] = pZone;
   m_instanceZoneSet.insert( pZone );
-  pZone->init();
-
-
-
+  if( !pZone->init() )
+  {
+    m_instanceZoneSet.erase( pZone );
+    m_guIdToTerritoryPtrMap.erase( pZone->getGuId() );
+    m_instanceContentIdToInstanceMap[ pContentFinderCondition->data().InstanceContentId ].erase( pZone->getGuId() );
+    return nullptr;
+  }
   return pZone;
 }
 
@@ -740,6 +743,10 @@ bool TerritoryMgr::joinWorld( Entity::Player& player )
   {
     // try to find an instance actually linked to this player
     pCurrZone = getLinkedInstance( player.getId() );
+    auto pInstance = pCurrZone ? pCurrZone->getAsInstanceContent() : nullptr;
+    if( !pInstance || pInstance->getTerritoryTypeId() != territoryTypeId || !pInstance->isPlayerBound( player.getId() ) ||
+        pInstance->getState() == InstanceContentState::Terminate )
+      pCurrZone.reset();
     // if none found, revert to previous zone and position
     if( !pCurrZone )
     {

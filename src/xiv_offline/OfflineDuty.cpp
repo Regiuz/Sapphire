@@ -1,0 +1,103 @@
+#include "OfflineDuty.h"
+#include "OfflineParty.h"
+#include "OfflinePartyInternal.h"
+
+#include <Exd/ExdData.h>
+#include <Service.h>
+
+#include "Actor/Player.h"
+#include "Manager/PartyMgr.h"
+
+using namespace Sapphire;
+using namespace Sapphire::World;
+
+uint8_t DutyParty::size() const
+{
+  return tanks + healers + damage;
+}
+
+std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t conditionId, bool undersized, DutyParty& party )
+{
+  using namespace OfflinePartyDetail;
+  party = {};
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto pCondition = exd.getRow< Excel::ContentFinderCondition >( conditionId );
+  if( !pCondition )
+    return "Unknown duty.";
+  const auto& condition = pCondition->data();
+  auto pType = exd.getRow< Excel::ContentMemberType >( condition.ContentMemberType );
+  if( !pType || !pType->data().PartyMemberCount || pType->data().PartyMemberCount > 8 || pType->data().PartyCount != 1 )
+    return "This duty requires more than one party.";
+
+  const auto& type = pType->data();
+  const bool freeRole = undersized || condition.FreeRole || !( type.TankCount + type.HealerCount + type.AttackerCount + type.RangeCount );
+  auto add = [ & ]( const Entity::Player& member ) {
+    if( party.size() == type.PartyMemberCount )
+      return false;
+    switch( member.getRole() )
+    {
+      case Common::Role::Tank:
+        if( !freeRole && party.tanks >= type.TankCount )
+          return false;
+        ++party.tanks;
+        break;
+      case Common::Role::Healer:
+        if( !freeRole && party.healers >= type.HealerCount )
+          return false;
+        ++party.healers;
+        break;
+      case Common::Role::Melee:
+      case Common::Role::RangedPhysical:
+      case Common::Role::RangedMagical:
+        if( !freeRole && party.damage >= type.AttackerCount + type.RangeCount )
+          return false;
+        ++party.damage;
+        break;
+      default:
+        return false;
+    }
+    return true;
+  };
+
+  if( !add( player ) )
+    return "Change to an eligible combat job.";
+  const auto it = rosters.find( player.getCharacterId() );
+  if( it != rosters.end() && it->second.inDuty )
+    return "You are already entering a duty.";
+  if( player.getPartyId() )
+  {
+    auto pParty = Common::Service< Manager::PartyMgr >::ref().getParty( player.getPartyId() );
+    if( !pParty || pParty->LeaderId != player.getId() || it == rosters.end() || it->second.party != player.getPartyId() )
+      return "Register as the leader of your companion party.";
+
+    // Called slots are considered in launcher order. A tactics override does not change a job's duty role.
+    const auto& companions = it->second.companions;
+    size_t called = 0;
+    for( size_t i = 0; i < companions.size(); ++i )
+    {
+      const auto& companion = companions[ i ];
+      auto pMember = companion.pActor;
+      if( !pMember || pMember->getPartyId() != player.getPartyId() )
+        continue;
+
+      ++called;
+      if( !pMember->isAlive() || pMember->isInCombat() || companion.earnedLevel < condition.LevelMin ||
+          ( !undersized && pMember->getItemLevel() < condition.ItemLevel ) )
+        continue;
+      if( add( *pMember ) )
+        party.slots |= 1u << i;
+    }
+    if( called + 1 != pParty->PartyCount )
+      return "Only companions can join an offline duty.";
+  }
+
+  if( !undersized && party.size() != type.PartyMemberCount )
+  {
+    if( freeRole )
+      return "Call enough eligible companions to fill this duty.";
+    return "Duty needs " + std::to_string( type.TankCount ) + " tank, " + std::to_string( type.HealerCount ) +
+           " healer and " + std::to_string( type.AttackerCount + type.RangeCount ) + " DPS at level " +
+           std::to_string( condition.LevelMin ) + " or above. Check called companions or select Undersized Party.";
+  }
+  return {};
+}

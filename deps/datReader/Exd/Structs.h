@@ -258,8 +258,8 @@ namespace Excel
   {
     uint8_t Unknown;
     uint8_t Unknown1;
-    uint8_t PartyCount;
     uint8_t PartyMemberCount;
+    uint8_t PartyCount;
     uint8_t Unknown2;
     uint8_t TankCount;
     uint8_t HealerCount;
@@ -764,7 +764,7 @@ namespace Excel
     uint16_t SubRegion;
     uint16_t Area;
     uint16_t Map;
-    uint16_t Unknown4;
+    uint16_t ContentFinderConditionId;
     uint16_t BGM;
     uint16_t QuestBattle;
     uint8_t BattalionMode;

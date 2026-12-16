@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <utility>
 #include <ForwardsZone.h>
 #include "Task.h"
 #include "Manager/WarpMgr.h"
@@ -21,14 +23,15 @@ public:
 
 private:
   Manager::WarpInfo m_warpInfo;
+  std::weak_ptr< Entity::Player > m_pPlayer;
   uint32_t m_playerId;
 
 };
 
 template< typename... Args >
-std::shared_ptr< MoveTerritoryTask > makeMoveTerritoryTask( Args... args )
+std::shared_ptr< MoveTerritoryTask > makeMoveTerritoryTask( Args&&... args )
 {
-  return std::make_shared< MoveTerritoryTask >( args... );
+  return std::make_shared< MoveTerritoryTask >( std::forward< Args >( args )... );
 }
 
 }

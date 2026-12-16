@@ -1232,8 +1232,11 @@ void DebugCommandMgr::instance( char* data, Entity::Player& player, std::shared_
     }
     if( pInstanceContent->isPlayerBound( player.getId() ) )
     {
-      pInstanceContent->unbindPlayer( player.getId() );
-      PlayerMgr::sendDebug( player, "Now unbound from instance with id#{0} -> {1}", pInstanceContent->getGuId(), pInstanceContent->getName() );
+      if( player.getTerritoryId() == instanceId )
+        playerMgr().onExitInstance( player );
+      else
+        pInstanceContent->unbindPlayer( player.getId() );
+      PlayerMgr::sendDebug( player, "Releasing instance binding for id#{0} -> {1}", instanceId, pInstanceContent->getName() );
     }
     else
       PlayerMgr::sendDebug( player, "Player not bound to instance with id#{0}", instanceId );

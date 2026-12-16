@@ -44,20 +44,6 @@ public:
         instance.setState( InstanceContentState::DutyFinished );
         return;
       }
-
-      auto deadPlayers = 0;
-      for( const auto& player : instance.getPlayers() )
-      {
-        if( player.second->getHp() != 0 )
-          break;
-
-        ++deadPlayers;
-      }
-
-      if( deadPlayers && deadPlayers == instance.getInstancePlayerCount() )
-      {
-        instance.setState( InstanceContentState::DutyReset );
-      }
     }
   }
 

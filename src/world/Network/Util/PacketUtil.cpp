@@ -344,10 +344,13 @@ void Util::Packet::sendChangeClass( Entity::Player& player )
 
 void Util::Packet::sendContentAttainFlags( Entity::Player& player )
 {
-  // todo - fill with actual data from player
-  auto contentFinderList = makeZonePacket< FFXIVIpcContentAttainFlags >( player.getId() );
-  std::memset( &contentFinderList->data(), 0xFF, sizeof( contentFinderList->data() ) );
-  server().queueForPlayer( player.getCharacterId(), contentFinderList );
+  const auto& progress = player.getDutyProgress();
+  auto pClears = makeZonePacket< FFXIVIpcContentClearFlags >( player.getId() );
+  auto pUnlocks = makeZonePacket< FFXIVIpcContentAttainFlags >( player.getId() );
+  std::copy( progress.clears().begin(), progress.clears().end(), pClears->data().flags );
+  std::copy( progress.unlocks().begin(), progress.unlocks().end(), pUnlocks->data().flags );
+  server().queueForPlayer( player.getCharacterId(), pClears );
+  server().queueForPlayer( player.getCharacterId(), pUnlocks );
 }
 
 void Util::Packet::sendInitZone( Entity::Player& player )

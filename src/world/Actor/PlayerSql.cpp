@@ -128,6 +128,10 @@ bool Player::loadFromDb( uint64_t characterId )
   auto aetheryte = res->getBlobVector( "Aetheryte" );
   memcpy( reinterpret_cast< char* >( m_aetheryte.data() ), aetheryte.data(), aetheryte.size() );
 
+  const auto dutyUnlocks = res->getBlobVector( "DutyUnlocks" );
+  const auto dutyClears = res->getBlobVector( "DutyClears" );
+  m_dutyProgress.load( { dutyUnlocks.begin(), dutyUnlocks.end() }, { dutyClears.begin(), dutyClears.end() } );
+
   auto unlocks = res->getBlobVector( "Unlocks" );
   memcpy( reinterpret_cast< char* >( m_unlocks.data() ), unlocks.data(), unlocks.size() );
 
@@ -161,6 +165,7 @@ bool Player::loadFromDb( uint64_t characterId )
     Logger::error( "chara#{0} data corrupt!", m_characterId );
   }
 
+  m_dutyProgress.restore( *this );
   initInventory();
 
   m_maxHp = getMaxHp();
@@ -383,7 +388,7 @@ void Player::updateDbChara() const
   "ActiveTitle 36, TitleList 37, Achievement 38, Aetheryte 39, HowTo 40, Minions 41, Mounts 42, Orchestrion 43, "
   "EquippedMannequin 44, ConfigFlags 45, QuestCompleteFlags 46, OpeningSequence 47, "
   "QuestTracking 48, GrandCompany 49, GrandCompanyRank 50, Discovery 51, GMRank 52, Unlocks 53, "
-  "CFPenaltyUntil 54, Pose 55"*/
+  "CFPenaltyUntil 54, Pose 55, DutyUnlocks 56, DutyClears 57"*/
 
   auto stmt = db.getPreparedStatement( Db::CHARA_UP );
 
@@ -494,7 +499,11 @@ void Player::updateDbChara() const
 
   stmt->setInt( 55, m_pose );
 
-  stmt->setUInt64( 56, m_characterId );
+  const auto& unlocks = m_dutyProgress.unlocks();
+  const auto& clears = m_dutyProgress.clears();
+  stmt->setBinary( 56, std::vector< uint8_t >( unlocks.begin(), unlocks.end() ) );
+  stmt->setBinary( 57, std::vector< uint8_t >( clears.begin(), clears.end() ) );
+  stmt->setUInt64( 58, m_characterId );
 
   db.execute( stmt );
 }

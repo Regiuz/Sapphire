@@ -451,8 +451,6 @@ private:
   {
     quest.setSeq( Seq4 );
     eventMgr().sendEventNotice( player, getId(), 2, 0 );
-    //TODO:Unlock Bowl of Embers
-    //TODO:Unlock trials tab in duty roulette
   }
 
   //////////////////////////////////////////////////////////////////////

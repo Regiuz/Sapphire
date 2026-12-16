@@ -23,6 +23,9 @@
 #include "Event/EventHandler.h"
 
 #include "InstanceContent.h"
+#include "xiv_offline/OfflineParty.h"
+#include "Network/PacketWrappers/UpdateContentPacket.h"
+#include "Action/Resurrection.h"
 #include "InstanceObjectCache.h"
 
 #include <Encounter/Encounter.h>
@@ -112,11 +115,23 @@ void Sapphire::InstanceContent::onLeaveTerritory( Entity::Player& player )
   Logger::debug( "InstanceContent::onLeaveTerritory: Territory#{0}|{1}, Entity#{2}",
                  getGuId(), getTerritoryTypeId(), player.getId() );
 
-  //unbindPlayer( player.getId() );
+  // A wipe reloads the same territory. Keep the original reservation for that transfer.
+  const bool resetting = m_state == InstanceContentState::DutyReset && player.getTerritoryId() == getGuId() &&
+                         player.isConnected() && !m_exitingPlayers.count( player.getId() );
+  if( !resetting )
+  {
+    unbindPlayer( player.getId() );
+    if( player.isConnected() )
+    {
+      World::OfflineParty::endDuty( player );
+      Common::Service< World::WorldServer >::ref().queueForPlayer( player.getCharacterId(),
+                                                                   makeUpdateContent( player.getId(), getTerritoryTypeId(), 5 ) );
+    }
+  }
 
   clearDirector( player );
-
-  Common::Service< World::WorldServer >::ref().instanceEvents().playerRemoved.publish( { *this, player } );
+  if( !resetting )
+    Common::Service< World::WorldServer >::ref().instanceEvents().playerRemoved.publish( { *this, player } );
 }
 
 void Sapphire::InstanceContent::updateState( uint64_t tickCount )
@@ -167,7 +182,6 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
     case InstanceContentState::DutyReset:
     {
-      // todo: revive players if trial/enclosed raid arena, add reset timer
       if( m_instanceResetTime == 0 )
       {
         sendDutyReset();
@@ -177,8 +191,6 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       }
       else if( tickCount < m_instanceResetTime )
         return;
-
-
 
       if( m_instanceResetFinishTime == 0 )
       {
@@ -201,6 +213,8 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         {
           auto pPlayer = playerIt.second;
 
+          World::OfflineParty::resetDuty( *pPlayer );
+          pPlayer->removeSingleStatusEffectById( World::Action::Resurrection::PendingRaise );
           pPlayer->resetHp();
           pPlayer->resetMp();
           pPlayer->setStatus( Common::ActorStatus::Idle );
@@ -235,7 +249,8 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
           return;
       }
 
-      m_pEntranceEObj->setPermissionInvisibility( 1 );
+      if( m_pEntranceEObj )
+        m_pEntranceEObj->setPermissionInvisibility( 1 );
       sendForward();
 
       setState( InstanceContentState::DutyInProgress );
@@ -252,10 +267,40 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         setVoteState( true );
 
       if( getExpireValue() == 0 )
+      {
         terminate( TerminateReason::TimeExpired );
+        return;
+      }
 
       if( !getInstancePlayerCount() )
+      {
         m_instanceTerminate = true;
+        return;
+      }
+
+      // Companions have no session in m_playerMap. Allow time for a Raise cast
+      // and leave the choice to the player while a resurrection offer is active.
+      bool wiped = m_exitingPlayers.empty();
+      for( auto id : m_boundPlayerIds )
+      {
+        auto it = m_playerMap.find( id );
+        if( it == m_playerMap.end() || !it->second->isLoadingComplete() || it->second->isAlive() ||
+            it->second->hasStatusEffect( World::Action::Resurrection::PendingRaise ) )
+        {
+          wiped = false;
+          break;
+        }
+      }
+      if( !wiped )
+        m_wipeDeadline = 0;
+      else if( !m_wipeDeadline )
+        m_wipeDeadline = tickCount + 12000;
+      else if( tickCount >= m_wipeDeadline )
+      {
+        m_wipeDeadline = 0;
+        setState( InstanceContentState::DutyReset );
+        return;
+      }
 
       updateBNpcs( tickCount );
 
@@ -268,13 +313,12 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       if( !getInstancePlayerCount() )
         m_instanceTerminate = true;
 
-      if( m_instanceResetTime == 0 )
+      if( !m_completionSent )
       {
         sendDutyComplete();
-        m_instanceResetTime = tickCount + 3000;
 
         for( auto& [ name, pEncounter ] : m_encounters )
-          if( pEncounter)
+          if( pEncounter )
             pEncounter->removeBNpcs();
 
         if( m_pControllerEncounter )
@@ -288,18 +332,12 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
     case InstanceContentState::Terminate:
     {
-      // exit players
-      if( ( m_instanceTerminateTime + 3000 ) >= tickCount )
+      if( tickCount >= m_instanceTerminateTime + 3000 )
       {
         for( auto playerId : m_boundPlayerIds )
         {
-          auto it = m_playerMap.find( playerId );
-          if( it == m_playerMap.end() )
-            return;
-
-          auto player = it->second;
-          playerMgr().onExitInstance( *player );
-          return;
+          if( auto it = m_playerMap.find( playerId ); it != m_playerMap.end() )
+            playerMgr().onExitInstance( *it->second );
         }
       }
       if( !getInstancePlayerCount() )
@@ -314,10 +352,14 @@ void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
 
-  // only activate this for debug purposes to spawn bnpcs in dungeons
   updateSpawnPoints();
   updateState( tickCount );
-  scriptMgr.onInstanceUpdate( *this, tickCount );
+  if( m_state != InstanceContentState::Terminate && m_state != InstanceContentState::DutyReset )
+    scriptMgr.onInstanceUpdate( *this, tickCount );
+
+  // A scripted victory can enable the exit immediately. Apply credit before the next player request.
+  if( m_state == InstanceContentState::DutyFinished && !m_completionSent )
+    updateState( tickCount );
 
   m_lastUpdate = tickCount;
 }
@@ -338,14 +380,9 @@ void Sapphire::InstanceContent::onEventHandlerOrder( Entity::Player& player, uin
         switch( arg2 )
         {
           case 0: // Leave content
-          {
+          case 1: // Force leave (AFK timer)
             playerMgr().onExitInstance( player );
             break;
-          }
-          case 1: // Force leave ( afk timer )
-          {
-            break;
-          }
         }
         break;
       }
@@ -507,12 +544,31 @@ void Sapphire::InstanceContent::sendInvalidateTodoList()
 
 void Sapphire::InstanceContent::sendDutyComplete()
 {
+  if( m_completionSent || m_state != InstanceContentState::DutyFinished )
+    return;
+
+  m_completionSent = true;
   auto& server = Common::Service< World::WorldServer >::ref();
   for( const auto& playerIt : m_playerMap )
   {
     auto player = playerIt.second;
+    if( !isPlayerBound( player->getId() ) || m_exitingPlayers.count( player->getId() ) )
+      continue;
+
     server.queueForPlayer( player->getCharacterId(), makeActorControlSelf( player->getId(), DirectorUpdate, getDirectorId(),
-                                                                              DirectorEventId::DutyComplete, m_instanceConfiguration->data().ClearMusic, 0 ) );
+                                                                           DirectorEventId::DutyComplete, m_instanceConfiguration->data().ClearMusic, 0 ) );
+    if( player->getDutyProgress().complete( *player, m_instanceContentId ) )
+    {
+      // TotalExp and TotalGil include the rest of the instance. Only pay the first-clear bonus here.
+      const auto& reward = m_instanceConfiguration->data().Reward;
+      if( reward.BeginnerBonusExp )
+      {
+        const auto exp = playerMgr().onGainExp( *player, reward.BeginnerBonusExp );
+        World::OfflineParty::creditQuest( *player, exp );
+      }
+      if( reward.BeginnerBonusGil )
+        player->addCurrency( Common::CurrencyType::Gil, reward.BeginnerBonusGil );
+    }
   }
 }
 
@@ -739,18 +795,32 @@ bool Sapphire::InstanceContent::getVoteState() const
   return m_voteState;
 }
 
-bool Sapphire::InstanceContent::bindPlayer( uint32_t playerId )
+bool Sapphire::InstanceContent::bindPlayer( uint32_t playerId, uint8_t partySize )
 {
-  // if player already bound, return false
-  if( m_boundPlayerIds.count( playerId ) )
+  if( !playerId || !partySize || m_instanceTerminate || isPlayerBound( playerId ) ||
+      m_state == InstanceContentState::DutyFinished || m_state == InstanceContentState::Terminate )
     return false;
 
-  // TODO: do not allow binding of players if instance already has all it can take
-  // if( m_boundPlayerIds.size() >= party restrictions )
-  //    return false;
+  if( !m_contentMemberType )
+    m_contentMemberType = Common::Service< Data::ExdData >::ref().getRow< Excel::ContentMemberType >( m_contentFinderCondition->data().ContentMemberType );
+  if( !m_contentMemberType )
+    return false;
 
+  size_t occupied = partySize;
+  for( const auto& entry : m_partySizes )
+    occupied += entry.second;
+  if( occupied > m_contentMemberType->data().PartyMemberCount )
+    return false;
+
+  // Companions reserve places but have no client to acknowledge director initialization.
+  m_partySizes[ playerId ] = partySize;
   m_boundPlayerIds.insert( playerId );
   return true;
+}
+
+bool Sapphire::InstanceContent::requestExit( uint32_t playerId )
+{
+  return m_exitingPlayers.insert( playerId ).second;
 }
 
 bool Sapphire::InstanceContent::isPlayerBound( uint32_t playerId ) const
@@ -760,11 +830,12 @@ bool Sapphire::InstanceContent::isPlayerBound( uint32_t playerId ) const
 
 void Sapphire::InstanceContent::unbindPlayer( uint32_t playerId )
 {
+  m_exitingPlayers.erase( playerId );
   m_boundPlayerIds.erase( playerId );
-
-  auto it = m_playerMap.find( playerId );
-  if( it != m_playerMap.end() )
-    playerMgr().onExitInstance( *it->second );
+  m_spawnedPlayers.erase( playerId );
+  m_partySizes.erase( playerId );
+  if( m_boundPlayerIds.empty() )
+    m_instanceTerminate = true;
 }
 
 void Sapphire::InstanceContent::clearDirector( Entity::Player& player )
@@ -791,7 +862,7 @@ uint32_t Sapphire::InstanceContent::getOptionFlags()
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto contentInfo = exdData.getRow< Excel::ContentMemberType >( m_contentFinderCondition->data().ContentMemberType );
 
-  if( contentInfo->data().PartyMemberCount == 1 )
+  if( contentInfo && contentInfo->data().PartyMemberCount == 1 )
     bitFlag |= 1;
 
   if( getVoteState() )

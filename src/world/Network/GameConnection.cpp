@@ -132,7 +132,6 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
   setZoneHandler( FindContent, "FindContent", &GameConnection::findContent );
   setZoneHandler( Find5Contents, "Find5Contents", &GameConnection::find5Contents );
   setZoneHandler( FindContentAsRandom, "FindContentAsRandom", &GameConnection::findContentAsRandom );
-  setZoneHandler( CFCommenceHandler, "CFDutyAccepted", &GameConnection::cfDutyAccepted );
   setZoneHandler( CancelFindContent, "CancelFindContent", &GameConnection::cancelFindContent );
   setZoneHandler( AcceptContent, "AcceptContent", &GameConnection::acceptContent );
 
@@ -1103,8 +1102,6 @@ const char* GameConnection::zonePacketToString( uint32_t opcode )
     case MovePvP:
       return "MovePvP";
 
-    case CFCommenceHandler:
-      return "CFCommenceHandler";
 
     case MarketBoardRequestItemListingInfo:
       return "MarketBoardRequestItemListingInfo";

@@ -67,6 +67,8 @@ namespace Sapphire::World::OfflinePartyDetail
     bool loaded = false;
     int lastJob = -1;
     uint8_t levelCap = 0;
+    bool inDuty = false;
+    uint8_t reservedSlots = 0;
   };
 
   extern std::map< uint64_t, Roster > rosters;
