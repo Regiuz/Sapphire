@@ -31,13 +31,12 @@ public:
       return;
 
     const auto& originPos = pSource->getPos();
-    for( auto& pActor : pSource->getInRangeActors() )
+    for( auto& pTarget : action.getHitCharas() )
     {
-      if( !pActor->isPlayer() )
+      if( !pTarget->isPlayer() )
         continue;
 
-      auto pTarget = pActor->getAsChara();
-      auto distance = Common::Util::distance( originPos, pActor->getPos() );
+      auto distance = Common::Util::distance( originPos, pTarget->getPos() );
       if( distance > 20.f )
         continue;
 

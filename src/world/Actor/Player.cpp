@@ -11,6 +11,7 @@
 #include "Session.h"
 #include "Player.h"
 #include "BNpc.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "Manager/TerritoryMgr.h"
 #include <Random/RNGMgr.h>
@@ -761,7 +762,7 @@ void Player::despawn( Entity::PlayerPtr pTarget )
 GameObjectPtr Player::lookupTargetById( uint64_t targetId )
 {
   GameObjectPtr targetActor;
-  auto inRange = getInRangeActors( true );
+  auto inRange = World::OfflineParty::getActionTargets( *this, true );
   for( const auto& actor : inRange )
   {
     if( actor->getId() == targetId )

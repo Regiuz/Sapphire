@@ -8,6 +8,7 @@
 
 #include "Actor/Chara.h"
 #include "Actor/Player.h"
+#include "xiv_offline/OfflineParty.h"
 #include "StatusEffect/StatusEffect.h"
 
 #include "Network/Util/PacketUtil.h"
@@ -178,7 +179,7 @@ const Sapphire::StatusEffect::StatusEffectPtr ActionResult::getStatusEffect() co
 
 void ActionResult::execute()
 {
-  if( !m_target )
+  if( !m_target || ( m_source && !World::OfflineParty::canResolveAction( *m_source, *m_target ) ) )
     return;
 
   switch( m_result.Type )

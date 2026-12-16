@@ -12,6 +12,7 @@
 
 #include "Actor/Player.h"
 #include "Actor/BNpc.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "Territory/Territory.h"
 
@@ -143,7 +144,7 @@ bool Action::Action::init()
   {
     // override pos to target position
     // todo: this is kinda dirty
-    for( auto& actor : m_pSource->getInRangeActors() )
+    for( auto& actor : OfflineParty::getActionTargets( *m_pSource ) )
     {
       if( actor->getId() == m_targetId )
       {
@@ -320,7 +321,7 @@ bool Action::Action::update()
   if( !m_pTarget && m_targetId != 0 )
   {
     // try to search for the target actor
-    for( const auto& actor : m_pSource->getInRangeActors( true ) )
+    for( const auto& actor : OfflineParty::getActionTargets( *m_pSource, true ) )
     {
       if( actor->getId() == m_targetId )
       {
@@ -1004,7 +1005,7 @@ bool Action::Action::consumeResources()
 
 bool Action::Action::snapshotAffectedActors( std::vector< Entity::CharaPtr >& actors )
 {
-  for( const auto& actor : m_pSource->getInRangeActors( true ) )
+  for( const auto& actor : OfflineParty::getActionTargets( *m_pSource, true ) )
   {
     // check for initial target validity based on flags in action exd (pc/enemy/etc.)
     if( !preFilterActor( *actor ) )

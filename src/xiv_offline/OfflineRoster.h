@@ -29,7 +29,8 @@ namespace Sapphire::Common::OfflineRoster
     Heal,
     Guard,
     Wait,
-    AutoAttackPartyTarget
+    AutoAttackPartyTarget,
+    HealParty
   };
 
   enum Condition
@@ -40,7 +41,11 @@ namespace Sapphire::Common::OfflineRoster
     LeaderHurt,
     Finish,
     Always,
-    LeaderLow
+    LeaderLow,
+    PartyCritical,
+    PartyWounded,
+    PartyLow,
+    PartyHurt
   };
 
   enum TargetRange
@@ -53,10 +58,11 @@ namespace Sapphire::Common::OfflineRoster
   inline constexpr std::array< const char*, 4 > roles{ "Auto", "Tank", "Damage", "Healer" };
   inline constexpr std::array< const char*, 3 > spacing{ "Natural", "Close", "Spread" };
   inline constexpr std::array< const char*, 3 > ranges{ "Close", "Mid range", "Max range" };
-  inline constexpr std::array< const char*, 7 > conditions{
-          "Off", "Leader HP < 35%", "Leader HP < 60%", "Leader HP < 85%", "Enemy HP < 25%", "Always", "Leader HP < 70%" };
-  inline constexpr std::array< const char*, 5 > actions{
-          "Attack", "Heal leader", "Guard leader", "Wait", "Auto-attack party target" };
+  inline constexpr std::array< const char*, 11 > conditions{
+          "Off", "Leader HP < 35%", "Leader HP < 60%", "Leader HP < 85%", "Enemy HP < 25%", "Always", "Leader HP < 70%",
+          "Party HP < 35%", "Party HP < 60%", "Party HP < 70%", "Party HP < 85%" };
+  inline constexpr std::array< const char*, 6 > actions{
+          "Attack", "Heal leader", "Guard leader", "Wait", "Auto-attack party target", "Heal lowest HP" };
 
   struct Rule {
     int condition = Disabled;
@@ -110,9 +116,9 @@ namespace Sapphire::Common::OfflineRoster
     switch( effectiveRole( member ) )
     {
       case Tank:
-        return { Rule{ Always, Guard }, Rule{ Always, AutoAttackPartyTarget }, Rule{} };
+        return { Rule{ LeaderWounded, Guard }, Rule{ Always, AutoAttackPartyTarget }, Rule{} };
       case Healer:
-        return { Rule{ LeaderLow, Heal, true }, Rule{ Always, Attack }, Rule{} };
+        return { Rule{ PartyLow, HealParty, true }, Rule{ Always, Attack }, Rule{} };
       default:
         return { Rule{ Finish, AutoAttackPartyTarget }, Rule{ LeaderCritical, Guard }, Rule{ Always, AutoAttackPartyTarget } };
     }
@@ -169,15 +175,17 @@ namespace Sapphire::Common::OfflineRoster
     member.targetRange = defaultRange( member );
   }
 
-  inline int decide( const Member& member, int leaderHp, int enemyHp, bool guardReady, bool inCombat, bool hasEnemy )
+  inline int decide( const Member& member, int leaderHp, int enemyHp, bool guardReady, bool inCombat, bool hasEnemy,
+                     int partyHp = 100 )
   {
-    const bool match[]{ false, leaderHp < 35, leaderHp < 60, leaderHp < 85, hasEnemy && enemyHp < 25, true, leaderHp < 70 };
+    const bool match[]{ false, leaderHp < 35, leaderHp < 60, leaderHp < 85, hasEnemy && enemyHp < 25, true, leaderHp < 70,
+                        partyHp < 35, partyHp < 60, partyHp < 70, partyHp < 85 };
     for( const auto& rule : member.rules )
     {
       if( ( !inCombat && !rule.outsideCombat ) || !match[ rule.condition ] ||
           ( rule.action == AutoAttackPartyTarget && ( !inCombat || !hasEnemy ) ) ||
           ( rule.action == Attack && !hasEnemy ) || ( rule.action == Heal && leaderHp >= 100 ) ||
-          ( rule.action == Guard && !guardReady ) )
+          ( rule.action == HealParty && partyHp >= 100 ) || ( rule.action == Guard && !guardReady ) )
         continue;
       return rule.action;
     }
@@ -185,7 +193,7 @@ namespace Sapphire::Common::OfflineRoster
       return Wait;
     if( effectiveRole( member ) == Healer && leaderHp < 70 )
       return Heal;
-    if( effectiveRole( member ) == Tank && guardReady )
+    if( effectiveRole( member ) == Tank && leaderHp < 60 && guardReady )
       return Guard;
     return hasEnemy ? Attack : Wait;
   }
@@ -230,7 +238,8 @@ namespace Sapphire::Common::OfflineRoster
     if( !std::getline( in, line ) )
       return result;
 
-    const bool autoAttack = line == "XIVPARTY5";
+    const bool partyHealing = line == "XIVPARTY6";
+    const bool autoAttack = partyHealing || line == "XIVPARTY5";
     const bool extended = autoAttack || line == "XIVPARTY4";
     const bool tactics = extended || line == "XIVPARTY3";
     if( !tactics && line != "XIVPARTY2" )
@@ -272,20 +281,25 @@ namespace Sapphire::Common::OfflineRoster
         for( auto& rule : member.rules )
         {
           if( !( row >> rule.condition >> rule.action ) || ( extended && !( row >> rule.outsideCombat ) ) ||
-              rule.condition < Disabled || rule.condition > LeaderLow ||
-              rule.action < Attack || rule.action > ( autoAttack ? AutoAttackPartyTarget : Wait ) )
+              rule.condition < Disabled || rule.condition > ( partyHealing ? PartyHurt : LeaderLow ) ||
+              rule.action < Attack || rule.action > ( partyHealing ? HealParty : autoAttack ? AutoAttackPartyTarget
+                                                                                            : Wait ) )
             valid = false;
         }
         if( !extended && std::all_of( member.rules.begin(), member.rules.end(),
                                       []( const Rule& rule ) { return rule.condition == Disabled; } ) )
           applyDefaults( member );
-        if( !autoAttack && extended )
+        if( !partyHealing && extended )
         {
           // Upgrade only exact old presets. A deliberately chosen Attack stays Attack on subsequent saves.
           auto previous = roleRules( member );
+          if( effectiveRole( member ) == Tank )
+            previous[ 0 ] = { Always, Guard };
+          if( effectiveRole( member ) == Healer )
+            previous[ 0 ] = { LeaderLow, Heal, true };
           for( auto& rule : previous )
           {
-            if( rule.action == AutoAttackPartyTarget )
+            if( !autoAttack && rule.action == AutoAttackPartyTarget )
               rule.action = Attack;
           }
           if( previous == member.rules )
@@ -301,7 +315,7 @@ namespace Sapphire::Common::OfflineRoster
   inline std::string write( const Lineup& lineup )
   {
     std::ostringstream out;
-    out << "XIVPARTY5\n";
+    out << "XIVPARTY6\n";
     for( const auto& member : lineup )
     {
       out << member.job << ' ' << member.race << ' ' << member.active << ' ' << std::quoted( member.name ) << ' '

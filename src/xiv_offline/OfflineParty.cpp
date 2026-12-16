@@ -172,6 +172,7 @@ namespace
     uint64_t nextAction = 0;
     uint64_t nextSwing = 0;
     std::map< uint8_t, uint64_t > recasts;
+    std::weak_ptr< Entity::Chara > pCastTarget;
     bool combatCast = false;
     uint64_t nextGuard = 0;
     uint64_t shieldUntil = 0;
@@ -189,7 +190,30 @@ namespace
         pAction->interrupt();
         pActor->setCurrentAction( nullptr );
       }
-      pActor->clearInRangeSet();
+    }
+
+    void leaveCombat()
+    {
+      if( !pActor )
+        return;
+      cancelCast();
+      for( const auto& pEnemy : pActor->getHateList() )
+      {
+        if( pEnemy && pEnemy->isBattleNpc() )
+          pEnemy->getAsBNpc()->deaggro( pActor );
+      }
+      pActor->setAutoattack( false );
+      pActor->removeCondition( Common::PlayerCondition::InCombat );
+      pActor->setStance( Common::Stance::Passive );
+      pActor->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
+      shield = 0;
+    }
+
+    void detach()
+    {
+      leaveCombat();
+      if( pActor )
+        pActor->clearInRangeSet();
     }
 
     void clearEffects()
@@ -204,6 +228,7 @@ namespace
   };
 
   struct Roster {
+    std::weak_ptr< Entity::Player > pOwner;
     std::array< Companion, OfflineRoster::suggestions.size() > companions{};
     OfflineRoster::Lineup lineup{};
     std::set< int > unlocked;
@@ -312,6 +337,57 @@ namespace
     }
   };
 
+  uint16_t getTankAction( Companion& companion, uint64_t tickCount )
+  {
+    using Common::ClassJob;
+    auto& member = *companion.pActor;
+    std::array< uint16_t, 3 > combo{};
+    switch( member.getClass() )
+    {
+      case ClassJob::Gladiator:
+      case ClassJob::Paladin:
+        combo = { 9, 11, 21 };// Fast Blade, Savage Blade, Rage of Halone
+        break;
+      case ClassJob::Marauder:
+      case ClassJob::Warrior:
+        combo = { 31, 35, 47 };// Heavy Swing, Skull Sunder, Butcher's Block
+        break;
+      case ClassJob::Darkknight:
+        combo = { 3617, 3619, 3627 };// Hard Slash, Spinning Slash, Power Slash
+        break;
+      default:
+        return 0;
+    }
+
+    for( auto id : { combo[ 2 ], combo[ 1 ], combo[ 0 ] } )
+    {
+      auto pAction = getExdData().getRow< Excel::Action >( id );
+      if( !pAction )
+        continue;
+      const auto& data = pAction->data();
+      if( data.Level <= member.getLevel() && ( !data.ComboParent || data.ComboParent == member.getLastComboActionId() ) &&
+          tickCount >= companion.recasts[ data.RecastGroup ] && member.getTp() >= data.CostValue )
+        return id;
+    }
+    return 0;
+  }
+
+  uint16_t getAreaHeal( Common::ClassJob job )
+  {
+    switch( job )
+    {
+      case Common::ClassJob::Conjurer:
+      case Common::ClassJob::Whitemage:
+        return 124;// Medica
+      case Common::ClassJob::Scholar:
+        return 186;// Succor
+      case Common::ClassJob::Astrologian:
+        return 3600;// Helios
+      default:
+        return 0;
+    }
+  }
+
   uint16_t getHealAction( Common::ClassJob job )
   {
     switch( job )
@@ -334,7 +410,73 @@ namespace
            target.getBoundEncounterId() == member.getBoundEncounterId() &&
            Common::Util::distance( member.getPos(), target.getPos() ) <=
                    reach + ( target.isBattleNpc() ? target.getRadius() : 0.f ) &&
-           navigation.hasLineOfSight( member.getPos(), target.getPos() );
+           ( &member == &target || navigation.hasLineOfSight( member.getPos(), target.getPos() ) );
+  }
+
+  struct HealingTarget {
+    Entity::PlayerPtr pAlly;
+    int hp = 100;
+    uint16_t areaHeal = 0;
+  };
+
+  HealingTarget selectHealTarget( const Roster& state, Entity::Player& owner, size_t index )
+  {
+    HealingTarget result{ owner.getAsPlayer() };
+    const auto& member = state.lineup[ index ];
+    const auto& companion = state.companions[ index ];
+    const auto& pMember = companion.pActor;
+    if( state.travel != TravelMode::Follow || std::none_of( member.rules.begin(), member.rules.end(), []( const auto& rule ) {
+          return rule.condition >= OfflineRoster::PartyCritical || rule.action == OfflineRoster::HealParty;
+        } ) )
+      return result;
+
+    const auto spell = getAreaHeal( pMember->getClass() );
+    auto pSpell = spell ? getExdData().getRow< Excel::Action >( spell ) : nullptr;
+    float radius = 0.f;
+    if( pSpell && pSpell->data().Level <= pMember->getLevel() &&
+        pMember->getMp() >= Math::CalcStats::calculateMpCost( *pMember, pSpell->data().CostValue ) )
+      radius = pSpell->data().EffectRange;
+    int wounded = 0;
+    auto consider = [ & ]( const Entity::PlayerPtr& pAlly ) {
+      const auto hp = getHpPercent( *pAlly );
+      if( hp >= 100 || !pAlly->isAlive() || pAlly->getPartyId() != state.party )
+        return;
+      if( companion.visible && !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation ) )
+        return;
+      if( hp < result.hp )
+      {
+        result.hp = hp;
+        result.pAlly = pAlly;
+      }
+      if( radius && hp < 70 && Common::Util::distance( pMember->getPos(), pAlly->getPos() ) <= radius )
+        ++wounded;
+    };
+    consider( owner.getAsPlayer() );
+    for( const auto& ally : state.companions )
+    {
+      if( ally.visible && ally.pActor )
+        consider( ally.pActor );
+    }
+    if( wounded >= 2 && Common::Util::distance( pMember->getPos(), result.pAlly->getPos() ) <= radius )
+    {
+      result.areaHeal = spell;
+      result.pAlly = pMember;
+    }
+    return result;
+  }
+
+  bool isCombatActor( const Roster& state, Entity::Player& owner, Entity::Chara& actor )
+  {
+    if( state.travel != TravelMode::Follow || !state.party || state.party != owner.getPartyId() ||
+        !actor.isAlive() || actor.getTerritoryId() != owner.getTerritoryId() ||
+        actor.getBoundEncounterId() != owner.getBoundEncounterId() )
+      return false;
+    if( actor.isBattleNpc() )
+      return owner.isInRangeSet( actor.getAsBNpc() ) && actor.getAsBNpc()->hateListHasActor( owner.getAsChara() );
+    if( !OfflineParty::isCompanion( actor.getId() ) )
+      return &actor == &owner;
+    const auto& companion = state.companions[ actor.getId() - FIRST_COMPANION_ID ];
+    return companion.visible && companion.pActor.get() == &actor && companion.pActor->getPartyId() == state.party;
   }
 
   void enterTerritory( Entity::Player& owner, Roster& state )
@@ -345,14 +487,7 @@ namespace
     state.travel = TravelMode::StayOutside;
     for( auto& companion : state.companions )
     {
-      if( companion.pActor )
-      {
-        companion.cancelCast();
-        companion.pActor->removeCondition( Common::PlayerCondition::InCombat );
-        companion.pActor->setStance( Common::Stance::Passive );
-        companion.pActor->setAutoattack( false );
-        companion.pActor->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
-      }
+      companion.detach();
       if( companion.visible && companion.pActor )
         owner.freePlayerSpawnId( companion.pActor->getId() );
       companion.visible = false;
@@ -420,7 +555,7 @@ namespace
         continue;
       if( state.party && companion.pActor->getPartyId() == state.party && owner.getPartyId() == state.party )
         continue;
-      companion.cancelCast();
+      companion.detach();
       companion.clearEffects();
       if( companion.visible )
         owner.freePlayerSpawnId( companion.pActor->getId() );
@@ -503,6 +638,55 @@ Entity::PlayerPtr OfflineParty::find( uint32_t id )
   return nullptr;
 }
 
+// Companions have no territory cell. Only extend action snapshots, leaving normal
+// spawn, proximity aggro and network session lists untouched.
+std::set< Entity::GameObjectPtr > OfflineParty::getActionTargets( Entity::Chara& source, bool includeSelf )
+{
+  auto targets = source.getInRangeActors( includeSelf );
+  if( !enabled )
+    return targets;
+
+  for( const auto& [ id, state ] : rosters )
+  {
+    auto pOwner = state.pOwner.lock();
+    if( !pOwner || !isCombatActor( state, *pOwner, source ) )
+      continue;
+
+    if( isCompanion( source.getId() ) )
+    {
+      targets.insert( pOwner );
+      for( const auto& pMob : pOwner->m_inRangeBNpc )
+      {
+        if( pMob->getId() == source.getTargetId() && isCombatActor( state, *pOwner, *pMob ) )
+          targets.insert( pMob );
+      }
+    }
+
+    for( const auto& companion : state.companions )
+    {
+      auto pMember = companion.pActor;
+      if( pMember && ( includeSelf || pMember.get() != &source ) && isCombatActor( state, *pOwner, *pMember ) )
+        targets.insert( pMember );
+    }
+  }
+  return targets;
+}
+
+bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& target )
+{
+  if( !isCompanion( source.getId() ) && !isCompanion( target.getId() ) )
+    return true;
+
+  // A queued hit can outlive dismissal, a zone change or a new actor in the same slot.
+  for( const auto& [ id, state ] : rosters )
+  {
+    auto pOwner = state.pOwner.lock();
+    if( pOwner && isCombatActor( state, *pOwner, source ) && isCombatActor( state, *pOwner, target ) )
+      return true;
+  }
+  return false;
+}
+
 void OfflineParty::refreshStats( Entity::Player& member, CompanionGear& gear, bool restore )
 {
   gear.equip( member );
@@ -515,7 +699,7 @@ void OfflineParty::refreshStats( Entity::Player& member, CompanionGear& gear, bo
     member.updateModels( static_cast< Common::GearSetSlot >( slot ), *pItem );
   member.calculateStats();
   member.calculateItemLevel();
-  if( restore )
+  if( restore && member.getStatus() != Common::ActorStatus::Dead )
   {
     member.resetHp();
     member.resetMp();
@@ -628,7 +812,7 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
   const int jobId = member.job;
   auto& companion = state.companions[ slotIndex ];
   auto pMember = companion.pActor;
-  companion.cancelCast();
+  companion.detach();
   if( companion.visible )
   {
     owner.freePlayerSpawnId( pMember->getId() );
@@ -961,6 +1145,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   auto& state = rosters[ owner.getCharacterId() ];
+  state.pOwner = owner.getAsPlayer();
   if( tickCount < state.nextUpdate )
     return;
 
@@ -1089,6 +1274,24 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( !pMember )
       continue;
 
+    if( !pMember->isAlive() )
+    {
+      state.pNavigation->stop( i );
+      companion.leaveCombat();
+      continue;
+    }
+    if( pMember->getBoundEncounterId() != owner.getBoundEncounterId() )
+      companion.leaveCombat();
+    else if( !pMember->getActorIdToHateSlotMap().empty() )
+    {
+      // One enemy can reset while the leader is still fighting the rest of the pack.
+      for( const auto& pHated : pMember->getHateList() )
+      {
+        if( pHated && pHated->isBattleNpc() && ( !owner.isAlive() || !isCombatActor( state, owner, *pHated ) ) )
+          pHated->getAsBNpc()->deaggro( pMember );
+      }
+    }
+
     const auto job = pMember->getClass();
     const auto& member = state.lineup[ i ];
     const auto attackReach = OfflineRoster::isCaster( member.job ) ? 25.f : OfflineRoster::attackReach( member.job );
@@ -1101,32 +1304,27 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
     const bool hasEnemy = fighting && pEnemy && pEnemy->isAlive();
     pMember->setBoundEncounterId( owner.getBoundEncounterId() );
+    const auto hp = pMember->getHp();
     const auto mp = pMember->getMp();
     const auto tp = pMember->getTp();
     auto pCast = pMember->getCurrentAction();
     if( pCast )
     {
       // Keep the original target through the cast, even if the leader changes selection.
-      const auto targetId = pCast->getTargetId();
-      const bool support = targetId == owner.getId();
-      auto pActor = pMember->lookupTargetById( targetId );
-      auto pTarget = pActor ? pActor->getAsChara() : nullptr;
-      const auto reach = support ? 25.f : attackReach;
-      if( !owner.isAlive() || !pMember->isAlive() || ( companion.combatCast && !fighting ) ||
-          !pTarget || !inActionRange( *pMember, *pTarget, reach, *state.pNavigation ) ||
-          ( !support && ( !fighting || !pTarget->isBattleNpc() || !owner.isInRangeSet( pTarget ) ||
-                          !pTarget->getAsBNpc()->hateListHasActor( owner.getAsChara() ) ) ) )
+      auto pTarget = companion.pCastTarget.lock();
+      if( !owner.isAlive() || ( companion.combatCast && !fighting ) || !pTarget ||
+          !canResolveAction( *pMember, *pTarget ) ||
+          !inActionRange( *pMember, *pTarget, pTarget->isPlayer() ? 25.f : attackReach, *state.pNavigation ) )
         companion.cancelCast();
     }
 
     pMember->update( tickCount );
-    if( companion.visible && ( pMember->getMp() != mp || pMember->getTp() != tp ) )
+    if( companion.visible && ( pMember->getHp() != hp || pMember->getMp() != mp || pMember->getTp() != tp ) )
       getWorldServer().queueForPlayer( owner.getCharacterId(), std::make_shared< HudParamPacket >( *pMember ) );
     if( pMember->hasAction() )
       continue;
     if( pCast )
     {
-      pMember->clearInRangeSet();
       if( !pCast->isInterrupted() )
       {
         if( pCast->getId() == stoneskin )
@@ -1139,15 +1337,17 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         companion.nextAction = tickCount + 300;
       }
     }
+    const auto heal = selectHealTarget( state, owner, i );
     const auto action = OfflineRoster::decide( member, getHpPercent( owner ), hasEnemy ? getHpPercent( *pEnemy ) : 100,
-                                               tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy );
+                                               tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy, heal.hp );
     const bool automatic = action == OfflineRoster::AutoAttackPartyTarget;
     const bool attacking = automatic || action == OfflineRoster::Attack;
     pMember->setAutoattack( automatic );
-    const bool support = action == OfflineRoster::Heal || action == OfflineRoster::Guard;
-    const bool approachLeader = support && companion.visible &&
-                                ( Common::Util::distance( pMember->getPos(), anchor ) > 25.f ||
-                                  !state.pNavigation->hasLineOfSight( pMember->getPos(), anchor ) );
+    const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
+    const bool support = healing || action == OfflineRoster::Guard;
+    auto pAlly = action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
+    const bool approachLeader = support && companion.visible && pAlly != pMember &&
+                                !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
     const bool trackEnemy = hasEnemy && !approachLeader;
     const auto focus = trackEnemy ? pEnemy->getPos() : anchor;
     const auto range = trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
@@ -1157,6 +1357,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       if( companion.visible )
       {
+        companion.detach();
         owner.freePlayerSpawnId( pMember->getId() );
         companion.visible = false;
       }
@@ -1175,6 +1376,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         continue;
       getWorldServer().queueForPlayer( owner.getCharacterId(), pSpawn );
       Logger::info( "Companion slot {} spawn queued in territory {}", i + 1, state.territory );
+      // Keep the owner subscribed to deferred hits, status changes and death packets.
+      pMember->m_inRangePlayers.insert( owner.getAsPlayer() );
       companion.visible = true;
       refresh = true;
     }
@@ -1204,7 +1407,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       Network::Util::Packet::sendActorControl( owner, pMember->getId(), Network::ActorControl::ToggleWeapon, stance, 1 );
       Network::Util::Packet::sendActorControl( owner, pMember->getId(), Network::ActorControl::SetBattle, fighting );
     }
-    const auto targetId = attacking ? pEnemy->getId() : support ? owner.getId() : Common::INVALID_GAME_OBJECT_ID64;
+    const auto targetId = attacking ? pEnemy->getId() : support ? pAlly->getId()
+                                                                : Common::INVALID_GAME_OBJECT_ID64;
     if( targetId != pMember->getTargetId() || ( spawning && attacking ) )
     {
       pMember->setTargetId( targetId );
@@ -1215,13 +1419,20 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( waiting || !owner.isAlive() || !pMember->isAlive() || tickCount < companion.nextAction ||
         action == OfflineRoster::Wait )
       continue;
-    auto pTarget = attacking ? pEnemy->getAsChara() : owner.getAsChara();
+    auto pTarget = attacking ? pEnemy->getAsChara() : pAlly->getAsChara();
     const auto reach = attacking ? attackReach : 25.f;
-    if( !inActionRange( *pMember, *pTarget, reach, *state.pNavigation ) )
+    if( pTarget != pMember && !inActionRange( *pMember, *pTarget, reach, *state.pNavigation ) )
       continue;
 
-    const auto actionId = attacking ? getAttackAction( job ) :
-                          action == OfflineRoster::Heal ? getHealAction( job ) : stoneskin;
+    auto actionId = attacking ? getAttackAction( job ) : healing ? getHealAction( job )
+                                                                 : stoneskin;
+    if( action == OfflineRoster::HealParty && heal.areaHeal )
+      actionId = heal.areaHeal;
+    if( attacking && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank )
+    {
+      if( auto skill = getTankAction( companion, tickCount ) )
+        actionId = skill;
+    }
     auto pData = getExdData().getRow< Excel::Action >( actionId );
     auto pWeapon = pMember->getEquippedWeapon();
     if( !pData || !pWeapon )
@@ -1231,12 +1442,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( swing ? tickCount < companion.nextSwing : tickCount < companion.recasts[ data.RecastGroup ] )
       continue;
 
-    // Expose just this target and observer to the standard player action pipeline.
-    // Adding the companion to the territory would spawn it a second time.
-    pMember->m_inRangeActor.insert( pTarget );
-    pMember->m_inRangePlayers.insert( owner.getAsPlayer() );
-    const auto delta = pTarget->getPos() - pMember->getPos();
-    pMember->setRot( std::atan2( delta.x, delta.z ) );
+    if( pTarget != pMember )
+    {
+      const auto delta = pTarget->getPos() - pMember->getPos();
+      pMember->setRot( std::atan2( delta.x, delta.z ) );
+    }
     if( action == OfflineRoster::Guard )
     {
       auto pGuard = std::make_shared< GuardAction >( pMember, owner.getAsPlayer() );
@@ -1256,11 +1466,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( pMember->hasAction() )
     {
       companion.combatCast = fighting;
+      companion.pCastTarget = pTarget;
       state.pNavigation->stop( i );
     }
     else
     {
-      pMember->clearInRangeSet();
       companion.nextAction = tickCount + 600;
       if( data.CastTime )
         continue;
@@ -1362,7 +1572,7 @@ void OfflineParty::logout( Entity::Player& owner )
     return;
   for( auto& companion : it->second.companions )
   {
-    companion.cancelCast();
+    companion.detach();
     companion.clearEffects();
   }
   if( it->second.party && owner.getPartyId() == it->second.party && getPartyMgr().getParty( it->second.party ) )
@@ -1525,7 +1735,7 @@ bool OfflineParty::smokeTest()
       OfflineRoster::decide( tactics, 50, 10, true, true, true ) != OfflineRoster::Attack ||
       OfflineRoster::decide( tactics, 50, 80, true, true, true ) != OfflineRoster::Heal ||
       OfflineRoster::decide( tactics, 50, 0, true, false, false ) != OfflineRoster::Wait ||
-      OfflineRoster::decide( team[ 1 ], 80, 100, true, true, true ) != OfflineRoster::Guard )
+      OfflineRoster::decide( team[ 1 ], 50, 100, true, true, true ) != OfflineRoster::Guard )
     return false;
   pOwner->m_hp = 100;
   auto custom = tactics;
@@ -1540,9 +1750,18 @@ bool OfflineParty::smokeTest()
   std::istringstream legacy( "XIVPARTY3\n6 1 1 \"Test Healer\" 0 1 0 0 0 0 0 0\n"
                              "5 2 1 \"Test Archer\" 2 2 2 3 0 0 0 0\n" );
   const auto upgraded = OfflineRoster::read( legacy );
-  if( upgraded[ 0 ].rules[ 0 ].action != OfflineRoster::Heal || !upgraded[ 0 ].rules[ 0 ].outsideCombat ||
+  if( upgraded[ 0 ].rules[ 0 ].action != OfflineRoster::HealParty || !upgraded[ 0 ].rules[ 0 ].outsideCombat ||
       upgraded[ 1 ].rules[ 0 ].action != OfflineRoster::Wait || upgraded[ 1 ].rules[ 0 ].outsideCombat ||
       upgraded[ 1 ].distance != 2 || upgraded[ 1 ].targetRange != OfflineRoster::Mid )
+    return false;
+  std::istringstream oldHealers( "XIVPARTY5\n6 1 1 \"Test Healer\" 0 0 2 6 1 1 5 0 0 0 0 0\n"
+                                 "6 1 1 \"Custom Healer\" 0 0 2 1 1 1 5 0 0 0 0 0\n" );
+  const auto healers = OfflineRoster::read( oldHealers );
+  std::istringstream saved( OfflineRoster::write( healers ) );
+  const auto restoredHealers = OfflineRoster::read( saved );
+  if( OfflineRoster::decide( restoredHealers[ 0 ], 100, 100, false, false, false, 69 ) != OfflineRoster::HealParty ||
+      OfflineRoster::decide( restoredHealers[ 0 ], 100, 100, false, false, false, 70 ) != OfflineRoster::Wait ||
+      OfflineRoster::decide( restoredHealers[ 1 ], 30, 100, false, false, false, 10 ) != OfflineRoster::Heal )
     return false;
   Logger::info( "Role and gambit priority tests passed" );
 
@@ -1821,7 +2040,8 @@ bool OfflineParty::smokeTest()
     return false;
   std::istringstream oldTank( "XIVPARTY4\n1 1 1 \"Test Tank\" 1 0 0 5 2 0 5 0 0 0 0 0\n" );
   const auto tank = OfflineRoster::read( oldTank )[ 0 ];
-  if( OfflineRoster::decide( tank, 100, 100, true, true, true ) != OfflineRoster::Guard ||
+  if( OfflineRoster::decide( tank, 50, 100, true, true, true ) != OfflineRoster::Guard ||
+      OfflineRoster::decide( tank, 100, 100, true, true, true ) != OfflineRoster::AutoAttackPartyTarget ||
       OfflineRoster::decide( tank, 100, 100, false, true, true ) != OfflineRoster::AutoAttackPartyTarget ||
       OfflineRoster::decide( tank, 100, 100, false, false, false ) != OfflineRoster::Wait )
     return false;
@@ -1884,7 +2104,7 @@ bool OfflineParty::smokeTest()
   if( !pCreated->isAutoattackOn() || pFirstTarget->getHp() != firstHp || pSecondTarget->getHp() >= 1000 )
     return false;
   Logger::info( "Companion cutscene pause and combat resume passed" );
-  pFirstTarget->hateListRemove( pOwner );
+  pFirstTarget->hateListClear();
   if( !pOwner->isInCombat() )
     return false;
   pSecondTarget->hateListClear();
@@ -1965,7 +2185,8 @@ bool OfflineParty::smokeTest()
   resolveHits();
   if( !group[ 2 ].shield || pTank->hasAction() || !pTank->isAutoattackOn() ||
       pBlizzard->getHitChara() != pSecondTarget || pRuin->getHitChara() != pSecondTarget ||
-      pSecondTarget->getHp() >= enemyHp || pSecondTarget->getHateList().size() != 1 ||
+      pSecondTarget->getHp() >= enemyHp || !pSecondTarget->hateListHasActor( pMage ) ||
+      !pSecondTarget->hateListHasActor( pArcanist ) ||
       !pHealer->hasAction() || pHealer->getCurrentAction()->getId() != 119 )
     return false;
   auto pStone = pHealer->getCurrentAction();
@@ -1980,7 +2201,7 @@ bool OfflineParty::smokeTest()
   if( !pRetry || !dismissByName( *pOwner, pHealer->getName() ) || !pRetry->isInterrupted() || pHealer->hasAction() )
     return false;
   resolveHits();
-  pSecondTarget->hateListRemove( pOwner );
+  pSecondTarget->hateListClear();
   pFirstTarget->clearInRangeSet();
   pSecondTarget->clearInRangeSet();
   Logger::info( "Party cast wind-up, resources, guard, recast and interruption passed" );
@@ -2019,6 +2240,152 @@ bool OfflineParty::smokeTest()
     return false;
   Logger::info( "Launcher gear edits, combat deferral and ownership validation passed" );
   logout( *pOwner );
+
+  // Register a real hostile BNpc so Player::getHateList resolves the same
+  // territory entry for attack, healing enmity and dismissal.
+  pOwner->m_characterId = 125;
+  pOwner->setLevel( 20 );
+  pOwner->resetHp();
+  OfflineRoster::Lineup combat{};
+  combat[ 0 ] = { 1, 1, true, "Combat Tank" };
+  combat[ 1 ] = { 6, 1, true, "Combat Healer" };
+  OfflineRoster::applyDefaults( combat[ 0 ] );
+  OfflineRoster::applyDefaults( combat[ 1 ] );
+  combat[ 1 ].rules[ 1 ] = { OfflineRoster::Always, OfflineRoster::Wait };
+  persist( partyFolder + "125.party", OfflineRoster::write( combat ) );
+  persist( partyFolder + "125-0-1.progress", "20 0" );
+  persist( partyFolder + "125-1-6.progress", "20 0" );
+  update( *pOwner, 10000 );
+  auto pDefender = find( FIRST_COMPANION_ID );
+  auto pMedic = find( FIRST_COMPANION_ID + 1 );
+  if( !pDefender || !pMedic || pOwner->lookupTargetById( pDefender->getId() ) != pDefender )
+    return false;
+
+  auto pInfo = std::make_shared< Common::BNpcCacheEntry >();
+  for( uint32_t id = 1; id < 100; ++id )
+  {
+    auto pBase = getExdData().getRow< Excel::BNpcBase >( id );
+    if( pBase && pBase->data().Battalion != Common::Friendly )
+    {
+      pInfo->BaseId = id;
+      break;
+    }
+  }
+  constexpr uint32_t enemyId = 0x4ffffffe;
+  if( !pInfo->BaseId || pZone->getActiveBNpcByEntityId( enemyId ) )
+    return false;
+  pInfo->Level = 20;
+  pInfo->x = start.x;
+  pInfo->y = start.y;
+  pInfo->z = start.z;
+  auto pHostile = std::make_shared< Entity::BNpc >( enemyId, pInfo, *pZone, 10000, Common::Enemy );
+  pZone->pushActor( pHostile );
+  pOwner->addInRangeActor( pHostile );
+  pHostile->addInRangeActor( pOwner );
+  pOwner->setTargetId( enemyId );
+  pHostile->onActionHostile( pOwner, 1 );
+  update( *pOwner, 10100 );
+  resolveHits();
+  if( pHostile->hateListGetHighest() != pDefender || pHostile->getTargetId() != pDefender->getId() ||
+      pDefender->getLastComboActionId() != 9 )
+  {
+    Logger::error( "Tank opener failed, target {}, combo {}, HP {}", pHostile->getTargetId(),
+                   pDefender->getLastComboActionId(), pHostile->getHp() );
+    return false;
+  }
+  update( *pOwner, 12800 );
+  resolveHits();
+  if( pDefender->getLastComboActionId() != 11 )
+    return false;
+  const auto fullHp = pDefender->getHp();
+  pHostile->setLastAttack( 0 );
+  pHostile->autoAttack( pHostile->hateListGetHighest() );
+  resolveHits();
+  if( pDefender->getHp() >= fullHp || pOwner->getHp() != pOwner->getMaxHp() )
+    return false;
+  Logger::info( "Tank combo, enmity transfer and BNpc auto-attack passed" );
+
+  const auto tankHp = pDefender->getHp();
+  const auto medicHp = pMedic->getHp();
+  auto& actionMgr = Common::Service< Manager::ActionMgr >::ref();
+  actionMgr.handleTargetedAction( *pHostile, 454, enemyId, 0 );// Vulcan Burst
+  if( auto pBurst = pHostile->getCurrentAction() )
+  {
+    std::this_thread::sleep_for( std::chrono::milliseconds( pBurst->getCastTime() + 100 ) );
+    pHostile->Chara::update( Common::Util::getTimeMs() );
+  }
+  resolveHits();
+  if( pDefender->getHp() >= tankHp || pMedic->getHp() >= medicHp || pOwner->getHp() >= pOwner->getMaxHp() )
+  {
+    Logger::error( "Vulcan Burst failed, leader HP {}, tank {}/{}, healer {}/{}", pOwner->getHp(),
+                   pDefender->getHp(), tankHp, pMedic->getHp(), medicHp );
+    return false;
+  }
+  Logger::info( "BNpc area damage to the leader, tank and healer passed" );
+  pOwner->resetHp();
+  pMedic->resetHp();
+
+  pDefender->setHp( fullHp / 3 );
+  update( *pOwner, 13000 );
+  auto pCure = pMedic->getCurrentAction();
+  if( !pCure || pCure->getId() != 120 || pCure->getTargetId() != pDefender->getId() )
+    return false;
+  std::this_thread::sleep_for( std::chrono::milliseconds( pCure->getCastTime() + 100 ) );
+  update( *pOwner, 15000 );
+  resolveHits();
+  if( pDefender->getHp() <= fullHp / 3 || !pHostile->hateListHasActor( pMedic ) )
+    return false;
+  Logger::info( "Companion Cure targeting and healing enmity passed" );
+
+  pDefender->setHp( fullHp / 4 );
+  pMedic->setHp( pMedic->getMaxHp() / 3 );
+  update( *pOwner, 16000 );
+  auto pMedica = pMedic->getCurrentAction();
+  if( !pMedica || pMedica->getId() != 124 )
+    return false;
+  std::this_thread::sleep_for( std::chrono::milliseconds( pMedica->getCastTime() + 100 ) );
+  update( *pOwner, 19000 );
+  resolveHits();
+  if( pDefender->getHp() <= fullHp / 4 || pMedic->getHp() <= pMedic->getMaxHp() / 3 ||
+      pMedica->getHitCharas().size() != 3 )
+    return false;
+  Logger::info( "Medica party snapshot and multi-target healing passed" );
+
+  pHostile->setLastAttack( 0 );
+  pHostile->autoAttack( pDefender );
+  const auto hpBeforeDismiss = pDefender->getHp();
+  if( !dismissByName( *pOwner, pDefender->getName() ) )
+    return false;
+  if( pHostile->hateListHasActor( pDefender ) || pOwner->lookupTargetById( pDefender->getId() ) ||
+      pHostile->getTargetId() == pDefender->getId() )
+    return false;
+  pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
+  handleCommand( *pOwner, "!vparty call 1" );
+  update( *pOwner, 19100 );
+  auto pReplacement = find( FIRST_COMPANION_ID );
+  resolveHits();
+  if( !pReplacement || pReplacement == pDefender || pDefender->getHp() != hpBeforeDismiss ||
+      pReplacement->getHp() != pReplacement->getMaxHp() )
+    return false;
+  pHostile->onActionHostile( pReplacement, 10000 );
+  pReplacement->setHp( 1 );
+  pHostile->setLastAttack( 0 );
+  pHostile->autoAttack( pReplacement );
+  resolveHits();
+  pOwner->setLevel( 19 );
+  update( *pOwner, 19200 );
+  if( pReplacement->isAlive() || pReplacement->getStatus() != Common::ActorStatus::Dead ||
+      pHostile->hateListHasActor( pReplacement ) || pMedic->hasAction() || pReplacement->isAutoattackOn() )
+    return false;
+  Logger::info( "Companion slot reuse, KO and level sync passed" );
+  logout( *pOwner );
+  if( pHostile->getHateList().size() != 1 || pHostile->hateListGetHighest() != pOwner )
+    return false;
+  pHostile->hateListClear();
+  pHostile->clearInRangeSet();
+  pOwner->clearInRangeSet();
+  pZone->removeActor( pHostile );
+  Logger::info( "Companion dismissal, delayed hit and logout enmity cleanup passed" );
 
   for( int id = 1; id <= static_cast< int >( Common::ClassJob::Astrologian ); ++id )
   {

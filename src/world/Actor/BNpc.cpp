@@ -818,9 +818,7 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
   if( !isAlive() )
     return;
 
-  // Owner-only actors assist on an existing pull. They have no world session
-  // and must never become a separate loot recipient or a monster's target.
-  if( OfflineParty::isCompanion( pSource->getId() ) )
+  if( !OfflineParty::canResolveAction( *pSource, *this ) )
     return;
 
   hateListUpdate( pSource, aggro );
@@ -855,7 +853,8 @@ void BNpc::onDeath()
   {
     const auto& pHateEntry = hatePair.second;
     auto pPlayer = pHateEntry->m_pChara->getAsPlayer();
-    if( pPlayer )
+    // The owner's kill event already distributes companion experience.
+    if( pPlayer && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {
       // todo: get this outta here!
       taskMgr.queueTask( makeLootBNpcTask( *pPlayer, "testTable", 2000 ) );

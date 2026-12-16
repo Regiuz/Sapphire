@@ -54,12 +54,10 @@ public:
     if( !pActionBuilder )
       return;
 
-    for( auto& pActor : pSource->getInRangeActors() )
+    for( auto& pTarget : action.getHitCharas() )
     {
-      if( !pActor->isPlayer() )
+      if( !pTarget->isPlayer() )
         continue;
-
-      auto pTarget = pActor->getAsChara();
 
       // hellfire fail dmg is higher
       auto dmg = 1200;
