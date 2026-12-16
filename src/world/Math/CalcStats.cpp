@@ -110,7 +110,7 @@ std::unique_ptr< Sapphire::Common::Random::RandGenerator< float > > CalcStats::r
 float CalcStats::calculateBaseStat( const Chara& chara )
 {
   float base = 0.0f;
-  uint8_t level = chara.getLevel();
+  uint8_t level = chara.getEffectiveLevel();
 
   if( level > Common::MAX_PLAYER_LEVEL )
     level = Common::MAX_PLAYER_LEVEL;
@@ -129,12 +129,12 @@ uint32_t CalcStats::calculateMaxHp( Entity::Player& player )
   // More info here: https://docs.google.com/spreadsheets/d/1de06KGT0cNRUvyiXNmjNgcNvzBCCQku7jte5QxEQRbs/edit?usp=sharing
 
   auto classInfo = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) );
-  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( player.getLevel() );
+  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( player.getEffectiveLevel() );
 
   if( !classInfo || !paramGrowthInfo )
     return 0;
 
-  uint8_t level = player.getLevel();
+  uint8_t level = player.getEffectiveLevel();
 
   float baseStat = calculateBaseStat( player );
   auto vitStat = player.getStatValue( Common::BaseParam::Vitality );
@@ -161,12 +161,12 @@ uint32_t CalcStats::calculateMaxHp( Chara& chara )
   // More info here: https://docs.google.com/spreadsheets/d/1de06KGT0cNRUvyiXNmjNgcNvzBCCQku7jte5QxEQRbs/edit?usp=sharing
 
   auto classInfo = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( chara.getClass() ) );
-  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( chara.getLevel() );
+  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( chara.getEffectiveLevel() );
 
   if( !classInfo || !paramGrowthInfo )
     return 0;
 
-  uint8_t level = chara.getLevel();
+  uint8_t level = chara.getEffectiveLevel();
 
   auto vitMod = chara.getBonusStat( Common::BaseParam::Vitality );
   float baseStat = calculateBaseStat( chara );
@@ -188,7 +188,7 @@ uint32_t CalcStats::calculateMaxMp( Entity::Player& player )
   auto& exdData = Common::Service< Data::ExdData >::ref();
 
   auto classInfo = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) );
-  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( player.getLevel() );
+  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( player.getEffectiveLevel() );
 
   if( !classInfo || !paramGrowthInfo )
     return 0;
@@ -208,7 +208,7 @@ uint32_t CalcStats::calculateMaxMp( Entity::Player& player )
 uint16_t CalcStats::calculateMpCost( const Sapphire::Entity::Chara& chara, uint16_t baseCost )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( chara.getLevel() );
+  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( chara.getEffectiveLevel() );
   if( !paramGrowthInfo )
     return 0;
 
@@ -219,7 +219,7 @@ uint16_t CalcStats::calculateMpCost( const Sapphire::Entity::Chara& chara, uint1
 
 uint16_t CalcStats::blockProbability( const Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
   auto blockRate = static_cast< float >( chara.getStatValue( Common::BaseParam::BlockRate ) );
   auto levelVal =  static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
   uint16_t blockMod = chara.getModifier( Common::ParamModifier::BlockRate );
@@ -230,7 +230,7 @@ uint16_t CalcStats::blockProbability( const Chara& chara )
 float CalcStats::criticalHitProbability( const Chara& chara )
 {
   const auto& baseStats = chara.getStats();
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   // ⌊ 200 × ( CHR - subVal )/ divVal + 50 ⌋ / 10
   // CHR is the critical hit stat. Additional modifiers from (de)buffs get applied at the end
@@ -267,7 +267,7 @@ float CalcStats::autoAttackPotency( const Sapphire::Entity::Chara& chara )
 float CalcStats::weaponDamage( const Sapphire::Entity::Chara& chara, Common::BaseParam calcStat, float weaponDamage )
 {
   const auto& baseStats = chara.getStats();
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   auto mainVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::MAIN ] );
 
@@ -323,7 +323,7 @@ float CalcStats::weaponDamage( const Sapphire::Entity::Chara& chara, Common::Bas
 
 float CalcStats::calcAttackPower( const Sapphire::Entity::Chara& chara, uint32_t attackPower )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
   auto mainVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::MAIN ] );
 
   if( level <= 50 )
@@ -382,7 +382,7 @@ float CalcStats::healingMagicPower( const Sapphire::Entity::Chara& chara )
 
 float CalcStats::determination( const Sapphire::Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   auto mainVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::MAIN ] );
   auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
@@ -392,7 +392,7 @@ float CalcStats::determination( const Sapphire::Entity::Chara& chara )
 
 float CalcStats::tenacity( const Sapphire::Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   auto subVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
   auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
@@ -402,7 +402,7 @@ float CalcStats::tenacity( const Sapphire::Entity::Chara& chara )
 
 float CalcStats::speed( const Sapphire::Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   auto subVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
   auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
@@ -426,7 +426,7 @@ float CalcStats::speed( const Sapphire::Entity::Chara& chara )
 
 float CalcStats::criticalHitBonus( const Sapphire::Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
 
   auto subVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
   auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
@@ -436,13 +436,13 @@ float CalcStats::criticalHitBonus( const Sapphire::Entity::Chara& chara )
 
 float CalcStats::physicalDefence( const Entity::Chara& chara )
 {
-  auto divVal = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::DIV ];
+  auto divVal = levelTable[ chara.getEffectiveLevel() ][ Common::LevelTableEntry::DIV ];
   return std::floor( 15.f * chara.getStatValue( Common::BaseParam::Defense ) / divVal ) / 100.f;
 }
 
 float CalcStats::magicDefence( const Entity::Chara& chara )
 {
-  auto divVal = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::DIV ];
+  auto divVal = levelTable[ chara.getEffectiveLevel() ][ Common::LevelTableEntry::DIV ];
   return std::floor( 15.f * chara.getStatValue( Common::BaseParam::MagicDefense ) / divVal ) / 100.f;
 }
 
@@ -452,7 +452,7 @@ uint32_t CalcStats::calcBNpcDamageTaken( const Entity::Chara& source, const Enti
   // Lv58 earth sprite, unarmoured targets. Apply the observed curve to ordinary hits.
   // https://ku-so.hatenadiary.jp/entry/2015/11/03/211513
   constexpr float levelModifier[] = { 1.f, 1.f, 1.125f, 1.2f, 1.325f, 1.5f, 1.725f, 2.f };
-  const auto difference = std::clamp( source.getLevel() - target.getLevelSync(), 0, 7 );
+  const auto difference = std::clamp( source.getEffectiveLevel() - target.getEffectiveLevel(), 0, 7 );
   const auto type = static_cast< Common::ActionType >( attackType );
   const auto defence = type == Common::ActionType::Magical ? magicDefence( target ) : physicalDefence( target );
   const auto taken = target.getModifier( Common::ParamModifier::DamageTakenPercent );
@@ -462,7 +462,7 @@ uint32_t CalcStats::calcBNpcDamageTaken( const Entity::Chara& source, const Enti
 
 float CalcStats::blockStrength( const Sapphire::Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
   auto blockStrength = static_cast< float >( chara.getBonusStat( Common::BaseParam::BlockStrength ) );
   auto levelVal =  static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
 
@@ -487,7 +487,7 @@ float CalcStats::autoAttack( const Sapphire::Entity::Chara& chara, Common::BaseP
     autoAttackDelay = pItem->getDelay() / 1000.f;
   }
 
-  auto level = chara.getLevel();
+  auto level = chara.getEffectiveLevel();
   auto mainVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::MAIN ] );
 
   auto innerCalc = weaponDamage( chara, calcStat, wepDmg );
@@ -636,7 +636,7 @@ int32_t CalcStats::calcAggro( const Sapphire::Entity::Chara& source, int32_t val
 
 int32_t CalcStats::calcStatusAggro( const Sapphire::Entity::Chara& source )
 {
-  int32_t aggro = static_cast< int32_t >( levelTable[ source.getLevel() ][ Common::LevelTableEntry::THREAT ] );
+  int32_t aggro = static_cast< int32_t >( levelTable[ source.getEffectiveLevel() ][ Common::LevelTableEntry::THREAT ] );
   auto aggroMod = 1 - ( source.getModifier( Common::ParamModifier::EnmityReduction ) / 100 );
   return aggro * aggroMod;
 }
