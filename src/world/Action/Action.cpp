@@ -1,6 +1,8 @@
 #include "Action.h"
+#include "Resurrection.h"
 
 #include <Inventory/Item.h>
+#include <cstdlib>
 
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
@@ -118,8 +120,7 @@ bool Action::Action::init( uint16_t fallbackPotency )
   m_canTargetParty = m_actionData->data().SelectParty;
   m_canTargetFriendly = m_actionData->data().SelectAlliance;
   m_canTargetHostile = m_actionData->data().SelectEnemy;
-  // todo: this one doesn't look right based on whats in that col, probably has shifted
-  m_canTargetDead = m_actionData->data().SelectCorpse;
+  m_canTargetDead = m_pSource->isPlayer() && Resurrection::isSpell( m_id );
 
   // a default range is set by the game for the class/job
   if( m_range == -1 )
@@ -336,9 +337,8 @@ bool Action::Action::update()
     }
   }
 
-  if( m_pTarget && !m_pTarget->isAlive() )
+  if( m_pTarget && ( m_canTargetDead ? !Resurrection::canTarget( *m_pSource, *m_pTarget ) : !m_pTarget->isAlive() ) )
   {
-    // interrupt the cast if target died
     setInterrupted( Common::ActionInterruptType::RegularInterrupt );
     interrupt();
     return true;
@@ -398,7 +398,7 @@ void Action::Action::onStart()
   auto player = m_pSource->getAsPlayer();
 
   // check the lut too and see if we have something usable, otherwise cancel the cast
-  if( !scriptMgr.onStart( *this ) && !ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
+  if( !scriptMgr.onStart( *this ) && !m_canTargetDead && !ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
   {
     // script not implemented and insufficient lut data (no potencies)
     interrupt();
@@ -459,6 +459,13 @@ void Action::Action::onInterrupt()
 void Action::Action::execute()
 {
   assert( m_pSource );
+
+  if( m_canTargetDead && ( !m_pTarget || !Resurrection::canTarget( *m_pSource, *m_pTarget ) ||
+                           Resurrection::getSpell( *m_pSource->getAsPlayer() ) != getId() ) )
+  {
+    interrupt();
+    return;
+  }
 
   bool shouldInterrupt = false;
 
@@ -585,6 +592,15 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
 void Action::Action::buildActionResults()
 {
+  if( m_canTargetDead )
+  {
+    m_hitActors = { m_pTarget };
+    m_actionResultBuilder->revive( m_pTarget );
+    Network::Util::Packet::sendHudParam( *m_pSource );
+    m_actionResultBuilder->sendActionResults( m_hitActors );
+    return;
+  }
+
   snapshotAffectedActors( m_hitActors );
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
@@ -618,6 +634,20 @@ void Action::Action::buildActionResults()
     Manager::PlayerMgr::sendDebug( *player, "Hit target: pot: {} (c: {}, f: {}, r: {}), heal pot: {}, mpp: {}",
                                    m_lutEntry.potency, m_lutEntry.comboPotency, m_lutEntry.flankPotency, m_lutEntry.rearPotency,
                                    m_lutEntry.curePotency, m_lutEntry.restoreMPPercentage );
+  }
+
+  if( m_pSource->getClass() == ClassJob::Machinist )
+  {
+    if( getId() == 2868 && m_pSource->hasStatusEffect( 856 ) )
+    {
+      m_lutEntry.potency = 180;
+      m_pSource->removeSingleStatusEffectById( 856 );
+    }
+    else if( getId() == 2873 && m_pSource->hasStatusEffect( 857 ) )
+    {
+      m_lutEntry.potency = 200;
+      m_pSource->removeSingleStatusEffectById( 857 );
+    }
   }
 
   // when aoe, these effects are in the target whatever is hit first
@@ -733,7 +763,8 @@ void Action::Action::applyStatusEffect( bool isSelf, Entity::CharaPtr& target, E
     }
     case Common::StatusRefreshPolicy::ReplaceOrApply:
     {
-      if( ( status.flag & static_cast< uint32_t >( Common::StatusEffectFlag::ReplaceSameCaster ) && hasSameStatusFromSameCaster ) || hasSameStatus )
+      const bool sameCasterOnly = status.flag & static_cast< uint32_t >( Common::StatusEffectFlag::ReplaceSameCaster );
+      if( sameCasterOnly ? hasSameStatusFromSameCaster : hasSameStatus )
         pActionBuilder->replaceStatusEffect( referenceStatus, target, status.id, status.duration, 0, std::move( status.modifiers ), status.flag, statusToSource, status.groundAOE );
       else
         pActionBuilder->applyStatusEffect( target, status.id, status.duration, 0, status.modifiers, status.flag, statusToSource, true, status.groundAOE );
@@ -828,6 +859,26 @@ void Action::Action::handleJobAction()
   {
     switch( m_pSource->getClass() )
     {
+      case ClassJob::Pugilist:
+      case ClassJob::Monk:
+      {
+        // Form changes are applied by the action table after the hit.
+        if( !m_hitActors.empty() && ( getId() == 53 || getId() == 54 || getId() == 56 || getId() == 61 || getId() == 66 ) )
+          pPlayer->removeStatusEffectById( { 107, 108, 109 } );
+        break;
+      }
+      case ClassJob::Machinist:
+      {
+        // Split Shot and Slug Shot can enable the next shot for ten seconds.
+        if( !m_hitActors.empty() && ( getId() == 2866 || getId() == 2868 ) && std::rand() % 2 == 0 )
+        {
+          const uint16_t status = getId() == 2866 ? 856 : 857;
+          pPlayer->removeSingleStatusEffectById( status );
+          m_actionResultBuilder->applyStatusEffectSelf( status, 10000, 0, {},
+            static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ), true );
+        }
+        break;
+      }
       case ClassJob::Warrior:
       {
         Warrior::onAction( *pPlayer, *this );
@@ -895,10 +946,21 @@ bool Action::Action::playerPreCheck( Entity::Player& player )
 //  if( !m_actionData->canTargetHostile && m_pSource->getObjKind() != m_pTarget->getObjKind() )
 //    return false;
 
-  // todo: party/dead validation
-
-  // validate range
-
+  if( m_canTargetDead )
+  {
+    if( Resurrection::getSpell( player ) != getId() )
+      return false;
+    for( const auto& pActor : OfflineParty::getActionTargets( player, false, true ) )
+    {
+      if( pActor->getId() == m_targetId && pActor->isPlayer() )
+      {
+        m_pTarget = pActor->getAsChara();
+        break;
+      }
+    }
+    if( !m_pTarget || !Resurrection::canTarget( player, *m_pTarget ) )
+      return false;
+  }
 
   if( !hasResources() )
     return false;
@@ -1050,8 +1112,37 @@ void Action::Action::addActorFilter( World::Util::ActorFilterPtr filter )
   m_actorFilters.push_back( std::move( filter ) );
 }
 
+bool Action::Action::isAreaAttack() const
+{
+  return m_pSource->isBattleNpc() && hasCastTime() && !isInterrupted() &&
+         m_castType != Common::CastType::SingleTarget && !m_actorFilters.empty() &&
+         ( m_canTargetHostile || m_lutEntry.potency > 0 );
+}
+
+bool Action::Action::coversPosition( const Common::Vector3& pos ) const
+{
+  return !m_actorFilters.empty() && std::all_of( m_actorFilters.begin(), m_actorFilters.end(),
+    [&]( const auto& pFilter ) { return pFilter->contains( pos ); } );
+}
+
 void Action::Action::addDefaultActorFilters()
 {
+  const auto origin = m_castOrigin.value_or( m_pSource->getPos() );
+  auto aim = m_pos;
+  const auto distance = std::hypot( aim.x - origin.x, aim.z - origin.z );
+  const auto heading = m_castOrigin ? m_rot : m_pSource->getRot();
+  Common::Vector3 direction{ std::sin( heading ), 0.f, std::cos( heading ) };
+  if( distance > 0.001f )
+  {
+    direction.x = ( aim.x - origin.x ) / distance;
+    direction.z = ( aim.z - origin.z ) / distance;
+  }
+  else
+  {
+    aim.x = origin.x + direction.x;
+    aim.z = origin.z + direction.z;
+  }
+
   switch( m_castType )
   {
     case Common::CastType::SingleTarget:
@@ -1070,14 +1161,14 @@ void Action::Action::addDefaultActorFilters()
     }
     case Common::CastType::Box:
     {
-      auto filter = std::make_shared< World::Util::ActorFilterBox >( m_pos, m_effectWidth, m_effectRange + m_pSource->getRadius() );
+      auto filter = std::make_shared< World::Util::ActorFilterBox >( origin, direction, m_effectWidth, m_effectRange + m_pSource->getRadius() );
       addActorFilter( filter );
       break;
     }
     case Common::CastType::Cone:
     {
       // todo: account for Caster radius and Target radius
-      ConeEntry shapeEntry = { 0, 0 };
+      ConeEntry shapeEntry = { -0.7853982f, 0.7853982f };
       if( ActionShapeLut::validConeEntryExists( static_cast< uint16_t >( getId() ) ) )
       {
         shapeEntry = ActionShapeLut::getConeEntry( static_cast< uint16_t >( getId() ) );
@@ -1089,7 +1180,7 @@ void Action::Action::addDefaultActorFilters()
 
       auto rangeFilter = std::make_shared< World::Util::ActorFilterInRange >( m_castOrigin.value_or( m_pSource->getPos() ), m_effectRange + m_pSource->getRadius() );
       addActorFilter( rangeFilter );
-      auto coneFilter = std::make_shared< World::Util::ActorFilterCone >( m_castOrigin.value_or( m_pSource->getPos() ), m_pos, shapeEntry.startAngle, shapeEntry.endAngle );
+      auto coneFilter = std::make_shared< World::Util::ActorFilterCone >( origin, aim, shapeEntry.startAngle, shapeEntry.endAngle );
       addActorFilter( coneFilter );
       break;
     }

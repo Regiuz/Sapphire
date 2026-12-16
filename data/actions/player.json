@@ -935,7 +935,16 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 108,
+          "duration": 10000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -952,7 +961,16 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 109,
+          "duration": 10000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -986,7 +1004,16 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 107,
+          "duration": 10000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -1071,7 +1098,29 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 109,
+          "duration": 10000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        },
+        {
+          "id": 101,
+          "duration": 15000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 10
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1156,8 +1205,31 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 107,
+          "duration": 10000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
+      "target": [
+        {
+          "id": 246,
+          "duration": 21000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 50
+            }
+          ]
+        }
+      ]
     }
   },
   "67": {
@@ -1383,7 +1455,21 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 115,
+          "duration": 24000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 15
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1555,7 +1641,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 118,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 35
+            }
+          ]
+        }
+      ]
     }
   },
   "89": {
@@ -1606,7 +1706,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 119,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 30
+            }
+          ]
+        }
+      ]
     }
   },
   "92": {
@@ -2192,7 +2306,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 143,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 25
+            }
+          ]
+        }
+      ]
     }
   },
   "122": {
@@ -2379,7 +2507,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 144,
+          "duration": 12000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 50
+            }
+          ]
+        }
+      ]
     }
   },
   "133": {
@@ -2951,7 +3093,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 179,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   },
   "165": {
@@ -3229,7 +3385,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 189,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 35
+            }
+          ]
+        }
+      ]
     }
   },
   "179": {
@@ -32000,7 +32170,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 508,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   },
   "2258": {
@@ -39905,7 +40089,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 854,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 45
+            }
+          ]
+        }
+      ]
     }
   },
   "2870": {
@@ -39955,7 +40153,21 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 855,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 5
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -51628,7 +51840,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 838,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   },
   "3600": {
@@ -51781,7 +52007,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 843,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 45
+            }
+          ]
+        }
+      ]
     }
   },
   "3609": {
@@ -51990,7 +52230,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 741,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   },
   "3621": {

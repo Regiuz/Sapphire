@@ -3,7 +3,7 @@
 #include "Actor/GameObject.h"
 #include "Util/Util.h"
 #include "Util/UtilMath.h"
-#include <math.h>
+#include <cmath>
 
 
 Sapphire::World::Util::ActorFilterInRange::ActorFilterInRange( Common::Vector3 aoePos,
@@ -15,13 +15,16 @@ Sapphire::World::Util::ActorFilterInRange::ActorFilterInRange( Common::Vector3 a
 
 bool Sapphire::World::Util::ActorFilterInRange::conditionApplies( Entity::GameObject& actor )
 {
-  auto radius = m_radius;
+  if( actor.isPlayer() )
+    return contains( actor.getPos() );
 
-  // todo: does transfiguration status give player a larger hitbox?
-  if( !actor.isPlayer() )
-    radius += actor.getAsChara()->getRadius();
+  const auto radius = m_radius + actor.getAsChara()->getRadius();
+  return Common::Util::distance( m_aoePos, actor.getPos() ) <= radius;
+}
 
-  return Sapphire::Common::Util::distance( m_aoePos, actor.getPos() ) <= radius;
+bool Sapphire::World::Util::ActorFilterInRange::contains( const Common::Vector3& pos ) const
+{
+  return Common::Util::distance( m_aoePos, pos ) <= m_radius;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,20 +41,27 @@ bool Sapphire::World::Util::ActorFilterSingleTarget::conditionApplies( Entity::G
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-Sapphire::World::Util::ActorFilterBox::ActorFilterBox( Common::Vector3 aoePos, uint16_t width, uint16_t height ) :
-  m_aoePos( aoePos ),
+Sapphire::World::Util::ActorFilterBox::ActorFilterBox( Common::Vector3 origin, Common::Vector3 direction,
+                                                       float width, float length ) :
+  m_aoePos( origin ),
+  m_direction( direction ),
   m_width( width ),
-  m_height( height )
+  m_length( length )
 {
 }
 
 bool Sapphire::World::Util::ActorFilterBox::conditionApplies( Entity::GameObject& actor )
 {
-  // todo: factor in target actor radius
-  return actor.getPos().x < m_aoePos.x + m_width &&
-      actor.getPos().x > m_aoePos.x &&
-      actor.getPos().y < m_aoePos.y + m_height &&
-      actor.getPos().y > m_aoePos.y;
+  return contains( actor.getPos() );
+}
+
+bool Sapphire::World::Util::ActorFilterBox::contains( const Common::Vector3& pos ) const
+{
+  const auto dx = pos.x - m_aoePos.x;
+  const auto dz = pos.z - m_aoePos.z;
+  const auto forward = dx * m_direction.x + dz * m_direction.z;
+  const auto sideways = dx * m_direction.z - dz * m_direction.x;
+  return forward >= 0.f && forward <= m_length && std::abs( sideways ) <= m_width * 0.5f;
 }
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -62,14 +72,18 @@ Sapphire::World::Util::ActorFilterCone::ActorFilterCone( Common::Vector3 startPo
 
 bool Sapphire::World::Util::ActorFilterCone::conditionApplies( Entity::GameObject& actor )
 {
-  Common::Vector3 targetPos = actor.getPos();
-  
-  float angleToCurrentTarget = Sapphire::Common::Util::calcAngTo( m_startPos.x, m_startPos.z, targetPos.x, targetPos.z );
-  float angleToSkillTarget = Sapphire::Common::Util::calcAngTo( m_startPos.x, m_startPos.z, m_skillTargetPos.x, m_skillTargetPos.z );
-  angleToCurrentTarget = angleToCurrentTarget - angleToSkillTarget; // Checking angle in world rotation
+  return contains( actor.getPos() );
+}
+
+bool Sapphire::World::Util::ActorFilterCone::contains( const Common::Vector3& targetPos ) const
+{
+  const auto heading = std::atan2( m_skillTargetPos.z - m_startPos.z, m_skillTargetPos.x - m_startPos.x );
+  auto angleToCurrentTarget = std::atan2( targetPos.z - m_startPos.z, targetPos.x - m_startPos.x ) - heading;
 
   if( angleToCurrentTarget < -PI )
     angleToCurrentTarget += 2 * PI;
+  else if( angleToCurrentTarget > PI )
+    angleToCurrentTarget -= 2 * PI;
 
   if( m_startAngle > m_endAngle ) // start -> end wraps around
   {

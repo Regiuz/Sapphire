@@ -42,6 +42,8 @@ namespace Sapphire::World::Action
     Entity::CharaPtr getSourceChara() const;
 
     bool isInterrupted() const;
+    bool isAreaAttack() const;
+    bool coversPosition( const Common::Vector3& pos ) const;
 
     int getInterruptTickCount() const;
     void addInterruptTickCount();

@@ -22,8 +22,8 @@ namespace Sapphire::World
     static void creditQuest( Entity::Player& owner, uint32_t gainedExp );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );
-    static std::set< Entity::GameObjectPtr > getActionTargets( Entity::Chara& source, bool includeSelf = false );
-    static bool canResolveAction( Entity::Chara& source, Entity::Chara& target );
+    static std::set< Entity::GameObjectPtr > getActionTargets( Entity::Chara& source, bool includeSelf = false, bool includeDead = false );
+    static bool canResolveAction( Entity::Chara& source, Entity::Chara& target, bool includeDead = false );
     static bool handleCommand( Entity::Player& owner, const std::string& message );
     static bool dismissByName( Entity::Player& owner, const std::string& name );
     static bool smokeTest();

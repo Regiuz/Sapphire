@@ -1,4 +1,5 @@
 #include "CompanionNavigation.h"
+#include "Action/Action.h"
 
 #include <Logging/Logger.h>
 #include <Util/UtilMath.h>
@@ -83,7 +84,10 @@ void CompanionNavigation::advance( float seconds )
       continue;
     const auto& from = previous[ i ];
     const auto to = getPosition( agent.id );
-    if( ( from.x == to.x && from.z == to.z ) || !blocked( from, to ) )
+    const auto obstructed = [&]( const Position& point ) {
+      return blocked( from, point ) || ( !m_hazards.empty() && !unsafe( from ) && unsafe( point ) );
+    };
+    if( ( from.x == to.x && from.z == to.z ) || !obstructed( to ) )
       continue;
 
     // Try short turns to either side. Move the corridor as well as the actor so
@@ -97,17 +101,17 @@ void CompanionNavigation::advance( float seconds )
     {
       const float angle = heading + turn * 0.52359878f;
       Position candidate{ from.x + stride * std::sin( angle ), from.y, from.z + stride * std::cos( angle ) };
-      if( blocked( from, candidate ) || !hasLineOfSight( from, candidate ) )
+      if( obstructed( candidate ) || !hasLineOfSight( from, candidate ) )
         continue;
       const float desired[]{ candidate.x, candidate.y, candidate.z };
       if( pAgent->corridor.movePosition( desired, &m_query, &m_filter ) )
       {
         std::copy_n( pAgent->corridor.getPos(), 3, pAgent->npos );
-        if( !blocked( from, getPosition( agent.id ) ) )
+        if( !obstructed( getPosition( agent.id ) ) )
           break;
       }
     }
-    if( blocked( from, getPosition( agent.id ) ) )
+    if( obstructed( getPosition( agent.id ) ) )
     {
       const float origin[]{ from.x, from.y, from.z };
       pAgent->corridor.movePosition( origin, &m_query, &m_filter );
@@ -118,9 +122,87 @@ void CompanionNavigation::advance( float seconds )
   }
 }
 
-void CompanionNavigation::update( uint64_t tickCount, std::vector< Obstacle > obstacles )
+bool CompanionNavigation::unsafe( const Position& position ) const
 {
+  for( const auto& hazard : m_hazards )
+  {
+    auto pAction = hazard.lock();
+    if( pAction && pAction->coversPosition( position ) )
+      return true;
+  }
+  return false;
+}
+
+bool CompanionNavigation::planEscape( size_t slot, const Position& position )
+{
+  auto& agent = m_agents[ slot ];
+  const auto clear = [&]( const Position& floor ) {
+    return !unsafe( floor ) && !unsafe( { floor.x + 0.45f, floor.y, floor.z } ) &&
+           !unsafe( { floor.x - 0.45f, floor.y, floor.z } ) && !unsafe( { floor.x, floor.y, floor.z + 0.45f } ) &&
+           !unsafe( { floor.x, floor.y, floor.z - 0.45f } );
+  };
+
+  if( agent.evading )
+  {
+    if( !m_hazards.empty() && !clear( position ) && clear( agent.escape ) &&
+        !blocked( position, agent.escape ) && hasLineOfSight( position, agent.escape ) )
+      return true;
+    agent.evading = false;
+    stop( slot );
+  }
+
+  if( agent.id < 0 || !unsafe( position ) )
+    return false;
+
+  // Only interrupt a cast if there is actually somewhere to go. A raid-wide
+  // attack must not cause everyone to abandon their casts and run away.
+  float best = 100.f;
+  for( int ring = 1; ring <= 14 && ring < best + 1.f; ++ring )
+  {
+    for( int j = 0; j < 20; ++j )
+    {
+      const auto angle = j * 0.31415927f + slot * 0.67f;
+      Position candidate{ position.x + std::sin( angle ) * ring, position.y, position.z + std::cos( angle ) * ring };
+      Position floor{};
+      if( unsafe( candidate ) || !project( candidate, floor ) || !clear( floor ) ||
+          blocked( position, floor ) || !hasLineOfSight( position, floor ) )
+        continue;
+      float height = 0.f;
+      if( !m_ground.empty() && !m_ground.getHeight( floor.x, floor.y, floor.z, height ) )
+        continue;
+      float score = Common::Util::distance( position, floor );
+      for( const auto& other : m_agents )
+      {
+        if( &other != &agent && other.id >= 0 )
+        {
+          const auto occupied = other.evading ? other.escape : getPosition( other.id );
+          score += std::max( 0.f, 1.4f - Common::Util::distance( occupied, floor ) ) * 2.f;
+        }
+      }
+      if( score < best )
+      {
+        best = score;
+        agent.escape = floor;
+        agent.evading = true;
+        agent.nextPlan = 0;
+      }
+    }
+  }
+  return agent.evading;
+}
+
+void CompanionNavigation::update( uint64_t tickCount, std::vector< Obstacle > obstacles,
+                                  std::vector< std::weak_ptr< Action::Action > > hazards )
+{
+  m_hazards = std::move( hazards );
   m_obstacles = std::move( obstacles );
+  // Brake before the next crowd step if a new telegraph cuts across a path.
+  for( size_t i = 0; i < m_agents.size() && !m_hazards.empty(); ++i )
+  {
+    const auto& agent = m_agents[ i ];
+    if( agent.id >= 0 && agent.moving && !agent.evading && unsafe( agent.goal ) && !unsafe( getPosition( agent.id ) ) )
+      stop( i );
+  }
   if( m_ready && m_lastUpdate && tickCount > m_lastUpdate )
   {
     // Bound catch-up after loading and integrate in at most 50 ms steps.
@@ -233,7 +315,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   {
     if( j && j % 18 == 0 && best < 1.e9f )
       break;
-    const float angle = approach + ( j % 18 ) * 2.39996323f;
+    const float angle = approach + ( j % 18 ) * ( combat && m_agents[ slot ].tanking ? 0.34906585f : 2.39996323f );
     const int ring = j % 3;
     float radius = 1.7f + ring * 0.85f;
     if( combat )
@@ -246,16 +328,28 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
     Position candidate{ center.x + std::sin( angle ) * radius, center.y, center.z + std::cos( angle ) * radius };
     Position floor{};
     if( !project( candidate, floor ) || Common::Util::distance( center, floor ) < targetRadius + 1.15f ||
-        blocked( floor, floor ) )
+        blocked( floor, floor ) || unsafe( floor ) )
       continue;
     if( combat && ( Common::Util::distance( center, floor ) > radius + 0.35f ||
                     Common::Util::distance( owner, floor ) > 29.f ) )
       continue;
     float score = Common::Util::distance( from, floor );
-    if( blocked( from, floor ) )
-      score += 12.f;
-    if( combat )
-      score += Common::Util::distance( owner, floor ) * 0.35f;
+    if( combat && m_agents[ slot ].tanking )
+    {
+      // Work around the hitbox in visible steps, facing the enemy away
+      // from the leader through normal enmity and BNpc facing updates.
+      if( blocked( from, floor ) || !hasLineOfSight( from, floor ) )
+        continue;
+      const auto angleToFloor = std::atan2( floor.x - center.x, floor.z - center.z );
+      score = score * 0.15f + ( 1.f + std::cos( angleToFloor - approach ) ) * radius * 2.f;
+    }
+    else
+    {
+      if( blocked( from, floor ) )
+        score += 12.f;
+      if( combat )
+        score += Common::Util::distance( owner, floor ) * 0.35f;
+    }
     for( size_t k = 0; k < m_agents.size(); ++k )
     {
       if( slot == k || m_agents[ k ].id < 0 )
@@ -276,7 +370,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   if( best < 1.e9f )
     return true;
   // Only fall back to the leader's position if the floor there is free.
-  if( combat || blocked( center, center ) )
+  if( combat || blocked( center, center ) || unsafe( center ) )
     return false;
   result = center;
   float height = 0.f;
@@ -519,12 +613,55 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
     if( Common::Util::distance( pos, bossPos ) > bossRadius + 4.f )
       return false;
     Logger::info( "Companion avoided a monster entering its planned route" );
+
+    // The first boss can be backed against a cliff. Find a second site
+    // with an unobstructed melee ring to test circling the target.
+    crowd.remove( 0 );
+    Position arena{};
+    Position leader{};
+    bool found = false;
+    for( int i = 0; i < 256 && !found; ++i )
+    {
+      float sample[]{ start.x + ( i % 16 - 8 ) * 10.f, start.y, start.z + ( i / 16 - 8 ) * 10.f };
+      if( dtStatusFailed( crowd.m_query.findNearestPoly( sample, extent, &crowd.m_filter, &first, a ) ) || !first )
+        continue;
+      arena = { a[ 0 ], a[ 1 ], a[ 2 ] };
+      found = crowd.project( { arena.x, arena.y, arena.z + 10.f }, leader ) && crowd.hasLineOfSight( arena, leader );
+      for( int step = 0; step < 18 && found; ++step )
+      {
+        const auto angle = step * 0.34906585f;
+        Position candidate{ arena.x + 5.8f * std::sin( angle ), arena.y, arena.z + 5.8f * std::cos( angle ) };
+        Position floor{};
+        found = crowd.project( candidate, floor ) && crowd.hasLineOfSight( arena, floor ) &&
+                crowd.hasLineOfSight( floor, arena );
+      }
+    }
+    if( !found )
+    {
+      Logger::error( "No open area for tank positioning test" );
+      return false;
+    }
+    for( int tick = 0; tick < 140; ++tick )
+    {
+      time += 100;
+      crowd.update( time, { { arena, bossRadius } } );
+      if( !crowd.step( 0, time, leader, arena, 1.8f, pos, 0, bossRadius, true ) ||
+          Common::Util::distance( pos, arena ) < bossRadius + companionRadius )
+        return false;
+    }
+    if( pos.z > arena.z - bossRadius || Common::Util::distance( pos, arena ) > bossRadius + 4.f )
+    {
+      Logger::error( "Tank failed to round the large target, offset {}, gap {}", pos.z - arena.z,
+                     Common::Util::distance( pos, arena ) - bossRadius );
+      return false;
+    }
+    Logger::info( "Tank rounded the hitbox and held the enemy facing away from the party" );
   }
   return true;
 }
 
 bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus,
-                                float targetDistance, Position& position, int spacing, float targetRadius )
+                                float targetDistance, Position& position, int spacing, float targetRadius, bool tanking )
 {
   auto& agent = m_agents[ slot ];
   agent.spacing = spacing;
@@ -564,7 +701,24 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   // search can select a different floor at a seam or underneath a bridge.
   const auto surface = getPosition( agent.id );
   const bool supported = followGround( agent, surface, position );
-  const bool rangeChanged = agent.targetDistance != targetDistance || agent.targetRadius != targetRadius;
+  tanking = tanking && Common::Util::distance( owner, focus ) > 1.f;
+  const bool rangeChanged = agent.targetDistance != targetDistance || agent.targetRadius != targetRadius ||
+                            agent.tanking != tanking;
+  agent.tanking = tanking;
+  if( agent.evading )
+  {
+    if( !agent.moving || Common::Util::distance( agent.goal, agent.escape ) > 0.1f )
+    {
+      Position floor{};
+      const auto ref = project( agent.escape, floor );
+      const float point[]{ floor.x, floor.y, floor.z };
+      pAgent->params.maxSpeed = agent.pace = 7.5f;
+      agent.goal = agent.escape;
+      agent.moving = ref && m_pCrowd->requestMoveTarget( agent.id, ref, point );
+      agent.evading = agent.moving;
+    }
+    return true;
+  }
   agent.targetDistance = targetDistance;
   agent.targetRadius = targetRadius;
   if( !rangeChanged && tickCount < agent.nextPlan )
@@ -608,16 +762,21 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   const bool stalled = tickCount - agent.lastProgress >= 1500;
   // Don't park in a doorway as soon as the leader comes into view. Finish
   // walking to the reserved spot so the agents behind can clear the turn.
-  const bool settled = supported && distance >= minimum && distance < stop && !blocked( surface, surface ) &&
+  const bool facingAway = !tanking || ( surface.x - focus.x ) * ( owner.x - focus.x ) +
+                                        ( surface.z - focus.z ) * ( owner.z - focus.z ) <
+                                          -0.85f * ( distance + targetRadius ) * Common::Util::distance( owner, focus );
+  const bool settled = facingAway && supported && distance >= minimum && distance < stop && !blocked( surface, surface ) &&
                        ( !combat || Common::Util::distance( surface, owner ) <= 29.f ) &&
                        ( !agent.moving || Common::Util::distance( surface, agent.goal ) < 0.65f ) &&
                        hasLineOfSight( surface, focus );
   if( agent.moving && !rangeChanged && !settled && !stalled && Common::Util::distance( focus, agent.anchor ) <= 0.8f &&
+      ( !tanking || Common::Util::distance( surface, agent.goal ) > 0.6f ) &&
       pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && !blocked( agent.goal, agent.goal ) &&
-      hasLineOfSight( agent.goal, focus ) )
+      !unsafe( agent.goal ) && hasLineOfSight( agent.goal, focus ) )
     return true;
   Position target{};
-  if( settled || !chooseGoal( slot, focus, surface, owner, targetDistance, target ) ||
+  if( settled || ( !m_hazards.empty() && !unsafe( surface ) && unsafe( focus ) && !combat ) ||
+      !chooseGoal( slot, focus, surface, owner, targetDistance, target ) ||
       ( combat && Common::Util::distance( surface, target ) < 0.45f ) )
   {
     if( agent.moving )

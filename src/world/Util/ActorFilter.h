@@ -15,6 +15,7 @@ namespace Sapphire::World::Util
     ActorFilter() = default;
     virtual ~ActorFilter() = default;
     virtual bool conditionApplies( Entity::GameObject& actor ) = 0;
+    virtual bool contains( const Common::Vector3& pos ) const { return false; }
   };
 
   using ActorFilterPtr = std::shared_ptr< ActorFilter >;
@@ -28,6 +29,7 @@ namespace Sapphire::World::Util
   public:
     ActorFilterInRange( Common::Vector3 aoePos, float range );
     bool conditionApplies( Entity::GameObject& actor ) override;
+    bool contains( const Common::Vector3& pos ) const override;
   };
 
   /////////////////////////////////////////////////////////////////////////////
@@ -46,11 +48,13 @@ namespace Sapphire::World::Util
   class ActorFilterBox : public ActorFilter
   {
     Common::Vector3 m_aoePos;
-    uint16_t m_width;
-    uint16_t m_height;
+    Common::Vector3 m_direction;
+    float m_width;
+    float m_length;
   public:
-    explicit ActorFilterBox( Common::Vector3 aoePos, uint16_t width, uint16_t height );
+    ActorFilterBox( Common::Vector3 origin, Common::Vector3 direction, float width, float length );
     bool conditionApplies( Entity::GameObject& actor ) override;
+    bool contains( const Common::Vector3& pos ) const override;
   };
 
   /////////////////////////////////////////////////////////////////////////////
@@ -65,6 +69,7 @@ namespace Sapphire::World::Util
   public:
     explicit ActorFilterCone( Common::Vector3 startPos, Common::Vector3 skillTargetPos, float startAngle, float endAngle );
     bool conditionApplies( Entity::GameObject& actor ) override;
+    bool contains( const Common::Vector3& pos ) const override;
   };
 }
 

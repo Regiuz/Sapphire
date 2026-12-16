@@ -21,6 +21,7 @@
 #include "Network/Util/PacketUtil.h"
 
 #include "Action/Action.h"
+#include "Action/Resurrection.h"
 
 #include "Session.h"
 #include "WorldServer.h"
@@ -580,19 +581,22 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     {
       break;
     }
+    case PacketCommand::RAISE_CANCEL:
+      player.removeSingleStatusEffectById( Sapphire::World::Action::Resurrection::PendingRaise );
+      break;
     case PacketCommand::REVIVE: // return dead / accept raise
     {
       auto& warpMgr = Service< WarpMgr >::ref();
       switch( static_cast < ResurrectType >( data.Arg0 ) )
       {
         case ResurrectType::RaiseSpell:
-          // todo: handle raise case (set position to raiser, apply weakness status, set hp/mp/tp as well as packet)
-          warpMgr.requestPlayerTeleport( player, player.getHomepoint(), 5 );
+          Sapphire::World::Action::Resurrection::accept( player );
           break;
         case ResurrectType::Return:
         {
           if( !pZone || player.getStatus() != ActorStatus::Dead || player.hasCondition( PlayerCondition::BetweenAreas ) )
             break;
+          player.removeSingleStatusEffectById( Sapphire::World::Action::Resurrection::PendingRaise );
 
           if( auto instance = pZone->getAsInstanceContent() )
           {

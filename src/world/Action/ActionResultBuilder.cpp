@@ -151,6 +151,13 @@ void ActionResultBuilder::replaceStatusEffectSelf( Sapphire::StatusEffect::Statu
   addResultToActor( m_sourceChara, nextResult );
 }
 
+void ActionResultBuilder::revive( Entity::CharaPtr& target )
+{
+  auto pResult = make_ActionResult( m_sourceChara, target );
+  pResult->revive();
+  addResultToActor( target, pResult );
+}
+
 void ActionResultBuilder::mount( Entity::CharaPtr& target, uint16_t mountId )
 {
   ActionResultPtr nextResult = make_ActionResult( m_sourceChara, target );

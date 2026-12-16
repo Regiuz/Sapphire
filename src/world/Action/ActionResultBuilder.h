@@ -45,6 +45,7 @@ namespace Sapphire::World::Action
                               const std::vector< StatusModifier >& modifiers, uint32_t flag = 0, bool statusToSource = false, const World::Action::GroundAOE& groundAOE = {} );
     void replaceStatusEffectSelf( Sapphire::StatusEffect::StatusEffectPtr& pOldStatus, uint16_t statusId, uint32_t duration, uint8_t param,
                                   const std::vector< World::Action::StatusModifier >& modifiers, uint32_t flag = 0, const World::Action::GroundAOE& groundAOE = {} );
+    void revive( Entity::CharaPtr& target );
     void mount( Entity::CharaPtr& target, uint16_t mountId );
 
     void sendActionResults( const std::vector< Entity::CharaPtr >& targetList );

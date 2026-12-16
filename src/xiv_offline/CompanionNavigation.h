@@ -10,6 +10,11 @@
 
 namespace Sapphire::World
 {
+  namespace Action
+  {
+    class Action;
+  }
+
   class CompanionNavigation
   {
     using Position = Common::Vector3;
@@ -31,6 +36,9 @@ namespace Sapphire::World
       Position lastPosition{};
       bool hasPosition = false;
       bool moving = false;
+      bool tanking = false;
+      bool evading = false;
+      Position escape{};
       float pace = 7.5f;
       float targetDistance = 0.f;
       float targetRadius = 0.f;
@@ -42,6 +50,8 @@ namespace Sapphire::World
     // Share the territory mesh, but never let Detour resolve a companion collision by moving a BNpc.
     std::unique_ptr< dtCrowd > m_pCrowd;
     std::vector< Obstacle > m_obstacles;
+    std::vector< std::weak_ptr< Action::Action > > m_hazards;
+    bool unsafe( const Position& position ) const;
     uint64_t m_lastUpdate = 0;
     Common::Navi::GroundMesh m_ground;
     dtNavMeshQuery m_query;
@@ -64,9 +74,11 @@ namespace Sapphire::World
     void remove( size_t slot );
     void stop( size_t slot );
     float getSpeed( size_t slot ) const;
-    void update( uint64_t tickCount, std::vector< Obstacle > obstacles );
+    void update( uint64_t tickCount, std::vector< Obstacle > obstacles,
+                 std::vector< std::weak_ptr< Action::Action > > hazards = {} );
+    bool planEscape( size_t slot, const Position& position );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
-               Position& position, int spacing = 0, float targetRadius = 0.f );
+               Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false );
     bool hasLineOfSight( const Position& start, const Position& end ) const;
     static bool smokeTest( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start );
   };

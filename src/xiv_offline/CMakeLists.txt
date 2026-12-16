@@ -17,6 +17,7 @@ target_sources( server PRIVATE
 )
 
 target_sources( world PRIVATE
+  CompanionCombat.h
   CompanionGear.cpp
   CompanionGear.h
   CompanionNavigation.cpp

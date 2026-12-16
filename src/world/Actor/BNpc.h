@@ -79,6 +79,7 @@ namespace Sapphire::Entity
     void createSubActors( const std::vector< std::string >& names );
     SubActor* getSubActor( const std::string& name );
     void cancelSubActors();
+    const std::vector< SubActor >& getSubActors() const { return m_subActors; }
     void setEncounterHp( uint32_t hp ) { m_hp = m_maxHp = hp; }
     size_t getSubActorCount() const { return m_subActors.size(); }
 
