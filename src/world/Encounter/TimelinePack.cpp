@@ -144,6 +144,8 @@ namespace Sapphire::World::Encounter
       if( actorType == TimelineActorType::BattleNpc )
       {
         actor.setTypeBNpc( actor.m_name, actor.m_layoutId );
+        actor.m_spawnTemplate = actorV.contains( "binding" ) && actorV.at( "binding" ).at( "activation" ) == "timeline" &&
+                                actorV.at( "phases" ).empty() && actorV.at( "subactors" ).empty();
       }
       else if( actorType == TimelineActorType::EventObject )
       {

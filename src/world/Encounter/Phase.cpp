@@ -51,7 +51,20 @@ namespace Sapphire::World::Encounter
   {
     for( const auto& [ id, schedule ] : m_schedules )
     {
+      const bool grouped = schedule.m_finishGroup && !schedule.completed( state );
       schedule.execute( self, pack, state, pEncounter, time );
+      if( !grouped || !schedule.completed( state ) )
+        continue;
+
+      // The first deadline ends all running schedules in the group. Future waves may still start.
+      for( const auto& [ otherId, other ] : m_schedules )
+      {
+        if( other.m_finishGroup != schedule.m_finishGroup || otherId == id )
+          continue;
+        auto& info = state.m_scheduleInfo[ otherId ];
+        if( info.m_startTime )
+          info.m_lastTimepointIndex = static_cast< uint32_t >( other.m_timepoints.size() );
+      }
     }
   }
 
@@ -79,4 +92,4 @@ namespace Sapphire::World::Encounter
   {
     m_triggers.emplace( trigger.getId(), trigger );
   }
-};
+};// namespace Sapphire::World::Encounter

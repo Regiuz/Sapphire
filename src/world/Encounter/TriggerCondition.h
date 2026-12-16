@@ -73,7 +73,7 @@ namespace Sapphire::World::Encounter
     virtual void from_json( nlohmann::json& json, ConditionType condition, const std::unordered_map< std::string, TimelineActor >& actors )
     {
       this->m_conditionType = condition;
-      this->m_description = json.at( "description" ).get< std::string >();
+      this->m_description = json.value( "description", std::string{} );
       this->m_id = json.at( "id" ).get< uint32_t >();
     }
 
@@ -204,4 +204,4 @@ namespace Sapphire::World::Encounter
     bool isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const override;
   };
 
-}// namespace Sapphire
+}// namespace Sapphire::World::Encounter

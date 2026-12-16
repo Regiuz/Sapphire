@@ -1,6 +1,6 @@
 # Encounter definitions for the 3.3 server
 
-The instance creates its event objects, then registers an `EncounterDefinition::load` path relative to `data/encounterTimelines`, without the JSON extension. The instance decides when to initialize each encounter and ticks it through `Encounter::update`. The Bowl of Embers uses a single controller encounter. Sastasha registers four fights and advances through them using its director. Reconfigure CMake after changing data to refresh the runtime copy.
+The instance creates its event objects, then registers an `EncounterDefinition::load` path relative to `data/encounterTimelines`, without the JSON extension. The instance decides when to initialize each encounter and ticks it through `Encounter::update`. The Bowl of Embers uses a single controller encounter. Sastasha registers four fights and a territory timeline called Reef. The director reports events and advances objectives. Timelines own encounter spawns, attacks, animation and retreat. Reconfigure CMake after changing data to refresh the runtime copy.
 
 ## Version 31
 
@@ -10,12 +10,47 @@ The examples in [Sastasha](../data/encounterTimelines/dungeons/sastasha) and [If
 | --- | --- |
 | `key`, `name` | Stable instance lookup key and display name |
 | `arena` | `polygon` with a file under `data/encounterShapes`, `cylinder` with center, radius and height, or `box` with min and max. Points are XYZ triples. |
-| `actors` | BNpcs have a unique name, layout ID, positive HP, flags and a definition binding. Initial actors spawn at encounter initialization. Timeline actors spawn through a timepoint or a mechanic calling `spawnParticipant`. |
+| `actors` | BNpcs have a unique name, layout ID, HP (positive, or zero to keep the layout default in an ambient timeline), flags and a definition binding. Initial actors spawn at encounter initialization. Timeline actors spawn through a timepoint or a mechanic calling `spawnParticipant`. |
 | `completion` | `allRequiredDefeated` waits for every required initial actor. `retreatBelowPercent` also accepts a living required actor below the specified percent. Supporting actors never block completion. |
 | `eobjs` | Each alias binds to an existing instance object by name. Lockout entrance and exit lists use those aliases. A reset preserves object identity. |
 | `lockout`, `placeName`, `bgm` | Sealing uses `enabled` and `delayMs`. The place name drives announcements. Music uses `combat` and `restore`. |
 | `lifecycle` | `onReset` establishes the initial state and runs again on reset. `onActivate` runs on combat activation. `onSuccess` runs after unlocking. Steps execute in declaration order. Supported immediate steps are `setEObjTimeline` with a target and mask, and `setEObjState` with a target and state. Use phase schedules for delayed steps. |
 | `phases`, `triggers`, `selectors`, `mechanics` | Existing controller timeline syntax. Actor-level triggers are included in every phase. Trigger IDs must be unique within the resulting phase. Empty phase lists are valid for passive participants. |
+
+## Territory timelines and waves
+
+Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first matching `ambientActions` rule for a BNpc name ID and HP threshold controls its action, range and cooldown. Cooldowns are per entity.
+
+An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each clam opens every 11 seconds, remains vulnerable for four seconds and stops on death. This timepoint releases up to two seekers on opening.
+
+```json
+{
+  "type": "bNpcSpawner",
+  "startTime": 2000,
+  "data": {
+    "spawnActor": "Seeker1",
+    "count": 2,
+    "maxCount": 4,
+    "emitters": ["Clam1Left", "Clam1Right"],
+    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+  }
+}
+```
+
+The owner is the scheduled BNpc. The spawn template is a supporting actor with timeline activation and empty phase and subactor lists. Each live child occupies one slot for that owner and template. Optional emitters name one subactor per spawn in the wave. Optional XYZ offsets specify one position per slot relative to the template spawn point, rotated by the owner. Children inherit the owner's current target and fight as independent BNpcs. Use `bNpcSpawn` with an optional `hateSource` for a single named participant.
+
+## Object phases and encounter rules
+
+Bound objects accept initial phases, triggers, schedules and entry or exit actions. `setEObjTimeline` can replace the animation with `mask`, or clear and set selected bits. A nonzero `ifAnyMask` requires at least one matching bit. Steps run in order and leave interaction state, visibility and collision alone.
+
+```json
+{
+  "type": "setEObjTimeline",
+  "data": { "target": "NorthwestGrate", "ifAnyMask": 4, "clearMask": 4, "setMask": 8 }
+}
+```
+
+[Denn.json](../data/encounterTimelines/dungeons/sastasha/Denn.json) uses `startHpPercent` on one-shot schedules. The clock starts when the source reaches the threshold and can act. When one schedule in a `finishGroup` completes, other running schedules in that group end too. Later thresholds can still start a fresh wave. `transitionObjects` changes the phase of each named target, optionally filtering by `ifPhase` and announcing the number changed with `countMessage`. This lets an interaction interrupt one grate independently. `linkParticipants` lets targetable encounter members assist each other. A single-boss retreat can specify `completion.retreatPhase` and `durationMs` for the final movement and delayed removal.
 
 ## Subactors
 
@@ -38,4 +73,4 @@ Both clients take the display slot from byte 45 of the create payload, deduplica
 
 ## Verification
 
-Run the offline launcher's `session.ps1 -Smoke` after building. The server loads all five definitions, rejects a duplicate child name, starts real Sastasha and Ifrit instances, invokes the ripple mechanic and checks deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.
+Run the offline launcher's `session.ps1 -Smoke` after building. The server loads six definitions, rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.

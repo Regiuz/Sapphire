@@ -156,19 +156,6 @@
           "onEnter": [
             {
               "data": {
-                "args": {
-                  "intervalMs": 500
-                },
-                "function": "arm",
-                "instance": "ripples"
-              },
-              "description": "Unnatural Ripples",
-              "id": 1,
-              "startTime": 0,
-              "type": "mechanic"
-            },
-            {
-              "data": {
                 "battleTalkId": 2505,
                 "kind": 2,
                 "length": 5000,
@@ -187,8 +174,171 @@
           "onExit": [],
           "schedules": [
             {
-              "description": "",
+              "name": "Ripples at 80%",
               "id": 1,
+              "description": "",
+              "loopType": "none",
+              "loopCount": 1,
+              "startHpPercent": 80,
+              "timepoints": [
+                {
+                  "type": "transitionObjects",
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples",
+                      "Unnaturalripples_2"
+                    ],
+                    "phase": "Bubbles"
+                  }
+                },
+                {
+                  "type": "logMessage",
+                  "data": {
+                    "messageId": 2040,
+                    "params": [
+                      0
+                    ]
+                  }
+                },
+                {
+                  "type": "castAction",
+                  "data": {
+                    "actionId": 834,
+                    "sourceActor": "Denn The Orcatoothed",
+                    "targetType": "highestEnmity",
+                    "selectorName": "",
+                    "selectorIndex": 0
+                  }
+                },
+                {
+                  "type": "transitionObjects",
+                  "startTime": 45000,
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples",
+                      "Unnaturalripples_1",
+                      "Unnaturalripples_2",
+                      "Unnaturalripples_3"
+                    ],
+                    "ifPhase": "Bubbles",
+                    "phase": "Guard Spawn",
+                    "countMessage": 2009
+                  }
+                }
+              ],
+              "finishGroup": 1
+            },
+            {
+              "name": "Ripples at 60%",
+              "id": 2,
+              "description": "",
+              "loopType": "none",
+              "loopCount": 1,
+              "startHpPercent": 60,
+              "timepoints": [
+                {
+                  "type": "transitionObjects",
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples_1"
+                    ],
+                    "phase": "Bubbles"
+                  }
+                },
+                {
+                  "type": "logMessage",
+                  "data": {
+                    "messageId": 2040,
+                    "params": [
+                      0
+                    ]
+                  }
+                },
+                {
+                  "type": "castAction",
+                  "data": {
+                    "actionId": 834,
+                    "sourceActor": "Denn The Orcatoothed",
+                    "targetType": "highestEnmity",
+                    "selectorName": "",
+                    "selectorIndex": 0
+                  }
+                },
+                {
+                  "type": "transitionObjects",
+                  "startTime": 45000,
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples",
+                      "Unnaturalripples_1",
+                      "Unnaturalripples_2",
+                      "Unnaturalripples_3"
+                    ],
+                    "ifPhase": "Bubbles",
+                    "phase": "Guard Spawn",
+                    "countMessage": 2009
+                  }
+                }
+              ],
+              "finishGroup": 1
+            },
+            {
+              "name": "Ripples at 40%",
+              "id": 3,
+              "description": "",
+              "loopType": "none",
+              "loopCount": 1,
+              "startHpPercent": 40,
+              "timepoints": [
+                {
+                  "type": "transitionObjects",
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples_3"
+                    ],
+                    "phase": "Bubbles"
+                  }
+                },
+                {
+                  "type": "logMessage",
+                  "data": {
+                    "messageId": 2040,
+                    "params": [
+                      0
+                    ]
+                  }
+                },
+                {
+                  "type": "castAction",
+                  "data": {
+                    "actionId": 834,
+                    "sourceActor": "Denn The Orcatoothed",
+                    "targetType": "highestEnmity",
+                    "selectorName": "",
+                    "selectorIndex": 0
+                  }
+                },
+                {
+                  "type": "transitionObjects",
+                  "startTime": 15000,
+                  "data": {
+                    "targets": [
+                      "Unnaturalripples",
+                      "Unnaturalripples_1",
+                      "Unnaturalripples_2",
+                      "Unnaturalripples_3"
+                    ],
+                    "ifPhase": "Bubbles",
+                    "phase": "Guard Spawn",
+                    "countMessage": 2009
+                  }
+                }
+              ],
+              "finishGroup": 1
+            },
+            {
+              "description": "",
+              "id": 4,
               "loopCount": 1,
               "loopType": "infinite",
               "name": "Attacks",
@@ -256,19 +406,7 @@
         {
           "id": 3,
           "name": "Death",
-          "onEnter": [
-            {
-              "data": {
-                "instance": "ripples",
-                "function": "disarm",
-                "args": {}
-              },
-              "description": "",
-              "id": 1,
-              "startTime": 0,
-              "type": "mechanic"
-            }
-          ],
+          "onEnter": [],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -331,6 +469,16 @@
               "id": 1,
               "startTime": 0,
               "type": "bNpcFlags"
+            },
+            {
+              "type": "castAction",
+              "data": {
+                "actionId": 835,
+                "sourceActor": "Baleen Guard",
+                "targetType": "self",
+                "selectorName": "",
+                "selectorIndex": 0
+              }
             }
           ],
           "onExit": [],
@@ -393,6 +541,16 @@
               "id": 1,
               "startTime": 0,
               "type": "bNpcFlags"
+            },
+            {
+              "type": "castAction",
+              "data": {
+                "actionId": 835,
+                "sourceActor": "Baleen Guard (LID 3978761)",
+                "targetType": "self",
+                "selectorName": "",
+                "selectorIndex": 0
+              }
             }
           ],
           "onExit": [],
@@ -455,6 +613,16 @@
               "id": 1,
               "startTime": 0,
               "type": "bNpcFlags"
+            },
+            {
+              "type": "castAction",
+              "data": {
+                "actionId": 835,
+                "sourceActor": "Baleen Guard (LID 4064938)",
+                "targetType": "self",
+                "selectorName": "",
+                "selectorIndex": 0
+              }
             }
           ],
           "onExit": [],
@@ -491,14 +659,13 @@
                 "timepoint": null,
                 "type": "transitionPhase"
               },
-              "condition": "hpPctBetween",
+              "condition": "combatState",
               "description": "",
               "enabled": true,
               "id": 1,
               "paramData": {
-                "hpMax": 75,
-                "hpMin": 0,
-                "sourceActor": "Denn The Orcatoothed"
+                "combatState": 1,
+                "sourceActor": "Baleen Guard (LID 4064937)"
               }
             }
           ]
@@ -518,6 +685,16 @@
               "id": 1,
               "startTime": 0,
               "type": "bNpcFlags"
+            },
+            {
+              "type": "castAction",
+              "data": {
+                "actionId": 835,
+                "sourceActor": "Baleen Guard (LID 4064937)",
+                "targetType": "self",
+                "selectorName": "",
+                "selectorIndex": 0
+              }
             }
           ],
           "onExit": [],
@@ -549,7 +726,26 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [],
+          "onEnter": [
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples",
+                "ifAnyMask": 4,
+                "clearMask": 4,
+                "setMask": 8
+              }
+            },
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples",
+                "ifAnyMask": 1,
+                "clearMask": 1,
+                "setMask": 2
+              }
+            }
+          ],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -667,17 +863,11 @@
               "type": "setEObjState"
             },
             {
+              "type": "bNpcSpawn",
               "data": {
-                "args": {
-                  "eobjName": "Unnaturalripples"
-                },
-                "function": "spawnGuardForEObj",
-                "instance": "ripples"
-              },
-              "description": "",
-              "id": 3,
-              "startTime": 0,
-              "type": "mechanic"
+                "spawnActor": "Baleen Guard (LID 3978761)",
+                "hateSource": "Denn The Orcatoothed"
+              }
             }
           ],
           "onExit": [
@@ -752,7 +942,26 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [],
+          "onEnter": [
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_1",
+                "ifAnyMask": 4,
+                "clearMask": 4,
+                "setMask": 8
+              }
+            },
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_1",
+                "ifAnyMask": 1,
+                "clearMask": 1,
+                "setMask": 2
+              }
+            }
+          ],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -870,17 +1079,11 @@
               "type": "setEObjState"
             },
             {
+              "type": "bNpcSpawn",
               "data": {
-                "args": {
-                  "eobjName": "Unnaturalripples_1"
-                },
-                "function": "spawnGuardForEObj",
-                "instance": "ripples"
-              },
-              "description": "",
-              "id": 3,
-              "startTime": 0,
-              "type": "mechanic"
+                "spawnActor": "Baleen Guard",
+                "hateSource": "Denn The Orcatoothed"
+              }
             }
           ],
           "onExit": [
@@ -955,7 +1158,26 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [],
+          "onEnter": [
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_2",
+                "ifAnyMask": 4,
+                "clearMask": 4,
+                "setMask": 8
+              }
+            },
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_2",
+                "ifAnyMask": 1,
+                "clearMask": 1,
+                "setMask": 2
+              }
+            }
+          ],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -1073,17 +1295,11 @@
               "type": "setEObjState"
             },
             {
+              "type": "bNpcSpawn",
               "data": {
-                "args": {
-                  "eobjName": "Unnaturalripples_2"
-                },
-                "function": "spawnGuardForEObj",
-                "instance": "ripples"
-              },
-              "description": "",
-              "id": 3,
-              "startTime": 0,
-              "type": "mechanic"
+                "spawnActor": "Baleen Guard (LID 4064937)",
+                "hateSource": "Denn The Orcatoothed"
+              }
             }
           ],
           "onExit": [
@@ -1158,7 +1374,26 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [],
+          "onEnter": [
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_3",
+                "ifAnyMask": 4,
+                "clearMask": 4,
+                "setMask": 8
+              }
+            },
+            {
+              "type": "setEObjTimeline",
+              "data": {
+                "target": "Unnaturalripples_3",
+                "ifAnyMask": 1,
+                "clearMask": 1,
+                "setMask": 2
+              }
+            }
+          ],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -1276,17 +1511,11 @@
               "type": "setEObjState"
             },
             {
+              "type": "bNpcSpawn",
               "data": {
-                "args": {
-                  "eobjName": "Unnaturalripples_3"
-                },
-                "function": "spawnGuardForEObj",
-                "instance": "ripples"
-              },
-              "description": "",
-              "id": 3,
-              "startTime": 0,
-              "type": "mechanic"
+                "spawnActor": "Baleen Guard (LID 4064938)",
+                "hateSource": "Denn The Orcatoothed"
+              }
             }
           ],
           "onExit": [
@@ -1361,7 +1590,5 @@
     }
   ],
   "selectors": [],
-  "mechanics": {
-    "ripples": "SastashaUnnaturalRipples"
-  }
+  "mechanics": {}
 }

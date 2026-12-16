@@ -36,6 +36,32 @@
 
 namespace Sapphire::World::Encounter
 {
+  TimepointDataEObjTimeline::TimepointDataEObjTimeline( const nlohmann::json& data ) : TimepointData( TimepointDataType::SetEObjTimeline ),
+                                                                                       m_target( data.at( "target" ).get< std::string >() )
+  {
+    auto mask = [ & ]( const char* key ) -> uint32_t {
+      if( !data.contains( key ) )
+        return 0;
+      const auto& value = data.at( key );
+      if( !value.is_number_integer() || value < 0 || value > UINT32_MAX )
+        throw std::invalid_argument( "Invalid animation mask for " + m_target );
+      return value.get< uint32_t >();
+    };
+    const bool absolute = data.contains( "mask" );
+    if( absolute == ( data.contains( "clearMask" ) || data.contains( "setMask" ) ) )
+      throw std::invalid_argument( "Expected either mask or clearMask/setMask for " + m_target );
+    m_ifAnyMask = mask( "ifAnyMask" );
+    m_clearMask = absolute ? UINT32_MAX : mask( "clearMask" );
+    m_setMask = mask( absolute ? "mask" : "setMask" );
+  }
+
+  void TimepointDataEObjTimeline::apply( Entity::EventObject& object ) const
+  {
+    const auto current = object.getAnimation();
+    if( !m_ifAnyMask || ( current & m_ifAnyMask ) )
+      object.setAnimation( ( current & ~m_clearMask ) | m_setMask );
+  }
+
   const TimepointDataPtr Timepoint::getData() const
   {
     return m_pData;
@@ -51,35 +77,37 @@ namespace Sapphire::World::Encounter
   void Timepoint::from_json( const nlohmann::json& json, const std::unordered_map< std::string, TimelineActor >& actors, uint32_t selfLayoutId )
   {
     const static std::unordered_map< std::string, TimepointDataType > timepointTypeMap =
-    {
-      { "idle",                TimepointDataType::Idle },
-      { "castAction",          TimepointDataType::CastAction },
-      { "setPos",              TimepointDataType::SetPos },
-      { "actionTimeline",      TimepointDataType::ActionTimeline },
+            {
+                    { "idle", TimepointDataType::Idle },
+                    { "castAction", TimepointDataType::CastAction },
+                    { "setPos", TimepointDataType::SetPos },
+                    { "actionTimeline", TimepointDataType::ActionTimeline },
 
-      { "logMessage",          TimepointDataType::LogMessage },
-      { "battleTalk",          TimepointDataType::BattleTalk },
+                    { "logMessage", TimepointDataType::LogMessage },
+                    { "battleTalk", TimepointDataType::BattleTalk },
 
-      { "directorVar",         TimepointDataType::DirectorVar },
-      { "directorSeq",         TimepointDataType::DirectorSeq },
-      { "directorFlags",       TimepointDataType::DirectorFlags },
+                    { "directorVar", TimepointDataType::DirectorVar },
+                    { "directorSeq", TimepointDataType::DirectorSeq },
+                    { "directorFlags", TimepointDataType::DirectorFlags },
 
-      { "bNpcDespawn",         TimepointDataType::BNpcDespawn },
-      { "bNpcSpawn",           TimepointDataType::BNpcSpawn },
-      { "bNpcFlags",           TimepointDataType::BNpcFlags },
-      { "setEObjState",        TimepointDataType::SetEObjState },
-      { "setBGM",              TimepointDataType::SetBgm },
+                    { "bNpcDespawn", TimepointDataType::BNpcDespawn },
+                    { "bNpcSpawn", TimepointDataType::BNpcSpawn },
+                    { "bNpcSpawner", TimepointDataType::BNpcSpawner },
+                    { "setEObjTimeline", TimepointDataType::SetEObjTimeline },
+                    { "transitionObjects", TimepointDataType::TransitionObjects },
+                    { "bNpcFlags", TimepointDataType::BNpcFlags },
+                    { "setEObjState", TimepointDataType::SetEObjState },
+                    { "setBGM", TimepointDataType::SetBgm },
 
-      { "setTrigger"  ,        TimepointDataType::SetTrigger },
-      { "snapshot",            TimepointDataType::Snapshot },
-      { "interruptAction",     TimepointDataType::InterruptAction },
-      { "rollRNG",             TimepointDataType::RollRNG },
-      { "mechanic",            TimepointDataType::Mechanic },
-      { "setVar",              TimepointDataType::SetVar },
-      { "bubbleText",          TimepointDataType::BubbleText },
-      { "pathTo",              TimepointDataType::PathTo },
-      { "npcYell",             TimepointDataType::NpcYell }
-    };
+                    { "setTrigger", TimepointDataType::SetTrigger },
+                    { "snapshot", TimepointDataType::Snapshot },
+                    { "interruptAction", TimepointDataType::InterruptAction },
+                    { "rollRNG", TimepointDataType::RollRNG },
+                    { "mechanic", TimepointDataType::Mechanic },
+                    { "setVar", TimepointDataType::SetVar },
+                    { "bubbleText", TimepointDataType::BubbleText },
+                    { "pathTo", TimepointDataType::PathTo },
+                    { "npcYell", TimepointDataType::NpcYell } };
 
     const static std::unordered_map< std::string, VarOpId > opMap =
     {
@@ -104,15 +132,15 @@ namespace Sapphire::World::Encounter
     };
 
     const static std::unordered_map< std::string, ActionTargetType > actionTypeMap =
-    {
-      { "none",           ActionTargetType::None },
-      { "self",           ActionTargetType::Self },
-      { "target",         ActionTargetType::Target },
-      { "selectorPos",    ActionTargetType::SelectorPos },
-      { "selectorTarget", ActionTargetType::SelectorTarget },
-      { "fixedPos",       ActionTargetType::FixedPos },
-      { "timelineActor",  ActionTargetType::TimelineActor }
-    };
+            {
+                    { "none", ActionTargetType::None },
+                    { "self", ActionTargetType::Self },
+                    { "target", ActionTargetType::Target },
+                    { "highestEnmity", ActionTargetType::HighestEnmity },
+                    { "selectorPos", ActionTargetType::SelectorPos },
+                    { "selectorTarget", ActionTargetType::SelectorTarget },
+                    { "fixedPos", ActionTargetType::FixedPos },
+                    { "timelineActor", ActionTargetType::TimelineActor } };
 
     const static std::unordered_map< std::string, SetPosType > setPosTypeMap =
     {
@@ -156,10 +184,10 @@ namespace Sapphire::World::Encounter
       tpType = it->second;
     else
       throw std::runtime_error( fmt::format( "Timepoint::from_json unable to find timepoint by type: {}", typeStr ) );
-    
-    m_offset = json.at( "startTime" ).get< uint64_t >();
+
+    m_offset = json.value( "startTime", uint64_t{ 0 } );
     //m_overrideFlags = json.at( "overrideFlags" ).get< TimepointOverrideFlags >();
-    m_description = json.at( "description" ).get< std::string >();
+    m_description = json.value( "description", std::string{} );
     m_type = tpType;
 
     switch( tpType )
@@ -327,32 +355,76 @@ namespace Sapphire::World::Encounter
       break;
       case TimepointDataType::BNpcSpawn:
       {
-        auto& dataJ = json.at( "data" );
-        // auto hateSrcJ = dataJ.at( "hateSrc" );
-        auto actorRef = dataJ.at( "spawnActor" ).get< std::string >();
-        auto flags = dataJ.at( "flags" ).get< uint32_t >();
-        // todo: batallion
-        // auto battalion = dataJ.at( "batallion" ).get< uint32_t >();
-        auto bnpcType = Common::BNpcType::Enemy;//bnpcTypeMap.at( dataJ.at( "type" ).get< std::string >() );
-        auto flagsMaskJ = dataJ.at( "flagsMask" );
-        auto flagsMask = 0xFFFFFFFF;
-        auto invulnJ = dataJ.at( "invulnType" );
-        auto invincibilityType = Common::InvincibilityNone;
-
-        if( !flagsMaskJ.is_null() )
-          flagsMask = flagsMaskJ.get< uint32_t >();
-
-        if( !invulnJ.is_null() )
-          invincibilityType = invulnJ.get< Common::InvincibilityType >();
-        // todo: hateSrc
-
-        uint32_t layoutId = Common::INVALID_GAME_OBJECT_ID;
-        if( auto it = actors.find( actorRef ); it != actors.end() )
-          layoutId = it->second.m_layoutId;
-        else
-          throw std::runtime_error( fmt::format( std::string( "Timepoint::from_json: BNpcSpawn invalid actor ref: {}" ), actorRef ) );
-
-        m_pData = std::make_shared< TimepointDataBNpcSpawn >( layoutId, flags, flagsMask, invincibilityType, bnpcType );
+        const auto& data = json.at( "data" );
+        const auto& actor = actors.at( data.at( "spawnActor" ).get< std::string >() );
+        const auto mask = data.contains( "flagsMask" ) && !data.at( "flagsMask" ).is_null()
+                                  ? data.at( "flagsMask" ).get< uint32_t >()
+                                  : ( data.contains( "flags" ) ? UINT32_MAX : 0u );
+        auto invincibility = Common::InvincibilityNone;
+        if( data.contains( "invulnType" ) && !data.at( "invulnType" ).is_null() )
+          invincibility = data.at( "invulnType" ).get< Common::InvincibilityType >();
+        auto pSpawn = std::make_shared< TimepointDataBNpcSpawn >( actor.getLayoutId(), data.value( "flags", 0u ), mask,
+                                                                  invincibility, Common::BNpcType::Enemy );
+        // Older timelines carry an unused object placeholder in this field.
+        if( auto source = data.find( "hateSource" ); source != data.end() && source->is_string() )
+          pSpawn->m_hateSource = source->get< std::string >();
+        if( actor.getType() != TimelineActorType::BattleNpc ||
+            ( !pSpawn->m_hateSource.empty() && actors.at( pSpawn->m_hateSource ).getType() != TimelineActorType::BattleNpc ) )
+          throw std::invalid_argument( "Invalid BNpc spawn or hate source" );
+        m_pData = pSpawn;
+      }
+      break;
+      case TimepointDataType::BNpcSpawner:
+      {
+        const auto& data = json.at( "data" );
+        const auto& actor = actors.at( data.at( "spawnActor" ).get< std::string >() );
+        auto owner = std::find_if( actors.begin(), actors.end(), [ selfLayoutId ]( const auto& entry ) {
+          return entry.second.getLayoutId() == selfLayoutId && entry.second.getType() == TimelineActorType::BattleNpc;
+        } );
+        auto pSpawn = std::make_shared< TimepointDataBNpcSpawner >();
+        const auto& count = data.at( "count" );
+        const auto& maxCount = data.at( "maxCount" );
+        if( owner == actors.end() || !actor.m_spawnTemplate || actor.getLayoutId() == selfLayoutId ||
+            !count.is_number_integer() || !maxCount.is_number_integer() || count <= 0 || count > maxCount || maxCount > Common::MAX_DISPLAYED_ACTORS )
+          throw std::invalid_argument( "Invalid BNpc spawner actors or limits" );
+        pSpawn->m_layoutId = actor.getLayoutId();
+        pSpawn->m_count = count.get< uint32_t >();
+        pSpawn->m_maxCount = maxCount.get< uint32_t >();
+        pSpawn->m_emitters = data.value( "emitters", std::vector< std::string >{} );
+        pSpawn->m_offsets = data.value( "offsets", std::vector< std::vector< float > >{} );
+        if( ( !pSpawn->m_emitters.empty() && pSpawn->m_emitters.size() != pSpawn->m_count ) ||
+            ( !pSpawn->m_offsets.empty() && pSpawn->m_offsets.size() != pSpawn->m_maxCount ) )
+          throw std::invalid_argument( "Expected one emitter per spawn and one offset per slot" );
+        const auto& names = owner->second.getSubActorNames();
+        for( const auto& emitter : pSpawn->m_emitters )
+          if( std::find( names.begin(), names.end(), emitter ) == names.end() )
+            throw std::invalid_argument( "Unknown spawner subactor " + emitter );
+        for( const auto& offset : pSpawn->m_offsets )
+          if( offset.size() != 3 )
+            throw std::invalid_argument( "Expected three spawn coordinates" );
+        m_pData = pSpawn;
+      }
+      break;
+      case TimepointDataType::SetEObjTimeline:
+      {
+        auto pStep = std::make_shared< TimepointDataEObjTimeline >( json.at( "data" ) );
+        if( actors.at( pStep->m_target ).getType() != TimelineActorType::EventObject )
+          throw std::invalid_argument( "Expected event object " + pStep->m_target );
+        m_pData = pStep;
+      }
+      break;
+      case TimepointDataType::TransitionObjects:
+      {
+        const auto& data = json.at( "data" );
+        auto pStep = std::make_shared< TimepointDataTransitionObjects >();
+        pStep->m_targets = data.at( "targets" ).get< std::vector< std::string > >();
+        pStep->m_phase = data.at( "phase" ).get< std::string >();
+        pStep->m_ifPhase = data.value( "ifPhase", std::string{} );
+        pStep->m_countMessage = data.value( "countMessage", 0u );
+        for( const auto& target : pStep->m_targets )
+          if( actors.at( target ).getType() != TimelineActorType::EventObject || selfLayoutId == Common::INVALID_GAME_OBJECT_ID )
+            throw std::invalid_argument( "Expected a BNpc to transition event objects" );
+        m_pData = pStep;
       }
       break;
       case TimepointDataType::BNpcFlags:
@@ -575,6 +647,14 @@ namespace Sapphire::World::Encounter
           case ActionTargetType::Target:
             targetId = static_cast< uint32_t >( pBNpc->getTargetId() );
             break;
+          case ActionTargetType::HighestEnmity:
+          {
+            auto pTarget = pBNpc->hateListGetHighest();
+            if( !pTarget || !pTarget->isAlive() )
+              return false;
+            targetId = pTarget->getId();
+          }
+          break;
           case ActionTargetType::Self:
             targetId = pBNpc->getId();
             break;
@@ -635,7 +715,7 @@ namespace Sapphire::World::Encounter
           {
             if( auto pTargetChara = pTargetActor->getAsChara() )
             {
-              if( targetId != pBNpc->getId() )
+              if( targetId != pBNpc->getId() && pActionData->m_targetType != ActionTargetType::HighestEnmity )
               {
                 // Retry this cast without freezing independent mechanics and other actors.
                 if( !pBNpc->isFacingTarget( *pTargetChara, 0.99f ) )
@@ -1002,8 +1082,41 @@ namespace Sapphire::World::Encounter
       case TimepointDataType::BNpcSpawn:
       {
         auto pSpawnData = std::dynamic_pointer_cast< TimepointDataBNpcSpawn, TimepointData >( m_pData );
-        pEncounter->spawnParticipant( pSpawnData->m_layoutId, pSpawnData->m_flags, pSpawnData->m_flagsMask,
-                                      pSpawnData->m_invincibilityType );
+        auto pActor = pEncounter->spawnParticipant( pSpawnData->m_layoutId, pSpawnData->m_flags, pSpawnData->m_flagsMask,
+                                                    pSpawnData->m_invincibilityType );
+        if( pActor && !pSpawnData->m_hateSource.empty() )
+          if( auto pSource = pack.getBNpcByRef( pSpawnData->m_hateSource, pEncounter ) )
+            if( auto pTarget = pSource->hateListGetHighest(); pTarget && pTarget->isAlive() )
+              pActor->aggro( pTarget );
+      }
+      break;
+      case TimepointDataType::BNpcSpawner:
+      {
+        if( auto pOwner = pEncounter->getBNpc( self.getLayoutId() ); pOwner && pOwner->isAlive() )
+          pEncounter->spawnWave( *pOwner, *std::static_pointer_cast< TimepointDataBNpcSpawner >( m_pData ) );
+      }
+      break;
+      case TimepointDataType::SetEObjTimeline:
+      {
+        auto pStep = std::static_pointer_cast< TimepointDataEObjTimeline >( m_pData );
+        if( auto pObject = pEncounter->getEObjByName( pStep->m_target ) )
+          pStep->apply( *pObject );
+      }
+      break;
+      case TimepointDataType::TransitionObjects:
+      {
+        auto pStep = std::static_pointer_cast< TimepointDataTransitionObjects >( m_pData );
+        uint32_t count = 0;
+        for( const auto& target : pStep->m_targets )
+        {
+          if( !pStep->m_ifPhase.empty() && !pack.isPhaseActive( target, pStep->m_ifPhase ) )
+            continue;
+          pack.requestPhaseTransition( target, pStep->m_phase );
+          ++count;
+        }
+        if( count && pStep->m_countMessage )
+          for( const auto& pPlayer : pEncounter->getPlayersInside() )
+            Common::Service< World::Manager::PlayerMgr >::ref().sendLogMessage( *pPlayer, pStep->m_countMessage, count );
       }
       break;
       case TimepointDataType::BNpcFlags:

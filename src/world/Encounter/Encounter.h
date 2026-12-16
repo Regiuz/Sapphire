@@ -72,6 +72,16 @@ namespace Sapphire::World::Encounter
     EncounterEntityRemoveFlag entityRemoveFlag;
   };
 
+  struct TimepointDataBNpcSpawner;
+
+  struct EncounterAction {
+    uint32_t actionId;
+    uint32_t cooldownMs;
+    float range;
+    uint32_t hpMax;
+    bool targetSelf;
+  };
+
   struct EncounterBNpc
   {
     uint32_t layoutId;
@@ -80,6 +90,9 @@ namespace Sapphire::World::Encounter
     uint32_t flags;
     EncounterBNpcCompletionRole completionRole;
     bool timelineOnly{ false };
+    std::string spawnEvent;
+    std::string despawnEvent;
+    bool targetInstigator{ false };
   };
 
   struct EncounterDefinition
@@ -91,6 +104,12 @@ namespace Sapphire::World::Encounter
     std::string name;
     uint64_t lockoutDelayMs{ 15000 };
     uint32_t retreatBelowPercent{ 0 };
+    uint32_t retreatDurationMs{ 0 };
+    std::string retreatPhase;
+    std::string retreatActor;
+    bool ambient{ false };
+    bool linkParticipants{ false };
+    std::map< uint32_t, std::vector< EncounterAction > > actions;
     std::map< std::string, std::string > objectBindings;
     std::map< std::string, std::vector< std::string > > lockoutObjects;
     nlohmann::json lifecycle;
@@ -183,6 +202,8 @@ namespace Sapphire::World::Encounter
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
+    void spawnWave( Entity::BNpc& owner, const TimepointDataBNpcSpawner& spawner );
+    void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );
 
     void addPlayer( Entity::PlayerPtr pPlayer, bool bind = false );
@@ -244,6 +265,8 @@ namespace Sapphire::World::Encounter
 
   protected:
     void runLifecycle( const std::string& event );
+    void updateActions( uint64_t time );
+    void assistParticipants();
     bool loadEncounterShape( const std::string& path );
 
     virtual void handleInRangeActors( const std::set< Entity::GameObjectPtr >& inRange );
@@ -256,6 +279,10 @@ namespace Sapphire::World::Encounter
     uint64_t m_lockoutTime{ 0 };
     uint64_t m_failTime{ 0 };
     uint64_t m_finishTime{ 0 };
+    uint64_t m_retreatEnd{ 0 };
+    uint64_t m_nextActionUpdate{ 0 };
+    std::unordered_map< uint32_t, uint64_t > m_actionCooldowns;
+    std::map< std::pair< uint32_t, uint32_t >, std::vector< uint32_t > > m_spawnSlots;
     uint32_t m_placeName{ 0 };
 
     Common::Vector3 m_position;

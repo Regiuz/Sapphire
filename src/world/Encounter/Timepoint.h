@@ -33,6 +33,9 @@ namespace Sapphire::World::Encounter
     RemoveStatusEffect,
 
     BNpcSpawn,
+    BNpcSpawner,
+    SetEObjTimeline,
+    TransitionObjects,
     BNpcDespawn,
     BNpcFlags,
     SetEObjState,
@@ -56,6 +59,7 @@ namespace Sapphire::World::Encounter
     None,
     Self,
     Target,
+    HighestEnmity,
     SelectorPos,
     SelectorTarget,
     FixedPos,
@@ -290,7 +294,7 @@ namespace Sapphire::World::Encounter
     uint32_t m_invincibilityType{ 0 };
     uint32_t m_type{ 0 };
 
-    // todo: hate type, source
+    std::string m_hateSource;
 
     TimepointDataBNpcSpawn( uint32_t layoutId, uint32_t flags, uint32_t flagsMask, uint32_t invincibilityType, uint32_t type ) :
       TimepointData( TimepointDataType::BNpcSpawn ),
@@ -301,6 +305,35 @@ namespace Sapphire::World::Encounter
       m_type( type )
     {
     }
+  };
+
+  struct TimepointDataBNpcSpawner : public TimepointData {
+    TimepointDataBNpcSpawner() : TimepointData( TimepointDataType::BNpcSpawner ) {}
+
+    uint32_t m_layoutId;
+    uint32_t m_count;
+    uint32_t m_maxCount;
+    std::vector< std::string > m_emitters;
+    std::vector< std::vector< float > > m_offsets;
+  };
+
+  struct TimepointDataEObjTimeline : public TimepointData {
+    explicit TimepointDataEObjTimeline( const nlohmann::json& data );
+    void apply( Entity::EventObject& object ) const;
+
+    std::string m_target;
+    uint32_t m_ifAnyMask;
+    uint32_t m_clearMask;
+    uint32_t m_setMask;
+  };
+
+  struct TimepointDataTransitionObjects : public TimepointData {
+    TimepointDataTransitionObjects() : TimepointData( TimepointDataType::TransitionObjects ) {}
+
+    std::vector< std::string > m_targets;
+    std::string m_ifPhase;
+    std::string m_phase;
+    uint32_t m_countMessage;
   };
 
   struct TimepointDataBNpcFlags : public TimepointData

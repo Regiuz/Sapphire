@@ -29,6 +29,9 @@ namespace Sapphire::World::Encounter
     std::string m_description;
     uint32_t m_loopCount;
     LoopType m_loopType;
+    uint64_t m_loopIntervalMs{ 0 };
+    uint32_t m_startHpPercent{ 0 };
+    uint32_t m_finishGroup{ 0 };
 
     void from_json( const nlohmann::json& json );
 
@@ -42,4 +45,4 @@ namespace Sapphire::World::Encounter
 
     bool completed( PhaseState& state ) const;
   };
-};
+};// namespace Sapphire::World::Encounter

@@ -1,6 +1,8 @@
 #include "Encounter.h"
 
 #include "TimelinePack.h"
+#include "Timepoint.h"
+#include "Manager/ActionMgr.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
 #include "Actor/GameObject.h"
@@ -198,7 +200,7 @@ namespace Sapphire::World::Encounter
       const auto& args = step.at( "data" );
       auto pObject = m_eobjs.at( args.at( "target" ).get< std::string >() );
       if( step.at( "type" ) == "setEObjTimeline" )
-        pObject->setAnimation( args.at( "mask" ).get< uint32_t >() );
+        TimepointDataEObjTimeline( args ).apply( *pObject );
       else
       {
         pObject->setState( args.at( "state" ).get< uint8_t >() );
@@ -243,10 +245,13 @@ namespace Sapphire::World::Encounter
 
     auto baseFlags = defined ? it->flags : pBNpc->getFlags();
     pBNpc->resetFlags( ( baseFlags & ~mask ) | ( flags & mask ) );
+    if( !invincibility && pBNpc->hasFlag( Entity::Invincible ) )
+      invincibility = Common::InvincibilityIgnoreDamage;
     if( !invincibility && pBNpc->hasFlag( Entity::StayAlive ) )
       invincibility = Common::InvincibilityStayAlive;
     pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( invincibility ) );
-    pBNpc->setEncounterHp( hp );
+    if( hp )
+      pBNpc->setEncounterHp( hp );
     if( pPos )
     {
       pBNpc->setPos( *pPos );
@@ -270,6 +275,149 @@ namespace Sapphire::World::Encounter
     m_definition = definition;
   }
 
+  void Encounter::spawnWave( Entity::BNpc& owner, const TimepointDataBNpcSpawner& spawner )
+  {
+    auto it = std::find_if( m_definition.participants.begin(), m_definition.participants.end(), [ & ]( const auto& actor ) {
+      return actor.layoutId == spawner.m_layoutId && actor.timelineOnly;
+    } );
+    if( it == m_definition.participants.end() )
+      return;
+
+    // Repeated layouts cannot use the single participant index. Keep slots per owner and layout.
+    auto& slots = m_spawnSlots[ { owner.getId(), it->layoutId } ];
+    if( slots.size() < spawner.m_maxCount )
+      slots.resize( spawner.m_maxCount );
+    uint32_t living = 0;
+    for( auto& id : slots )
+    {
+      if( !id )
+        continue;
+      auto pChild = m_pTeri->getActiveBNpcByEntityId( id );
+      if( pChild && pChild->isAlive() && pChild->getTriggerOwnerId() == owner.getId() )
+        ++living;
+      else
+        id = 0;
+    }
+
+    uint32_t spawned = 0;
+    for( uint32_t slot = 0; slot < spawner.m_maxCount && living < spawner.m_maxCount && spawned < spawner.m_count; ++slot )
+    {
+      if( slots[ slot ] )
+        continue;
+      auto pChild = m_pTeri->createBNpcFromLayoutIdNoPush( it->layoutId, it->hp, it->type, owner.getId() );
+      if( !pChild )
+        return;
+      if( !spawner.m_offsets.empty() )
+      {
+        const auto& offset = spawner.m_offsets[ slot ];
+        pChild->setPos( Common::Util::getOffsettedPosition( pChild->getSpawnPos(), owner.getRot(), offset[ 0 ], offset[ 1 ], offset[ 2 ] ), false );
+      }
+      if( !spawner.m_emitters.empty() )
+      {
+        auto pEmitter = owner.getSubActor( spawner.m_emitters[ spawned ] );
+        if( !pEmitter )
+          return;
+        pEmitter->pos = pChild->getPos();
+      }
+      if( it->hp )
+        pChild->setEncounterHp( it->hp );
+      pChild->resetFlags( it->flags );
+      m_pTeri->pushActor( pChild );
+      slots[ slot ] = pChild->getId();
+      if( auto pTarget = owner.hateListGetHighest(); pTarget && pTarget->isAlive() )
+        pChild->aggro( pTarget );
+      ++living;
+      ++spawned;
+    }
+  }
+
+  void Encounter::notifyEvent( const std::string& event, Entity::CharaPtr pInstigator )
+  {
+    if( !m_pTimeline || event.empty() )
+      return;
+    for( const auto& actor : m_definition.participants )
+    {
+      if( actor.spawnEvent == event )
+      {
+        auto pActor = spawnParticipant( actor.layoutId );
+        if( pActor && actor.targetInstigator && pInstigator )
+          pActor->aggro( pInstigator );
+      }
+      if( actor.despawnEvent == event )
+      {
+        if( auto pActor = getBNpc( actor.layoutId ) )
+        {
+          removeBNpc( actor.layoutId );
+          m_pTeri->removeActor( pActor );
+        }
+      }
+    }
+  }
+
+  void Encounter::assistParticipants()
+  {
+    Entity::CharaPtr pTarget;
+    for( const auto& actor : m_definition.participants )
+    {
+      auto pMember = getBNpc( actor.layoutId );
+      if( !pMember || !pMember->isAlive() || pMember->hasFlag( Entity::Untargetable ) )
+        continue;
+      pTarget = pMember->hateListGetHighest();
+      if( pTarget && pTarget->isAlive() )
+        break;
+    }
+    if( !pTarget || !pTarget->isAlive() )
+      return;
+
+    for( const auto& [ id, pMember ] : m_bnpcs )
+      if( pMember->isAlive() && !pMember->hasFlag( Entity::Untargetable ) && !pMember->hateListGetHighest() )
+        pMember->aggro( pTarget );
+  }
+
+  void Encounter::updateActions( uint64_t time )
+  {
+    if( m_definition.actions.empty() || time < m_nextActionUpdate )
+      return;
+
+    m_nextActionUpdate = time + 500;
+    auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
+    for( const auto& [ id, pPlayer ] : m_pTeri->getPlayers() )
+    {
+      for( const auto& pActor : pPlayer->getInRangeActors() )
+      {
+        auto pEnemy = pActor->getAsBNpc();
+        if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
+            pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
+          continue;
+
+        auto rules = m_definition.actions.find( pEnemy->getBNpcNameId() );
+        if( rules == m_definition.actions.end() )
+          continue;
+        auto pTarget = pEnemy->hateListGetHighest();
+        if( !pTarget || !pTarget->isAlive() )
+          continue;
+
+        auto& due = m_actionCooldowns[ pEnemy->getId() ];
+        if( time < due )
+          continue;
+        for( const auto& rule : rules->second )
+        {
+          if( pEnemy->getHpPercent() > rule.hpMax )
+            continue;
+          if( !due )
+            due = time + rule.cooldownMs / 2;
+          else if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) <= rule.range + pEnemy->getRadius() + pTarget->getRadius() &&
+                   pEnemy->isFacingTarget( *pTarget, 0.9f ) )
+          {
+            due = time + rule.cooldownMs;
+            actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(), 0 );
+          }
+          break;
+        }
+      }
+    }
+  }
+
   void Encounter::start()
   {
     setStatus( EncounterStatus::ACTIVE );
@@ -282,7 +430,23 @@ namespace Sapphire::World::Encounter
     auto dtRange = currTime - m_lastRangeTick;
 
     if( m_status == EncounterStatus::UNINITIALIZED || m_status == EncounterStatus::SUCCESS )
+    {
+      if( m_retreatEnd && currTime >= m_retreatEnd )
+      {
+        removeBNpcs( true );
+        m_retreatEnd = 0;
+      }
       return;
+    }
+
+    if( m_definition.ambient )
+    {
+      m_pTimeline->update( currTime );
+      updateActions( currTime );
+      return;
+    }
+    if( m_definition.linkParticipants )
+      assistParticipants();
 
     if( dtRange >= 1000 )
     {
@@ -353,6 +517,17 @@ namespace Sapphire::World::Encounter
       {
         // Give death and retreat triggers their final tick before freezing the timeline.
         m_pTimeline->update( currTime );
+        if( !m_definition.retreatPhase.empty() )
+        {
+          if( !m_pTimeline->isPhaseActive( m_definition.retreatActor, m_definition.retreatPhase ) )
+            m_pTimeline->requestPhaseTransition( m_definition.retreatActor, m_definition.retreatPhase );
+          for( const auto& [ id, pBoss ] : m_bossBnpcs )
+          {
+            pBoss->hateListClear();
+            pBoss->setState( Entity::BNpcState::Retreat );
+          }
+          m_retreatEnd = currTime + m_definition.retreatDurationMs;
+        }
         setStatus( EncounterStatus::SUCCESS );
         return;
       }
@@ -392,8 +567,10 @@ namespace Sapphire::World::Encounter
 
   void Encounter::reset()
   {
-    if( !m_pTimeline )
+    // Territory actors persist through a boss wipe, including defeated groups and opened doors.
+    if( !m_pTimeline || m_definition.ambient )
       return;
+    m_retreatEnd = 0;
     unbindActors();
     removeBNpcs( true );
     removeEObjs();
@@ -410,6 +587,13 @@ namespace Sapphire::World::Encounter
 
   void Encounter::removeBNpcs( bool removeBoss )
   {
+    for( const auto& [ key, slots ] : m_spawnSlots )
+      for( auto id : slots )
+        if( auto pChild = m_pTeri->getActiveBNpcByEntityId( id ); pChild && pChild->getTriggerOwnerId() == key.first )
+          m_pTeri->removeActor( pChild );
+    m_spawnSlots.clear();
+    m_actionCooldowns.clear();
+
     for( auto it = m_bnpcs.begin(); it != m_bnpcs.end(); )
     {
       bool remove = true;

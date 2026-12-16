@@ -1,0 +1,635 @@
+{
+  "version": 31,
+  "key": "Reef",
+  "name": "Sastasha",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {
+    "onReset": [
+      {"id": 1, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 21}},
+      {"id": 2, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 21}},
+      {"id": 3, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 21}},
+      {"id": 4, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 21}},
+      {"id": 5, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 21}},
+      {"id": 6, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 21}}
+    ]
+  },
+  "ambientActions": [
+    {"nameId": 342, "actionId": 31, "cooldownMs": 8000, "range": 3},
+    {"nameId": 346, "actionId": 9, "cooldownMs": 8000, "range": 3},
+    {"nameId": 348, "actionId": 97, "cooldownMs": 8000, "range": 20},
+    {"nameId": 1209, "actionId": 966, "cooldownMs": 4000, "range": 15},
+    {"nameId": 1210, "actionId": 588, "cooldownMs": 15000, "range": 3},
+    {"nameId": 1211, "actionId": 907, "cooldownMs": 8000, "range": 3},
+    {"nameId": 1212, "actionId": 544, "cooldownMs": 8000, "range": 3, "hpMax": 50, "targetSelf": true},
+    {"nameId": 1212, "actionId": 541, "cooldownMs": 8000, "range": 3}
+  ],
+  "actors": [
+    {
+      "id": 1,
+      "name": "Clam1",
+      "type": "bnpc",
+      "layoutId": 3637470,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 2000, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 2000, "data": {"target": "Shell1", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 2000,
+                  "data": {
+                    "spawnActor": "Seeker1",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam1Left", "Clam1Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 6000, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 6000, "data": {"target": "Shell1", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam1", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam1Left"}, {"name": "Clam1Right"}]
+    },
+    {
+      "id": 2,
+      "name": "Seeker1",
+      "type": "bnpc",
+      "layoutId": 3281765,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Clam2",
+      "type": "bnpc",
+      "layoutId": 3637472,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 2750, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 2750, "data": {"target": "Shell2", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 2750,
+                  "data": {
+                    "spawnActor": "Seeker2",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam2Left", "Clam2Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 6750, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 6750, "data": {"target": "Shell2", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam2", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam2Left"}, {"name": "Clam2Right"}]
+    },
+    {
+      "id": 4,
+      "name": "Seeker2",
+      "type": "bnpc",
+      "layoutId": 3425506,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Clam3",
+      "type": "bnpc",
+      "layoutId": 3637473,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 3500, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 3500, "data": {"target": "Shell3", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 3500,
+                  "data": {
+                    "spawnActor": "Seeker3",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam3Left", "Clam3Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 7500, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 7500, "data": {"target": "Shell3", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam3", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam3Left"}, {"name": "Clam3Right"}]
+    },
+    {
+      "id": 6,
+      "name": "Seeker3",
+      "type": "bnpc",
+      "layoutId": 3425507,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Clam4",
+      "type": "bnpc",
+      "layoutId": 3637474,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 4250, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 4250, "data": {"target": "Shell4", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 4250,
+                  "data": {
+                    "spawnActor": "Seeker4",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam4Left", "Clam4Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 8250, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 8250, "data": {"target": "Shell4", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam4", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam4Left"}, {"name": "Clam4Right"}]
+    },
+    {
+      "id": 8,
+      "name": "Seeker4",
+      "type": "bnpc",
+      "layoutId": 3425508,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Clam5",
+      "type": "bnpc",
+      "layoutId": 3637475,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 5000, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 5000, "data": {"target": "Shell5", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 5000,
+                  "data": {
+                    "spawnActor": "Seeker5",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam5Left", "Clam5Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 9000, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9000, "data": {"target": "Shell5", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam5", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam5Left"}, {"name": "Clam5Right"}]
+    },
+    {
+      "id": 10,
+      "name": "Seeker5",
+      "type": "bnpc",
+      "layoutId": 3425509,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Clam6",
+      "type": "bnpc",
+      "layoutId": 3637476,
+      "hp": 319,
+      "flags": ["Immobile", "NoRoam", "AutoAttackDisabled", "TurningDisabled", "Untargetable", "Invincible"],
+      "binding": {"source": "definition", "activation": "initial"},
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "Feeding",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Open and close",
+              "description": "",
+              "loopType": "infinite",
+              "loopCount": 0,
+              "loopIntervalMs": 11000,
+              "timepoints": [
+                {"type": "bNpcFlags", "startTime": 5750, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 5750, "data": {"target": "Shell6", "mask": 6}},
+                {
+                  "type": "bNpcSpawner",
+                  "startTime": 5750,
+                  "data": {
+                    "spawnActor": "Seeker6",
+                    "count": 2,
+                    "maxCount": 4,
+                    "emitters": ["Clam6Left", "Clam6Right"],
+                    "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
+                  }
+                },
+                {"type": "bNpcFlags", "startTime": 9750, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9750, "data": {"target": "Shell6", "mask": 21}}
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "id": 1,
+              "enabled": true,
+              "condition": "combatState",
+              "paramData": {"sourceActor": "Clam6", "combatState": 5},
+              "action": {"type": "transitionPhase", "phaseId": 2}
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Defeated",
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 14}}],
+          "onExit": [],
+          "schedules": [],
+          "triggers": []
+        }
+      ],
+      "subactors": [{"name": "Clam6Left"}, {"name": "Clam6Right"}]
+    },
+    {
+      "id": 12,
+      "name": "Seeker6",
+      "type": "bnpc",
+      "layoutId": 3425510,
+      "hp": 80,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Aurelia1",
+      "type": "bnpc",
+      "layoutId": 4217967,
+      "hp": 0,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstTrap", "targetInstigator": true},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Intro1",
+      "type": "bnpc",
+      "layoutId": 4334189,
+      "hp": 0,
+      "flags": ["Immobile", "Untargetable", "AutoAttackDisabled", "NoRoam", "Invincible"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "IntroStarted", "despawnEvent": "IntroFinished"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Aurelia2",
+      "type": "bnpc",
+      "layoutId": 4217968,
+      "hp": 0,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondTrap", "targetInstigator": true},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Intro2",
+      "type": "bnpc",
+      "layoutId": 4334190,
+      "hp": 0,
+      "flags": ["Immobile", "Untargetable", "AutoAttackDisabled", "NoRoam", "Invincible"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "IntroStarted", "despawnEvent": "IntroFinished"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Deckhand1",
+      "type": "bnpc",
+      "layoutId": 4138739,
+      "hp": 994,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "Deckhand2",
+      "type": "bnpc",
+      "layoutId": 4142091,
+      "hp": 905,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "Deckhand3",
+      "type": "bnpc",
+      "layoutId": 4142092,
+      "hp": 905,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "Deckhand4",
+      "type": "bnpc",
+      "layoutId": 4142094,
+      "hp": 994,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 21,
+      "name": "Deckhand5",
+      "type": "bnpc",
+      "layoutId": 4142095,
+      "hp": 905,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 22,
+      "name": "Deckhand6",
+      "type": "bnpc",
+      "layoutId": 4142096,
+      "hp": 905,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "HiddenDoorOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 23,
+      "name": "QuartersKeyGuard",
+      "type": "bnpc",
+      "layoutId": 3981878,
+      "hp": 994,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstRetreat"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 24,
+      "name": "GateKeyGuard",
+      "type": "bnpc",
+      "layoutId": 3282344,
+      "hp": 1811,
+      "flags": ["NoRoam"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "QuartersOpened"},
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {"id": 1, "name": "Shell1", "binding": {"source": "instance", "name": "Giantclam"}, "phases": []},
+    {"id": 2, "name": "Shell2", "binding": {"source": "instance", "name": "sgbg_s1d1_p1_shel1"}, "phases": []},
+    {"id": 3, "name": "Shell3", "binding": {"source": "instance", "name": "sgbg_s1d1_p1_shel1_1"}, "phases": []},
+    {"id": 4, "name": "Shell4", "binding": {"source": "instance", "name": "sgbg_s1d1_p1_shel1_2"}, "phases": []},
+    {"id": 5, "name": "Shell5", "binding": {"source": "instance", "name": "sgbg_s1d1_p1_shel1_3"}, "phases": []},
+    {"id": 6, "name": "Shell6", "binding": {"source": "instance", "name": "sgbg_s1d1_p1_shel1_4"}, "phases": []}
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

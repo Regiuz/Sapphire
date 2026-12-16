@@ -1,7 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
 #include <Random/RNGMgr.h>
-#include <Util/UtilMath.h>
 
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
@@ -36,9 +35,6 @@ private:
     Green = 2000215
   };
 
-  static constexpr uint32_t MaxSeekersPerClam = 4;
-  static constexpr uint32_t SeekersPerOpening = 2;
-
   enum Variables : uint8_t
   {
     Coral = 0,
@@ -47,12 +43,7 @@ private:
     QuartersKey,
     GateKey,
     HoleKey,
-    DennIntro,
-    ClamTimerBase,
-    SeekerBase = ClamTimerBase + 6,
-    FirstRetreat = SeekerBase + 6 * MaxSeekersPerClam,
-    SecondRetreat,
-    NextEnemyUpdate
+    DennIntro
   };
 
   enum Sequence : uint8_t
@@ -83,19 +74,7 @@ private:
   // The Rambade
   static constexpr float POPRANGE_4165184[ 4 ] = { -181.568298f, 6.235275f, 239.162201f, -0.795675f };
 
-  struct Clam {
-    uint32_t layoutId;
-    uint32_t seekerId;
-    const char* shell;
-  };
-
-  static constexpr Clam Clams[] = {
-          { 3637470, 3281765, "Giantclam" },
-          { 3637472, 3425506, "sgbg_s1d1_p1_shel1" },
-          { 3637473, 3425507, "sgbg_s1d1_p1_shel1_1" },
-          { 3637474, 3425508, "sgbg_s1d1_p1_shel1_2" },
-          { 3637475, 3425509, "sgbg_s1d1_p1_shel1_3" },
-          { 3637476, 3425510, "sgbg_s1d1_p1_shel1_4" } };
+  static constexpr const char* Encounters[] = { "Reef", "Chopper", "Madison", "Madison2", "Denn" };
 
   struct Key {
     uint32_t guard;
@@ -111,260 +90,12 @@ private:
           { 3282344, "WaveriderGatekey", "WaveriderGate", 2000513, 671, GateKey },
           { 0, "KeytotheHole", "TheHole", 2000514, 669, HoleKey } };
 
-  static Entity::BNpcPtr spawnEnemy( InstanceContent& instance, uint32_t layoutId, uint32_t hp = 0 )
-  {
-    auto pEnemy = instance.createBNpcFromLayoutIdNoPush( layoutId, 0, Common::BNpcType::Enemy );
-    if( pEnemy )
-    {
-      if( hp )
-        pEnemy->setEncounterHp( hp );
-      pEnemy->resetFlags( Entity::NoRoam );
-      instance.pushActor( pEnemy );
-    }
-    return pEnemy;
-  }
-
-  static void linkCrew( Encounter& encounter, std::initializer_list< uint32_t > layouts )
-  {
-    Entity::CharaPtr pTarget;
-    for( auto layout : layouts )
-    {
-      auto pMember = encounter.getBNpc( layout );
-      if( !pMember || !pMember->isAlive() )
-        continue;
-      pTarget = pMember->hateListGetHighest();
-      if( pTarget && pTarget->isAlive() )
-        break;
-    }
-
-    if( !pTarget || !pTarget->isAlive() )
-      return;
-
-    for( auto layout : layouts )
-    {
-      auto pMember = encounter.getBNpc( layout );
-      if( pMember && pMember->isAlive() && !pMember->hateListGetHighest() )
-        pMember->aggro( pTarget );
-    }
-  }
-
-  static void updateRetreat( InstanceContent& instance, uint64_t tickCount, Variables timer, const char* name, uint32_t layout )
-  {
-    const auto deadline = instance.getCustomVar( timer );
-    if( deadline && tickCount < deadline )
-      return;
-
-    auto pEncounter = instance.getEncounter( name );
-    if( pEncounter->getStatus() != EncounterStatus::SUCCESS )
-      return;
-
-    if( !deadline )
-    {
-      // A paused cast can prevent the final HP trigger from running.
-      auto pTimeline = pEncounter->getTimelinePack();
-      if( !pTimeline->isPhaseActive( "Captain Madison", "Run Away" ) )
-        pTimeline->requestPhaseTransition( "Captain Madison", "Run Away" );
-      if( auto pCaptain = pEncounter->getBNpc( layout ) )
-      {
-        pCaptain->hateListClear();
-        pCaptain->setState( Entity::BNpcState::Retreat );
-      }
-      instance.setCustomVar( timer, tickCount + 8000 );
-      return;
-    }
-
-    pEncounter->removeBNpcs( true );
-    instance.setCustomVar( timer, UINT64_MAX );
-  }
-
-  void updateEnemyActions( InstanceContent& instance, uint64_t tickCount )
-  {
-    if( tickCount < instance.getCustomVar( NextEnemyUpdate ) )
-      return;
-
-    auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
-    instance.setCustomVar( NextEnemyUpdate, tickCount + 500 );
-    for( const auto& [ id, pPlayer ] : instance.getPlayers() )
-    {
-      for( const auto& pActor : pPlayer->getInRangeActors() )
-      {
-        auto pEnemy = pActor->getAsBNpc();
-        if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
-            pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
-          continue;
-
-        // Entity IDs keep independent cooldowns even for multiple seekers from one layout.
-        const auto due = instance.getCustomVar( pEnemy->getId() );
-        if( tickCount < due )
-          continue;
-
-        auto pTarget = pEnemy->hateListGetHighest();
-        if( !pTarget || !pTarget->isAlive() )
-          continue;
-
-        uint32_t action = 0;
-        uint64_t cooldown = 8000;
-        float range = 3.f;
-        switch( pEnemy->getBNpcNameId() )
-        {
-          case 342:// Heavy Swing
-            action = 31;
-            break;
-          case 346:// Fast Blade
-            action = 9;
-            break;
-          case 348:// Heavy Shot
-            action = 97;
-            range = 20.f;
-            break;
-          case 1209:// Fire
-            action = 966;
-            cooldown = 4000;
-            range = 15.f;
-            break;
-          case 1210:// Numbing Tendrils
-            action = 588;
-            cooldown = 15000;
-            break;
-          case 1211:// Small Claw
-            action = 907;
-            break;
-          case 1212:// Feeding Frenzy / Gnaw
-            action = pEnemy->getHpPercent() <= 50 ? 544 : 541;
-            break;
-          default:
-            continue;
-        }
-
-        if( !due )
-        {
-          instance.setCustomVar( pEnemy->getId(), tickCount + cooldown / 2 );
-          continue;
-        }
-
-        if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) > range + pEnemy->getRadius() + pTarget->getRadius() ||
-            !pEnemy->isFacingTarget( *pTarget, 0.9f ) )
-          continue;
-
-        instance.setCustomVar( pEnemy->getId(), tickCount + cooldown );
-        actionMgr.handleTargetedAction( *pEnemy, action, action == 544 ? pEnemy->getId() : pTarget->getId(), 0 );
-      }
-    }
-  }
-
-  static void stageDennIntro( InstanceContent& instance )
-  {
-    for( auto layout : { 4334189, 4334190 } )
-    {
-      auto pActor = instance.createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy );
-      if( !pActor )
-        continue;
-
-      pActor->resetFlags( Entity::Immobile | Entity::Untargetable | Entity::AutoAttackDisabled | Entity::NoRoam );
-      pActor->setInvincibilityType( Common::InvincibilityIgnoreDamage );
-      instance.pushActor( pActor );
-    }
-  }
-
   static void endDennIntro( InstanceContent& instance )
   {
-    if( instance.getCustomVar( DennIntro ) == 2 )
-      return;
-
-    instance.setCustomVar( DennIntro, 2 );
-    for( auto layout : { 4334189, 4334190 } )
+    if( instance.getCustomVar( DennIntro ) != 2 )
     {
-      if( auto pActor = instance.getActiveBNpcByLayoutId( layout ) )
-        instance.removeActor( pActor );
-    }
-  }
-
-  static void initClams( InstanceContent& instance )
-  {
-    for( const auto& clam : Clams )
-    {
-      auto pClam = instance.createBNpcFromLayoutIdNoPush( clam.layoutId, 0, Common::BNpcType::Enemy );
-      if( !pClam )
-        continue;
-
-      pClam->resetFlags( Entity::Immobile | Entity::NoRoam | Entity::AutoAttackDisabled | Entity::TurningDisabled | Entity::Untargetable );
-      pClam->setInvincibilityType( Common::InvincibilityIgnoreDamage );
-      pClam->setEncounterHp( 319 );
-      pClam->createSubActors( { "Left", "Right" } );
-      instance.pushActor( pClam );
-      instance.getEObjByName( clam.shell )->setAnimation( 21 );
-    }
-  }
-
-  static void releaseSeekers( InstanceContent& instance, Entity::BNpc& clam, uint32_t index )
-  {
-    // Each emitter can release one seeker per opening. Survivors occupy slots across openings.
-    uint32_t released = 0;
-    for( uint32_t slot = 0; slot < MaxSeekersPerClam && released < SeekersPerOpening; ++slot )
-    {
-      const auto var = SeekerBase + index * MaxSeekersPerClam + slot;
-      auto pExisting = instance.getActiveBNpcByEntityId( static_cast< uint32_t >( instance.getCustomVar( var ) ) );
-      if( pExisting && pExisting->isAlive() && pExisting->getTriggerOwnerId() == clam.getId() )
-        continue;
-
-      auto pEmitter = clam.getSubActor( released == 0 ? "Left" : "Right" );
-      if( !pEmitter )
-        return;
-
-      auto pSeeker = instance.createBNpcFromLayoutIdNoPush( Clams[ index ].seekerId, 0, Common::BNpcType::Enemy, clam.getId() );
-      if( !pSeeker )
-        return;
-
-      const float right = slot % 2 == 0 ? -0.6f : 0.6f;
-      const float forward = slot < 2 ? 0.f : 1.f;
-      pEmitter->pos = Common::Util::getOffsettedPosition( pSeeker->getSpawnPos(), clam.getRot(), right, 0.f, forward );
-      pSeeker->setPos( pEmitter->pos, false );
-      pSeeker->setEncounterHp( 80 );
-      pSeeker->resetFlags( Entity::NoRoam );
-      instance.pushActor( pSeeker );
-      instance.setCustomVar( var, pSeeker->getId() );
-      if( auto pTarget = clam.hateListGetHighest(); pTarget && pTarget->isAlive() )
-        pSeeker->aggro( pTarget );
-      ++released;
-    }
-  }
-
-  static void updateClams( InstanceContent& instance, uint64_t tickCount )
-  {
-    for( uint32_t i = 0; i < std::size( Clams ); ++i )
-    {
-      const auto next = instance.getCustomVar( ClamTimerBase + i );
-      if( !next )
-      {
-        instance.setCustomVar( ClamTimerBase + i, tickCount + 2000 + i * 750 );
-        continue;
-      }
-      if( tickCount < next )
-        continue;
-
-      auto pClam = instance.getActiveBNpcByLayoutId( Clams[ i ].layoutId );
-      if( !pClam || !pClam->isAlive() )
-      {
-        instance.setCustomVar( ClamTimerBase + i, UINT64_MAX );
-        continue;
-      }
-
-      auto pShell = instance.getEObjByName( Clams[ i ].shell );
-      if( pClam->hasFlag( Entity::Untargetable ) )
-      {
-        pClam->removeFlag( Entity::Untargetable );
-        pClam->setInvincibilityType( Common::InvincibilityNone );
-        releaseSeekers( instance, *pClam, i );
-        pShell->setAnimation( 6 );
-        instance.setCustomVar( ClamTimerBase + i, tickCount + 4000 );
-      }
-      else
-      {
-        pClam->setFlag( Entity::Untargetable );
-        pClam->setInvincibilityType( Common::InvincibilityIgnoreDamage );
-        pShell->setAnimation( 21 );
-        instance.setCustomVar( ClamTimerBase + i, tickCount + 11000 );
-      }
+      instance.setCustomVar( DennIntro, 2 );
+      instance.getEncounter( "Reef" )->notifyEvent( "IntroFinished" );
     }
   }
 
@@ -526,11 +257,10 @@ public:
     for( const auto& key : Keys )
       instance.getEObjByName( key.object )->setPermissionInvisibility( 1 );
     instance.getEObjByName( "Exit" )->setPermissionInvisibility( 1 );
-    initClams( instance );
 
-    // set up encounters
-    for( const auto& key : { "Chopper", "Madison", "Madison2", "Denn" } )
+    for( const auto& key : Encounters )
       instance.registerEncounterDefinition( EncounterDefinition::load( std::string( "dungeons/sastasha/" ) + key ), instance.getAsInstanceContent() );
+    instance.getEncounter( "Reef" )->init();
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -538,61 +268,30 @@ public:
     if( instance.getState() == InstanceContentState::DutyFinished || instance.getState() == InstanceContentState::DutyReset )
       return;
 
-    updateClams( instance, tickCount );
-    updateEnemyActions( instance, tickCount );
-    World::Encounter::EncounterPtr pEncounter = nullptr;
-    auto encounterId = instance.getCustomVar( Variables::CurrEncounterId );
+    for( const auto& key : Encounters )
+      instance.getEncounter( key )->update( tickCount );
 
-    switch( encounterId )
+    const auto encounterId = instance.getCustomVar( CurrEncounterId );
+    if( encounterId == 0 || encounterId >= std::size( Encounters ) )
+      return;
+
+    const auto status = instance.getEncounter( Encounters[ encounterId ] )->getStatus();
+    if( encounterId == ENCOUNTER_DENN && status != EncounterStatus::IDLE )
+      endDennIntro( instance );
+
+    if( status != EncounterStatus::SUCCESS )
+      return;
+
+    if( encounterId == ENCOUNTER_DENN && instance.getDirectorVar( 0 ) != SeqFinish )
+      instance.setVar( 0, SeqFinish );
+    else if( encounterId == ENCOUNTER_RAMBADE && instance.getDirectorVar( 0 ) == Seq2 )
     {
-      case ENCOUNTER_CHOPPER:
-        pEncounter = instance.getEncounter( "Chopper" );
-        break;
-      case ENCOUNTER_RAMBADE:
-        pEncounter = instance.getEncounter( "Madison" );
-        break;
-      case ENCOUNTER_RAMBADE_2:
-        pEncounter = instance.getEncounter( "Madison2" );
-        break;
-      case ENCOUNTER_DENN:
-        pEncounter = instance.getEncounter( "Denn" );
-        break;
+      instance.setVar( 0, Seq3 );
+      instance.getEncounter( "Reef" )->notifyEvent( "FirstRetreat" );
+      instance.getEObjByName( "KeytotheHole" )->setPermissionInvisibility( 0 );
     }
-
-    if( pEncounter )
-    {
-      if( pEncounter->getStatus() != EncounterStatus::SUCCESS )
-      {
-        if( encounterId == ENCOUNTER_RAMBADE )
-          linkCrew( *pEncounter, { 3988325, 3981887, 3981888 } );
-        else if( encounterId == ENCOUNTER_RAMBADE_2 )
-          linkCrew( *pEncounter, { 4035056, 3978797, 3988324, 3988322, 3988323, 4087814, 4087815 } );
-      }
-      pEncounter->update( tickCount );
-
-      if( encounterId == ENCOUNTER_DENN && pEncounter->getStatus() != EncounterStatus::IDLE )
-        endDennIntro( instance );
-
-      if( encounterId == ENCOUNTER_DENN && pEncounter->getStatus() == EncounterStatus::SUCCESS &&
-          instance.getDirectorVar( 0 ) != SeqFinish )
-        instance.setVar( 0, SeqFinish );
-
-      if( encounterId == ENCOUNTER_RAMBADE && pEncounter->getStatus() == EncounterStatus::SUCCESS &&
-          instance.getDirectorVar( 0 ) == Seq2 )
-      {
-        instance.setVar( 0, Seq3 );
-        spawnEnemy( instance, 3981878, 994 );
-        instance.getEObjByName( "KeytotheHole" )->setPermissionInvisibility( 0 );
-      }
-
-      if( encounterId == ENCOUNTER_RAMBADE_2 && pEncounter->getStatus() == EncounterStatus::SUCCESS )
-      {
-        instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
-      }
-    }
-
-    updateRetreat( instance, tickCount, FirstRetreat, "Madison", 3988325 );
-    updateRetreat( instance, tickCount, SecondRetreat, "Madison2", 4035056 );
+    else if( encounterId == ENCOUNTER_RAMBADE_2 )
+      instance.setCustomVar( CurrEncounterId, ENCOUNTER_DENN );
   }
 
   void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
@@ -601,12 +300,6 @@ public:
       return;
 
     const auto layout = chara.getAsBNpc()->getLayoutId();
-    for( const auto& clam : Clams )
-    {
-      if( layout == clam.layoutId )
-        instance.getEObjByName( clam.shell )->setAnimation( 14 );
-    }
-
     for( const auto& key : Keys )
     {
       if( key.guard && layout == key.guard && !instance.getCustomVar( key.acquired ) )
@@ -667,7 +360,7 @@ public:
               pDoor->setCollisionEnabled( false );
               pDoor->setPermissionInvisibility( 1 );
               if( key.acquired == QuartersKey )
-                spawnEnemy( *pInstance, 3282344, 1811 );
+                pInstance->getEncounter( "Reef" )->notifyEvent( "QuartersOpened" );
               else if( key.acquired == GateKey )
                 pInstance->setCustomVar( CurrEncounterId, ENCOUNTER_RAMBADE_2 );
 
@@ -702,8 +395,7 @@ public:
               {
                 auto failed = pInstance->getCustomVar( FailedCorals );
                 pInstance->setCustomVar( FailedCorals, failed + 1 );
-                if( auto pAurelia = spawnEnemy( *pInstance, failed ? 4217968 : 4217967 ) )
-                  pAurelia->aggro( player.getAsChara() );
+                pInstance->getEncounter( "Reef" )->notifyEvent( failed ? "SecondTrap" : "FirstTrap", player.getAsChara() );
                 return;
               }
 
@@ -777,9 +469,7 @@ public:
       {
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
         instance.getEncounter( "Madison" )->init();
-        // Both groups in the Deckhands' Quarters are nonpop layouts.
-        for( auto layout : { 4138739, 4142091, 4142092, 4142094, 4142095, 4142096 } )
-          spawnEnemy( instance, layout, layout == 4138739 || layout == 4142094 ? 994 : 905 );
+        instance.getEncounter( "Reef" )->notifyEvent( "HiddenDoorOpened" );
       }
       else if( val == ENCOUNTER_RAMBADE_2 )
       {
@@ -790,7 +480,7 @@ public:
       {
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
         instance.getEncounter( "Denn" )->init();
-        stageDennIntro( instance );
+        instance.getEncounter( "Reef" )->notifyEvent( "IntroStarted" );
       }
     }
   }

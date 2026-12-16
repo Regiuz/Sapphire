@@ -38,6 +38,8 @@
 #include "Script/ScriptMgr.h"
 #include "Actor/EventObject.h"
 #include "Encounter/TimelinePack.h"
+#include "Encounter/TimelineActor.h"
+#include "Encounter/Timepoint.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
 #include "Manager/ChatChannelMgr.h"
 #include "Manager/EventMgr.h"
@@ -1590,18 +1592,42 @@ void OfflineParty::logout( Entity::Player& owner )
 static bool testEncounterDefinitions()
 {
   using namespace Sapphire::World::Encounter;
-  for( const auto& path : { "dungeons/sastasha/Chopper", "dungeons/sastasha/Madison", "dungeons/sastasha/Madison2",
+  for( const auto& path : { "dungeons/sastasha/Reef", "dungeons/sastasha/Chopper", "dungeons/sastasha/Madison", "dungeons/sastasha/Madison2",
                             "dungeons/sastasha/Denn", "trials/IfritNormal" } )
   {
-    auto def = EncounterDefinition::load( path );
-    auto pTimeline = TimelinePack::createTimelinePack( path );
-    if( !pTimeline || def.version != 31 || def.participants.empty() )
+    try
+    {
+      auto def = EncounterDefinition::load( path );
+      auto pTimeline = TimelinePack::createTimelinePack( path );
+      if( !pTimeline || def.version != 31 || def.participants.empty() )
+        return false;
+      if( def.key == "Denn" && ( def.objectBindings.at( "EntranceWall" ) != "sgpl_s1d1_bosswall" ||
+                                 !def.participants.at( 1 ).timelineOnly || def.lifecycle.at( "onReset" ).size() != 4 ) )
+        return false;
+      if( def.key == "Ifrit" && ( pTimeline->getSubActorNames( 4126284 ).size() != 8 || !pTimeline->getSubActorNames( 4126276 ).empty() ) )
+        return false;
+    } catch( const std::exception& e )
+    {
+      Logger::error( "Failed to load encounter {}: {}", path, e.what() );
       return false;
-    if( def.key == "Denn" && ( def.objectBindings.at( "EntranceWall" ) != "sgpl_s1d1_bosswall" ||
-                               !def.participants.at( 1 ).timelineOnly || def.lifecycle.at( "onReset" ).size() != 4 ) )
+    }
+  }
+
+  std::unordered_map< std::string, TimelineActor > actors;
+  actors[ "Owner" ].setTypeBNpc( "Owner", 1 );
+  actors[ "Child" ].setTypeBNpc( "Child", 2 );
+  actors[ "Child" ].m_spawnTemplate = true;
+  for( const auto count : { -1, 0, 5 } )
+  {
+    nlohmann::json step = { { "type", "bNpcSpawner" }, { "data", { { "spawnActor", "Child" }, { "count", count }, { "maxCount", 4 } } } };
+    try
+    {
+      Timepoint().from_json( step, actors, 1 );
       return false;
-    if( def.key == "Ifrit" && ( pTimeline->getSubActorNames( 4126284 ).size() != 8 || !pTimeline->getSubActorNames( 4126276 ).empty() ) )
-      return false;
+    } catch( const std::invalid_argument& )
+    {
+      // Invalid waves must fail before spawning any actors.
+    }
   }
 
   std::ifstream file( "data/encounterTimelines/trials/IfritNormal.json" );
@@ -1637,7 +1663,7 @@ static bool testSastashaClams( InstanceContent& instance )
   if( !pShell || pClam->getHp() != 319 || pShell->getAnimation() != 21 )
     return false;
 
-  // Count actual living actors by owner, independently of the script's slot bookkeeping.
+  // Count actual living actors by owner, independently of the spawner's slot bookkeeping.
   auto seekers = []( const Entity::BNpcPtr& pOwner ) {
     std::set< Entity::BNpcPtr > result;
     for( const auto& pActor : pOwner->getInRangeActors() )
@@ -1657,12 +1683,15 @@ static bool testSastashaClams( InstanceContent& instance )
   advance( 6000 );
   if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
     return false;
-  advance( 17000 );
+  advance( 12999 );
+  if( seekers( pClam ).size() != 2 || !pClam->hasFlag( Entity::Untargetable ) )
+    return false;
+  advance( 13000 );
   const auto full = seekers( pClam );
   if( full.size() != 4 )
     return false;
-  advance( 21000 );
-  advance( 32000 );
+  advance( 17000 );
+  advance( 24000 );
   auto pNeighbor = instance.getActiveBNpcByLayoutId( 3637472 );
   if( seekers( pClam ) != full || seekers( pNeighbor ).size() != 4 )
     return false;
@@ -1672,22 +1701,22 @@ static bool testSastashaClams( InstanceContent& instance )
   for( const auto& pSeeker : full )
     if( pSeeker != pSurvivor )
       pSeeker->takeDamage( pSeeker->getHp(), false );
-  advance( 36000 );
+  advance( 28000 );
   if( seekers( pClam ).size() != 1 )
     return false;
-  advance( 47000 );
+  advance( 35000 );
   if( seekers( pClam ).size() != 3 || seekers( pNeighbor ).size() != 4 )
     return false;
-  advance( 51000 );
-  advance( 62000 );
+  advance( 39000 );
+  advance( 46000 );
   const auto refilled = seekers( pClam );
   if( refilled.size() != 4 || !refilled.count( pSurvivor ) )
     return false;
 
   pSurvivor->takeDamage( pSurvivor->getHp(), false );
   pClam->takeDamage( pClam->getHp(), false );
-  advance( 66000 );
-  advance( 77000 );
+  advance( 50000 );
+  advance( 57000 );
   if( pShell->getAnimation() != 14 || seekers( pClam ).size() != 3 )
     return false;
 
@@ -1822,6 +1851,19 @@ static bool testSastashaProgression( InstanceContent& instance )
   auto pTimeline = pDenn->getTimelinePack();
   if( !pBoss || !pTimeline || !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
     return false;
+  // Idle must only replace the two active animation bits, preserving independent flags.
+  auto pGrate = instance.getEObjByName( "Unnaturalripples" );
+  pGrate->setAnimation( 0x10 );
+  pTimeline->requestPhaseTransition( "Unnaturalripples", "Setup Phase" );
+  if( pGrate->getAnimation() != 0x10 )
+    return false;
+  pGrate->setAnimation( 0x15 );
+  pTimeline->requestPhaseTransition( "Unnaturalripples", "Setup Phase" );
+  if( pGrate->getAnimation() != 0x1A )
+    return false;
+  pTimeline->requestPhaseTransition( "Unnaturalripples", "Setup Phase" );
+  if( pGrate->getAnimation() != 0x1A )
+    return false;
   pPlayer->setPos( pBoss->getPos(), false );
   pBoss->aggro( pPlayer );
   pBoss->setHp( pBoss->getMaxHp() * 8 / 10 );
@@ -1853,9 +1895,29 @@ static bool testSastashaProgression( InstanceContent& instance )
   pDenn->reset();
   if( pDenn->getBNpc( 4064938 ) || instance.getEObjByName( "Unnaturalripples_3" )->getAnimation() != 10 )
     return false;
+  // A slow pull releases the first two grates even if the later HP thresholds never fire.
+  pBoss = pDenn->getBNpc( 3978771 );
+  pBoss->aggro( pPlayer );
+  pBoss->setHp( pBoss->getMaxHp() * 8 / 10 );
+  advance( 45000 );
+  advance( 45100 );
+  advance( 90099 );
+  if( pDenn->getBNpc( 3978761 ) || pDenn->getBNpc( 4064937 ) )
+    return false;
+  advance( 90100 );
+  for( auto layout : { 3978761, 4064937 } )
+  {
+    auto pGuard = pDenn->getBNpc( layout );
+    if( !pGuard || !pGuard->hateListHasActor( pPlayer ) )
+      return false;
+  }
+  if( pDenn->getBNpc( 3978770 ) || pDenn->getBNpc( 4064938 ) )
+    return false;
+  Logger::info( "Denn 45-second release and guard enmity passed" );
+  pDenn->reset();
   pDenn->getBNpc( 3978771 )->setHp( 0 );
   Logger::info( "Denn reset passed" );
-  advance( 45000 );
+  advance( 90200 );
   if( instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
     return false;
   Logger::info( "Denn bubbles, interruption, guard spawn, reset and duty completion passed" );

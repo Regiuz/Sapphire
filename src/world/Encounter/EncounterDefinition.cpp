@@ -1,4 +1,5 @@
 #include "Encounter.h"
+#include "Timepoint.h"
 
 #include <fstream>
 #include <stdexcept>
@@ -36,7 +37,10 @@ namespace Sapphire::World::Encounter
     def.name = data.value( "name", def.key );
     def.timeline = path;
     const auto& arena = data.at( "arena" );
-    if( arena.at( "type" ) == "polygon" )
+    def.ambient = data.at( "completion" ).at( "type" ) == "ambient";
+    if( def.ambient )
+      require( arena.at( "type" ) == "territory", "Ambient timelines must use a territory arena" );
+    else if( arena.at( "type" ) == "polygon" )
     {
       def.shape = EncounterShape::POLYGON;
       def.shapeFileName = arena.at( "file" ).get< std::string >();
@@ -65,7 +69,26 @@ namespace Sapphire::World::Encounter
       require( def.retreatBelowPercent <= 100, "Invalid retreat threshold" );
     }
     else
-      require( completion.at( "type" ) == "allRequiredDefeated", "Unknown completion type" );
+      require( def.ambient || completion.at( "type" ) == "allRequiredDefeated", "Unknown completion type" );
+
+    if( completion.contains( "retreatPhase" ) )
+    {
+      require( def.retreatBelowPercent != 0, "Retreat phase requires a retreat threshold" );
+      def.retreatPhase = completion.at( "retreatPhase" ).get< std::string >();
+      def.retreatDurationMs = positive( completion.at( "durationMs" ) );
+    }
+    def.linkParticipants = data.value( "linkParticipants", false );
+    if( data.contains( "ambientActions" ) )
+    {
+      require( def.ambient && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
+      for( const auto& action : data.at( "ambientActions" ) )
+      {
+        EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
+                              action.at( "range" ).get< float >(), action.value( "hpMax", 100u ), action.value( "targetSelf", false ) };
+        require( rule.range > 0 && rule.hpMax <= 100, "Invalid action range or HP threshold" );
+        def.actions[ positive( action.at( "nameId" ) ) ].push_back( rule );
+      }
+    }
 
     def.placeName = data.value( "placeName", 0u );
     const auto& bgm = data.at( "bgm" );
@@ -124,12 +147,27 @@ namespace Sapphire::World::Encounter
       npc.type = Common::BNpcType::Enemy;
       npc.layoutId = positive( actor.at( "layoutId" ) );
       require( layouts.insert( npc.layoutId ).second, "Duplicate actor layout" );
-      npc.hp = positive( actor.at( "hp" ) );
+      if( !def.ambient || actor.at( "hp" ) != 0 )
+        npc.hp = positive( actor.at( "hp" ) );
+      npc.spawnEvent = binding.value( "spawnEvent", std::string{} );
+      npc.despawnEvent = binding.value( "despawnEvent", std::string{} );
+      npc.targetInstigator = binding.value( "targetInstigator", false );
       npc.timelineOnly = binding.at( "activation" ) == "timeline";
       require( npc.timelineOnly || binding.at( "activation" ) == "initial", "Invalid activation" );
+      require( npc.spawnEvent.empty() || npc.timelineOnly, "Event actors must start dormant" );
       if( actor.at( "completionRole" ) == "required" )
       {
         require( !npc.timelineOnly, "A required participant must be active initially" );
+        if( !def.retreatPhase.empty() )
+        {
+          require( !required, "Retreat phase requires a single boss" );
+          def.retreatActor = actor.at( "name" ).get< std::string >();
+          const auto& phases = actor.at( "phases" );
+          require( std::any_of( phases.begin(), phases.end(), [ & ]( const auto& phase ) {
+                     return phase.at( "name" ) == def.retreatPhase;
+                   } ),
+                   "Unknown retreat phase" );
+        }
         required = true;
         npc.completionRole = EncounterBNpcCompletionRole::Required;
       }
@@ -149,7 +187,7 @@ namespace Sapphire::World::Encounter
       }
       def.participants.emplace_back( npc );
     }
-    require( required, "Missing required participant" );
+    require( required != def.ambient, "Only boss encounters must have a required participant" );
 
     std::set< std::string > objects;
     for( const auto& object : data.at( "eobjs" ) )
@@ -164,6 +202,7 @@ namespace Sapphire::World::Encounter
     }
     const auto& lockout = data.at( "lockout" );
     def.hasLockout = lockout.at( "enabled" ).get< bool >();
+    require( !def.ambient || !def.hasLockout, "Ambient timelines cannot seal the territory" );
     require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
     def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();
     std::set< std::string > doors;
@@ -194,8 +233,13 @@ namespace Sapphire::World::Encounter
           require( step.at( "type" ) == "setEObjState" && permission.is_number_integer() && permission >= 0 && permission <= 7,
                    "Invalid object visibility" );
         }
-        const auto& value = args.at( step.at( "type" ) == "setEObjTimeline" ? "mask" : "state" );
-        require( value.is_number_integer() && value >= 0 && value <= ( step.at( "type" ) == "setEObjTimeline" ? UINT32_MAX : 255u ), "Invalid lifecycle value" );
+        if( step.at( "type" ) == "setEObjTimeline" )
+          TimepointDataEObjTimeline{ args };
+        else
+        {
+          const auto& value = args.at( "state" );
+          require( value.is_number_integer() && value >= 0 && value <= 255, "Invalid lifecycle state" );
+        }
       }
     }
     return def;

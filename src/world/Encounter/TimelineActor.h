@@ -37,6 +37,7 @@ namespace Sapphire::World::Encounter
     TimelineActorType m_type;
     uint32_t m_layoutId{ 0xE0000000 };
     uint32_t m_hp{ 0 };
+    bool m_spawnTemplate{ false };
     std::string m_name;
     uint32_t m_initialPhaseId{ 1 };
 
@@ -44,6 +45,7 @@ namespace Sapphire::World::Encounter
     TimelineActor( const TimelineActor& rhs ) : m_type( rhs.m_type ),
                                                 m_layoutId( rhs.m_layoutId ),
                                                 m_hp( rhs.m_hp ),
+                                                m_spawnTemplate( rhs.m_spawnTemplate ),
                                                 m_name( rhs.m_name ),
                                                 m_initialPhaseId( rhs.m_initialPhaseId )
     {

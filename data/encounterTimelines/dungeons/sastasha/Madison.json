@@ -8,7 +8,9 @@
   },
   "completion": {
     "type": "retreatBelowPercent",
-    "percent": 50
+    "percent": 50,
+    "retreatPhase": "Run Away",
+    "durationMs": 8000
   },
   "lockout": {
     "enabled": true,
@@ -542,5 +544,6 @@
     }
   ],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "linkParticipants": true
 }
