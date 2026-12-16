@@ -9,6 +9,11 @@
 
 #include "Notifications/Forwards.h"
 
+namespace Sapphire::World
+{
+  class OfflineParty;
+}
+
 namespace Sapphire::World::Manager
 {
   enum UpdateStatus : int32_t
@@ -46,6 +51,8 @@ namespace Sapphire::World::Manager
 
   class PartyMgr
   {
+    friend class Sapphire::World::OfflineParty;
+
   public:
     PartyMgr() = default;
 

@@ -141,6 +141,7 @@ namespace Sapphire::Common::Navi
     const dtTileCache* getTileCache() const { return m_tileCache; }
 
     std::string getNaviPath() const { return m_naviPath; }
+    const std::string& getInternalName() const { return m_internalName; }
 
     // halfExtents: { width, height, depth } 
     void toggleBox( dtObstacleRef& doorRef, const Common::Vector3& pos, const Common::Vector3& halfExtents, float rot, bool enabled );

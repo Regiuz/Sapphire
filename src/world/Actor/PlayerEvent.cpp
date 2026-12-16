@@ -82,7 +82,7 @@ bool Player::performResting()
   auto addMp = static_cast< uint32_t >( static_cast< float >( getMaxMp() ) * 0.06f + 1 );
   uint32_t addTp = 100;
 
-  if( !m_actorIdTohateSlotMap.empty() )
+  if( isInCombat() || !m_actorIdTohateSlotMap.empty() )
   {
     addHp = static_cast< uint32_t >( static_cast< float >( getMaxHp() ) * 0.01f + 1 );
     addMp = static_cast< uint32_t >( static_cast< float >( getMaxMp() ) * 0.02f + 1 );

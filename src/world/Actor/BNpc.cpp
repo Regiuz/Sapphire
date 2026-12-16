@@ -25,6 +25,8 @@
 #include "Math/CalcStats.h"
 
 #include "WorldServer.h"
+#include "xiv_offline/OfflineRules.h"
+#include "xiv_offline/OfflineParty.h"
 #include "Session.h"
 #include "Chara.h"
 #include "BNpc.h"
@@ -520,11 +522,9 @@ void BNpc::hateListClear()
   {
     const auto& listEntry = hatePair.second;
 
-    if( isInRangeSet( listEntry->m_pChara ) )
-    {
-      if( listEntry->m_pChara->isPlayer() )
-        notifyPlayerDeaggro( listEntry->m_pChara );
-    }
+    // A player can leave visual range before the monster resets.
+    if( listEntry->m_pChara->isPlayer() )
+      notifyPlayerDeaggro( listEntry->m_pChara );
   }
   m_hateList.clear();
 }
@@ -600,7 +600,7 @@ void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
     if( pChara->isPlayer() )
     {
       auto pPlayer = pChara->getAsPlayer();
-      pPlayer->hateListAdd( *this );
+      pPlayer->onMobAggro( *this );
       World::Manager::PlayerMgr::sendDebug( *pChara->getAsPlayer(), "New Aggro: {}, Aggro gained: {}", hateAmount,
                                             hateAmount );
     }
@@ -818,6 +818,11 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
   if( !isAlive() )
     return;
 
+  // Owner-only actors assist on an existing pull. They have no world session
+  // and must never become a separate loot recipient or a monster's target.
+  if( OfflineParty::isCompanion( pSource->getId() ) )
+    return;
+
   hateListUpdate( pSource, aggro );
 
   if( getCanSwapTarget() )// todo: only call on global server tick
@@ -858,7 +863,11 @@ void BNpc::onDeath()
       playerMgr.sendDebug( *pPlayer, ( "Killed Layout ID: " + std::to_string( getLayoutId() ) ) );
 
       server().playerEvents().npcKillCredited.publish( { *pPlayer, *this } );
-      playerMgr.onGainExp( *pPlayer, paramGrowthInfo->data().BaseExp );
+      const auto& rules = OfflineRules::get();
+      const auto exp = OfflineRules::scale( paramGrowthInfo->data().BaseExp, rules.monsterExp );
+      playerMgr.onGainExp( *pPlayer, exp );
+      if( rules.monsterGil )
+        pPlayer->addCurrency( CurrencyType::Gil, rules.monsterGil );
     }
   }
 

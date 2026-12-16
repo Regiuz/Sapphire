@@ -41,6 +41,7 @@
 
 #include "Session.h"
 #include "WorldServer.h"
+#include "xiv_offline/OfflineParty.h"
 #include <ForwardsCommon.h>
 #include "DatCategories/InstanceObjectParser.h"
 
@@ -427,8 +428,12 @@ void Sapphire::Network::GameConnection::chatHandler( const Packets::FFXIVARR_PAC
 
   if( data.message[ 0 ] == '!' )
   {
+    std::string command( data.message, strnlen( data.message, sizeof( data.message ) ) );
+    if( World::OfflineParty::handleCommand( player, command ) )
+      return;
+
     // execute game console command
-    debugCommandMgr.execCommand( const_cast< char* >( data.message ) + 1, player );
+    debugCommandMgr.execCommand( command.data() + 1, player );
     return;
   }
 
@@ -547,7 +552,9 @@ void Sapphire::Network::GameConnection::chatToChannelHandler( const Packets::FFX
 
   auto& chatChannelMgr = Common::Service< ChatChannelMgr >::ref();
 
-  std::string message = std::string( data.message );
+  std::string message( data.message, strnlen( data.message, sizeof( data.message ) ) );
+  if( World::OfflineParty::handleCommand( player, message ) )
+    return;
 
   chatChannelMgr.sendMessageToChannel( data.channelID, player, message );
 }

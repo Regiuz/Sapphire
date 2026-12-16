@@ -7,6 +7,7 @@
 #include <Network/PacketDef/Zone/ClientZoneDef.h>
 
 #include "Manager/PartyMgr.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "Network/GameConnection.h"
 
@@ -55,7 +56,10 @@ void Sapphire::Network::GameConnection::pcPartyKickHandler( const Packets::FFXIV
   auto& partyMgr = Common::Service< Sapphire::World::Manager::PartyMgr >::ref();
 
   auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
-  auto kickedName = std::string( data.LeaveCharacterName );
+  std::string kickedName( data.LeaveCharacterName, strnlen( data.LeaveCharacterName, sizeof( data.LeaveCharacterName ) ) );
+  if( World::OfflineParty::dismissByName( player, kickedName ) )
+    return;
+
   auto pKickedPlayer = playerMgr.getPlayer( kickedName );
   if( !pKickedPlayer )
   {

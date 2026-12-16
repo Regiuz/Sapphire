@@ -91,6 +91,12 @@ void ChatChannelMgr::removeFromChannel( uint64_t channelId, Entity::Player& play
   auto it = std::find( channelMembers.begin(), channelMembers.end(), id );
   if( it != channelMembers.end() )
     channelMembers.erase( it );
+
+  // Calling a dismissed squad creates a fresh party and chat channel.
+  Data::ChatChannel channel{};
+  channel.ChannelID = channelId;
+  if( channelMembers.empty() && channel.data.ChannelType == Common::ChatChannelType::PartyChat )
+    m_channels.erase( channelId );
 }
 
 void ChatChannelMgr::sendMessageToChannel( uint64_t channelId, Entity::Player& sender, const std::string& message )

@@ -1,6 +1,7 @@
 #include <iostream>
 
 #include "WorldServer.h"
+#include "xiv_offline/OfflineSession.h"
 
 #include <Util/CrashHandler.h>
 #include <Service.h>
@@ -23,8 +24,17 @@ int main( int32_t argc, char* argv[] )
   Common::Service< WorldServer >::set( pServer );
 
   pServer->init( argc, argv );
+  if( !pServer->isRunning() )
+    return 1;
 
-  while( pServer->isRunning() )
+  OfflineSession session;
+  if( !session.start() )
+  {
+    pServer->shutdown();
+    return 2;
+  }
+
+  while( pServer->isRunning() && session.waitForTick( *pServer ) )
   {
     auto tickCount = Common::Util::getTimeMs();
     pServer->update( tickCount );

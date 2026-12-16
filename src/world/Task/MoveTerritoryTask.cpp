@@ -1,5 +1,7 @@
 #include "MoveTerritoryTask.h"
 
+#include <cstdio>
+#include <Config/ConfigMgr.h>
 #include <Logging/Logger.h>
 #include <Actor/Player.h>
 #include <WorldServer.h>
@@ -62,7 +64,10 @@ void MoveTerritoryTask::execute()
   moveTerritoryPacket->data().landId = -1;
   moveTerritoryPacket->data().landSetId = -1;
   moveTerritoryPacket->data().landTerritoryId = -1;
-  strcpy( moveTerritoryPacket->data().worldName, "Sapphire" );
+  auto& configMgr = Common::Service< Common::ConfigMgr >::ref();
+  const auto worldName = configMgr.getValue< std::string >( "General", "WorldName", "Sapphire" );
+  auto& name = moveTerritoryPacket->data().worldName;
+  std::snprintf( name, sizeof( name ), "%s", worldName.c_str() );
   server.queueForPlayer( pPlayer->getCharacterId(), moveTerritoryPacket );
 
   pPlayer->setPos( m_warpInfo.m_targetPos, false );

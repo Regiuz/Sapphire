@@ -4,6 +4,8 @@
 #include "PlayerMinimal.h"
 #include <time.h>
 
+#include "xiv_offline/OfflineCharacterId.h"
+#include "xiv_offline/OfflineMode.h"
 #include <sstream>
 
 #include <nlohmann/json.hpp>
@@ -112,7 +114,7 @@ int SapphireApi::createCharacter( const uint32_t accountId, const std::string& n
 
   newPlayer.setAccountId( accountId );
   newPlayer.setId( getNextEntityId() );
-  newPlayer.setCharacterId( getNextCharaId() );
+  newPlayer.setCharacterId( getNextCharaId( true ) );
   newPlayer.setName( name.c_str() );
 
   auto json = nlohmann::json::parse( infoJson );
@@ -264,8 +266,11 @@ uint32_t SapphireApi::getNextEntityId()
   return charId;
 }
 
-uint64_t SapphireApi::getNextCharaId()
+uint64_t SapphireApi::getNextCharaId( bool allocate )
 {
+  if( Common::isOfflineSession() )
+    return getOfflineCharacterId( allocate );
+
   uint64_t contentId = 0;
 
   auto pQR = g_charaDb.query( "SELECT MAX(CharacterId) FROM charainfo" );

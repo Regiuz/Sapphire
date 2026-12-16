@@ -1,6 +1,8 @@
 #include <Common.h>
 #include <Exd/ExdData.h>
 #include <Service.h>
+#include <algorithm>
+#include <type_traits>
 
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/PacketContainer.h>
@@ -8,6 +10,7 @@
 #include "Network/GameConnection.h"
 
 #include "PartyMgr.h"
+#include "xiv_offline/OfflineParty.h"
 #include "Notifications/PlayerEvents.h"
 #include "Notifications/SessionEvents.h"
 #include "WorldServer.h"
@@ -66,6 +69,10 @@ void PartyMgr::onJoin( Entity::Player& joiner, Entity::Player& inviter )
     partyId = invitingPlayer.getPartyId();
     party = getParty( partyId );
 
+    constexpr auto capacity = std::extent_v< decltype( FFXIVIpcUpdateParty::Member ) >;
+    if( !party || party->MemberId.size() >= capacity )
+      return;
+
     inviteePlayer.setPartyId( partyId );
     inviteePlayer.addOnlineStatus( Common::OnlineStatus::PartyMember );
 
@@ -97,7 +104,11 @@ void PartyMgr::onLeave( Sapphire::Entity::Player& leavingPlayer )
   if( !leadingPlayer )
     return;
 
-  if( party->PartyCount == 2 )
+  // Companions have no network session and cannot take over as leader.
+  const auto isCompanion = []( uint32_t id ) { return OfflineParty::find( id ) != nullptr; };
+  if( party->PartyCount == 2 ||
+      ( party->LeaderId == leavingPlayer.getId() &&
+        std::any_of( party->MemberId.begin(), party->MemberId.end(), isCompanion ) ) )
   {
     onDisband( *leadingPlayer );
   }

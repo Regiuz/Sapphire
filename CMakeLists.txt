@@ -170,3 +170,5 @@ add_subdirectory( "src/scripts" )
 ##############################
 set( CMAKE_FOLDER "tools" )
 add_subdirectory( "src/tools" )
+
+add_subdirectory( "src/xiv_offline" )

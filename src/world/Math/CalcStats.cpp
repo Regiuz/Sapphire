@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 
 #include <Exd/ExdData.h>
@@ -135,10 +136,8 @@ uint32_t CalcStats::calculateMaxHp( Entity::Player& player )
 
   uint8_t level = player.getLevel();
 
-  auto vitMod = player.getBonusStat( Common::BaseParam::Vitality );
   float baseStat = calculateBaseStat( player );
-  auto baseParamVit = player.getStatValue( Common::BaseParam::Vitality );
-  auto vitStat = player.getStatValue( Common::BaseParam::Vitality ) + vitMod;
+  auto vitStat = player.getStatValue( Common::BaseParam::Vitality );
   uint16_t hpMod = paramGrowthInfo->data().ParamBase;
   uint16_t jobModHp = classInfo->data().Hp;
   float approxBaseHp = 0.0f; // Read above
@@ -195,12 +194,12 @@ uint32_t CalcStats::calculateMaxMp( Entity::Player& player )
     return 0;
 
   float baseStat = calculateBaseStat( player );
-  uint16_t piety = player.getStats()[ static_cast< uint32_t >( Common::BaseParam::Piety ) ];
+  auto piety = player.getStatValue( Common::BaseParam::Piety );
   uint16_t pietyScalar = paramGrowthInfo->data().ParamBase;
   uint16_t jobModMp = classInfo->data().Mp;
   uint16_t baseMp = paramGrowthInfo->data().Mp;
 
-  uint16_t result = static_cast< uint16_t >( std::floor( floor( piety - baseStat ) * ( pietyScalar / 100 ) + baseMp ) *
+  uint16_t result = static_cast< uint16_t >( std::floor( floor( piety - baseStat ) * ( pietyScalar / 100.0f ) + baseMp ) *
                                              jobModMp / 100 );
 
   return result;
@@ -435,22 +434,30 @@ float CalcStats::criticalHitBonus( const Sapphire::Entity::Chara& chara )
   return std::floor( 200.f * ( chara.getStatValue( Common::BaseParam::CriticalHit ) - subVal ) / divVal + 1400.f ) / 1000.f;
 }
 
-float CalcStats::physicalDefence( const Sapphire::Entity::Chara& chara )
+float CalcStats::physicalDefence( const Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
-
-  auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
-
-  return std::floor( 15.f * chara.getStatValue( Common::BaseParam::Defense ) ) / 100.f;
+  auto divVal = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::DIV ];
+  return std::floor( 15.f * chara.getStatValue( Common::BaseParam::Defense ) / divVal ) / 100.f;
 }
 
-float CalcStats::magicDefence( const Sapphire::Entity::Chara& chara )
+float CalcStats::magicDefence( const Entity::Chara& chara )
 {
-  auto level = chara.getLevel();
+  auto divVal = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::DIV ];
+  return std::floor( 15.f * chara.getStatValue( Common::BaseParam::MagicDefense ) / divVal ) / 100.f;
+}
 
-  auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
-
-  return std::floor( 15.f * chara.getStatValue( Common::BaseParam::MagicDefense ) ) / 100.f;
+uint32_t CalcStats::calcBNpcDamageTaken( const Entity::Chara& source, const Entity::Player& target,
+                                         uint32_t damage, uint8_t attackType )
+{
+  // Lv58 earth sprite, unarmoured targets. Apply the observed curve to ordinary hits.
+  // https://ku-so.hatenadiary.jp/entry/2015/11/03/211513
+  constexpr float levelModifier[] = { 1.f, 1.f, 1.125f, 1.2f, 1.325f, 1.5f, 1.725f, 2.f };
+  const auto difference = std::clamp( source.getLevel() - target.getLevelSync(), 0, 7 );
+  const auto type = static_cast< Common::ActionType >( attackType );
+  const auto defence = type == Common::ActionType::Magical ? magicDefence( target ) : physicalDefence( target );
+  const auto taken = target.getModifier( Common::ParamModifier::DamageTakenPercent );
+  return static_cast< uint32_t >( damage * levelModifier[ difference ] * std::max( 0.f, 1.f - defence ) *
+                                  std::max( 0.f, taken ) );
 }
 
 float CalcStats::blockStrength( const Sapphire::Entity::Chara& chara )
@@ -547,8 +554,21 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   auto wd = weaponDamage( chara, calcStat, wepDmg );
   auto damageDealtMod = chara.getModifier( Common::ParamModifier::DamageDealtPercent );
 
-  auto factor = std::floor( std::floor( pot * ap * det ) / 1000 );
-  factor = std::floor( std::floor( factor * wd ) / 100 ); // todo: add traits
+  float factor;
+  if( chara.isBattleNpc() )
+  {
+    // BNpcs have no equipped weapon. Estimate a normal swing from the level table's
+    // threat curve, calibrated to unarmoured hits of 111 at Lv46 and 151 at Lv48.
+    // https://jp.finalfantasyxiv.com/lodestone/character/3228464/blog/998907/
+    // https://jp.finalfantasyxiv.com/lodestone/character/3744274/blog/733490/
+    const auto base = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::THREAT ];
+    factor = base * 2.25f * ptc / AUTO_ATTACK_POTENCY;
+  }
+  else
+  {
+    factor = std::floor( std::floor( pot * ap * det ) / 1000 );
+    factor = std::floor( std::floor( factor * wd ) / 100 ); // todo: add traits
+  }
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeDamageHp;
 
   if( criticalHitProbability( chara ) > getRandomNumber0To100() )

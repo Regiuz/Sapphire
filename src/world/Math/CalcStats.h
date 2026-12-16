@@ -116,6 +116,9 @@ namespace Sapphire::Math
      */
     static float magicDefence( const Sapphire::Entity::Chara& chara );
 
+    static uint32_t calcBNpcDamageTaken( const Entity::Chara& source, const Entity::Player& target,
+                                        uint32_t damage, uint8_t attackType );
+
     /*!
      * @brief Calculates the percentage of damage that is mitigated on a successful block
      *

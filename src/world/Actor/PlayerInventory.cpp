@@ -311,12 +311,15 @@ void Player::addCurrency( CurrencyType type, uint32_t amount )
 
   if( !currItem )
   {
-    currItem = createItem( currencyTypeToItem( type ) );
+    currItem = createItem( currencyTypeToItem( type ), amount );
     m_storageMap[ Currency ]->setItem( slot, currItem );
   }
+  else
+  {
+    const auto current = currItem->getStackSize();
+    currItem->setStackSize( current + std::min( amount, currItem->getMaxStackSize() - current ) );
+  }
 
-  uint32_t currentAmount = currItem->getStackSize();
-  currItem->setStackSize( currentAmount + amount );
   writeCurrencyItem( type );
 
   updateContainer( Currency, slot, currItem );
@@ -1060,7 +1063,7 @@ void Player::calculateBonusStats()
       {
         auto itemBaseParam = baseParams[ i ].baseParam;
         auto itemBaseVal = baseParams[ i ].value;
-        if( itemBaseParam != static_cast< uint8_t >( Common::BaseParam::None ) )
+        if( itemBaseParam != static_cast< uint8_t >( Common::BaseParam::None ) && itemBaseParam < m_bonusStats.size() )
           m_bonusStats[ itemBaseParam ] += itemBaseVal;
       }
 

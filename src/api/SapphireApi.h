@@ -35,7 +35,7 @@ namespace Sapphire::Api
 
     uint32_t getNextEntityId();
 
-    uint64_t getNextCharaId();
+    uint64_t getNextCharaId( bool allocate = false );
 
     int32_t checkSession( const std::string& sId );
 

@@ -5,10 +5,17 @@
 #include "MgrUtil.h"
 #include "Notifications/Forwards.h"
 
+namespace Sapphire::World
+{
+  class OfflineParty;
+}
+
 namespace Sapphire::World::Manager
 {
   class PlayerMgr
   {
+    friend class Sapphire::World::OfflineParty;
+
   public:
     PlayerMgr() = default;
 
@@ -38,7 +45,7 @@ namespace Sapphire::World::Manager
 
     void onUpdate( Sapphire::Entity::Player& player, uint64_t tickCount );
 
-    void onGainExp( Sapphire::Entity::Player& player, uint32_t exp );
+    uint32_t onGainExp( Sapphire::Entity::Player& player, uint32_t exp );
 
     void onDiscoverArea( Sapphire::Entity::Player& player, int16_t mapId, int16_t subId );
 

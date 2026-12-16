@@ -10,6 +10,8 @@
 #include "Network/GameConnection.h"
 
 #include <Manager/PlayerMgr.h>
+#include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/OfflineRules.h"
 
 #include "QuestMgr.h"
 
@@ -65,12 +67,14 @@ bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint3
     return false;
 
   uint32_t exp = ( questInfo->data().Reward.ExpBonus * paramGrowth->data().BaseExp * paramGrowth->data().EventExpRate ) / 100;
-  uint32_t gilReward = questInfo->data().Reward.Gil;
+  const auto& rules = World::OfflineRules::get();
+  const auto gilReward = World::OfflineRules::scale( questInfo->data().Reward.Gil, rules.questGil );
 
   // TODO: check if there is room in inventory, else return false;
   if( exp > 0 )
   {
-    playerMgr.onGainExp( player, exp );
+    const auto gainedExp = playerMgr.onGainExp( player, World::OfflineRules::scale( exp, rules.questExp ) );
+    World::OfflineParty::creditQuest( player, gainedExp );
   }
 
   for( uint32_t i = 0; i < 6; i++ )

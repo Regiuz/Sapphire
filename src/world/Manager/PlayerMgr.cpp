@@ -1,5 +1,8 @@
 #include "PlayerMgr.h"
 
+#include "xiv_offline/OfflineMode.h"
+#include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/OfflineRules.h"
 #include <Service.h>
 
 #include <Exd/ExdData.h>
@@ -70,6 +73,9 @@ Sapphire::Entity::PlayerPtr PlayerMgr::findPlayer( const std::string& playerName
 
 Sapphire::Entity::PlayerPtr PlayerMgr::getPlayer( uint32_t entityId )
 {
+  if( auto pMember = OfflineParty::find( entityId ) )
+    return pMember;
+
   if( auto pPlayer = findPlayer( entityId ) )
     return pPlayer;
 
@@ -250,8 +256,9 @@ void PlayerMgr::onLogin( const Notifications::PlayerLoggedIn& )
 {
 }
 
-void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& )
+void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& event )
 {
+  OfflineParty::logout( event.player );
 }
 
 void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
@@ -321,6 +328,7 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
   if( player.getHp() <= 0 && player.getStatus() != Common::ActorStatus::Dead )
     player.die();
 
+  OfflineParty::update( player, tickCount );
   if( !player.isAlive() )
     return;
 
@@ -374,9 +382,12 @@ void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) co
 
 }
 
-void PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
+uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
 {
   uint32_t currentExp = player.getCurrentExp();
+  exp = std::min( exp, UINT32_MAX - currentExp );
+  if( !exp )
+    return 0;
   uint16_t level = player.getLevel();
   auto currentClass = static_cast< uint8_t >( player.getClass() );
 
@@ -386,26 +397,23 @@ void PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
     if( currentExp != 0 )
       Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, 0 );
 
-    return;
+    return 0;
   }
   auto& exdData = Common::Service< Data::ExdData >::ref();
   uint32_t neededExpToLevel = exdData.getRow< Excel::ParamGrow >( level )->data().NextExp;
   uint32_t gainedExp = exp;
   exp += currentExp;
 
-  while( exp >= neededExpToLevel ) // levelup
+  while( neededExpToLevel && exp >= neededExpToLevel )
   {
     exp -= neededExpToLevel;
     level += 1;
 
-    if (level > Common::MAX_PLAYER_LEVEL)
+    onLevelChanged( player, level );
+    if( level >= Common::MAX_PLAYER_LEVEL )
     {
       exp = 0;
       break;
-    }
-    else
-    {
-      onLevelChanged( player, level );
     }
 
     neededExpToLevel = exdData.getRow< Excel::ParamGrow >( level )->data().NextExp;
@@ -415,6 +423,7 @@ void PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
 
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp );
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, player.getCurrentExp() );
+  return gainedExp;
 }
 
 void PlayerMgr::onDiscoverArea( Entity::Player& player, int16_t mapId, int16_t subId )
@@ -448,7 +457,8 @@ void PlayerMgr::onDiscoverArea( Entity::Player& player, int16_t mapId, int16_t s
   uint16_t level = player.getLevel();
 
   uint32_t exp = ( exdData.getRow< Excel::ParamGrow >( level )->data().NextExp * 5 / 100 );
-  onGainExp( player, exp );
+  const auto& rules = OfflineRules::get();
+  onGainExp( player, OfflineRules::scale( exp, rules.explorationExp ) );
 
   // gain 10x additional EXP if entire map is completed
   uint32_t mask = mapData.DiscoveryFlag;
@@ -469,7 +479,7 @@ void PlayerMgr::onDiscoverArea( Entity::Player& player, int16_t mapId, int16_t s
 
   if( allDiscovered )
   {
-    onGainExp( player, exp * 10 );
+    onGainExp( player, OfflineRules::scale( exp * 10, rules.explorationExp ) );
   }
 }
 
@@ -483,11 +493,23 @@ void PlayerMgr::sendServerNotice( Entity::Player& player, const std::string& mes
 
 void PlayerMgr::sendUrgent( Entity::Player& player, const std::string& message ) //Red Text
 {
+  if( Common::isOfflineSession() )
+  {
+    Logger::warn( "[World] {}", message );
+    return;
+  }
+
   Network::Util::Packet::sendChat( player, Common::ChatType::ServerUrgent, message );
 }
 
 void PlayerMgr::sendDebug( Entity::Player& player, const std::string& message ) //Grey Text
 {
+  if( Common::isOfflineSession() )
+  {
+    Logger::info( "[World] {}", message );
+    return;
+  }
+
   Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, message );
 }
 
@@ -508,11 +530,14 @@ void PlayerMgr::sendBattleTalk( Sapphire::Entity::Player& player, uint32_t battl
 
 void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
 {
+  OfflineParty::credit( event.player, event.npc );
+
   auto& player = event.player;
   if( !player.hasReward( Common::UnlockEntry::HuntingLog ) )
     return;
 
   const auto id = event.npc.getBNpcNameId();
+  const auto& rules = OfflineRules::get();
   std::vector< uint32_t > rankRewards{ 2500, 10000, 20000, 30000, 40000 };
   const auto maxRank = 4;
   auto& pExdData = Common::Service< Data::ExdData >::ref();
@@ -561,7 +586,7 @@ void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
     if( logChanged && sectionComplete && sectionChanged )
     {
       Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogSectionFinish, monsterNoteId, i, 0 );
-      onGainExp( player, note->data().RewardExp );
+      onGainExp( player, OfflineRules::scale( note->data().RewardExp, rules.huntingLogExp ) );
     }
     if( !sectionComplete )
     {
@@ -571,7 +596,7 @@ void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
   if( logChanged && allSectionsComplete )
   {
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogRankFinish, 4 );
-    onGainExp( player, rankRewards[ logEntry.rank ] );
+    onGainExp( player, OfflineRules::scale( rankRewards[ logEntry.rank ], rules.huntingLogExp ) );
     if( logEntry.rank < 4 )
     {
       logEntry.rank++;

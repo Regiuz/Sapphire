@@ -22,6 +22,7 @@
 
 #include "Action/Action.h"
 #include "WorldServer.h"
+#include "xiv_offline/OfflineParty.h"
 #include "Session.h"
 #include "Math/CalcStats.h"
 #include "Chara.h"
@@ -443,6 +444,9 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate )
 
   if( m_invincibilityType == InvincibilityIgnoreDamage )
     damage = 0;
+
+  if( damage && isPlayer() )
+    damage = OfflineParty::absorb( static_cast< Entity::Player& >( *this ), damage );
 
   if( damage >= m_hp )
   {

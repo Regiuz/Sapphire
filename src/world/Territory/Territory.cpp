@@ -230,7 +230,7 @@ bool Territory::init()
 
   if( !m_pNaviProvider )
   {
-    Logger::warn( "No navmesh found for TerritoryType#{}", getTerritoryTypeId() );
+    Logger::warn( "No navmesh found for TerritoryType#{} ({}, {})", getTerritoryTypeId(), getInternalName(), lvb );
   }
 
   const auto elapsedMs = Common::Util::getTimeMs() - startMs;

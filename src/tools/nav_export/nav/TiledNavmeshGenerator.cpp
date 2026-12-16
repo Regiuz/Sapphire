@@ -2,6 +2,7 @@
 #include "Navi/NavMeshCacheIO.h"
 
 #include <filesystem>
+#include "xiv_offline/GroundMesh.h"
 #include <cstring>
 #include <fstream>
 
@@ -187,6 +188,8 @@ bool TiledNavmeshGenerator::init( const std::string& path, int jobs )
     return false;
   }
 
+  if( !m_geom->mesh.getTriCount() )
+    return false;
   rcCalcBounds( m_geom->mesh.verts.data(), m_geom->mesh.getVertCount(), m_meshBMin, m_meshBMax );
 
   m_threadpool.addWorkers( jobs );
@@ -261,6 +264,39 @@ TiledNavmeshGenerator::~TiledNavmeshGenerator()
     dtFreeTileCache( m_tileCache );
 }
 
+bool TiledNavmeshGenerator::saveGround( const std::string& name ) const
+{
+  using Sapphire::Common::Navi::GroundMesh;
+  const auto& tree = m_geom->partitionedMesh;
+  const auto& mesh = m_geom->mesh;
+  std::vector< GroundMesh::Node > nodes;
+  std::vector< GroundMesh::Triangle > triangles;
+  std::vector< unsigned char > areas( tree.maxTrisPerChunk );
+  for( int i = 0; i < tree.nnodes; ++i )
+  {
+    const auto& node = tree.nodes[ i ];
+    const auto next = i + ( node.triIndex < 0 ? -node.triIndex : 1 );
+    nodes.push_back( { { node.bmin[ 0 ], node.bmin[ 1 ] }, { node.bmax[ 0 ], node.bmax[ 1 ] }, static_cast< uint32_t >( next ), static_cast< uint32_t >( triangles.size() ), 0 } );
+    if( node.triIndex < 0 )
+      continue;
+    const auto* indices = &tree.tris[ node.triIndex * 3 ];
+    std::fill( areas.begin(), areas.end(), 0 );
+    rcMarkWalkableTriangles( m_ctx, m_agentMaxSlope, mesh.verts.data(), mesh.getVertCount(), indices,
+                             node.numTris, areas.data() );
+    for( int j = 0; j < node.numTris; ++j )
+    {
+      if( !areas[ j ] )
+        continue;
+      GroundMesh::Triangle triangle{};
+      for( int k = 0; k < 3; ++k )
+        std::copy_n( &mesh.verts[ indices[ j * 3 + k ] * 3 ], 3, triangle.vertices[ k ] );
+      triangles.push_back( triangle );
+      ++nodes.back().count;
+    }
+  }
+  return GroundMesh::save( fs::current_path() / "navi" / name / ( name + ".ground" ), nodes, triangles );
+}
+
 void TiledNavmeshGenerator::saveNavmesh( const std::string& name )
 {
   assert( m_navMesh );
@@ -322,6 +358,9 @@ void TiledNavmeshGenerator::saveNavmesh( const std::string& name )
   out.close();
   if( out.fail() )
     return;
+
+  if( !saveGround( name ) )
+    throw std::runtime_error( "Failed to write ground collision for " + name );
 
   // export navmesh_cache file so server inits faster
   const auto cacheFileName = Sapphire::Common::Navi::getNavMeshCachePath( fileName );

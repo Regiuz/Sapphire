@@ -6,6 +6,7 @@
 #include <Manager/LootTableMgr.h>
 #include <Manager/MgrUtil.h>
 #include "WorldServer.h"
+#include "xiv_offline/OfflineRules.h"
 #include <Service.h>
 
 using namespace Sapphire::World;
@@ -32,11 +33,12 @@ void LootBNpcTask::execute()
   if( !pPlayer )
     return;
 
-  auto lootResult = lootTableMgr.rollLoot( m_lootTable );
-  // todo: make this a task? it's too fast and good to be retail-like
-  for( auto resultItem : lootResult.items )
+  const auto rolls = OfflineRules::get().lootRolls;
+  for( uint32_t i = 0; i < rolls; ++i )
   {
-    auto item = pPlayer->addItem( resultItem.id, resultItem.quantity, resultItem.isHq, false, true );
+    const auto lootResult = lootTableMgr.rollLoot( m_lootTable );
+    for( const auto& resultItem : lootResult.items )
+      pPlayer->addItem( resultItem.id, resultItem.quantity, resultItem.isHq, false, true );
   }
 }
 

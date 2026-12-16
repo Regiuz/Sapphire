@@ -39,10 +39,8 @@ using namespace Sapphire;
 bool noObj = false;
 
 std::string gamePath( "D:\\ffxiv3.35\\game\\sqpack" );
-std::unordered_map< uint16_t, std::string > zoneNameMap;
 std::map< std::string, std::string > exportedTeriMap;
 
-uint32_t zoneId;
 std::set< std::string > zoneDumpList;
 
 std::shared_ptr< Cache > pCache;
@@ -133,9 +131,7 @@ std::string zoneNameToPath( const std::string& name )
     {
       path = teriPath;
       found = true;
-      zoneId = row.first;
     }
-    zoneNameMap[ row.first ] = teriName;
   }
 
   if( found )
@@ -327,19 +323,34 @@ void exportSgbModel( const std::string& sgbFilePath, InstanceObjectEntry *pSg, E
 };
 
 
-int main( int argc, char *argv[ ] )
+std::string getTerrainPath( const std::string& path )
 {
-  printf( "Usage: nav_export \"path/to/FINAL FANTASY XIV - A REALM REBORN/game/sqpack\" <jobs>\n"
-    "- <jobs> default is 4, memory usage may increase to multiple GB as this increases. ~10GB RAM using 16 jobs.\n" );
+  const auto data = pCache->getFileBuffer( path + ".lvb" );
+  if( data.size() < sizeof( SGB_HEADER ) + sizeof( Scene_t ) )
+    return {};
+  Scene_t scene{};
+  std::memcpy( &scene, &data[ sizeof( SGB_HEADER ) ], sizeof( scene ) );
+  const auto settingsOffset = sizeof( SGB_HEADER ) + scene.Settings;
+  if( scene.Settings <= 0 || settingsOffset + sizeof( SceneSettings_t ) > data.size() )
+    return {};
+  SceneSettings_t settings{};
+  std::memcpy( &settings, &data[ settingsOffset ], sizeof( settings ) );
+  const auto offset = settingsOffset + settings.TerrainAssetPath;
+  if( settings.TerrainAssetPath <= 0 || offset >= data.size() )
+    return {};
+  const auto start = data.begin() + offset;
+  return std::string( start, std::find( start, data.end(), '\0' ) );
+}
+
+int main( int argc, char* argv[] )
+{
+  printf( "Usage: nav_export \"path/to/game/sqpack\" <jobs> [--list | --ground | --verify | zone ...]\n"
+          "- Omit zones to generate all maps. Use --list to print territory IDs, names and map paths.\n" );
 
   auto startTime = std::chrono::high_resolution_clock::now();
   auto entryStartTime = std::chrono::high_resolution_clock::now();
 
-  std::vector< std::string > argVec( argv + 1, argv + argc );
-  std::string zoneName = "d2f1";
-
   bool generateNavmesh = true;
-  bool dumpAllZones = true;
   int nJobs = std::thread::hardware_concurrency();
 
   int exportFileType = 0;
@@ -352,7 +363,27 @@ int main( int argc, char *argv[ ] )
     gamePath = std::string( argv[ 1 ] );
 
   if( argc > 2 )
-    nJobs = std::atoi( argv[ 2 ] );
+    nJobs = std::max( 1, std::atoi( argv[ 2 ] ) );
+
+  if( argc == 4 && std::string( argv[ 3 ] ) == "--ground" )
+  {
+    // Upgrade existing exports without rebuilding Detour tiles.
+    int failures = 0;
+    for( const auto& entry : fs::directory_iterator( "navi" ) )
+    {
+      const auto name = entry.path().filename().string();
+      const auto obj = entry.path() / ( name + ".obj" );
+      if( !fs::exists( obj ) || !fs::exists( entry.path() / ( name + ".nav" ) ) )
+        continue;
+      TiledNavmeshGenerator gen;
+      if( !gen.init( fs::absolute( obj ).string(), 1 ) || !gen.saveGround( name ) )
+      {
+        std::cerr << "Failed to generate ground for " << name << std::endl;
+        ++failures;
+      }
+    }
+    return failures ? 1 : 0;
+  }
 
   try
   {
@@ -364,20 +395,59 @@ int main( int argc, char *argv[ ] )
     return -1;
   }
 
-  ExportMgr exportMgr( nJobs );
-  zoneNameToPath( zoneName );
-
-  if( dumpAllZones )
+  auto& territories = eData->get_category( "TerritoryType" ).get_data_ln( xiv::exd::Language::none );
+  const bool list = argc == 4 && std::string( argv[ 3 ] ) == "--list";
+  const bool verify = argc == 4 && std::string( argv[ 3 ] ) == "--verify";
+  if( list || verify )
   {
-    for( const auto& zone : zoneNameMap )
-      zoneDumpList.emplace( zone.second );
+    std::set< std::string > maps;
+    size_t available = 0;
+    size_t verified = 0;
+    for( const auto& [ id, fields ] : territories.get_rows() )
+    {
+      const auto& name = std::get< std::string >( fields.at( static_cast< size_t >( TerritoryTypeExdIndexes::TerritoryType ) ) );
+      const auto& path = std::get< std::string >( fields.at( static_cast< size_t >( TerritoryTypeExdIndexes::Path ) ) );
+      if( path.empty() )
+        continue;
+      const auto present = !pCache->getFileBuffer( "bg/" + path + ".lvb" ).empty();
+      if( list )
+        std::cout << id << '\t' << name << '\t' << path << '\t' << ( present ? "available" : "missing" ) << '\n';
+      if( !present )
+        continue;
+      ++available;
+      const auto map = path.substr( path.find_last_of( '/' ) + 1 );
+      if( verify && maps.insert( map ).second )
+      {
+        if( NavmeshExporter::verify( fs::path( "navi" ) / map ) )
+          ++verified;
+        else
+          std::cerr << "Missing or invalid navigation data for " << map << std::endl;
+      }
+    }
+    if( verify )
+      std::cout << "Verified " << verified << " of " << maps.size() << " maps for " << available
+                << " available territories." << std::endl;
+    delete eData;
+    delete gameData;
+    return list || ( verified && verified == maps.size() ) ? 0 : 1;
+  }
+
+  ExportMgr exportMgr( nJobs );
+  if( argc > 3 )
+  {
+    for( int i = 3; i < argc; ++i )
+      zoneDumpList.emplace( argv[ i ] );
   }
   else
   {
-    zoneDumpList.emplace( zoneName );
+    for( const auto& [ id, fields ] : territories.get_rows() )
+    {
+      const auto& name = std::get< std::string >( fields.at( static_cast< size_t >( TerritoryTypeExdIndexes::TerritoryType ) ) );
+      if( !name.empty() )
+        zoneDumpList.emplace( name );
+    }
   }
 
-  int zoneCount = 0;
   for( auto& zoneName : zoneDumpList )
   {
     try
@@ -397,52 +467,32 @@ int main( int argc, char *argv[ ] )
       exportedZone.name = zoneNameShort;
       exportedTeriMap[ zonePath ] = zoneNameShort;
 
-      std::string listPcbPath( zonePath + "/collision/list.pcb" );
+      // Some event maps share terrain with another level.
+      auto terrain = getTerrainPath( zonePath + "/level/" + zoneNameShort );
+      if( terrain.empty() )
+        terrain = zonePath;
+      const auto collisionFilePath = terrain + "/collision/";
+      const auto listPcbPath = collisionFilePath + "list.pcb";
       std::string bgLgbPath( zonePath + "/level/bg.lgb" );
       std::string planmapLgbPath( zonePath + "/level/planmap.lgb" );
-      std::string collisionFilePath( zonePath + "/collision/" );
-      std::vector< char > section;
-      std::vector< char > section1;
-      std::vector< char > section2;
-
-      const xiv::dat::Cat& test = gameData->getCategory( "bg" );
-
-      auto test_file = gameData->getFile( bgLgbPath );
-      section = test_file->access_data_sections().at( 0 );
-
-      auto planmap_file = gameData->getFile( planmapLgbPath );
-      section2 = planmap_file->access_data_sections().at( 0 );
-
-      auto test_file1 = gameData->getFile( listPcbPath );
-      section1 = test_file1->access_data_sections().at( 0 );
+      // Indoor maps may have only placed objects, and terrain can exist without a plan layer.
+      std::vector< std::shared_ptr< LGB_FILE > > lgbList;
+      for( const auto& path : { bgLgbPath, planmapLgbPath } )
+      {
+        if( auto pLayer = pCache->getLgbFile( path ) )
+          lgbList.push_back( pLayer );
+      }
 
       std::vector< std::string > stringList;
-
-      int totalGroups = 0;
-      int totalEntries = 0;
-
-      uint32_t offset1 = 0x20;
-
+      const auto data = pCache->getFileBuffer( listPcbPath );
+      for( size_t offset = 0x20; offset + sizeof( uint16_t ) <= data.size(); offset += 0x20 )
       {
-        for( ;; )
-        {
-          if( offset1 >= section1.size() )
-          {
-            break;
-          }
-          uint16_t trId = *( uint16_t * ) &section1[ offset1 ];
-
-          char someString[ 200 ];
-          sprintf( someString, "%str%04d.pcb", collisionFilePath.c_str(), trId );
-          stringList.push_back( std::string( someString ) );
-          //std::cout << someString << "\n";
-          offset1 += 0x20;
-        }
+        uint16_t id = 0;
+        std::memcpy( &id, &data[ offset ], sizeof( id ) );
+        char fileName[ 16 ];
+        std::snprintf( fileName, sizeof( fileName ), "tr%04u.pcb", static_cast< unsigned >( id ) );
+        stringList.push_back( collisionFilePath + fileName );
       }
-      LGB_FILE bgLgb( &section[ 0 ] );
-      LGB_FILE planmapLgb( &section2[ 0 ] );
-
-      std::vector< LGB_FILE > lgbList{ bgLgb, planmapLgb };
 
       ExportedGroup exportedTerrainGroup;
       exportedTerrainGroup.name = zoneName + "_terrain";
@@ -455,7 +505,7 @@ int main( int argc, char *argv[ ] )
 
       for( const auto& lgb : lgbList )
       {
-        for( const auto& group : lgb.groups )
+        for( const auto& group : lgb->groups )
         {
           ExportedGroup exportedGroup;
           exportedGroup.name = group.name;
@@ -546,9 +596,7 @@ int main( int argc, char *argv[ ] )
         }
       }
 
-      // :(
-      if( zoneCount % nJobs == 0 )
-        pCache->purge();
+      pCache->purge();
 
 
       // gather dynamic collisions controlled by eobj
@@ -616,6 +664,18 @@ int main( int argc, char *argv[ ] )
       }
 
 
+      bool hasGeometry = false;
+      for( const auto& [ name, group ] : exportedZone.groups )
+      {
+        if( !group.models.empty() )
+          hasGeometry = true;
+      }
+      if( !hasGeometry )
+      {
+        std::cout << "No collision geometry for " << zoneNameShort << std::endl;
+        continue;
+      }
+
       exportMgr.exportZone( exportedZone, static_cast< ExportFileType >( exportFileType ) );
 
       printf( "Export completed for %s in %lld seconds \n",
@@ -625,8 +685,7 @@ int main( int argc, char *argv[ ] )
     } catch( std::exception& e )
     {
       printf( "%s", ( std::string( e.what() ) + "\n" ).c_str() );
-      printf( "Unable to extract collision data.\n" );
-      printf( "Usage: nav_export \"path/to/game/sqpack/ffxiv\"\n" );
+      printf( "Unable to extract collision data for %s.\n", zoneName.c_str() );
     }
   }
   pCache->purge();

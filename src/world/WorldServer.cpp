@@ -13,6 +13,7 @@
 #include <Database/DatabaseDef.h>
 
 #include "Actor/Player.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "Session.h"
 
@@ -77,12 +78,11 @@ namespace
   }
 }
 
-WorldServer::WorldServer( const std::string& configName ) :
-  m_configName( configName ),
-  m_bRunning( true ),
-  m_lastDBPingTime( 0 ),
-  m_worldId( 67 ),
-  m_port( 0 )
+WorldServer::WorldServer( const std::string& configName ) : m_configName( configName ),
+                                                            m_bRunning( false ),
+                                                            m_lastDBPingTime( 0 ),
+                                                            m_worldId( 67 ),
+                                                            m_port( 0 )
 {
   subscribeEvent( m_sessionEvents.loggedIn, &PlayerMgr::onLogin );
   subscribeEvent( m_sessionEvents.loggedIn, &FreeCompanyMgr::onFcLogin );
@@ -109,6 +109,13 @@ WorldServer::WorldServer( const std::string& configName ) :
   subscribeEvent( m_playerEvents.classJobUpdated, &MapMgr::onPlayerClassJobUpdated );
 
   subscribeEvent( m_playerEvents.jobLevelChanged, &AchievementMgr::onPlayerJobLevelChanged );
+
+  auto syncCompanions = []( const auto& event )
+  {
+    OfflineParty::syncLevels( event.player );
+  };
+  m_playerEvents.classJobUpdated.subscribe( syncCompanions );
+  m_playerEvents.jobLevelChanged.subscribe( syncCompanions );
 
   subscribeEvent( m_playerEvents.questCompleted, &AchievementMgr::onQuestCompleted );
 
@@ -193,6 +200,12 @@ std::vector< std::string > WorldServer::getLoggedInPlayersSnapshot()
   }
   std::sort( result.begin(), result.end() );
   return result;
+}
+
+bool WorldServer::waitForPlayer()
+{
+  std::unique_lock< std::mutex > lock( m_sessionMutex );
+  return m_playerConnected.wait_for( lock, std::chrono::milliseconds( 500 ), [ this ] { return !m_sessionMapById.empty(); } );
 }
 
 size_t WorldServer::getSessionCount() const
@@ -469,6 +482,7 @@ void WorldServer::init( int32_t argc, char *argv[ ] )
     return;
   }
   logInitStep( "MarketMgr init" );
+  OfflineParty::prepareGear();
 
 
   m_hive = std::make_shared< Network::Hive >();
@@ -512,6 +526,7 @@ void WorldServer::init( int32_t argc, char *argv[ ] )
 
   Logger::debug( "Initialization took {0}ms", Common::Util::getTimeMs() - start );
 
+  m_bRunning = true;
   Logger::info( "World server ready on {0}:{1}", m_ip, m_port );
 }
 
@@ -672,6 +687,7 @@ bool WorldServer::createSession( uint32_t sessionId )
 
   m_sessionMapById[ sessionId ] = newSession;
   m_sessionMapByCharacterId[ newSession->getPlayer()->getCharacterId() ] = newSession;
+  m_playerConnected.notify_one();
 
   return true;
 }

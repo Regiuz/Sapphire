@@ -65,6 +65,23 @@ public:
     return pFile;
   }
 
+  std::vector< char > getFileBuffer( const std::string& filepath )
+  {
+    try
+    {
+      //std::cout << fileName << " \n";
+      auto pFile = m_pData->getFile( filepath );
+      auto& sections = pFile->get_data_sections();
+      auto& section = sections.at( 0 );
+      return section;
+    }
+    catch( std::exception& e )
+    {
+      std::vector< char > empty;
+      return empty;
+    }
+  }
+
   void purge()
   {
     std::scoped_lock lock( m_mutex );
@@ -105,23 +122,6 @@ private:
       }
     }
     return nullptr;
-  }
-
-  std::vector< char > getFileBuffer( const std::string& filepath )
-  {
-    try
-    {
-      //std::cout << fileName << " \n";
-      auto pFile = m_pData->getFile( filepath );
-      auto& sections = pFile->get_data_sections();
-      auto& section = sections.at( 0 );
-      return section;
-    }
-    catch( std::exception& e )
-    {
-      std::vector< char > empty;
-      return empty;
-    }
   }
 
   std::mutex m_mutex;

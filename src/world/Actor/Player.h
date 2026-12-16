@@ -15,6 +15,11 @@
 #include <queue>
 #include <array>
 
+namespace Sapphire::World
+{
+  class OfflineParty;
+}
+
 namespace Sapphire::Entity
 {
 
@@ -24,6 +29,8 @@ namespace Sapphire::Entity
   */
   class Player : public Chara
   {
+    friend class Sapphire::World::OfflineParty;
+
   public:
     using TitleList = std::array< uint8_t, Common::ARRSIZE_TITLELIST >;
     using HowToList = std::array< uint8_t, Common::ARRSIZE_HOWTO >;

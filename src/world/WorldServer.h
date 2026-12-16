@@ -4,6 +4,7 @@
 
 #include <thread>
 #include <mutex>
+#include <condition_variable>
 #include <map>
 #include <set>
 #include <thread>
@@ -60,6 +61,7 @@ namespace Sapphire::World
     const Notifications::StatusEffectEvents& statusEffectEvents() const { return m_statusEffectEvents; }
 
     bool isRunning() const;
+    bool waitForPlayer();
 
     void printBanner() const;
 
@@ -99,6 +101,7 @@ namespace Sapphire::World
 
     std::string m_configName;
     std::mutex m_sessionMutex;
+    std::condition_variable m_playerConnected;
 
     std::vector< std::thread > m_threadList;
 

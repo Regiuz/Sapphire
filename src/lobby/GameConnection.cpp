@@ -1,6 +1,7 @@
 #include "GameConnection.h"
 
 #include <Common.h>
+#include "xiv_offline/OfflineEvents.h"
 #include <Network/CommonNetwork.h>
 #include <Util/Util.h>
 #include <Logging/Logger.h>
@@ -12,8 +13,7 @@
 #include <Crypt/blowfish.h>
 #include <Config/ConfigMgr.h>
 
-#include <utility>
-
+#include <algorithm>
 #include <utility>
 
 #include "ServerLobby.h"
@@ -241,6 +241,14 @@ void Lobby::GameConnection::gameLogin( FFXIVARR_PACKET_RAW& packet, uint32_t tmp
   if( ticketId == -1 )
     return;
 
+#ifdef _WIN32
+  if( !Common::OfflineEvents().wakeWorld() )
+  {
+    Logger::error( "Offline world failed to start" );
+    return;
+  }
+#endif
+
   Logger::info( "[accountId#{0}] Logging in as {1} ticketId ({2})", m_pSession->getAccountID(), logInCharName, ticketId );
 
   LobbyPacketContainer pRP( m_encKey );
@@ -265,7 +273,7 @@ bool Lobby::GameConnection::login( FFXIVARR_PACKET_RAW& packet, uint32_t tmpId )
   auto loginPacket = LobbyChannelPacket< Client::FFXIVIpcLogin >( packet );
   LobbySessionPtr pSession = g_serverLobby.getSession( loginPacket.data().sessionId );
 
-  Logger::info( "Login request from session: {0}", loginPacket.data().sessionId );
+  Logger::info( "Session login request" );
   Logger::info( "Client version: {0}", loginPacket.data().version );
 
   if( g_serverLobby.getConfig().allowNoSessionConnect && !pSession )
@@ -314,10 +322,6 @@ bool Lobby::GameConnection::charaMake( FFXIVARR_PACKET_RAW& packet, uint32_t tmp
   //Logger::info( "requestNumber [{0}]", requestNumber );
   Logger::info( "Character Operation [{0}]", static_cast< uint32_t >( characterOperation ) );
 
-  uint64_t characterId = charaMakePacket.data().characterId;
-  uint64_t playerId = charaMakePacket.data().playerId;
-  uint8_t characterIndex = charaMakePacket.data().characterIndex;
-
   Logger::info( "[accountId#{0}] ReqCharCreate", m_pSession->getAccountID() );
 
   if( characterOperation == Client::CharacterOperation::CHARAOPE_RESERVENAME ) //Character creation name check
@@ -336,6 +340,11 @@ bool Lobby::GameConnection::charaMake( FFXIVARR_PACKET_RAW& packet, uint32_t tmp
       return true;
     }
     uint64_t newContentId = g_restConnector.getNextContentId();
+    if( newContentId == UINT64_MAX || !newContentId )
+    {
+      sendError( requestNumber, clientTimeValue, 5006, 13001, tmpId );
+      return true;
+    }
 
     auto charCreatePacket = makeLobbyPacket< FFXIVIpcCharaMakeReply >( tmpId );
     charCreatePacket->data().chrArray[0].characterId = newContentId;
@@ -361,16 +370,28 @@ bool Lobby::GameConnection::charaMake( FFXIVARR_PACKET_RAW& packet, uint32_t tmp
     {
       LobbyPacketContainer pRP( m_encKey );
 
-      uint8_t newCharaIndex = m_pSession->getCharaIndex() + 1;
+      // Return the same saved IDs as character selection. The name check
+      // only previewed the content ID before the character was created.
+      const auto characters = g_restConnector.getCharList( m_pSession->getSessionId() );
+      const auto created = std::find_if( characters.begin(), characters.end(), [ this ]( const auto& entry ) {
+        return std::get< 0 >( entry ) == m_pSession->newCharName;
+      } );
+      if( created == characters.end() )
+      {
+        sendError( requestNumber, clientTimeValue, 5006, 13001, tmpId );
+        return true;
+      }
 
-      uint32_t newId = g_restConnector.getNextCharId();
+      const auto newId = std::get< 1 >( *created );
+      const auto characterId = std::get< 2 >( *created );
+      uint8_t newCharaIndex = m_pSession->getCharaIndex() + 1;
       m_pSession->setCharaIndex( newCharaIndex );
 
-      Logger::info( "[accountId#{0}] index {1} charaterId {2}", m_pSession->getAccountID(), newCharaIndex, characterId );
+      Logger::info( "[accountId#{0}] index {1} characterId {2}", m_pSession->getAccountID(), newCharaIndex, characterId );
       Logger::info( "[accountId#{0}] index {1} playerId {2}", m_pSession->getAccountID(), newCharaIndex, newId );
 
       auto charCreatePacket = makeLobbyPacket< FFXIVIpcCharaMakeReply >( tmpId );
-      charCreatePacket->data().chrArray[0].playerId = characterId;
+      charCreatePacket->data().chrArray[ 0 ].playerId = newId;
       charCreatePacket->data().chrArray[0].chrIndex = newCharaIndex;
       charCreatePacket->data().chrArray[0].characterId = characterId;
       charCreatePacket->data().chrArray[0].worldId = g_serverLobby.getConfig().global.general.worldID;

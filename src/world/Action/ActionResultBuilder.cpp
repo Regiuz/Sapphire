@@ -2,6 +2,7 @@
 #include "ActionResult.h"
 
 #include <Actor/Player.h>
+#include <Math/CalcStats.h>
 
 #include <Network/PacketWrappers/EffectPacket.h>
 #include <Network/PacketWrappers/EffectPacket1.h>
@@ -76,7 +77,10 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
   ActionResultPtr nextResult = make_ActionResult( m_sourceChara, damagingTarget );
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto actionData = exdData.getRow< Excel::Action >( m_actionId );
-  nextResult->damage( amount, hitType, std::abs( actionData->data().AttackType ), flag, m_aggroModifier );
+  const auto attackType = static_cast< uint8_t >( std::abs( actionData->data().AttackType ) );
+  if( m_sourceChara->isBattleNpc() && damagingTarget->isPlayer() )
+    amount = Math::CalcStats::calcBNpcDamageTaken( *m_sourceChara, *damagingTarget->getAsPlayer(), amount, attackType );
+  nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier );
   addResultToActor( damagingTarget, nextResult );
 }
 
