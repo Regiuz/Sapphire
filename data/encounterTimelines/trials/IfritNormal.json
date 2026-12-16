@@ -1,7 +1,39 @@
 {
+  "version": 31,
+  "key": "Ifrit",
+  "name": "Ifrit",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 80,
+    "height": 10
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "placeName": 0,
+  "bgm": {
+    "combat": 0,
+    "restore": 0
+  },
+  "lifecycle": {
+    "onActivate": [],
+    "onReset": [],
+    "onSuccess": []
+  },
   "actors": [
     {
-      "hp": 65300,
+      "hp": 13884,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 4126276,
@@ -977,10 +1009,18 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 2,
       "initialPhaseId": 1,
       "layoutId": 4126281,
@@ -1020,10 +1060,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 3,
       "initialPhaseId": 1,
       "layoutId": 4126284,
@@ -1655,22 +1701,50 @@
         }
       ],
       "subactors": [
-        "Ifrit (LID 4126284) <subactor 1>",
-        "Ifrit (LID 4126284) <subactor 2>",
-        "Ifrit (LID 4126284) <subactor 3>",
-        "Ifrit (LID 4126284) <subactor 4>",
-        "Ifrit (LID 4126284) <subactor 5>",
-        "Ifrit (LID 4126284) <subactor 6>",
-        "Ifrit (LID 4126284) <subactor 7>",
-        "Ifrit (LID 4126284) <subactor 8>"
+        {
+          "name": "Ifrit (LID 4126284) <subactor 1>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 2>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 3>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 4>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 5>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 6>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 7>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 8>"
+        }
       ],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "TurningDisabled",
+        "Invincible",
+        "NoDeaggro",
+        "Untargetable",
+        "AutoAttackDisabled",
+        "Invisible"
+      ],
+      "completionRole": "supporting"
     }
   ],
-  "mechanics": {
-    "ifritTest": "TimelineMechanicPoc"
-  },
-  "name": "Brand new timeline",
+  "eobjs": [],
   "selectors": [
     {
       "count": 1,
@@ -1695,5 +1769,7 @@
       "name": "Eruption"
     }
   ],
-  "version": 30
+  "mechanics": {
+    "ifritTest": "TimelineMechanicPoc"
+  }
 }

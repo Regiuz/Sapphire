@@ -45,9 +45,18 @@ namespace Sapphire::Common::Util
       return index;
     }
 
+    bool hasCapacity( size_t count ) const
+    {
+      return count <= m_availableIds.size();
+    }
+
     T getNextFreeSpawnIndex( ActorIdType actorId )
     {
       assert( m_maxSlotId != 0 );
+
+      auto it = m_actorIdToAllocatedMap.find( actorId );
+      if( it != m_actorIdToAllocatedMap.end() )
+        return it->second;
 
       if( m_availableIds.empty() )
         return getAllocFailId();

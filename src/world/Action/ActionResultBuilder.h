@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <ForwardsZone.h>
 #include <Common.h>
 #include "ActionLut.h"
@@ -10,6 +12,11 @@ namespace Sapphire::World::Action
   {
   public:
     ActionResultBuilder( Entity::CharaPtr source, uint32_t actionId, float aggroModifier, uint32_t resultId, uint16_t requestId );
+    void setCastPosition( const Common::Vector3& pos, uint16_t rotation )
+    {
+      m_castPosition = pos;
+      m_castRotation = rotation;
+    }
 
     void heal( Entity::CharaPtr& effectTarget, Entity::CharaPtr& healingTarget, uint32_t amount,
                Common::CalcResultType hitType = Common::CalcResultType::TypeRecoverMp,
@@ -56,7 +63,9 @@ namespace Sapphire::World::Action
     bool m_applyHealAggro { true };
     bool m_applyStatusAggro { true };
     Entity::CharaPtr m_sourceChara;
+    std::optional< Common::Vector3 > m_castPosition;
+    uint16_t m_castRotation{};
     std::unordered_map< Entity::CharaPtr, std::vector< ActionResultPtr > > m_actorResultsMap;
   };
 
-}
+}// namespace Sapphire::World::Action

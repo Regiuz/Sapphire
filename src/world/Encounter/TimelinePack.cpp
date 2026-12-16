@@ -96,6 +96,20 @@ namespace Sapphire::World::Encounter
       return nullptr;
 
     auto json = nlohmann::json::parse( f );
+    if( json.value( "version", 30 ) == 31 )
+    {
+      EncounterDefinition::parse( json, name );
+      for( auto object : json.at( "eobjs" ) )
+      {
+        object[ "type" ] = "eobj";
+        object[ "layoutId" ] = 0;
+        object[ "hp" ] = 0;
+        object[ "subactors" ] = nlohmann::json::array();
+        json[ "actors" ].push_back( std::move( object ) );
+      }
+    }
+    else if( json.value( "version", 30 ) != 30 )
+      throw std::invalid_argument( "Unsupported timeline version in " + name );
 
     if( auto mechanicsIt = json.find( "mechanics" ); mechanicsIt != json.end() && mechanicsIt->is_object() )
     {
@@ -124,7 +138,7 @@ namespace Sapphire::World::Encounter
       actor.m_hp = actorV.at( "hp" ).get< uint32_t >();
       actor.m_layoutId = actorV.at( "layoutId" ).get< uint32_t >();
       actor.m_name = actorV.at( "name" ).get< std::string >();
-      actor.m_initialPhaseId = actorV.at( "initialPhaseId" ).get< uint32_t >();
+      actor.m_initialPhaseId = actorV.value( "initialPhaseId", 1u );
 
       auto actorType = actorTypeMap.at( actorV.at( "type" ).get< std::string >() );
       if( actorType == TimelineActorType::BattleNpc )
@@ -140,7 +154,7 @@ namespace Sapphire::World::Encounter
 
       if( !subActorsJ.is_null() )
         for( const auto& subActorV : subActorsJ.items() )
-          actor.addPlaceholderSubactor( subActorV.value().get< std::string >() );
+          actor.addSubActor( subActorV.value().is_string() ? subActorV.value().get< std::string >() : subActorV.value().at( "name" ).get< std::string >() );
 
       actorNameMap.emplace( std::make_pair( actor.m_name, actor ) );
 
@@ -228,13 +242,19 @@ namespace Sapphire::World::Encounter
           pPhase->addSchedule( sched.m_id, sched );
         }
 
-        // Triggers
-        for( const auto& triggerJ : phaseJ.value().at( "triggers" ).items() )
-        {
-          volatile auto triggerV = triggerJ.value();
+        auto triggers = phaseJ.value().at( "triggers" );
+        if( actorV.contains( "triggers" ) )
+          for( const auto& trigger : actorV.at( "triggers" ) )
+            triggers.push_back( trigger );
 
+        std::set< uint32_t > triggerIds;
+        for( const auto& triggerJ : triggers.items() )
+        {
           Trigger trigger;
-          trigger.setId( triggerJ.value().at( "id" ).get< uint32_t >() );
+          const auto triggerId = triggerJ.value().at( "id" ).get< uint32_t >();
+          trigger.setId( triggerId );
+          if( !triggerIds.insert( triggerId ).second )
+            throw std::invalid_argument( "Duplicate trigger in " + actorName );
           trigger.setDefaultEnabled( triggerJ.value().at( "enabled" ).get< bool >() );
 
           // Action
@@ -358,8 +378,8 @@ namespace Sapphire::World::Encounter
       }
     }
 
-    for( const auto& actor : actorNameMap )
-      pack->addTimelineActor( actor.second );
+    for( const auto& actor : json.at( "actors" ) )
+      pack->addTimelineActor( actorNameMap.at( actor.at( "name" ).get< std::string >() ) );
 
     pack->setName( name );
     pack->setPath( fileName );
@@ -422,7 +442,7 @@ namespace Sapphire::World::Encounter
   {
     for( const auto& actor : m_timelineActors )
     {
-      auto pBNpc = actor.getBNpcByRef( name, pEncounter->getTeriPtr() );
+      auto pBNpc = actor.getBNpcByRef( name, pEncounter );
       if( pBNpc )
         return pBNpc;
     }
@@ -432,26 +452,22 @@ namespace Sapphire::World::Encounter
   Entity::GameObjectPtr TimelinePack::getGameObjectByRef( const std::string& name, EncounterPtr pEncounter )
   {
     for( const auto& actor : m_timelineActors )
-    {
-      auto pBNpc = actor.getBNpcByRef( name, pEncounter->getTeriPtr() );
-      if( pBNpc )
-        return pBNpc;
-
-      auto pEObj = pEncounter->getEObjByName( name );
-      if( pEObj )
-        return pEObj;
-    }
-    return nullptr;
+      if( actor.getName() == name && actor.getType() == TimelineActorType::BattleNpc )
+        return pEncounter->getBNpc( actor.getLayoutId() );
+    return pEncounter->getEObjByName( name );
   }
 
   void TimelinePack::reset( EncounterPtr pEncounter )
   {
     m_mechanics.clear();
 
+    for( auto& [ name, selector ] : m_selectors )
+      selector.clearResults();
     for( auto& actor : m_timelineActors )
     {
-      actor.resetAllSubActors( pEncounter->getTeriPtr() );
-      // todo: reset all phases
+      if( auto pParent = pEncounter->getBNpc( actor.getLayoutId() ) )
+        pParent->cancelSubActors();
+      actor = TimelineActor( actor );
     }
     m_paused = false;
     m_pauseStart = 0;
@@ -460,10 +476,12 @@ namespace Sapphire::World::Encounter
     m_vars.clear();
   }
 
-  void TimelinePack::spawnAllSubActors( EncounterPtr pEncounter )
+  std::vector< std::string > TimelinePack::getSubActorNames( uint32_t layoutId ) const
   {
-    for( auto& actor : m_timelineActors )
-      actor.spawnAllSubActors( pEncounter->getTeriPtr() );
+    for( const auto& actor : m_timelineActors )
+      if( actor.getLayoutId() == layoutId )
+        return actor.getSubActorNames();
+    return {};
   }
 
   void TimelinePack::setStartTime( uint64_t time )
@@ -478,7 +496,10 @@ namespace Sapphire::World::Encounter
 
   void TimelinePack::update( uint64_t time )
   {
-    auto now = Common::Util::getTimeMs();
+    auto pEncounter = m_pEncounter.lock();
+    if( !pEncounter )
+      return;
+    const auto now = time;
 
     // pause timeline if necessary
     if( m_paused )
@@ -492,7 +513,7 @@ namespace Sapphire::World::Encounter
     }
 
     for( auto& actor : m_timelineActors )
-      actor.update( m_pEncounter, *this, now );
+      actor.update( pEncounter, *this, now );
 
     std::vector< std::shared_ptr< ScriptAPI::MechanicScript > > mechanics;
     mechanics.reserve( m_mechanics.size() );
@@ -500,7 +521,7 @@ namespace Sapphire::World::Encounter
       mechanics.emplace_back( pMechanic );
 
     for( const auto& pMechanic : mechanics )
-      pMechanic->update( now, *this, m_pEncounter );
+      pMechanic->update( now, *this, pEncounter );
   }
 
   bool TimelinePack::isPhaseActive( const std::string& actorRef, uint32_t phaseId )
@@ -597,7 +618,7 @@ namespace Sapphire::World::Encounter
       instanceIt = m_mechanics.emplace( instanceName, std::move( pInstance ) ).first;
     }
 
-    if( !registry.invoke( definitionIt->second, *instanceIt->second, function, args, *this, m_pEncounter ) )
+    if( !registry.invoke( definitionIt->second, *instanceIt->second, function, args, *this, m_pEncounter.lock() ) )
     {
       Logger::error( "TimelinePack '{}': mechanic instance '{}' rejected function '{}'",
                      m_name, instanceName, function );
@@ -609,6 +630,8 @@ namespace Sapphire::World::Encounter
 
   void TimelinePack::requestPhaseTransition( const std::string& actorRef, uint32_t phaseId )
   {
+    if( m_pEncounter.expired() )
+      return;
     if( m_paused )
       Logger::warn( "[TimelinePack] requestPhaseTransition: Requesting phase transition while paused on Actor: {} Phase: {}", actorRef, phaseId );
 
@@ -619,7 +642,7 @@ namespace Sapphire::World::Encounter
         auto pPhase = actor.getPhaseById( phaseId );
         if( pPhase )
         {
-          actor.transitionPhase( m_pEncounter, *this, Common::Util::getTimeMs(), pPhase );
+          actor.transitionPhase( m_pEncounter.lock(), *this, Common::Util::getTimeMs(), pPhase );
         }
         else
         {
@@ -632,6 +655,8 @@ namespace Sapphire::World::Encounter
 
   void TimelinePack::requestPhaseTransition( const std::string& actorRef, const std::string& phaseName )
   {
+    if( m_pEncounter.expired() )
+      return;
     if( m_paused )
       Logger::warn( "[TimelinePack] requestPhaseTransition: Requesting phase transition while paused on Actor: {} Phase: {}", actorRef, phaseName );
 
@@ -642,7 +667,7 @@ namespace Sapphire::World::Encounter
         auto pPhase = actor.getPhaseByName( phaseName );
         if( pPhase )
         {
-          actor.transitionPhase( m_pEncounter, *this, Common::Util::getTimeMs(), pPhase );
+          actor.transitionPhase( m_pEncounter.lock(), *this, Common::Util::getTimeMs(), pPhase );
         }
         else
         {
@@ -688,7 +713,7 @@ namespace Sapphire::World::Encounter
     m_pauseEnd = 0;
 
     for( const auto& [ instanceName, pMechanic ] : m_mechanics )
-      pMechanic->onResume( delta, timeMs, *this, m_pEncounter );
+      pMechanic->onResume( delta, timeMs, *this, m_pEncounter.lock() );
 
     Logger::info( "[TimelinePack] resumed timeline {} and mechanics", m_name );
   }
@@ -714,7 +739,7 @@ namespace Sapphire::World::Encounter
     m_pauseEnd = end;
 
     for( const auto& [ instanceName, pMechanic ] : m_mechanics )
-      pMechanic->onPause( now, *this, m_pEncounter );
+      pMechanic->onPause( now, *this, m_pEncounter.lock() );
 
     Logger::info( "[TimelinePack] paused timeline {} and mechanics", m_name );
   }

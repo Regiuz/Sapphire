@@ -1,4 +1,5 @@
 #include "Timepoint.h"
+#include "xiv_offline/OfflineParty.h"
 #include "TimelineActor.h"
 #include "TimelinePack.h"
 #include "Encounter.h"
@@ -13,7 +14,6 @@
 #include <AI/Controller/Controller.h>
 #include <AI/Controller/BNpcHomingController.h>
 #include <AI/Controller/BNpcOverworldController.h>
-#include <AI/Controller/BNpcSubActorController.h>
 
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 
@@ -562,104 +562,109 @@ namespace Sapphire::World::Encounter
       {
         auto pActionData = std::dynamic_pointer_cast< TimepointDataAction, TimepointData >( m_pData );
         auto pBNpc = pack.getBNpcByRef( pActionData->m_sourceRef, pEncounter );
-        Common::Vector3 pos = pBNpc->getPos();
-        // todo: filter the correct target
-        // todo: tie to mechanic script?
-        // todo: mechanic should probably just be an Action::onTick, with instance/director passed to it
-        if( pBNpc )
+        if( !pBNpc )
+          return false;
+        auto pSubActor = pBNpc->getSubActor( pActionData->m_sourceRef );
+        Common::Vector3 pos = pSubActor ? pSubActor->pos : pBNpc->getPos();
+        uint32_t targetId = pBNpc->getId();
+        switch( pActionData->m_targetType )
         {
-          uint32_t targetId = pBNpc->getId();
-          switch( pActionData->m_targetType )
+          case ActionTargetType::None:
+            targetId = Common::INVALID_GAME_OBJECT_ID;
+            break;
+          case ActionTargetType::Target:
+            targetId = static_cast< uint32_t >( pBNpc->getTargetId() );
+            break;
+          case ActionTargetType::Self:
+            targetId = pBNpc->getId();
+            break;
+          case ActionTargetType::SelectorPos:
+          case ActionTargetType::SelectorTarget:
           {
-            case ActionTargetType::None:
-              targetId = Common::INVALID_GAME_OBJECT_ID;
-              break;
-            case ActionTargetType::Target:
-              targetId = static_cast< uint32_t >( pBNpc->getTargetId() );
-              break;
-            case ActionTargetType::Self:
-              targetId = pBNpc->getId();
-              break;
-            case ActionTargetType::SelectorPos:
-            case ActionTargetType::SelectorTarget:
-            {
-              const auto& result = pack.getSnapshotResultAt( pActionData->m_selectorRef, pActionData->m_selectorIndex );
+            const auto& result = pack.getSnapshotResultAt( pActionData->m_selectorRef, pActionData->m_selectorIndex );
 
-              if( result.m_entityId != Common::INVALID_GAME_OBJECT_ID )
-              {
-                targetId = result.m_entityId;
-                pos = result.m_pos;
-              }
-            }
-            break;
-            case ActionTargetType::FixedPos:
-            {
-              pos = { pActionData->m_posX, pActionData->m_posY, pActionData->m_posZ };
-              targetId = pBNpc->getId();
-            }
-            break;
-            case ActionTargetType::TimelineActor:
-            {
-              auto pActor = pack.getGameObjectByRef( pActionData->m_targetRef, pEncounter );
-              if( pActor )
-              {
-                targetId = pActor->getId();
-                pos = pActor->getPos();
-              }
-            }
-            break;
-            default:
-              break;
+            if( result.m_entityId == Common::INVALID_GAME_OBJECT_ID )
+              return true;
+            targetId = result.m_entityId;
+            pos = result.m_pos;
           }
-          auto& actionMgr = Common::Service< Sapphire::World::Manager::ActionMgr >::ref();
-          auto pAction = pBNpc->getCurrentAction();
-
-          // todo: probably a flag on TimelinePack for PauseIfOutOfRange? idk
-          // we need to pause the timeline if the player is out of range
-          auto topHateId = pBNpc->getTargetId();
+          break;
+          case ActionTargetType::FixedPos:
           {
-            auto pTargetActor = pTeri->getEntityById( topHateId );
-
-            if( pTargetActor )
+            pos = { pActionData->m_posX, pActionData->m_posY, pActionData->m_posZ };
+            targetId = pBNpc->getId();
+          }
+          break;
+          case ActionTargetType::TimelineActor:
+          {
+            auto pActor = pack.getGameObjectByRef( pActionData->m_targetRef, pEncounter );
+            if( pActor )
             {
-              if( auto pTargetChara = pTargetActor->getAsChara() )
-              {
-                if( targetId != pBNpc->getId() )
-                {
-                  // stall if not facing target
-                  if( !pBNpc->isFacingTarget( *pTargetChara, 0.99f ) )
-                  {
-                    pack.pause( 1000 );
-                    return false;
-                  }
-                  auto bnpcPos = pBNpc->getPos();
-                  auto targPos = pTargetChara->getPos();
+              targetId = pActor->getId();
+              pos = pActor->getPos();
+            }
+          }
+          break;
+          default:
+            break;
+        }
+        auto& actionMgr = Common::Service< Sapphire::World::Manager::ActionMgr >::ref();
+        if( pSubActor )
+        {
+          if( pActionData->m_targetType == ActionTargetType::Target )
+          {
+            auto pTarget = pBNpc->hateListGetHighest();
+            if( !pTarget )
+              return false;
+            targetId = pTarget->getId();
+            pos = pTarget->getPos();
+          }
+          return actionMgr.handleSubActorAction( *pBNpc, *pSubActor, pActionData->m_actionId, targetId, pos );
+        }
+        auto pAction = pBNpc->getCurrentAction();
 
-                  auto distance = Common::Util::distance( bnpcPos.x, bnpcPos.y, bnpcPos.z, targPos.x, targPos.y, targPos.z );
-                  if( distance >= 3.f + pBNpc->getRadius() + pTargetChara->getRadius() )
-                  {
-                    // todo: only stall if the current actor is boss?
-                    // stall if target out of range
-                    pack.pause( 1000 );
-                    return false;
-                  }
+        // todo: probably a flag on TimelinePack for PauseIfOutOfRange? idk
+        // we need to pause the timeline if the player is out of range
+        auto topHateId = pBNpc->getTargetId();
+        {
+          auto pTargetActor = pTeri->getEntityById( topHateId );
+          if( !pTargetActor )
+            pTargetActor = pBNpc->hateListGetHighest();
+
+          if( pTargetActor )
+          {
+            if( auto pTargetChara = pTargetActor->getAsChara() )
+            {
+              if( targetId != pBNpc->getId() )
+              {
+                // stall if not facing target
+                if( !pBNpc->isFacingTarget( *pTargetChara, 0.99f ) )
+                {
+                  pack.pause( 1000 );
+                  return false;
+                }
+                auto bnpcPos = pBNpc->getPos();
+                auto targPos = pTargetChara->getPos();
+
+                auto distance = Common::Util::distance( bnpcPos.x, bnpcPos.y, bnpcPos.z, targPos.x, targPos.y, targPos.z );
+                if( distance >= 3.f + pBNpc->getRadius() + pTargetChara->getRadius() )
+                {
+                  // todo: only stall if the current actor is boss?
+                  // stall if target out of range
+                  pack.pause( 1000 );
+                  return false;
                 }
               }
             }
           }
-
-          if( pAction )
-            return false;
-
-          // todo: this is probably wrong
-          //if( !pAction || pAction->isInterrupted() )
-          {
-            if( pActionData->m_targetType == ActionTargetType::SelectorPos || pActionData->m_targetType == ActionTargetType::FixedPos )
-              actionMgr.handlePlacedAction( *pBNpc, pActionData->m_actionId, pos, 0, targetId );
-            else
-              actionMgr.handleTargetedAction( *pBNpc, pActionData->m_actionId, targetId, 0 );
-          }
         }
+
+        if( pAction )
+          return false;
+        if( pActionData->m_targetType == ActionTargetType::SelectorPos || pActionData->m_targetType == ActionTargetType::FixedPos )
+          actionMgr.handlePlacedAction( *pBNpc, pActionData->m_actionId, pos, 0, targetId );
+        else
+          actionMgr.handleTargetedAction( *pBNpc, pActionData->m_actionId, targetId, 0 );
       }
       break;
       case TimepointDataType::SetPos:
@@ -676,8 +681,9 @@ namespace Sapphire::World::Encounter
 
         if( pActorSelf )
         {
-          auto pos = pActorSelf->getPos();
-          float rot = 0.f;
+          auto pSubActor = pBNpc ? pBNpc->getSubActor( pSetPosData->m_actorRef ) : nullptr;
+          auto pos = pSubActor ? pSubActor->pos : pActorSelf->getPos();
+          float rot = pSubActor ? pSubActor->rot : 0.f;
           switch( pSetPosData->m_targetType )
           {
             case SetPosTargetType::Target:
@@ -686,7 +692,7 @@ namespace Sapphire::World::Encounter
               if( !pBNpc )
                 break;
 
-              auto inRange = pActorSelf->getInRangeActors();
+              auto inRange = OfflineParty::getActionTargets( *pBNpc );
               for( const auto& pActor : inRange )
               {
                 if( pActor->getId() == pBNpc->getTargetId() )
@@ -716,7 +722,8 @@ namespace Sapphire::World::Encounter
               {
                 // find the target by id and copy their pos
                 auto targetId = result.m_entityId;
-                for( const auto& pActor : pActorSelf->getInRangeActors() )
+                auto targets = pBNpc ? OfflineParty::getActionTargets( *pBNpc ) : pActorSelf->getInRangeActors();
+                for( const auto& pActor : targets )
                 {
                   if( pActor->getId() == targetId )
                   {
@@ -743,13 +750,7 @@ namespace Sapphire::World::Encounter
           {
             case SetPosType::Absolute:
             {
-              // dont use absolute pos for selector, just use the selector pos
-              if( pSetPosData->m_targetType == SetPosTargetType::SelectorPos || pSetPosData->m_targetType == SetPosTargetType::SelectorTarget )
-              {
-                pActorSelf->setRot( rot );
-                pActorSelf->setPos( pos, true );
-              }
-              else
+              if( pSetPosData->m_targetType != SetPosTargetType::SelectorPos && pSetPosData->m_targetType != SetPosTargetType::SelectorTarget )
               {
                 pos = { pSetPosData->m_x, pSetPosData->m_y, pSetPosData->m_z };
                 rot = pSetPosData->m_rot;
@@ -764,6 +765,13 @@ namespace Sapphire::World::Encounter
             break;
             default:
               break;
+          }
+
+          if( pSubActor )
+          {
+            pSubActor->pos = pos;
+            pSubActor->rot = rot;
+            return true;
           }
 
           auto pNavi = pTeri->getNaviProvider();
@@ -992,10 +1000,11 @@ namespace Sapphire::World::Encounter
       case TimepointDataType::BNpcDespawn:
       {
         auto pDespawnData = std::dynamic_pointer_cast< TimepointDataBNpcDespawn, TimepointData >( m_pData );
-        auto pBNpc = pTeri->getActiveBNpcByLayoutId( pDespawnData->m_layoutId );
+        auto pBNpc = pEncounter->getBNpc( pDespawnData->m_layoutId );
 
         if( pBNpc )
         {
+          pEncounter->removeBNpc( pDespawnData->m_layoutId );
           pTeri->removeActor( pBNpc );
         }
       }
@@ -1003,38 +1012,14 @@ namespace Sapphire::World::Encounter
       case TimepointDataType::BNpcSpawn:
       {
         auto pSpawnData = std::dynamic_pointer_cast< TimepointDataBNpcSpawn, TimepointData >( m_pData );
-        auto pBNpc = pTeri->getActiveBNpcByLayoutId( pSpawnData->m_layoutId );
-
-        // todo: probably have this info in the timepoint data
-        if( !pBNpc )
-          pBNpc = pTeri->createBNpcFromLayoutIdNoPush( pSpawnData->m_layoutId, 100, Common::BNpcType::Enemy );
-
-        if( pBNpc )
-        {
-          auto flagsMask = pSpawnData->m_flagsMask;
-          auto currFlag = pBNpc->getFlags();
-          auto flags = ( currFlag & ~flagsMask ) | ( pSpawnData->m_flags & flagsMask );
-
-          pBNpc->resetFlags( flags );
-          pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( pSpawnData->m_invincibilityType ) );
-          pBNpc->init();
-
-          pEncounter->addBNpc( pBNpc );
-          // make sure we bind this bnpc
-          if( pEncounter->isLocked() )
-            pEncounter->bindActor( pBNpc );
-
-          auto pos = pBNpc->getPos();
-          Logger::info( "Timepoint::update: BNpcSpawn for actor: {} {} Pos {} {} {}", pBNpc->getId(), pBNpc->getName(), pos.x, pos.y, pos.z );
-
-          pTeri->pushActor( pBNpc );
-        }
+        pEncounter->spawnParticipant( pSpawnData->m_layoutId, pSpawnData->m_flags, pSpawnData->m_flagsMask,
+                                      pSpawnData->m_invincibilityType );
       }
       break;
       case TimepointDataType::BNpcFlags:
       {
         auto pBNpcFlagData = std::dynamic_pointer_cast< TimepointDataBNpcFlags, TimepointData >( m_pData );
-        auto pBNpc = pTeri->getActiveBNpcByLayoutId( pBNpcFlagData->m_layoutId );
+        auto pBNpc = pEncounter->getBNpc( pBNpcFlagData->m_layoutId );
 
         if( pBNpc )
         {
@@ -1108,6 +1093,12 @@ namespace Sapphire::World::Encounter
 
         if( pBNpc )
         {
+          if( auto pSubActor = pBNpc->getSubActor( pInterruptData->m_actorRef ) )
+          {
+            if( pSubActor->pAction && pSubActor->pAction->getId() == pInterruptData->m_actionId )
+              pSubActor->interrupt();
+            return true;
+          }
           auto pAction = pBNpc->getCurrentAction();
           if( pAction && pAction->getId() == pInterruptData->m_actionId )
           {

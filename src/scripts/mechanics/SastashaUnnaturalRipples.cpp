@@ -132,7 +132,7 @@ public:
     if( !m_ambuscadeQueue.empty() )
     {
       for( auto guardId : m_ambuscadeQueue )
-        if( auto pGuard = pEncounter->getBNpc( guardId ); pGuard->isAlive() )
+        if( auto pGuard = pEncounter->getBNpc( guardId ); pGuard && pGuard->isAlive() )
           actionMgr().handleTargetedAction( *pGuard, 835, pGuard->getId(), 0 );
       m_ambuscadeQueue.clear();
     }
@@ -194,17 +194,10 @@ public:
 
         if( createBNpc )
         {
-          // todo: use correct hp values
-          pGuard = pTeri->createBNpcFromLayoutIdNoPush( guardId, 319, Common::BNpcType::Enemy, 0 );
+          pGuard = pEncounter->spawnParticipant( guardId, 0, 0, 0, &pos, rot );
           if( pGuard )
           {
             m_availableGuards.erase( guardId );
-
-            pEncounter->addBNpc( pGuard, pEncounter->getLockoutTime() != 0 );
-            pGuard->setRot( rot );
-            pGuard->setPos( pos );
-            pGuard->init();
-            pTeri->pushActor( pGuard );
 
             // ::update runs on 1s (intervalMs) tick, wait til guard is spawned so client can animate the action
             m_ambuscadeQueue.insert( guardId );

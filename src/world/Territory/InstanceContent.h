@@ -207,6 +207,7 @@ namespace Sapphire
     void terminate( uint8_t reason );
 
     bool isTerminationReady() const;
+    void clearEncounters();
 
     size_t getInstancePlayerCount() const;
 

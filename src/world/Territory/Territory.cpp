@@ -433,6 +433,7 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
   else if( pActor->isBattleNpc() )
   {
     auto pBNpc = pActor->getAsBNpc();
+    pBNpc->cancelSubActors();
     pBNpc->detachController();
 
     if( m_pNaviProvider && pBNpc->getAgentId() != -1 )
@@ -1171,6 +1172,15 @@ uint32_t Territory::getNextEncounterId()
 
 World::Encounter::EncounterPtr Territory::registerEncounterDefinition( const World::Encounter::EncounterDefinition& def, Event::DirectorPtr pDirector )
 {
+  // A definition owns these layouts, including any adds which activate later.
+  if( def.version == 31 )
+  {
+    for( const auto& actor : def.participants )
+    {
+      auto matches = [ & ]( const SpawnInfo& spawn ) { return spawn.infoPtr->instanceId == actor.layoutId; };
+      m_spawnInfo.erase( std::remove_if( m_spawnInfo.begin(), m_spawnInfo.end(), matches ), m_spawnInfo.end() );
+    }
+  }
   auto pEncounter = std::make_shared< World::Encounter::Encounter >( shared_from_this(), pDirector, def );
   addEncounter( def.key, pEncounter );
   return pEncounter;

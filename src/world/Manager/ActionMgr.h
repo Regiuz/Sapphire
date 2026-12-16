@@ -3,6 +3,11 @@
 #include "ForwardsZone.h"
 #include <Exd/Structs.h>
 
+namespace Sapphire::Entity
+{
+  struct SubActor;
+}
+
 namespace Sapphire::Data
 {
   struct Action;
@@ -40,8 +45,11 @@ namespace Sapphire::World::Manager
                             std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData, uint64_t targetId, uint16_t sequence );
 
     bool actionHasCastTime( uint32_t actionId );
+    bool handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor, uint32_t actionId,
+                               uint32_t targetId, const Common::Vector3& targetPos );
+
   private:
-    void bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction, std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData );
+    void bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction, std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData, Action::ActionPtr* pSlot = nullptr );
 
     // item action handlers
     void handleItemActionVFX( Entity::Player& player, uint32_t itemId, uint16_t vfxId );

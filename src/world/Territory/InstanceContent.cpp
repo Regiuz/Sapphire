@@ -810,6 +810,12 @@ void Sapphire::InstanceContent::terminate( uint8_t reason )
   setState( InstanceContentState::Terminate );
 }
 
+void Sapphire::InstanceContent::clearEncounters()
+{
+  m_pControllerEncounter.reset();
+  m_encounters.clear();
+}
+
 bool Sapphire::InstanceContent::isTerminationReady() const
 {
   return m_instanceTerminate && m_boundPlayerIds.empty();

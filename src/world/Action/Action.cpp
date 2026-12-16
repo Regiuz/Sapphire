@@ -140,7 +140,7 @@ bool Action::Action::init()
   m_primaryCostType = static_cast< Common::ActionPrimaryCostType >( m_actionData->data().CostType );
   m_primaryCost = m_actionData->data().CostValue;
 
-  if( !m_actionData->data().SelectGround )
+  if( !m_castOrigin && !m_actionData->data().SelectGround )
   {
     // override pos to target position
     // todo: this is kinda dirty
@@ -174,6 +174,8 @@ bool Action::Action::init()
   }
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
+  if( m_castOrigin )
+    m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
   addDefaultActorFilters();
 
   return true;
@@ -363,7 +365,7 @@ void Action::Action::start()
     data.TargetPos[ 0 ] = Common::Util::floatToUInt16( m_pos.x );
     data.TargetPos[ 1 ] = Common::Util::floatToUInt16( m_pos.y );
     data.TargetPos[ 2 ] = Common::Util::floatToUInt16( m_pos.z );
-    data.Dir = m_rot;
+    data.Dir = Common::Util::floatToUInt16Rot( m_rot );
 
     server().queueForPlayers( m_pSource->getInRangePlayerIds( m_pSource->isPlayer() ), castPacket );
 
@@ -427,7 +429,7 @@ void Action::Action::interrupt()
     pPlayer->removeCondition( PlayerCondition::Casting );
   }
 
-  if( hasCastTime() )
+  if( hasCastTime() && !m_castOrigin )
   {
     uint8_t interruptEffect = 0;
     if( m_interruptType == ActionInterruptType::DamageInterrupt )
@@ -458,7 +460,7 @@ void Action::Action::execute()
   bool shouldInterrupt = false;
 
   // subtract costs first, if somehow the caster stops meeting those requirements cancel the cast
-  if( !consumeResources() )
+  if( !m_castOrigin && !consumeResources() )
     shouldInterrupt = true;
 
   if( m_pTarget )
@@ -494,8 +496,10 @@ void Action::Action::execute()
   else if( auto player = m_pSource->getAsPlayer() )
     server().playerEvents().eventObjectHit.publish( { *player, m_targetId, getId() } );
 
-  // set currently casted action as the combo action if it interrupts a combo
-  // ignore it otherwise (ogcds, etc.)
+  // A subactor has no combo or consumable status of its own.
+  if( m_castOrigin )
+    return;
+
   if( isWeaponskill() && !m_actionData->data().ComboContinue )
   {
     // potential combo starter or correct combo from last action, must hit something to progress combo
@@ -667,7 +671,7 @@ void Action::Action::buildActionResults()
   }
 
   // If we hit an enemy
-  if( !m_hitActors.empty() && getHitChara()->isHostile( *m_pSource ) )
+  if( !m_castOrigin && !m_hitActors.empty() && getHitChara()->isHostile( *m_pSource ) )
   {
     m_pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnSuccessfulHit );
   }
@@ -1076,13 +1080,13 @@ void Action::Action::addDefaultActorFilters()
         shapeEntry = ActionShapeLut::getConeEntry( static_cast< uint16_t >( getId() ) );
       }
 
-      auto p1 = m_pSource->getPos();
+      auto p1 = m_castOrigin.value_or( m_pSource->getPos() );
       auto p2 = m_pos;
       Logger::debug( "Action#{} Range:{} EffectRange:{} EffectWidth:{} SrcPos:({},{},{}) Pos:({},{},{}) ", m_id, m_range, m_effectRange, m_effectWidth, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z );
 
-      auto rangeFilter = std::make_shared< World::Util::ActorFilterInRange >( m_pSource->getPos(), m_effectRange + m_pSource->getRadius() );
+      auto rangeFilter = std::make_shared< World::Util::ActorFilterInRange >( m_castOrigin.value_or( m_pSource->getPos() ), m_effectRange + m_pSource->getRadius() );
       addActorFilter( rangeFilter );
-      auto coneFilter = std::make_shared< World::Util::ActorFilterCone >( m_pSource->getPos(), m_pos, shapeEntry.startAngle, shapeEntry.endAngle );
+      auto coneFilter = std::make_shared< World::Util::ActorFilterCone >( m_castOrigin.value_or( m_pSource->getPos() ), m_pos, shapeEntry.startAngle, shapeEntry.endAngle );
       addActorFilter( coneFilter );
       break;
     }

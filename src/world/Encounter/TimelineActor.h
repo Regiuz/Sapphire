@@ -27,8 +27,7 @@ namespace Sapphire::World::Encounter
   {
   protected:
     std::map< uint32_t, PhasePtr > m_phases;
-    // PARENTNAME_SUBACTOR_1, ..., PARENTNAME_SUBACTOR_69
-    std::unordered_map< std::string, Entity::BNpcPtr > m_subActors;
+    std::vector< std::string > m_subActors;
 
     PhasePtr m_pPhase;
 
@@ -42,16 +41,13 @@ namespace Sapphire::World::Encounter
     uint32_t m_initialPhaseId{ 1 };
 
     TimelineActor() : m_type( TimelineActorType::BattleNpc ) {}
-    TimelineActor( const TimelineActor& rhs ) :
-      m_type( rhs.m_type ),
-      m_layoutId( rhs.m_layoutId ),
-      m_hp( rhs.m_hp ),
-      m_name( rhs.m_name )
+    TimelineActor( const TimelineActor& rhs ) : m_type( rhs.m_type ),
+                                                m_layoutId( rhs.m_layoutId ),
+                                                m_hp( rhs.m_hp ),
+                                                m_name( rhs.m_name ),
+                                                m_initialPhaseId( rhs.m_initialPhaseId )
     {
-      // yeah
-      for( const auto& subActor : rhs.m_subActors )
-        m_subActors.emplace( std::make_pair( subActor.first, nullptr ) );
-
+      m_subActors = rhs.m_subActors;
       m_phases = rhs.m_phases;
     }
 
@@ -84,22 +80,13 @@ namespace Sapphire::World::Encounter
 
     void transitionPhase( EncounterPtr pEncounter, TimelinePack& pack, uint64_t time, PhasePtr pPhase );
 
-    void spawnAllSubActors( TerritoryPtr pTeri );
-
-    void resetAllSubActors( TerritoryPtr pTeri );
+    const std::vector< std::string >& getSubActorNames() const { return m_subActors; }
 
     void setTriggerEnabled( uint32_t phaseId, uint32_t triggerId, bool enabled );
 
-    // get self or subactor
-    Entity::BNpcPtr getBNpcByRef( const std::string& name, TerritoryPtr pTeri ) const;
-
-    // todo: i hate this but it's the only way to ref subactors while staying self contained
-    void addPlaceholderSubactor( const std::string& name );
-
-    Entity::BNpcPtr spawnSubActor( const std::string& name, TerritoryPtr pTeri );
-    Entity::BNpcPtr getSubActor( const std::string& name ) const;
-    void resetSubActors( TerritoryPtr pTeri );
+    Entity::BNpcPtr getBNpcByRef( const std::string& name, EncounterPtr pEncounter ) const;
+    void addSubActor( const std::string& name );
 
     void shiftTimes( uint64_t durationMs );
   };
-}
+}// namespace Sapphire::World::Encounter

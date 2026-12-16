@@ -1,7 +1,35 @@
 {
+  "version": 31,
+  "key": "Chopper",
+  "name": "Chopper",
+  "arena": {
+    "type": "polygon",
+    "file": "dungeons/sastasha/Chopper"
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntranceWall"
+    ],
+    "exits": []
+  },
+  "placeName": 662,
+  "bgm": {
+    "combat": 37,
+    "restore": 35
+  },
+  "lifecycle": {
+    "onActivate": [],
+    "onReset": [],
+    "onSuccess": []
+  },
   "actors": [
     {
-      "hp": 65300,
+      "hp": 400,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 4035011,
@@ -66,10 +94,30 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required"
     }
   ],
-  "name": "Brand new timeline",
+  "eobjs": [
+    {
+      "id": 1,
+      "name": "EntranceWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0250"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "selectors": [],
-  "version": 30
+  "mechanics": {}
 }

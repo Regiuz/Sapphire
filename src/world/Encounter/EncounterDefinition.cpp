@@ -1,0 +1,195 @@
+#include "Encounter.h"
+
+#include <fstream>
+#include <stdexcept>
+
+namespace Sapphire::World::Encounter
+{
+  EncounterDefinition EncounterDefinition::load( const std::string& path )
+  {
+    std::ifstream file( "data/encounterTimelines/" + path + ".json" );
+    if( !file )
+      throw std::runtime_error( "Missing encounter definition " + path );
+    return parse( nlohmann::json::parse( file ), path );
+  }
+
+  EncounterDefinition EncounterDefinition::parse( const nlohmann::json& data, const std::string& path )
+  {
+    auto require = [ & ]( bool valid, const std::string& message ) {
+      if( !valid )
+        throw std::invalid_argument( path + " - " + message );
+    };
+    auto positive = [ & ]( const nlohmann::json& value ) {
+      require( value.is_number_integer() && value > 0 && value <= UINT32_MAX, "Expected positive integer" );
+      return value.get< uint32_t >();
+    };
+    auto point = [ & ]( const nlohmann::json& coords ) -> Common::Vector3 {
+      require( coords.is_array() && coords.size() == 3, "Expected three coordinates" );
+      return { coords.at( 0 ).get< float >(), coords.at( 1 ).get< float >(), coords.at( 2 ).get< float >() };
+    };
+
+    EncounterDefinition def{};
+    def.version = positive( data.at( "version" ) );
+    require( def.version == 31, "Expected encounter version 31" );
+    def.key = data.at( "key" ).get< std::string >();
+    require( !def.key.empty(), "Empty encounter key" );
+    def.name = data.value( "name", def.key );
+    def.timeline = path;
+    const auto& arena = data.at( "arena" );
+    if( arena.at( "type" ) == "polygon" )
+    {
+      def.shape = EncounterShape::POLYGON;
+      def.shapeFileName = arena.at( "file" ).get< std::string >();
+      require( !def.shapeFileName.empty(), "Missing polygon file" );
+    }
+    else if( arena.at( "type" ) == "cylinder" )
+    {
+      def.shape = EncounterShape::CYLINDER;
+      def.position = point( arena.at( "center" ) );
+      def.position2 = { arena.at( "radius" ).get< float >(), arena.at( "height" ).get< float >(), 0.f };
+      require( def.position2.x > 0 && def.position2.y > 0, "Invalid cylinder" );
+    }
+    else
+    {
+      require( arena.at( "type" ) == "box", "Unknown arena type" );
+      def.shape = EncounterShape::BOX;
+      def.position = point( arena.at( "min" ) );
+      def.position2 = point( arena.at( "max" ) );
+      require( def.position.x < def.position2.x && def.position.y < def.position2.y && def.position.z < def.position2.z, "Invalid box" );
+    }
+
+    const auto& completion = data.at( "completion" );
+    if( completion.at( "type" ) == "retreatBelowPercent" )
+    {
+      def.retreatBelowPercent = positive( completion.at( "percent" ) );
+      require( def.retreatBelowPercent <= 100, "Invalid retreat threshold" );
+    }
+    else
+      require( completion.at( "type" ) == "allRequiredDefeated", "Unknown completion type" );
+
+    def.placeName = data.value( "placeName", 0u );
+    const auto& bgm = data.at( "bgm" );
+    def.bgmInCombat = bgm.value( "combat", 0u );
+    def.bgmToRestore = bgm.value( "restore", 0u );
+
+    static const std::map< std::string, uint32_t > flags = {
+            { "NoRoam", Entity::NoRoam },
+            { "Untargetable", Entity::Untargetable },
+            { "Invisible", Entity::Invisible },
+            { "AutoAttackDisabled", Entity::AutoAttackDisabled },
+            { "TurningDisabled", Entity::TurningDisabled },
+            { "Immobile", Entity::Immobile },
+            { "Invincible", Entity::Invincible },
+            { "StayAlive", Entity::StayAlive },
+            { "NoDeaggro", Entity::NoDeaggro } };
+    std::set< std::string > names;
+    std::set< uint32_t > layouts;
+    auto readName = [ & ]( const nlohmann::json& item ) {
+      auto name = item.at( "name" ).get< std::string >();
+      require( !name.empty() && names.insert( name ).second, "Invalid or duplicate name " + name );
+      return name;
+    };
+    auto checkPhases = [ & ]( const nlohmann::json& item ) {
+      const auto& phases = item.at( "phases" );
+      require( phases.is_array(), "Phases must be an array" );
+      std::set< uint32_t > ids;
+      for( const auto& phase : phases )
+        require( ids.insert( positive( phase.at( "id" ) ) ).second, "Duplicate phase" );
+      require( ids.empty() || ids.count( item.value( "initialPhaseId", 1u ) ), "Unknown initial phase" );
+      auto checkTrigger = [ & ]( const nlohmann::json& trigger ) {
+        const auto& action = trigger.at( "action" );
+        if( action.at( "type" ) == "transitionPhase" )
+          require( ids.count( positive( action.at( "phaseId" ) ) ), "Unknown phase transition" );
+      };
+      for( const auto& phase : phases )
+        for( const auto& trigger : phase.at( "triggers" ) )
+          checkTrigger( trigger );
+      if( item.contains( "triggers" ) )
+      {
+        const auto& triggers = item.at( "triggers" );
+        require( triggers.is_array() && ( triggers.empty() || !phases.empty() ), "Global triggers require a phase" );
+        for( const auto& trigger : triggers )
+          checkTrigger( trigger );
+      }
+    };
+    bool required = false;
+    require( data.at( "actors" ).is_array() && data.at( "eobjs" ).is_array(), "Expected actor and eobj lists" );
+    for( const auto& actor : data.at( "actors" ) )
+    {
+      readName( actor );
+      checkPhases( actor );
+      const auto& binding = actor.at( "binding" );
+      require( actor.at( "type" ) == "bnpc" && binding.at( "source" ) == "definition", "Invalid BNpc binding" );
+      EncounterBNpc npc{};
+      npc.type = Common::BNpcType::Enemy;
+      npc.layoutId = positive( actor.at( "layoutId" ) );
+      require( layouts.insert( npc.layoutId ).second, "Duplicate actor layout" );
+      npc.hp = positive( actor.at( "hp" ) );
+      npc.timelineOnly = binding.at( "activation" ) == "timeline";
+      require( npc.timelineOnly || binding.at( "activation" ) == "initial", "Invalid activation" );
+      if( actor.at( "completionRole" ) == "required" )
+      {
+        require( !npc.timelineOnly, "A required participant must be active initially" );
+        required = true;
+        npc.completionRole = EncounterBNpcCompletionRole::Required;
+      }
+      else
+        require( actor.at( "completionRole" ) == "supporting", "Invalid role" );
+      for( const auto& flag : actor.value( "flags", std::vector< std::string >{} ) )
+      {
+        require( flags.count( flag ) != 0, "Unknown flag " + flag );
+        npc.flags |= flags.at( flag );
+      }
+      const auto& children = actor.at( "subactors" );
+      require( children.is_array() && children.size() <= Common::MAX_DISPLAYED_ACTORS - 2, "Invalid subactor list" );
+      for( const auto& child : children )
+      {
+        require( child.is_object() && child.size() == 1, "Subactors only declare a name" );
+        readName( child );
+      }
+      def.participants.emplace_back( npc );
+    }
+    require( required, "Missing required participant" );
+
+    std::set< std::string > objects;
+    for( const auto& object : data.at( "eobjs" ) )
+    {
+      auto name = readName( object );
+      checkPhases( object );
+      const auto& binding = object.at( "binding" );
+      auto instanceName = binding.at( "name" ).get< std::string >();
+      require( binding.at( "source" ) == "instance" && !instanceName.empty() && objects.insert( instanceName ).second,
+               "Invalid instance binding for " + name );
+      def.objectBindings.emplace( name, instanceName );
+    }
+    const auto& lockout = data.at( "lockout" );
+    def.hasLockout = lockout.at( "enabled" ).get< bool >();
+    require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
+    def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();
+    std::set< std::string > doors;
+    for( const auto& side : { "entrances", "exits" } )
+      for( const auto& alias : lockout.at( side ).get< std::vector< std::string > >() )
+      {
+        require( def.objectBindings.count( alias ) && doors.insert( alias ).second, "Invalid lockout object " + alias );
+        def.lockoutObjects[ side ].emplace_back( alias );
+      }
+
+    def.lifecycle = data.at( "lifecycle" );
+    require( def.lifecycle.is_object(), "Invalid lifecycle" );
+    for( const auto& [ event, steps ] : def.lifecycle.items() )
+    {
+      require( ( event == "onActivate" || event == "onReset" || event == "onSuccess" ) && steps.is_array(), "Invalid lifecycle hook " + event );
+      std::set< uint32_t > ids;
+      for( const auto& step : steps )
+      {
+        const auto& args = step.at( "data" );
+        require( ids.insert( positive( step.at( "id" ) ) ).second && step.at( "startTime" ) == 0, "Lifecycle steps must be unique and immediate" );
+        require( def.objectBindings.count( args.at( "target" ).get< std::string >() ), "Unknown lifecycle target" );
+        require( step.at( "type" ) == "setEObjTimeline" || step.at( "type" ) == "setEObjState", "Invalid lifecycle action" );
+        const auto& value = args.at( step.at( "type" ) == "setEObjTimeline" ? "mask" : "state" );
+        require( value.is_number_integer() && value >= 0 && value <= ( step.at( "type" ) == "setEObjTimeline" ? UINT32_MAX : 255u ), "Invalid lifecycle value" );
+      }
+    }
+    return def;
+  }
+}// namespace Sapphire::World::Encounter

@@ -1,7 +1,38 @@
 {
+  "version": 31,
+  "key": "Madison2",
+  "name": "Captain Madison",
+  "arena": {
+    "type": "polygon",
+    "file": "dungeons/sastasha/Madison2"
+  },
+  "completion": {
+    "type": "retreatBelowPercent",
+    "percent": 5
+  },
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntranceWall"
+    ],
+    "exits": [
+      "ExitDoor"
+    ]
+  },
+  "placeName": 670,
+  "bgm": {
+    "combat": 37,
+    "restore": 35
+  },
+  "lifecycle": {
+    "onActivate": [],
+    "onReset": [],
+    "onSuccess": []
+  },
   "actors": [
     {
-      "hp": 65300,
+      "hp": 800,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 4035056,
@@ -144,10 +175,18 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 2,
       "initialPhaseId": 1,
       "layoutId": 3982023,
@@ -187,10 +226,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 3,
       "initialPhaseId": 1,
       "layoutId": 3982024,
@@ -230,10 +275,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 4,
       "initialPhaseId": 1,
       "layoutId": 3988322,
@@ -273,10 +324,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 100,
       "id": 5,
       "initialPhaseId": 1,
       "layoutId": 3988323,
@@ -316,10 +373,50 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     }
   ],
-  "name": "Brand new timeline",
+  "eobjs": [
+    {
+      "id": 1,
+      "name": "EntranceWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgbg_s1d1_m1_sht1_1"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
+      "phases": []
+    },
+    {
+      "id": 2,
+      "name": "ExitDoor",
+      "binding": {
+        "source": "instance",
+        "name": "Rambadedoor_1"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
+      "phases": []
+    },
+    {
+      "id": 3,
+      "name": "sgbg_s1d1_m1_pri1",
+      "binding": {
+        "source": "instance",
+        "name": "sgbg_s1d1_m1_pri1"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "selectors": [],
-  "version": 30
+  "mechanics": {}
 }

@@ -50,7 +50,12 @@ namespace Sapphire::World::Encounter
 
   void Encounter::init()
   {
+    if( !m_bnpcs.empty() )
+      return;
+
     m_pTimeline = TimelinePack::createTimelinePack( m_definition.timeline );
+    if( !m_pTimeline )
+      throw std::runtime_error( "Missing timeline " + m_definition.timeline );
     m_pTimeline->setEncounter( shared_from_this() );
     m_status = EncounterStatus::IDLE;
     m_startTime = 0;
@@ -67,21 +72,40 @@ namespace Sapphire::World::Encounter
     {
       if( !loadEncounterShape( m_definition.shapeFileName ) )
       {
+        m_status = EncounterStatus::UNINITIALIZED;
         Logger::error( "Encounter::init failed to load encounter shape at {}", m_definition.shapeFileName );
         return;
       }
     }
 
-    // todo: probably add invisible untargetable BNpc for FATEs?
+    for( const auto& [ alias, name ] : m_definition.objectBindings )
+    {
+      auto pObject = m_pTeri->getEObjByName( name );
+      if( !pObject )
+        throw std::runtime_error( m_definition.key + " cannot bind instance object " + name );
+      m_eobjs.emplace( alias, pObject );
+    }
+    for( const auto& alias : m_definition.lockoutObjects[ "entrances" ] )
+      m_entranceEObjs.emplace( alias, m_eobjs.at( alias ) );
+    for( const auto& alias : m_definition.lockoutObjects[ "exits" ] )
+      m_exitEObjs.emplace( alias, m_eobjs.at( alias ) );
+
     for( const auto& actor : m_definition.participants )
     {
-      auto pBNpc = m_pTeri->getActiveBNpcByLayoutId( actor.layoutId );
-      if( !pBNpc )
-        pBNpc = m_pTeri->createBNpcFromLayoutId( actor.layoutId, actor.hp, actor.type );
+      if( !actor.timelineOnly && !spawnParticipant( actor.layoutId ) )
+      {
+        removeBNpcs( true );
+        m_status = EncounterStatus::UNINITIALIZED;
+        throw std::runtime_error( m_definition.key + " missing layout " + std::to_string( actor.layoutId ) );
+      }
+    }
 
-      pBNpc->resetFlags( actor.flags );
-      pBNpc->init();
-      addBNpc( pBNpc );
+    if( m_definition.version == 31 )
+    {
+      setEntranceEObjLocked( false );
+      setExitEObjLocked( true );
+      runLifecycle( "onReset" );
+      return;
     }
 
     for( const auto& eobj : m_definition.onInitEObjList )
@@ -164,6 +188,75 @@ namespace Sapphire::World::Encounter
     }
   }
 
+  void Encounter::runLifecycle( const std::string& event )
+  {
+    if( !m_definition.lifecycle.contains( event ) )
+      return;
+
+    for( const auto& step : m_definition.lifecycle.at( event ) )
+    {
+      const auto& args = step.at( "data" );
+      auto pObject = m_eobjs.at( args.at( "target" ).get< std::string >() );
+      if( step.at( "type" ) == "setEObjTimeline" )
+        pObject->setAnimation( args.at( "mask" ).get< uint32_t >() );
+      else
+        pObject->setState( args.at( "state" ).get< uint8_t >() );
+    }
+  }
+
+  Entity::BNpcPtr Encounter::spawnParticipant( uint32_t layoutId, uint32_t flags, uint32_t mask, uint32_t invincibility,
+                                               const Common::Vector3* pPos, float rot )
+  {
+    if( auto pExisting = getBNpc( layoutId ) )
+    {
+      if( pExisting->isAlive() )
+        return pExisting;
+      removeBNpc( layoutId );
+      m_pTeri->removeActor( pExisting );
+    }
+
+    auto it = std::find_if( m_definition.participants.begin(), m_definition.participants.end(),
+                            [ layoutId ]( const auto& entry ) { return entry.layoutId == layoutId; } );
+    const bool defined = it != m_definition.participants.end();
+    if( !defined && m_definition.version == 31 )
+      return nullptr;
+
+    const auto hp = defined ? it->hp : 100u;
+    const auto type = defined ? it->type : Common::BNpcType::Enemy;
+    auto pBNpc = m_pTeri->getActiveBNpcByLayoutId( layoutId );
+    if( pBNpc && m_definition.version == 31 )
+    {
+      Logger::error( "Encounter {} cannot take ownership of active layout {}", m_definition.key, layoutId );
+      return nullptr;
+    }
+    const bool create = !pBNpc;
+    if( create )
+      pBNpc = m_pTeri->createBNpcFromLayoutIdNoPush( layoutId, hp, type );
+    if( !pBNpc )
+      return nullptr;
+
+    auto baseFlags = defined ? it->flags : pBNpc->getFlags();
+    pBNpc->resetFlags( ( baseFlags & ~mask ) | ( flags & mask ) );
+    pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( invincibility ) );
+    pBNpc->setEncounterHp( hp );
+    if( pPos )
+    {
+      pBNpc->setPos( *pPos );
+      pBNpc->setRot( rot );
+    }
+
+    auto names = m_pTimeline->getSubActorNames( layoutId );
+    if( !create && !names.empty() )
+      return nullptr;
+    pBNpc->createSubActors( names );
+    addBNpc( pBNpc, isLocked() );
+    if( defined && it->completionRole == EncounterBNpcCompletionRole::Required )
+      m_bossBnpcs.emplace( pBNpc->getId(), pBNpc );
+    if( create )
+      m_pTeri->pushActor( pBNpc );
+    return pBNpc;
+  }
+
   void Encounter::setDefinition( const EncounterDefinition& definition )
   {
     m_definition = definition;
@@ -180,7 +273,7 @@ namespace Sapphire::World::Encounter
     auto dt = currTime - m_lastTick;
     auto dtRange = currTime - m_lastRangeTick;
 
-    if( m_status == EncounterStatus::UNINITIALIZED )
+    if( m_status == EncounterStatus::UNINITIALIZED || m_status == EncounterStatus::SUCCESS )
       return;
 
     if( dtRange >= 1000 )
@@ -228,10 +321,42 @@ namespace Sapphire::World::Encounter
       }
     }
 
+    if( m_definition.version == 31 )
+    {
+      bool complete = !m_bossBnpcs.empty();
+      bool engaged = false;
+      for( const auto& [ id, pBoss ] : m_bossBnpcs )
+      {
+        if( auto pTarget = pBoss->hateListGetHighest() )
+        {
+          engaged = true;
+          if( m_status == EncounterStatus::IDLE )
+          {
+            onEnterRange( pBoss );
+            if( pTarget->isPlayer() )
+              onEnterRange( pTarget );
+            start();
+          }
+        }
+        if( pBoss->isAlive() && pBoss->getHpPercent() >= m_definition.retreatBelowPercent )
+          complete = false;
+      }
+      if( complete )
+      {
+        // Give death and retreat triggers their final tick before freezing the timeline.
+        m_pTimeline->update( currTime );
+        setStatus( EncounterStatus::SUCCESS );
+        return;
+      }
+      if( m_status == EncounterStatus::ACTIVE && !engaged )
+      {
+        setStatus( EncounterStatus::FAIL );
+        return;
+      }
+    }
+
     if( m_pTimeline )
       m_pTimeline->update( currTime );
-    else
-      Logger::warn( "Encounter {} does not have Timeline", m_definition.key );
 
     // remove any players that have left the zone
     {
@@ -246,7 +371,7 @@ namespace Sapphire::World::Encounter
     }
 
     // reset if no players remaining
-    if( m_status == EncounterStatus::ACTIVE && ( m_playerList.empty() && m_playersInside.empty() ) )
+    if( m_status == EncounterStatus::ACTIVE && m_playerList.empty() && m_playersInside.empty() )
       setStatus( EncounterStatus::IDLE );
 
     if( m_status == EncounterStatus::ACTIVE && m_definition.hasLockout && !isLocked() && canBindActors() )
@@ -259,12 +384,15 @@ namespace Sapphire::World::Encounter
 
   void Encounter::reset()
   {
+    if( !m_pTimeline )
+      return;
     unbindActors();
     removeBNpcs( true );
     removeEObjs();
     removePlayers();
     m_actorsInside.clear();
     m_pTimeline->reset( shared_from_this() );
+    m_pTimeline->setEncounter( nullptr );
 
     init();
 
@@ -290,6 +418,7 @@ namespace Sapphire::World::Encounter
         if( it->second->getBoundEncounterId() == m_id )
           unbindActor( it->second );
 
+        it->second->cancelSubActors();
         m_pTeri->removeActor( it->second );
         it = m_bnpcs.erase( it );
       }
@@ -511,7 +640,10 @@ namespace Sapphire::World::Encounter
       setEntranceEObjLocked( false );
       setExitEObjLocked( false );
 
-      // todo: this causes entrance eobj to not despawn
+      runLifecycle( "onSuccess" );
+      for( const auto& [ id, pBNpc ] : m_bnpcs )
+        pBNpc->cancelSubActors();
+      removeBNpcs();
       removeEObjs();
     }
     else if( newStatus == EncounterStatus::IDLE )
@@ -532,8 +664,9 @@ namespace Sapphire::World::Encounter
     else if( newStatus == EncounterStatus::ACTIVE )
     {
       m_startTime = Common::Util::getTimeMs();
+      runLifecycle( "onActivate" );
 
-      if( m_definition.placeName != 0 )
+      if( m_definition.hasLockout && m_definition.placeName != 0 )
         if( auto pInstance = m_pTeri->getAsInstanceContent() )
           for( auto [ id, pPlayer ] : m_pTeri->getPlayers() )
             pInstance->sendEventLogMessage( *pPlayer, *pInstance, static_cast< uint32_t >( EncounterLogMessage::WillBeSealed ), { m_definition.placeName } );
@@ -550,6 +683,8 @@ namespace Sapphire::World::Encounter
 
     for( auto& pActor : m_actorsInside )
       bindActor( pActor );
+    for( const auto& [ layoutId, pBNpc ] : m_bnpcs )
+      bindActor( pBNpc );
 
     if( m_definition.placeName != 0 )
       if( auto pInstance = m_pTeri->getAsInstanceContent() )
@@ -718,7 +853,8 @@ namespace Sapphire::World::Encounter
       auto pEObj = eobj.second;
 
       unbindActor( pEObj );
-      removeEObj( pEObj );
+      if( !m_definition.objectBindings.count( eobj.first ) )
+        removeEObj( pEObj );
     }
 
     m_entranceEObjs.clear();
@@ -730,7 +866,7 @@ namespace Sapphire::World::Encounter
   {
     auto elapsed = Common::Util::getTimeMs() - m_startTime;
 
-    return ( m_status == EncounterStatus::ACTIVE && m_startTime > 0 && m_definition.hasLockout && elapsed >= 15000 );
+    return ( m_status == EncounterStatus::ACTIVE && m_startTime > 0 && m_definition.hasLockout && elapsed >= m_definition.lockoutDelayMs );
   }
 
   void Encounter::bindActor( Entity::GameObjectPtr pActor )
@@ -836,7 +972,7 @@ namespace Sapphire::World::Encounter
   {
     for( auto& pActor : inRange )
     {
-      if( pActor->getBoundEncounterId() != m_id && isPositionInside( pActor->getPos() ) )
+      if( !m_actorsInside.count( pActor ) && isPositionInside( pActor->getPos() ) )
       {
         onEnterRange( pActor );
       }
@@ -845,7 +981,7 @@ namespace Sapphire::World::Encounter
     auto tmpActorsInside = m_actorsInside;
     for( auto& pActor : tmpActorsInside )
     {
-      if( pActor->getTerritoryId() != m_pTeri->getGuId() || pActor->getBoundEncounterId() == m_id && !isPositionInside( pActor->getPos() ) )
+      if( pActor->getTerritoryId() != m_pTeri->getGuId() || !isPositionInside( pActor->getPos() ) )
       {
         onExitRange( pActor );
       }
@@ -871,6 +1007,7 @@ namespace Sapphire::World::Encounter
       return false;
     }
 
+    m_hull.points.clear();
     const auto& clippedHull2DJson = json.at( "clippedHull2D" );
     for( const auto& v : clippedHull2DJson )
     {

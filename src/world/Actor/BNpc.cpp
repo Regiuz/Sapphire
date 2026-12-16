@@ -414,16 +414,46 @@ uint32_t BNpc::getBNpcNameId() const
   return m_bNpcNameId;
 }
 
+void BNpc::createSubActors( const std::vector< std::string >& names )
+{
+  if( names.size() > Common::MAX_DISPLAYED_ACTORS - 2 )
+    throw std::invalid_argument( "Too many subactors for one spawn group" );
+  cancelSubActors();
+  m_subActors.clear();
+  for( const auto& name : names )
+    m_subActors.push_back( { name, static_cast< uint8_t >( m_subActors.size() + 1 ), getPos(), getRot() } );
+}
+
+SubActor* BNpc::getSubActor( const std::string& name )
+{
+  for( auto& actor : m_subActors )
+    if( actor.name == name )
+      return &actor;
+  return nullptr;
+}
+
+void BNpc::cancelSubActors()
+{
+  for( auto& actor : m_subActors )
+    actor.interrupt();
+}
+
 void BNpc::spawn( PlayerPtr pTarget )
 {
+  if( !pTarget->canSpawnGroup( 1 + m_subActors.size() ) )
+    return;
   m_lastRoamTargetReachedTime = Common::Util::getTimeSeconds();
 
   auto& server = Common::Service< World::WorldServer >::ref();
   server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget ) );
+  for( const auto& actor : m_subActors )
+    server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget, &actor ) );
 }
 
 void BNpc::despawn( PlayerPtr pTarget )
 {
+  for( const auto& actor : m_subActors )
+    pTarget->freePlayerSpawnId( getId(), actor.ordinal );
   pTarget->freePlayerSpawnId( getId() );
   Network::Util::Packet::sendActorControlSelf( *pTarget, getId(), WarpStart, 4, getId(), 1 );
 }
@@ -842,6 +872,8 @@ void BNpc::onTick()
 void BNpc::update( uint64_t tickCount )
 {
   Chara::update( tickCount );
+  for( auto& actor : m_subActors )
+    actor.update();
 
   if( m_pController )
     m_pController->update( tickCount );
@@ -884,6 +916,7 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 
 void BNpc::onDeath()
 {
+  cancelSubActors();
   auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
   auto& taskMgr = Common::Service< World::Manager::TaskMgr >::ref();
   auto& lootTableMgr = Common::Service< World::Manager::LootTableMgr >::ref();
@@ -1235,85 +1268,51 @@ bool BNpc::hasFlag( uint32_t flag ) const
 
 void BNpc::resetFlags( uint32_t flags )
 {
-  uint32_t oldFlags = m_flags;
-  m_flags = 0;
-  m_flags |= flags;
+  const auto changed = m_flags ^ flags;
+  m_flags = flags;
+  if( changed & BNpcFlag::Untargetable )
+    toggleNameHidden( hasFlag( BNpcFlag::Untargetable ) );
 
+  if( !( changed & BNpcFlag::Immobile ) )
+    return;
+
+  // pushActor handles initial placement. Only change agents for a live territory member.
   auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
   auto pZone = teriMgr.getTerritoryByGuId( getTerritoryId() );
+  if( !pZone || pZone->getActiveBNpcByEntityId( getId() ).get() != this )
+    return;
+  auto pNavi = pZone->getNaviProvider();
+  if( !pNavi )
+    return;
 
-
-  if( pZone && getAgentId() != -1 && ( oldFlags & Entity::Immobile ) != Entity::Immobile &&
-      ( m_flags & Entity::Immobile ) == Entity::Immobile )
+  if( hasFlag( BNpcFlag::Immobile ) )
   {
-    Logger::debug( "{} {} Pathing deactivated", m_id, getAgentId() );
-    auto pNaviProvider = pZone->getNaviProvider();
-    pNaviProvider->removeAgent( getAgentId() );
+    if( getAgentId() != -1 )
+      pNavi->removeAgent( getAgentId() );
+    setAgentId( -1 );
+    setNaviIsPathing( false );
     setPathingActive( false );
   }
-  else if( pZone && ( oldFlags & Entity::Immobile ) == Entity::Immobile &&
-           ( m_flags & Entity::Immobile ) != Entity::Immobile )
+  else if( getAgentId() == -1 )
   {
-    Logger::debug( "{} Pathing activated", m_id );
-    auto pNaviProvider = pZone->getNaviProvider();
-    if( getAgentId() != -1 )
-      pNaviProvider->removeAgent( getAgentId() );
-    auto agentId = pNaviProvider->addAgent( getPos(), getRadius() );
-    setAgentId( agentId );
-    setPathingActive( true );
+    setAgentId( pNavi->addAgent( getPos(), getRadius(), getCurrentSpeed() ) );
+    setPathingActive( getAgentId() != -1 );
   }
-
-  if( flags & BNpcFlag::Untargetable )
-    toggleNameHidden( true );
-  else
-    toggleNameHidden( false );
 }
 
 void BNpc::setFlag( uint32_t flag )
 {
-  uint32_t oldFlags = m_flags;
-  m_flags |= flag;
-
-  auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
-  auto pZone = teriMgr.getTerritoryByGuId( getTerritoryId() );
-
-
-  if( pZone && getAgentId() != -1 && ( oldFlags & Entity::Immobile ) != Entity::Immobile &&
-      ( m_flags & Entity::Immobile ) == Entity::Immobile )
-  {
-    Logger::debug( "{} {} Pathing deactivated", m_id, getAgentId() );
-    auto pNaviProvider = pZone->getNaviProvider();
-    pNaviProvider->removeAgent( getAgentId() );
-    setPathingActive( false );
-  }
-  else if( pZone && ( oldFlags & Entity::Immobile ) == Entity::Immobile &&
-           ( m_flags & Entity::Immobile ) != Entity::Immobile )
-  {
-    Logger::debug( "{} Pathing activated", m_id );
-    auto pNaviProvider = pZone->getNaviProvider();
-    if( getAgentId() != -1 )
-      pNaviProvider->removeAgent( getAgentId() );
-    auto agentId = pNaviProvider->addAgent( getPos(), getRadius() );
-    setAgentId( agentId );
-    setPathingActive( true );
-  }
-
-  if( flag & BNpcFlag::Untargetable )
-    toggleNameHidden( true );
+  resetFlags( m_flags | flag );
 }
 
 void BNpc::removeFlag( uint32_t flag )
 {
-  m_flags &= ~flag;
-
-  if( flag & BNpcFlag::Untargetable )
-    toggleNameHidden( false );
+  resetFlags( m_flags & ~flag );
 }
 
 void BNpc::clearFlags()
 {
-  m_flags = 0;
-  toggleNameHidden( false );
+  resetFlags( 0 );
 }
 
 void BNpc::autoAttack( CharaPtr pTarget )

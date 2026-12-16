@@ -59,7 +59,6 @@ namespace Sapphire::World::Encounter
     if( pack.getStartTime() == 0 )
     {
       pack.setStartTime( time );
-      pack.spawnAllSubActors( pEncounter );
     }
 
     if( state.m_startTime == 0 )
@@ -122,4 +121,4 @@ namespace Sapphire::World::Encounter
     auto& scheduleInfo = state.m_scheduleInfo[ m_id ];
     return scheduleInfo.m_lastTimepointIndex == m_timepoints.size();
   }
-}// namespace Sapphire
+}// namespace Sapphire::World::Encounter

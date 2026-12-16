@@ -9,8 +9,6 @@ using namespace Sapphire::World::Encounter;
 class TheBowlofEmbers : public Sapphire::ScriptAPI::InstanceContentScript
 {
 public:
-  static constexpr int NPC_IFRIT = 4126276;
-  static constexpr int VAL_IFRIT_HP = 13884;
 
   TheBowlofEmbers() : Sapphire::ScriptAPI::InstanceContentScript( 20001 )
   {}
@@ -22,16 +20,7 @@ public:
     auto instanceContent = instance.shared_from_this()->getAsInstanceContent();
     auto director = std::static_pointer_cast< Event::Director >( instanceContent );
 
-    EncounterDefinition def;
-    def.key = "Ifrit";
-    def.timeline = "trials/IfritNormal";
-    def.shape = EncounterShape::CYLINDER;
-    def.position = { 0, 0, 0 };   // centre
-    def.position2 = { 80, 10, 0 };// radius, height, unused
-    def.hasLockout = true;
-    def.participants = {
-      { NPC_IFRIT, VAL_IFRIT_HP, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam, EncounterBNpcCompletionRole::Required }
-    };
+    auto def = EncounterDefinition::load( "trials/IfritNormal" );
 
     auto pEncounter = std::make_shared< World::Encounter::Encounter >( instanceContent, director, def );
     instance.setControllerEncounter( pEncounter );
@@ -47,25 +36,13 @@ public:
     auto pEncounter = instance.getControllerEncounter();
     if( pEncounter )
     {
-      // Fight start condition
-      auto ifrit = pEncounter->getBNpc( NPC_IFRIT );
-      if( ifrit && ifrit->hateListGetHighestValue() != 0 && pEncounter->getStatus() == EncounterStatus::IDLE )
-      {
-        pEncounter->setStartTime( tickCount );
-        pEncounter->start();
-      }
-
+      if( pEncounter->getStatus() == EncounterStatus::SUCCESS )
+        return;
       pEncounter->update( tickCount );
-
-      // Fight end condition
-      if( pEncounter->getStatus() != EncounterStatus::SUCCESS )
+      if( pEncounter->getStatus() == EncounterStatus::SUCCESS )
       {
-        if( ifrit && ( !ifrit->isAlive() ) )
-        {
-          //Logger::debug( "Setting duty state to failed!" );
-          pEncounter->setStatus( EncounterStatus::SUCCESS );
-          instance.setState( InstanceContentState::DutyFinished );
-        }
+        instance.setState( InstanceContentState::DutyFinished );
+        return;
       }
 
       auto deadPlayers = 0;
@@ -77,9 +54,8 @@ public:
         ++deadPlayers;
       }
 
-      if( deadPlayers == instance.getInstancePlayerCount() )
+      if( deadPlayers && deadPlayers == instance.getInstancePlayerCount() )
       {
-        pEncounter->setStatus( EncounterStatus::FAIL );
         instance.setState( InstanceContentState::DutyReset );
       }
     }

@@ -20,8 +20,7 @@ namespace Sapphire::World::Encounter
 {
   bool ConditionHp::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
-    auto pTeri = pEncounter->getTeriPtr();
-    auto pBNpc = pTeri->getActiveBNpcByLayoutId( m_layoutId );
+    auto pBNpc = pEncounter->getBNpc( m_layoutId );
     if( !pBNpc )
       return false;
 
@@ -66,8 +65,7 @@ namespace Sapphire::World::Encounter
 
   bool ConditionCombatState::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
-    auto pTeri = pEncounter->getTeriPtr();
-    auto pBNpc = pTeri->getActiveBNpcByLayoutId( m_layoutId );
+    auto pBNpc = pEncounter->getBNpc( m_layoutId );
 
     if( !pBNpc )
     {
@@ -110,15 +108,13 @@ namespace Sapphire::World::Encounter
 
   bool ConditionBNpcFlags::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
-    auto pTeri = pEncounter->getTeriPtr();
-    auto pBNpc = pTeri->getActiveBNpcByLayoutId( m_layoutId );
+    auto pBNpc = pEncounter->getBNpc( m_layoutId );
     return pBNpc && pBNpc->hasFlag( m_flags );
   }
 
   bool ConditionGetAction::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
-    auto pTeri = pEncounter->getTeriPtr();
-    auto pBNpc = pTeri->getActiveBNpcByLayoutId( m_layoutId );
+    auto pBNpc = pEncounter->getBNpc( m_layoutId );
 
     if( pBNpc )
     {
@@ -135,8 +131,7 @@ namespace Sapphire::World::Encounter
 
   bool ConditionInterruptedAction::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
   {
-    auto pTeri = pEncounter->getTeriPtr();
-    auto pBNpc = pTeri->getActiveBNpcByLayoutId( m_layoutId );
+    auto pBNpc = pEncounter->getBNpc( m_layoutId );
 
     if( pBNpc )
     {
@@ -365,4 +360,4 @@ namespace Sapphire::World::Encounter
     m_animation = paramData.at( "animation" ).get< uint32_t >();
   }
 
-}// namespace Sapphire
+}// namespace Sapphire::World::Encounter

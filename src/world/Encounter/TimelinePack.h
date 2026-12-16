@@ -48,7 +48,7 @@ namespace Sapphire::World::Encounter
     std::unordered_map< std::string, Selector > m_selectors;
     
     uint64_t m_startTime{ 0 };
-    std::shared_ptr< Encounter > m_pEncounter;
+    std::weak_ptr< Encounter > m_pEncounter;
     std::map< uint32_t, uint64_t > m_vars;
 
     std::unordered_map< std::string, std::string > m_mechanicDefinitions;
@@ -103,7 +103,7 @@ namespace Sapphire::World::Encounter
 
     void reset( EncounterPtr pEncounter );
 
-    void spawnAllSubActors( EncounterPtr pEncounter );
+    std::vector< std::string > getSubActorNames( uint32_t layoutId ) const;
 
     void setStartTime( uint64_t time );
 

@@ -79,10 +79,21 @@ namespace Sapphire::World::Encounter
     Common::BNpcType type;
     uint32_t flags;
     EncounterBNpcCompletionRole completionRole;
+    bool timelineOnly{ false };
   };
 
   struct EncounterDefinition
   {
+    static EncounterDefinition load( const std::string& path );
+    static EncounterDefinition parse( const nlohmann::json& data, const std::string& path );
+
+    uint32_t version{ 30 };
+    std::string name;
+    uint64_t lockoutDelayMs{ 15000 };
+    uint32_t retreatBelowPercent{ 0 };
+    std::map< std::string, std::string > objectBindings;
+    std::map< std::string, std::vector< std::string > > lockoutObjects;
+    nlohmann::json lifecycle;
     std::string key;
     std::string timeline;
 
@@ -170,6 +181,8 @@ namespace Sapphire::World::Encounter
 
     Entity::BNpcPtr getBNpc( uint32_t layoutId ) const;
 
+    Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
+                                      const Common::Vector3* pPos = nullptr, float rot = 0.f );
     void removeBNpc( uint32_t layoutId );
 
     void addPlayer( Entity::PlayerPtr pPlayer, bool bind = false );
@@ -230,7 +243,7 @@ namespace Sapphire::World::Encounter
     TimelinePackPtr getTimelinePack();
 
   protected:
-
+    void runLifecycle( const std::string& event );
     bool loadEncounterShape( const std::string& path );
 
     virtual void handleInRangeActors( const std::set< Entity::GameObjectPtr >& inRange );

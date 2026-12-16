@@ -510,6 +510,9 @@ bool TerritoryMgr::removeTerritoryInstance( uint32_t guId )
   if( ( pZone = getTerritoryByGuId( guId ) ) == nullptr )
     return false;
 
+  if( auto pInstance = pZone->getAsInstanceContent() )
+    pInstance->clearEncounters();
+
   m_guIdToTerritoryPtrMap.erase( pZone->getGuId() );
   m_instanceZoneSet.erase( pZone );
   m_territorySet.erase( pZone );
@@ -621,6 +624,7 @@ void TerritoryMgr::updateTerritoryInstances( uint64_t tickCount )
       if( zone->isTerminationReady() )
       {
         Logger::info( "Removing InstanceContent#{0} - marked for terminate", zone->getGuId() );
+        zone->clearEncounters();
 
         // remove zone from maps
         m_instanceZoneSet.erase( zone );

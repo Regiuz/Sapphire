@@ -62,30 +62,10 @@ private:
   static constexpr auto EventActionShort = 15;
 
 
-  static constexpr uint32_t BGM_NORMAL{ 35 };               // From the Depths
-  static constexpr uint32_t BGM_ENCOUNTER_BOSS{ 37 };       // A Fine Death
-  static constexpr uint32_t BGM_ENCOUNTER_FINAL_BOSS{ 38 }; // Nemesis
-
   static constexpr uint32_t ENCOUNTER_CHOPPER{ 1 };
-  static constexpr uint32_t PLACENAME_CATTERY{ 662 };
-  static constexpr uint32_t BOSS_CHOPPER{ 4035011 };
-  static constexpr uint32_t HP_CHOPPER{ 400 };
-
   static constexpr uint32_t ENCOUNTER_RAMBADE{ 2 };
-  static constexpr uint32_t PLACENAME_RAMBADE{ 663 };
-  static constexpr uint32_t BOSS_MADISON{ 3988325 };
-  static constexpr uint32_t BOSS_MADISON_PET{ 4192074 };
-  static constexpr uint32_t HP_MADISON{ 600 };
-
   static constexpr uint32_t ENCOUNTER_RAMBADE_2{ 3 };
-  static constexpr uint32_t PLACENAME_RAMBADE_2{ 670 };
-  static constexpr uint32_t BOSS_MADISON_2{ 4035056 };
-  static constexpr uint32_t HP_MADISON_2{ 800 };
-
   static constexpr uint32_t ENCOUNTER_DENN{ 4 };
-  static constexpr uint32_t PLACENAME_SULTANAS_LAP{ 672 };
-  static constexpr uint32_t BOSS_DENN{ 3978771 };
-  static constexpr uint32_t HP_DENN{ 1000 };
 
   // The Cattery
   static constexpr float POPRANGE_4033741[ 4 ] = { 74.695801f, 29.641500f, -50.012428f, -0.759668f };
@@ -104,130 +84,6 @@ public:
   Sastasha() :
     Sapphire::ScriptAPI::InstanceContentScript( 4 )
   { }
-
-  static World::Encounter::EncounterDefinition makeChopperEncounterDef()
-  {
-    EncounterDefinition def;
-    def.key = "Chopper";
-    def.timeline = "dungeons/sastasha/Chopper";
-
-    def.shape = EncounterShape::POLYGON;
-    def.shapeFileName = "dungeons/sastasha/Chopper";
-
-    // { { uint32_t layoutId, uint32_t hp, Common::BNpcType type, Entity::BNpcFlag flag, EncounterBNpcCompletionRole role } }
-    def.participants = {
-      { BOSS_CHOPPER, HP_CHOPPER, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam, EncounterBNpcCompletionRole::Required }
-    };
-    // { { std::string name, uint32_t baseId, uint32_t boundInstanceId, uint32_t instanceId, uint8_t state, Common::Vector3 pos, float scale, float rotation, uint8_t permissionInvisibility,
-    //     uint32_t animation, bool collisionDefaultEnabled EncounterEntityRemoveFlag removeFlag } }
-    def.entrances = {
-      { "sgvf_w_lvd_b0250", 2001504, 4323996, 4036038, 4, { 94.597588f, 26.865030f, -68.584061f }, 1.000000f, 0.000000f, 1, 0, false, EncounterEntityRemoveFlag::OnSuccess }
-    };
-    def.exits = { {} };
-
-    def.hasLockout = true;
-    def.placeName = PLACENAME_CATTERY;
-    def.bgmInCombat = BGM_ENCOUNTER_BOSS;
-    def.bgmToRestore = BGM_NORMAL;
-
-    return def;
-  }
-
-  static World::Encounter::EncounterDefinition makeMadisonEncounterDef()
-  {
-    EncounterDefinition def;
-    def.key = "Madison";
-    def.timeline = "dungeons/sastasha/Madison";
-
-    def.shape = EncounterShape::POLYGON;
-    def.shapeFileName = "dungeons/sastasha/Madison";
-
-    // { { uint32_t layoutId, uint32_t hp, Common::BNpcType type, Entity::BNpcFlag flag, EncounterBNpcCompletionRole role } }
-    def.participants = {
-      { BOSS_MADISON, HP_MADISON, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam, EncounterBNpcCompletionRole::Required },
-      { BOSS_MADISON_PET, HP_MADISON, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam | Entity::BNpcFlag::Untargetable, EncounterBNpcCompletionRole::None }
-    };
-    // { { std::string name, uint32_t baseId, uint32_t boundInstanceId, uint32_t instanceId, uint8_t state, Common::Vector3 pos, float scale, float rotation, uint8_t permissionInvisibility,
-    //     uint32_t animation, bool collisionDefaultEnabled EncounterEntityRemoveFlag removeFlag } }
-    def.entrances = {
-      { "unknown_1", 2001506, 3653862, 4056797, 4, { -9.239832f, 24.789940f, 35.778252f }, 0.991760f, 0.000048f, 1, 0, false, EncounterEntityRemoveFlag::OnSuccess }
-    };
-    def.exits = {
-      { "Rambadedoor", 2000225, 3653865, 3281037, 4, { -35.299999f, 24.000000f, 60.799999f }, 1.000000f, -2.007129f, 0, 0, true, EncounterEntityRemoveFlag::None }
-    };
-
-    def.hasLockout = true;
-    def.placeName = PLACENAME_RAMBADE;
-    def.bgmInCombat = BGM_ENCOUNTER_BOSS;
-    def.bgmToRestore = BGM_NORMAL;
-
-    return def;
-  }
-
-  static World::Encounter::EncounterDefinition makeMadison2EncounterDef()
-  {
-    EncounterDefinition def;
-    def.key = "Madison2";
-    def.timeline = "dungeons/sastasha/Madison2";
-
-    def.shape = EncounterShape::POLYGON;
-    def.shapeFileName = "dungeons/sastasha/Madison2";
-
-    // { { uint32_t layoutId, uint32_t hp, Common::BNpcType type, Entity::BNpcFlag flag, EncounterBNpcCompletionRole role } }
-    def.participants = {
-      { BOSS_MADISON_2, HP_MADISON_2, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam, EncounterBNpcCompletionRole::Required }
-    };
-    // { { std::string name, uint32_t baseId, uint32_t boundInstanceId, uint32_t instanceId, uint8_t state, Common::Vector3 pos, float scale, float rotation, uint8_t permissionInvisibility,
-    //     uint32_t animation, bool collisionDefaultEnabled EncounterEntityRemoveFlag removeFlag } }
-    def.entrances = {
-      { "sgbg_s1d1_m1_sht1_1", 2001539, 3653864, 4036041, 4, { -158.560898f, 8.099012f, 214.344803f }, 0.991760f, 0.000048f, 1, 0, false, EncounterEntityRemoveFlag::OnSuccess }
-    };
-    def.onInitEObjList = {
-      { "sgbg_s1d1_m1_pri1", 2000235, 3656262, 3281178, 4, { -156.500000f, 8.600000f, 252.500000f }, 1.000000f, 1.134464f, 0, 0, true, EncounterEntityRemoveFlag::None }
-    };
-    def.exits = {
-      { "Rambadedoor_1", 2000236, 3655908, 3281175, 4, { -190.000000f, 7.000000f, 252.000000f }, 1.000000f, -2.443461f, 0, 0, true, EncounterEntityRemoveFlag::None }
-    };
-    def.hasLockout = true;
-    def.placeName = PLACENAME_RAMBADE_2;
-    def.bgmInCombat = BGM_ENCOUNTER_BOSS;
-    def.bgmToRestore = BGM_NORMAL;
-
-    return def;
-  }
-
-  static World::Encounter::EncounterDefinition makeDennEncounterDef()
-  {
-    EncounterDefinition def;
-    def.key = "Denn";
-    def.timeline = "dungeons/sastasha/Denn";
-
-    def.shape = EncounterShape::POLYGON;
-    def.shapeFileName = "dungeons/sastasha/Denn";
-
-    //{ { uint32_t layoutId, uint32_t hp, Common::BNpcType type, Entity::BNpcFlag flag, EncounterBNpcCompletionRole role } }
-    def.participants = {
-      { BOSS_DENN, HP_DENN, Common::BNpcType::Enemy, Entity::BNpcFlag::NoRoam, EncounterBNpcCompletionRole::Required }
-    };
-    // { { std::string name, uint32_t baseId, uint32_t boundInstanceId, uint32_t instanceId, uint8_t state, Common::Vector3 pos, float scale, float rotation, uint8_t permissionInvisibility,
-    //     uint32_t animation, bool collisionDefaultEnabled EncounterEntityRemoveFlag removeFlag } }
-    def.entrances = {
-      { "sgpl_s1d1_bosswall", 2001508, 4236989, 4036045, 4, { -303.983612f, 5.576412f, 276.214111f }, 1.000000f, 0.000000f, 1, 0, false, EncounterEntityRemoveFlag::OnSuccess }
-    };
-    def.onInitEObjList = {
-            { "Unnaturalripples", 2000405, 3992454, 3741845, 4, { -301.973206f, 6.500000f, 300.029388f }, 0.991789f, 0.000048f, 0, 10, false, EncounterEntityRemoveFlag::None },
-            { "Unnaturalripples_1", 2000406, 3992452, 3741894, 4, { -302.037598f, 6.500000f, 336.047302f }, 1.000000f, 0.000000f, 0, 10, false, EncounterEntityRemoveFlag::None },
-            { "Unnaturalripples_2", 2000407, 3992449, 3741895, 4, { -338.036499f, 6.500000f, 300.206512f }, 0.991789f, 0.000048f, 0, 10, false, EncounterEntityRemoveFlag::None },
-            { "Unnaturalripples_3", 2000408, 3992453, 3741897, 4, { -337.929596f, 6.500000f, 335.975311f }, 1.000000f, 0.000000f, 0, 10, false, EncounterEntityRemoveFlag::None }
-    };
-
-    def.hasLockout = true;
-    def.placeName = PLACENAME_SULTANAS_LAP;
-    def.bgmInCombat = BGM_ENCOUNTER_FINAL_BOSS;
-    def.bgmToRestore = BGM_NORMAL;
-
-    return def;
-  }
 
   void onInit( InstanceContent& instance ) override
   {
@@ -380,10 +236,8 @@ public:
 
 
     // set up encounters
-    instance.registerEncounterDefinition( makeChopperEncounterDef(), instance.getAsInstanceContent() );
-    instance.registerEncounterDefinition( makeMadisonEncounterDef(), instance.getAsInstanceContent() );
-    instance.registerEncounterDefinition( makeMadison2EncounterDef(), instance.getAsInstanceContent() );
-    instance.registerEncounterDefinition( makeDennEncounterDef(), instance.getAsInstanceContent() );
+    for( const auto& key : { "Chopper", "Madison", "Madison2", "Denn" } )
+      instance.registerEncounterDefinition( EncounterDefinition::load( std::string( "dungeons/sastasha/" ) + key ), instance.getAsInstanceContent() );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -411,55 +265,11 @@ public:
     {
       pEncounter->update( tickCount );
 
-      Entity::BNpcPtr pBNpc = nullptr;
+      if( encounterId == ENCOUNTER_DENN && pEncounter->getStatus() == EncounterStatus::SUCCESS &&
+          instance.getDirectorVar( 0 ) != SeqFinish )
+        instance.setVar( 0, SeqFinish );
 
-      if( pEncounter->getId() == ENCOUNTER_CHOPPER )
-        pBNpc = pEncounter->getBNpc( BOSS_CHOPPER );
-      else if( pEncounter->getId() == ENCOUNTER_RAMBADE )
-        pBNpc = pEncounter->getBNpc( BOSS_MADISON );
-      else if( pEncounter->getId() == ENCOUNTER_RAMBADE_2 )
-        pBNpc = pEncounter->getBNpc( BOSS_MADISON_2 );
-      else if( pEncounter->getId() == ENCOUNTER_DENN )
-        pBNpc = pEncounter->getBNpc( BOSS_DENN );
-
-      if( pBNpc )
-      {
-        bool winConditionMet = false;
-
-        if( pBNpc->getLayoutId() == BOSS_MADISON )
-          winConditionMet = pBNpc->getHpPercent() < 50;
-        else if( pBNpc->getLayoutId() == BOSS_MADISON_2 )
-          winConditionMet = pBNpc->getHpPercent() < 5;
-        else
-          winConditionMet = !pBNpc->isAlive();
-
-        // set the encounter to active if a player has aggro
-        if( pBNpc->hateListGetHighest() && pEncounter->getStatus() == EncounterStatus::IDLE )
-        {
-          pEncounter->setStatus( EncounterStatus::ACTIVE );
-
-          // todo: hacky workaround for undefined arena coords
-          pEncounter->onEnterRange( pBNpc->hateListGetHighest() );
-          pEncounter->onEnterRange( pBNpc );
-        }
-        // set the encounter as successful if boss is dead
-        else if( winConditionMet && pEncounter->getStatus() != EncounterStatus::SUCCESS )
-        {
-          pEncounter->setStatus( EncounterStatus::SUCCESS );
-        }
-      }
-
-      // all players dead probably, fail
-      if( pBNpc && pEncounter->getStatus() == EncounterStatus::ACTIVE )
-      {
-        if( pBNpc->hateListGetHighest() == nullptr )
-          pEncounter->setStatus( EncounterStatus::FAIL );
-      }
-
-      // todo: find a better place to put this?
-      // todo: retail only spawns the encounter after passing the boss entrance/wall/line
-      // enable the final encounter (probably make an onEnterRange and play this after event?)
-      if( pEncounter->getId() == ENCOUNTER_RAMBADE_2 && pEncounter->getStatus() == EncounterStatus::SUCCESS && instance.getCustomVar( Variables::CurrEncounterId ) != ENCOUNTER_DENN )
+      if( encounterId == ENCOUNTER_RAMBADE_2 && pEncounter->getStatus() == EncounterStatus::SUCCESS )
       {
         instance.setCustomVar( Variables::CurrEncounterId, ENCOUNTER_DENN );
       }
@@ -619,6 +429,8 @@ public:
         return;
 
       auto pTimeline = pEncounter->getTimelinePack();
+      if( !pTimeline || pEncounter->getStatus() != EncounterStatus::ACTIVE )
+        return;
 
       // handle ripples talk. only play the action if bubbling
       if( pTimeline->isPhaseActive( name, "Bubbles" ) )

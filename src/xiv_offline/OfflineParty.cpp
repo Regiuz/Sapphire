@@ -34,6 +34,10 @@
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 #include "Manager/ActionMgr.h"
+#include "Encounter/Encounter.h"
+#include "Actor/EventObject.h"
+#include "Encounter/TimelinePack.h"
+#include "Network/PacketWrappers/NpcSpawnPacket.h"
 #include "Manager/ChatChannelMgr.h"
 #include "Manager/EventMgr.h"
 #include "Manager/PartyMgr.h"
@@ -472,7 +476,9 @@ namespace
         actor.getBoundEncounterId() != owner.getBoundEncounterId() )
       return false;
     if( actor.isBattleNpc() )
-      return owner.isInRangeSet( actor.getAsBNpc() ) && actor.getAsBNpc()->hateListHasActor( owner.getAsChara() );
+      return owner.isInRangeSet( actor.getAsBNpc() ) &&
+             ( actor.getAsBNpc()->hateListHasActor( owner.getAsChara() ) ||
+               ( owner.getBoundEncounterId() && actor.getAsBNpc()->getSubActorCount() ) );
     if( !OfflineParty::isCompanion( actor.getId() ) )
       return &actor == &owner;
     const auto& companion = state.companions[ actor.getId() - FIRST_COMPANION_ID ];
@@ -715,7 +721,7 @@ void OfflineParty::syncLevels( Entity::Player& owner )
     return;
 
   auto& state = it->second;
-  state.levelCap = owner.getLevelSync();
+  state.levelCap = owner.getEffectiveLevel();
   bool changed = false;
   for( auto& companion : state.companions )
   {
@@ -855,7 +861,7 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
   look[ Common::CharaLook::RaceFeatureSize ] = 50;
   look[ Common::CharaLook::RaceFeatureType ] = 1;
 
-  pMember->setLevel( std::min( companion.earnedLevel, owner.getLevelSync() ) );
+  pMember->setLevel( std::min( companion.earnedLevel, owner.getEffectiveLevel() ) );
   refreshStats( *pMember, companion.gear );
   pMember->m_tp = 1000;
   pMember->setConnected( true );
@@ -1216,7 +1222,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   // Direct level changes, including GM commands, can bypass player events.
-  if( state.levelCap != owner.getLevelSync() )
+  if( state.levelCap != owner.getEffectiveLevel() )
     syncLevels( owner );
 
   if( state.navigationPending )
@@ -1548,7 +1554,7 @@ void OfflineParty::awardExp( Entity::Player& owner, uint32_t amount, bool quest 
     if( level != previous )
     {
       leveled = true;
-      const auto effective = std::min( level, owner.getLevelSync() );
+      const auto effective = std::min( level, owner.getEffectiveLevel() );
       if( present && effective > previous )
         Network::Util::Packet::sendActorControl( owner, pMember->getId(), Network::ActorControl::LevelUpEffect,
                                                  static_cast< uint8_t >( pMember->getClass() ), effective, previous );
@@ -1580,8 +1586,179 @@ void OfflineParty::logout( Entity::Player& owner )
   rosters.erase( it );
 }
 
+static bool testEncounterDefinitions()
+{
+  using namespace Sapphire::World::Encounter;
+  for( const auto& path : { "dungeons/sastasha/Chopper", "dungeons/sastasha/Madison", "dungeons/sastasha/Madison2",
+                            "dungeons/sastasha/Denn", "trials/IfritNormal" } )
+  {
+    auto def = EncounterDefinition::load( path );
+    auto pTimeline = TimelinePack::createTimelinePack( path );
+    if( !pTimeline || def.version != 31 || def.participants.empty() )
+      return false;
+    if( def.key == "Denn" && ( def.objectBindings.at( "EntranceWall" ) != "sgpl_s1d1_bosswall" ||
+                               !def.participants.at( 1 ).timelineOnly || def.lifecycle.at( "onReset" ).size() != 4 ) )
+      return false;
+    if( def.key == "Ifrit" && ( pTimeline->getSubActorNames( 4126284 ).size() != 8 || !pTimeline->getSubActorNames( 4126276 ).empty() ) )
+      return false;
+  }
+
+  std::ifstream file( "data/encounterTimelines/trials/IfritNormal.json" );
+  auto invalid = nlohmann::json::parse( file );
+  invalid[ "actors" ][ 2 ][ "subactors" ][ 0 ][ "name" ] = "Ifrit";
+  try
+  {
+    EncounterDefinition::parse( invalid, "duplicate" );
+    return false;
+  } catch( const std::invalid_argument& )
+  {
+    Logger::info( "Version 31 definitions, ordered subactors and duplicate rejection passed" );
+  }
+  return true;
+}
+
+static bool testEncounterInstances()
+{
+  using namespace Sapphire::World::Encounter;
+  auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+  for( const auto contentId : { 4u, 20001u } )
+  {
+    InstanceContentPtr pInstance;
+    for( const auto& [ id, pCondition ] : getExdData().getRows< Excel::ContentFinderCondition >() )
+    {
+      if( pCondition->data().InstanceContentId != contentId )
+        continue;
+      if( auto pZone = mgr.createInstanceContent( id ) )
+        pInstance = pZone->getAsInstanceContent();
+      break;
+    }
+    if( !pInstance )
+      return false;
+
+    if( contentId == 4 )
+    {
+      for( const auto& key : { "Chopper", "Madison", "Madison2", "Denn" } )
+      {
+        auto pEncounter = pInstance->getEncounter( key );
+        if( !pEncounter )
+          return false;
+        pEncounter->init();
+        if( pEncounter->getStatus() != EncounterStatus::IDLE || !pEncounter->getEObjByName( "EntranceWall" ) )
+          return false;
+      }
+      auto pDenn = pInstance->getEncounter( "Denn" );
+      auto pGrate = pInstance->getEObjByName( "Unnaturalripples" );
+      if( !pGrate || pDenn->getEObjByName( "Unnaturalripples" ) != pGrate || pGrate->getAnimation() != 10 ||
+          pDenn->getBNpc( 3978770 ) || !pDenn->spawnParticipant( 3978770 ) )
+        return false;
+      nlohmann::json args = nlohmann::json::object();
+      if( !pDenn->callMechanic( "ripples", "arm", args ) )
+        return false;
+      pGrate->setAnimation( 1 );
+      pDenn->reset();
+      if( pDenn->getBNpc( 3978770 ) || pGrate->getAnimation() != 10 || pDenn->getEObjByName( "Unnaturalripples" ) != pGrate )
+        return false;
+    }
+    else
+    {
+      auto pEncounter = pInstance->getControllerEncounter();
+      if( !pEncounter )
+        return false;
+      auto pHelper = pEncounter->getBNpc( 4126284 );
+      auto pBoss = pEncounter->getBNpc( 4126276 );
+      if( !pHelper || !pBoss || pHelper->getSubActorCount() != 8 || pBoss->getSubActorCount() ||
+          !pHelper->hasFlag( Entity::Invisible ) || pEncounter->getBNpc( 4126281 ) || pBoss->getMaxHp() != 13884 )
+        return false;
+      auto pNail = pEncounter->spawnParticipant( 4126281 );
+      if( !pNail || pNail != pEncounter->spawnParticipant( 4126281 ) )
+        return false;
+      // Run the real outer plume schedule. Each cast must keep its own ground position.
+      auto pTimeline = pEncounter->getTimelinePack();
+      const auto original = pHelper->getPos();
+      const auto now = Common::Util::getTimeMs();
+      pTimeline->requestPhaseTransition( "Ifrit (LID 4126284)", "Plumes Out" );
+      pTimeline->update( now );
+      pTimeline->update( now + 150 );
+      std::set< uint32_t > results;
+      for( const auto& name : pTimeline->getSubActorNames( 4126284 ) )
+      {
+        auto pChild = pHelper->getSubActor( name );
+        if( !pChild || !pChild->pAction || pChild->pAction->getId() != 734 ||
+            pChild->pAction->getPos().x != pChild->pos.x || pChild->pAction->getPos().z != pChild->pos.z )
+        {
+          Logger::error( "Missing or misplaced plume {}", name );
+          return false;
+        }
+        results.insert( pChild->pAction->getResultId() );
+      }
+      if( results.size() != 8 || pHelper->getCurrentAction() || pHelper->getPos().x != original.x || pHelper->getPos().z != original.z ||
+          !pBoss->hasFlag( Entity::Immobile ) || pBoss->getAgentId() != -1 )
+        return false;
+      pBoss->removeFlag( Entity::Immobile );
+      if( pInstance->getNaviProvider() && pBoss->getAgentId() == -1 )
+        return false;
+      pBoss->setFlag( Entity::Immobile );
+      if( pBoss->getAgentId() != -1 )
+        return false;
+      pEncounter->reset();
+      if( pHelper->getSubActor( "Ifrit (LID 4126284) <subactor 1>" )->pAction )
+        return false;
+      Logger::info( "Eight simultaneous outer plumes and cast cleanup passed" );
+      auto pReplacement = pEncounter->getBNpc( 4126284 );
+      if( pInstance->getActiveBNpcByEntityId( pHelper->getId() ) || pEncounter->getBNpc( 4126281 ) ||
+          !pReplacement || pReplacement->getSubActorCount() != 8 )
+        return false;
+      pEncounter->getBNpc( 4126276 )->setHp( 0 );
+      pEncounter->update( Common::Util::getTimeMs() );
+      if( pEncounter->getStatus() != EncounterStatus::SUCCESS || pEncounter->getBNpc( 4126284 ) )
+        return false;
+      Logger::info( "Required boss completion and supporting actor removal passed" );
+    }
+    mgr.removeTerritoryInstance( pInstance->getGuId() );
+  }
+  Logger::info( "Sastasha and Ifrit instance bindings, mechanics, deferred actors and resets passed" );
+  return true;
+}
+
+static bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer )
+{
+  auto pFirst = parent.getSubActor( "First" );
+  auto pSecond = parent.getSubActor( "Second" );
+  if( !pFirst || !pSecond || pFirst->ordinal != 1 || pSecond->ordinal != 2 )
+    return false;
+
+  NpcSpawnPacket main( parent, viewer );
+  NpcSpawnPacket first( parent, viewer, pFirst );
+  NpcSpawnPacket second( parent, viewer, pSecond );
+  if( main.getSourceActor() != parent.getId() || first.getSourceActor() != Common::INVALID_GAME_OBJECT_ID ||
+      second.getSourceActor() != Common::INVALID_GAME_OBJECT_ID || first.data().ParentId != parent.getId() ||
+      second.data().LayoutId != main.data().LayoutId || first.data().Index == second.data().Index ||
+      main.data().Index == first.data().Index || main.data().Index == second.data().Index ||
+      !first.data().PermissionInvisibility || !( first.data().Flag & 8 ) )
+    return false;
+
+  auto& mgr = Common::Service< Manager::ActionMgr >::ref();
+  auto pos = parent.getPos();
+  pos.x += 3.f;
+  if( !mgr.handleSubActorAction( parent, *pFirst, 733, parent.getId(), pos ) ||
+      !mgr.handleSubActorAction( parent, *pSecond, 733, parent.getId(), parent.getPos() ) ||
+      !pFirst->pAction || !pSecond->pAction || parent.getCurrentAction() ||
+      pFirst->pAction->getResultId() == pSecond->pAction->getResultId() ||
+      pFirst->pAction->getPos().x != pos.x || pSecond->pAction->getPos().x != parent.getPos().x )
+    return false;
+  pFirst->interrupt();
+  if( pFirst->pAction || !pSecond->pAction )
+    return false;
+  parent.cancelSubActors();
+  Logger::info( "Subactor packet slots, concurrent casts and independent cancellation passed" );
+  return !pSecond->pAction;
+}
+
 bool OfflineParty::smokeTest()
 {
+  if( !testEncounterDefinitions() || !testEncounterInstances() )
+    return false;
+  // The launcher supplies distinct rates to catch swapped or missing settings.
   // The launcher supplies distinct rates to catch swapped or missing settings.
   auto rules = OfflineRules::get();
   if( OfflineRules::scale( 100, rules.questExp ) != 175 || OfflineRules::scale( 12, rules.explorationExp ) != 15 ||
@@ -2279,7 +2456,10 @@ bool OfflineParty::smokeTest()
   pInfo->y = start.y;
   pInfo->z = start.z;
   auto pHostile = std::make_shared< Entity::BNpc >( enemyId, pInfo, *pZone, 10000, Common::Enemy );
+  pHostile->createSubActors( { "First", "Second" } );
   pZone->pushActor( pHostile );
+  if( !testSubActors( *pHostile, *pOwner ) )
+    return false;
   pOwner->addInRangeActor( pHostile );
   pHostile->addInRangeActor( pOwner );
   pOwner->setTargetId( enemyId );

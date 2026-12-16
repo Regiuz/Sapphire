@@ -476,9 +476,20 @@ void Player::initSpawnIdQueue()
   m_actorSpawnIndexAllocator.freeAllSpawnIndexes();
 }
 
-uint8_t Player::getSpawnIdForActorId( uint32_t actorId )
+bool Player::canSpawnGroup( size_t count ) const
 {
-  auto index = m_actorSpawnIndexAllocator.getNextFreeSpawnIndex( actorId );
+  return m_actorSpawnIndexAllocator.hasCapacity( count );
+}
+
+// The ordinal is part of the viewer's allocation key only. It never becomes an entity ID.
+static uint64_t spawnKey( uint32_t parentId, uint8_t ordinal )
+{
+  return ( static_cast< uint64_t >( ordinal ) << 32 ) | parentId;
+}
+
+uint8_t Player::getSpawnIdForActorId( uint32_t actorId, uint8_t ordinal )
+{
+  auto index = m_actorSpawnIndexAllocator.getNextFreeSpawnIndex( spawnKey( actorId, ordinal ) );
 
   if( index == m_actorSpawnIndexAllocator.getAllocFailId() )
   {
@@ -900,15 +911,15 @@ void Player::refreshEventConditions( bool freePlayer )
   applyConditions( next );
 }
 
-void Player::freePlayerSpawnId( uint32_t actorId )
+void Player::freePlayerSpawnId( uint32_t actorId, uint8_t ordinal )
 {
-  auto spawnId = m_actorSpawnIndexAllocator.freeUsedSpawnIndex( actorId );
+  auto spawnId = m_actorSpawnIndexAllocator.freeUsedSpawnIndex( spawnKey( actorId, ordinal ) );
 
   // actor was never spawned for this player
   if( spawnId == m_actorSpawnIndexAllocator.getAllocFailId() )
     return;
 
-  Network::Util::Packet::sendDeletePlayer( *this, actorId, spawnId );
+  Network::Util::Packet::sendDeletePlayer( *this, ordinal ? INVALID_GAME_OBJECT_ID : actorId, spawnId );
 }
 
 Player::AetheryteList& Player::getAetheryteArray()

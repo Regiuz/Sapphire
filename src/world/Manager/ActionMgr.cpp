@@ -10,6 +10,7 @@
 #include "Action/ItemManipulationAction.h"
 #include "Script/ScriptMgr.h"
 #include "Actor/Player.h"
+#include "Actor/BNpc.h"
 
 #include <Service.h>
 #include <Exd/ExdData.h>
@@ -142,8 +143,26 @@ void ActionMgr::handleMountAction( Entity::Player& player, uint16_t mountId,
   bootstrapAction( player, action, actionData );
 }
 
+bool ActionMgr::handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor, uint32_t actionId,
+                                      uint32_t targetId, const Common::Vector3& targetPos )
+{
+  if( actor.pAction )
+    return false;
+
+  auto pAction = Action::make_Action( src.getAsChara(), actionId, 0 );
+  pAction->setTargetId( targetId );
+  pAction->setCastOrigin( actor.pos );
+  pAction->setPos( targetPos );
+  pAction->setRot( actor.rot );
+  if( !pAction->init() )
+    return false;
+
+  bootstrapAction( src, pAction, pAction->getActionData(), &actor.pAction );
+  return !pAction->isInterrupted();
+}
+
 void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction,
-                                 Excel::ExcelStructPtr< Excel::Action > actionData )
+                                 Excel::ExcelStructPtr< Excel::Action > actionData, Action::ActionPtr* pSlot )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   scriptMgr.onBeforeBootstrap( *currentAction );
@@ -158,7 +177,7 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
   }
 
 
-  if( src.getCurrentAction() )
+  if( pSlot ? *pSlot : src.getCurrentAction() )
   {
     if( src.isPlayer() )
     {
@@ -171,11 +190,17 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
   {
     // if we have a cast time we want to associate the action with the player so update is called
     if( currentAction->hasCastTime() )
-      src.setCurrentAction( currentAction );
+    {
+      if( pSlot )
+        *pSlot = currentAction;
+      else
+        src.setCurrentAction( currentAction );
+    }
 
     // todo: what do in cases of swiftcast/etc? script callback?
     currentAction->start();
-    src.setLastAttack( Common::Util::getTimeMs() );
+    if( !pSlot )
+      src.setLastAttack( Common::Util::getTimeMs() );
   }
 }
 

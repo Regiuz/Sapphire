@@ -496,10 +496,11 @@ namespace Sapphire::Entity
     void initSpawnIdQueue();
 
     /*! get the spawn id mapped to a specific actorId */
-    uint8_t getSpawnIdForActorId( uint32_t actorId );
+    bool canSpawnGroup( size_t count ) const;
+    uint8_t getSpawnIdForActorId( uint32_t actorId, uint8_t ordinal = 0 );
 
     /*! frees the spawnId assigned to the given actor */
-    void freePlayerSpawnId( uint32_t actorId );
+    void freePlayerSpawnId( uint32_t actorId, uint8_t ordinal = 0 );
 
     /*! checks if the given spawn id is valid */
     bool isActorSpawnIdValid( uint8_t spawnId );
@@ -976,7 +977,7 @@ namespace Sapphire::Entity
     } m_glamouringInfo{};
 
     Common::Util::SpawnIndexAllocator< uint8_t > m_objSpawnIndexAllocator;
-    Common::Util::SpawnIndexAllocator< uint8_t > m_actorSpawnIndexAllocator;
+    Common::Util::SpawnIndexAllocator< uint8_t, uint64_t > m_actorSpawnIndexAllocator;
 
     std::array< Common::HuntingLogEntry, Common::ARRSIZE_MONSTERNOTE > m_huntingLogEntries{};
 

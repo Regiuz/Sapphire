@@ -19,14 +19,13 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   class NpcSpawnPacket : public ZoneChannelPacket< FFXIVIpcPlayerSpawn >
   {
   public:
-    NpcSpawnPacket( Entity::BNpc& bnpc, Entity::Player& target ) :
-      ZoneChannelPacket< FFXIVIpcPlayerSpawn >( bnpc.getId(), target.getId() )
+    NpcSpawnPacket( Entity::BNpc& bnpc, Entity::Player& target, const Entity::SubActor* pSubActor = nullptr ) : ZoneChannelPacket< FFXIVIpcPlayerSpawn >( pSubActor ? Common::INVALID_GAME_OBJECT_ID : bnpc.getId(), target.getId() )
     {
-      initialize( bnpc, target );
+      initialize( bnpc, target, pSubActor );
     };
 
   private:
-    void initialize( Entity::BNpc& bnpc, Entity::Player& target )
+    void initialize( Entity::BNpc& bnpc, Entity::Player& target, const Entity::SubActor* pSubActor )
     {
       // todo: figure out unkown offsets
       m_data.ClassJob = static_cast< uint8_t >( bnpc.getClass() );
@@ -81,7 +80,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       if( bnpc.hasFlag( Entity::BNpcFlag::Untargetable ) )
         m_data.Flag |= 0x08;
 
-      m_data.PermissionInvisibility = bnpc.getPermissionInvisibility();
+      m_data.PermissionInvisibility = bnpc.hasFlag( Entity::BNpcFlag::Invisible ) ? 1 : bnpc.getPermissionInvisibility();
 
       if( bnpc.getInstanceObjectInfo() )
       {
@@ -95,7 +94,19 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       assert( target.getId() != bnpc.getId() );
 
-      m_data.Index = target.getSpawnIdForActorId( bnpc.getId() );
+      m_data.Index = target.getSpawnIdForActorId( bnpc.getId(), pSubActor ? pSubActor->ordinal : 0 );
+      if( pSubActor )
+      {
+        m_data.ParentId = bnpc.getId();
+        m_data.PermissionInvisibility = 1;
+        m_data.Flag |= 0x08;
+        m_data.MainTarget = Common::INVALID_GAME_OBJECT_ID64;
+        m_data.Pos[ 0 ] = pSubActor->pos.x;
+        m_data.Pos[ 1 ] = pSubActor->pos.y;
+        m_data.Pos[ 2 ] = pSubActor->pos.z;
+        m_data.Dir = Common::Util::floatToUInt16Rot( pSubActor->rot );
+        return;
+      }
 
       if( !target.isActorSpawnIdValid( m_data.Index ) )
         return;
@@ -122,4 +133,4 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     };
   };
 
-}
+}// namespace Sapphire::Network::Packets::WorldPackets::Server

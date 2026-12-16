@@ -1,4 +1,5 @@
 #include "Selector.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include <Actor/Chara.h>
 
@@ -126,7 +127,7 @@ namespace Sapphire::World::Encounter
 
   void Selector::createSnapshot( Entity::Chara& src, const std::vector< uint32_t >& exclude )
   {
-    m_snapshot.createSnapshot( src, src.getInRangeActors(), m_count, m_fillWithRandom, m_filters, exclude );
+    m_snapshot.createSnapshot( src, OfflineParty::getActionTargets( src ), m_count, m_fillWithRandom, m_filters, exclude );
   }
 
   const World::AI::Snapshot::Results& Selector::getResults()
@@ -153,4 +154,4 @@ namespace Sapphire::World::Encounter
   {
     m_snapshot.clearResults();
   }
-}// namespace Sapphire::Encounter
+}// namespace Sapphire::World::Encounter

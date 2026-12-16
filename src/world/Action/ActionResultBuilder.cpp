@@ -206,10 +206,11 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
     if( !targetList.empty() )
       mainTarget = targetList[ 0 ]->getId();
     auto actionResult = makeEffectPacket( m_sourceChara->getId(), mainTarget, m_actionId );
-    actionResult->setRotation( m_sourceChara->getRotUInt16() );
+    actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );
     actionResult->setRequestId( m_requestId );
     actionResult->setResultId( m_resultId );
-    actionResult->setTargetPosition( m_sourceChara->getPos() );
+    auto pos = m_castPosition.value_or( m_sourceChara->getPos() );
+    actionResult->setTargetPosition( pos );
 
 
     uint8_t targetIndex = 0;
@@ -240,7 +241,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
   {
     uint32_t mainTargetId = targetList.empty() ? m_sourceChara->getId() : targetList[ 0 ]->getId();
     auto actionResult = makeEffectPacket1( m_sourceChara->getId(), mainTargetId, m_actionId );
-    actionResult->setRotation( m_sourceChara->getRotUInt16() );
+    actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );
     actionResult->setRequestId( m_requestId );
     actionResult->setResultId( m_resultId );
 

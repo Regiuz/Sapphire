@@ -6,6 +6,7 @@
 #include <ForwardsCommon.h>
 #include "ForwardsZone.h"
 #include "Npc.h"
+#include "SubActor.h"
 #include <limits>
 #include <map>
 #include <queue>
@@ -74,6 +75,12 @@ namespace Sapphire::Entity
     BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const Territory& zone, uint32_t hp, Common::BNpcType type );
 
     virtual ~BNpc() override;
+
+    void createSubActors( const std::vector< std::string >& names );
+    SubActor* getSubActor( const std::string& name );
+    void cancelSubActors();
+    void setEncounterHp( uint32_t hp ) { m_hp = m_maxHp = hp; }
+    size_t getSubActorCount() const { return m_subActors.size(); }
 
     void init();
 
@@ -260,6 +267,7 @@ namespace Sapphire::Entity
     CharaPtr m_pOwner;
     World::AI::GambitPackPtr m_pGambitPack;
 
+    std::vector< SubActor > m_subActors;
     World::AI::Controller::ControllerUPtr m_pController;
     bool m_controllerInitialized{ false };
 

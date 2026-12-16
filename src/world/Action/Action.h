@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <Common.h>
 #include "ActionLut.h"
 #include "ActionShapeLut.h"
@@ -29,6 +31,7 @@ namespace Sapphire::World::Action
     bool init();
 
     void setPos( const Common::Vector3& pos );
+    void setCastOrigin( const Common::Vector3& origin ) { m_castOrigin = origin; }
     const Common::Vector3& getPos() const;
 
     void setRot( float rot );
@@ -233,6 +236,7 @@ namespace Sapphire::World::Action
     std::shared_ptr< Excel::ExcelStruct< Excel::Action > > m_actionData;
 
     Common::Vector3 m_pos{};
+    std::optional< Common::Vector3 > m_castOrigin;
     float m_rot{};
 
     ActionResultBuilderPtr m_actionResultBuilder;

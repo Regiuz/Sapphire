@@ -1,7 +1,72 @@
 {
+  "version": 31,
+  "key": "Denn",
+  "name": "Denn the Orcatoothed",
+  "arena": {
+    "type": "polygon",
+    "file": "dungeons/sastasha/Denn"
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntranceWall"
+    ],
+    "exits": []
+  },
+  "placeName": 672,
+  "bgm": {
+    "combat": 38,
+    "restore": 35
+  },
+  "lifecycle": {
+    "onActivate": [],
+    "onReset": [
+      {
+        "id": 1,
+        "type": "setEObjTimeline",
+        "startTime": 0,
+        "data": {
+          "target": "Unnaturalripples",
+          "mask": 10
+        }
+      },
+      {
+        "id": 2,
+        "type": "setEObjTimeline",
+        "startTime": 0,
+        "data": {
+          "target": "Unnaturalripples_1",
+          "mask": 10
+        }
+      },
+      {
+        "id": 3,
+        "type": "setEObjTimeline",
+        "startTime": 0,
+        "data": {
+          "target": "Unnaturalripples_2",
+          "mask": 10
+        }
+      },
+      {
+        "id": 4,
+        "type": "setEObjTimeline",
+        "startTime": 0,
+        "data": {
+          "target": "Unnaturalripples_3",
+          "mask": 10
+        }
+      }
+    ],
+    "onSuccess": []
+  },
   "actors": [
     {
-      "hp": 65300,
+      "hp": 1000,
       "id": 1,
       "initialPhaseId": 1,
       "layoutId": 3978771,
@@ -125,10 +190,18 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required"
     },
     {
-      "hp": 65300,
+      "hp": 319,
       "id": 2,
       "initialPhaseId": 1,
       "layoutId": 3978770,
@@ -181,10 +254,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 319,
       "id": 3,
       "initialPhaseId": 1,
       "layoutId": 3978761,
@@ -237,10 +316,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 319,
       "id": 4,
       "initialPhaseId": 1,
       "layoutId": 4064938,
@@ -293,10 +378,16 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
     },
     {
-      "hp": 65300,
+      "hp": 319,
       "id": 5,
       "initialPhaseId": 1,
       "layoutId": 4064937,
@@ -350,14 +441,25 @@
         }
       ],
       "subactors": [],
-      "type": "bnpc"
-    },
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "flags": [],
+      "completionRole": "supporting"
+    }
+  ],
+  "eobjs": [
     {
-      "hp": 65300,
-      "id": 6,
-      "initialPhaseId": 1,
-      "layoutId": 0,
+      "id": 1,
       "name": "Unnaturalripples",
+      "binding": {
+        "source": "instance",
+        "name": "Unnaturalripples"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
       "phases": [
         {
           "id": 1,
@@ -614,16 +716,17 @@
             }
           ]
         }
-      ],
-      "subactors": [],
-      "type": "eobj"
+      ]
     },
     {
-      "hp": 65300,
-      "id": 7,
-      "initialPhaseId": 1,
-      "layoutId": 0,
+      "id": 2,
       "name": "Unnaturalripples_1",
+      "binding": {
+        "source": "instance",
+        "name": "Unnaturalripples_1"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
       "phases": [
         {
           "id": 1,
@@ -880,16 +983,17 @@
             }
           ]
         }
-      ],
-      "subactors": [],
-      "type": "eobj"
+      ]
     },
     {
-      "hp": 65300,
-      "id": 8,
-      "initialPhaseId": 1,
-      "layoutId": 0,
+      "id": 3,
       "name": "Unnaturalripples_2",
+      "binding": {
+        "source": "instance",
+        "name": "Unnaturalripples_2"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
       "phases": [
         {
           "id": 1,
@@ -1146,16 +1250,17 @@
             }
           ]
         }
-      ],
-      "subactors": [],
-      "type": "eobj"
+      ]
     },
     {
-      "hp": 65300,
-      "id": 9,
-      "initialPhaseId": 1,
-      "layoutId": 0,
+      "id": 4,
       "name": "Unnaturalripples_3",
+      "binding": {
+        "source": "instance",
+        "name": "Unnaturalripples_3"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
       "phases": [
         {
           "id": 1,
@@ -1412,15 +1517,22 @@
             }
           ]
         }
-      ],
-      "subactors": [],
-      "type": "eobj"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "EntranceWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgpl_s1d1_bosswall"
+      },
+      "initialPhaseId": 1,
+      "triggers": [],
+      "phases": []
     }
   ],
+  "selectors": [],
   "mechanics": {
     "ripples": "SastashaUnnaturalRipples"
-  },
-  "name": "Brand new timeline",
-  "selectors": [],
-  "version": 30
+  }
 }
