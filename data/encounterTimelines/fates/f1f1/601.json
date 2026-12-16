@@ -20,6 +20,7 @@
     ]
   },
   "fate": {
+    "start": "interaction",
     "id": 601,
     "level": 30,
     "syncLevel": 35,
@@ -41,6 +42,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1133235,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
       "hp": 677,
       "flags": ["NoRoam"],
       "completionRole": "supporting",

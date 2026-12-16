@@ -29,6 +29,8 @@ target_sources( world PRIVATE
   OfflineParty.h
   OfflineRoster.h
   OfflineRules.h
+  tests/FateSmokeTest.cpp
+  tests/FateSmokeTest.h
 )
 
 target_sources( nav_export PRIVATE GroundMesh.h )

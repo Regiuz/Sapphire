@@ -262,8 +262,8 @@ namespace Sapphire::World::Encounter
     auto names = m_pTimeline->getSubActorNames( layoutId );
     if( !create && !names.empty() )
       return nullptr;
-    pBNpc->setFateId( m_definition.fateId );
-    if( m_definition.fateId && type == Common::BNpcType::Friendly )
+    pBNpc->setFateId( m_definition.fate.id );
+    if( m_definition.fate.id && type == Common::BNpcType::Friendly )
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
     addBNpc( pBNpc, isLocked() );
@@ -279,21 +279,32 @@ namespace Sapphire::World::Encounter
     m_definition = definition;
   }
 
-  void Encounter::onParticipantDefeated( Entity::BNpc& npc )
+  FateDefeat Encounter::onParticipantDefeated( Entity::BNpc& npc )
   {
-    // Different generations can share the same client layout. Resolve the timeline
-    // template by the spawned entity, before the next refill can reuse the slot.
-    auto layout = npc.getLayoutId();
-    for( const auto& [ key, slots ] : m_spawnSlots )
+    // Match the actual spawn, since distinct templates can share a client layout.
+    uint32_t layout = 0;
+    if( getBNpc( npc.getLayoutId() ).get() == &npc )
+      layout = npc.getLayoutId();
+    else
     {
-      if( std::find( slots.begin(), slots.end(), npc.getId() ) != slots.end() )
+      for( const auto& [ key, slots ] : m_spawnSlots )
       {
-        layout = key.second;
-        break;
+        if( std::find( slots.begin(), slots.end(), npc.getId() ) != slots.end() )
+        {
+          layout = key.second;
+          break;
+        }
       }
     }
+
+    if( !layout )
+      return {};
     if( auto pSpawner = m_pTimeline->getDefeatSpawner( layout ) )
       spawnWave( npc.getAsBNpc(), *pSpawner );
+    for( const auto& actor : m_definition.participants )
+      if( actor.layoutId == layout )
+        return actor.onDefeat;
+    return {};
   }
 
   void Encounter::spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner )
@@ -327,7 +338,7 @@ namespace Sapphire::World::Encounter
       if( slots[ slot ] )
         continue;
       Entity::BNpcPtr pChild;
-      if( m_definition.fateId )
+      if( m_definition.fate.id )
       {
         Common::Vector3 position{};
         if( pOwner )
@@ -345,7 +356,7 @@ namespace Sapphire::World::Encounter
           position = { pos[ 0 ], pos[ 1 ], pos[ 2 ] };
         }
         const auto layout = spawner.m_spawnLayouts.empty() ? 0u : spawner.m_spawnLayouts.at( slot );
-        pChild = m_pTeri->createFateBNpc( *it, layout, m_definition.fateLevel, position );
+        pChild = m_pTeri->createFateBNpc( *it, layout, m_definition.fate.level, position );
         if( pChild )
           pChild->setTriggerOwnerId( ownerId );
       }
@@ -353,7 +364,7 @@ namespace Sapphire::World::Encounter
         pChild = m_pTeri->createBNpcFromLayoutIdNoPush( it->layoutId, it->hp, it->type, ownerId );
       if( !pChild )
         return;
-      if( !m_definition.fateId && !spawner.m_offsets.empty() )
+      if( !m_definition.fate.id && !spawner.m_offsets.empty() )
       {
         const auto& offset = spawner.m_offsets[ slot ];
         pChild->setPos( Common::Util::getOffsettedPosition( pChild->getSpawnPos(), pOwner->getRot(), offset[ 0 ], offset[ 1 ], offset[ 2 ] ), false );
@@ -367,7 +378,7 @@ namespace Sapphire::World::Encounter
       }
       if( it->hp )
         pChild->setEncounterHp( it->hp );
-      pChild->setFateId( m_definition.fateId );
+      pChild->setFateId( m_definition.fate.id );
       pChild->resetFlags( it->flags );
       m_pTeri->pushActor( pChild );
       slots[ slot ] = pChild->getId();
@@ -434,7 +445,7 @@ namespace Sapphire::World::Encounter
       {
         auto pEnemy = pActor->getAsBNpc();
         if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
-            pEnemy->getFateId() != m_definition.fateId || pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
+            pEnemy->getFateId() != m_definition.fate.id || pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
           continue;
 
         auto rules = m_definition.actions.find( pEnemy->getBNpcNameId() );
@@ -487,7 +498,7 @@ namespace Sapphire::World::Encounter
       return;
     }
 
-    if( m_definition.ambient || m_definition.fateId )
+    if( m_definition.ambient || m_definition.fate.id )
     {
       m_pTimeline->update( currTime );
       updateActions( currTime );
@@ -638,7 +649,7 @@ namespace Sapphire::World::Encounter
     for( const auto& [ key, slots ] : m_spawnSlots )
       for( auto id : slots )
         if( auto pChild = m_pTeri->getActiveBNpcByEntityId( id ); pChild && pChild->getTriggerOwnerId() == key.first &&
-                                                                  pChild->getFateId() == m_definition.fateId )
+                                                                  pChild->getFateId() == m_definition.fate.id )
         {
           if( !pChild->getHateList().empty() )
             pChild->hateListClear();

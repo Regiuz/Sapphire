@@ -52,6 +52,7 @@
 #include "Manager/TaskMgr.h"
 #include "Manager/TerritoryMgr.h"
 #include "Manager/FateMgr.h"
+#include "tests/FateSmokeTest.h"
 #include "Math/CalcStats.h"
 #include "Network/PacketWrappers/ConditionPacket.h"
 #include "Network/PacketWrappers/HudParamPacket.h"
@@ -2551,7 +2552,7 @@ bool OfflineParty::smokeTest()
   auto& territoryMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pCity = territoryMgr.getTerritoryByTypeId( 132 );
   auto pZone = territoryMgr.getTerritoryByTypeId( 148 );
-  if( !pZone || !Manager::FateMgr::smokeTest( *pZone ) || !testGridaniaQuests( *pZone ) )
+  if( !pZone || !Manager::FateSmokeTest::run( *pZone ) || !testGridaniaQuests( *pZone ) )
     return false;
   Common::Vector3 start{};
   if( !pCity || !CompanionNavigation::smokeTest( pCity->getNaviProvider(), start ) )

@@ -192,17 +192,22 @@ namespace Sapphire::World::Encounter
 
       if( actorV.contains( "onDefeat" ) )
       {
-        const auto& step = actorV.at( "onDefeat" );
-        if( !json.contains( "fate" ) || actor.getType() != TimelineActorType::BattleNpc ||
-            step.at( "type" ) != "bNpcSpawner" || step.value( "startTime", 0u ) )
-          throw std::invalid_argument( "Expected an immediate FATE defeat spawner" );
+        if( !json.contains( "fate" ) || actor.getType() != TimelineActorType::BattleNpc )
+          throw std::invalid_argument( "Only FATE battle actors support defeat actions" );
 
-        Timepoint timepoint;
-        timepoint.from_json( step, actorNameMap, actor.m_layoutId );
-        auto pSpawner = std::static_pointer_cast< TimepointDataBNpcSpawner >( timepoint.getData() );
-        if( pSpawner->m_offsets.empty() || !pSpawner->m_emitters.empty() )
-          throw std::invalid_argument( "Defeat waves require offsets from the defeated actor" );
-        pack->m_defeatSpawners.emplace( actor.m_layoutId, pSpawner );
+        // Objective outcomes are bound to the template by EncounterDefinition.
+        // Resolve spawner references here, once the full actor name map is available.
+        for( const auto& step : actorV.at( "onDefeat" ) )
+        {
+          if( step.at( "type" ) != "bNpcSpawner" )
+            continue;
+          Timepoint timepoint;
+          timepoint.from_json( step, actorNameMap, actor.m_layoutId );
+          auto pSpawner = std::static_pointer_cast< TimepointDataBNpcSpawner >( timepoint.getData() );
+          if( pSpawner->m_offsets.empty() || !pSpawner->m_emitters.empty() )
+            throw std::invalid_argument( "Defeat waves require offsets from the defeated actor" );
+          pack->m_defeatSpawners.emplace( actor.m_layoutId, pSpawner );
+        }
       }
 
       auto& phaseV = actorV.at( "phases" );

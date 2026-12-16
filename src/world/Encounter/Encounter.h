@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <stack>
 
@@ -83,6 +84,58 @@ namespace Sapphire::World::Encounter
     uint16_t fallbackPotency{ 0 };
   };
 
+  enum class FateStart
+  {
+    Immediate,
+    Proximity,
+    Interaction
+  };
+
+  struct FateCollectionDefinition
+  {
+    uint32_t item;
+    uint32_t object;
+    uint32_t graceSeconds;
+    uint32_t intro;
+    uint32_t request;
+    uint32_t empty;
+    uint32_t extra;
+    uint32_t complete;
+    std::map< uint32_t, Common::Vector3 > positions;
+  };
+
+  struct FateDefinition
+  {
+    uint16_t id{ 0 };
+    uint8_t level{ 0 };
+    uint8_t syncLevel{ 0 };
+    bool enabled{ true };
+    FateStart start{ FateStart::Immediate };
+    uint32_t startLayout{ 0 };
+    uint32_t trackHpLayout{ 0 };
+    uint32_t goal{ 0 };
+    uint32_t duration{ 0 };
+    uint32_t cooldown{ 0 };
+    uint32_t exp{ 0 };
+    uint32_t gil{ 0 };
+    uint32_t seals{ 0 };
+    std::optional< FateCollectionDefinition > collection;
+  };
+
+  struct FateDefeat
+  {
+    enum class Type
+    {
+      None,
+      Advance,
+      GrantItem,
+      Fail
+    };
+
+    Type type{ Type::None };
+    uint32_t amount{ 0 };
+  };
+
   struct EncounterBNpc
   {
     uint32_t layoutId;
@@ -98,6 +151,7 @@ namespace Sapphire::World::Encounter
     uint32_t nameId{ 0 };
     uint8_t level{ 0 };
     bool reserveLayout{ false };
+    FateDefeat onDefeat;
   };
 
   struct EncounterDefinition
@@ -113,8 +167,7 @@ namespace Sapphire::World::Encounter
     std::string retreatPhase;
     std::string retreatActor;
     bool ambient{ false };
-    uint16_t fateId{ 0 };
-    uint8_t fateLevel{ 0 };
+    FateDefinition fate;
     bool linkParticipants{ false };
     std::map< uint32_t, std::vector< EncounterAction > > actions;
     std::map< std::string, std::string > objectBindings;
@@ -209,7 +262,7 @@ namespace Sapphire::World::Encounter
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
-    void onParticipantDefeated( Entity::BNpc& npc );
+    FateDefeat onParticipantDefeated( Entity::BNpc& npc );
     void spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner );
     void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );

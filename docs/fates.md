@@ -9,14 +9,37 @@ The server discovers version 31 encounters under `data/encounterTimelines/fates/
 - Use `bNpcSpawn` for a named dormant layout. `engageActor` starts combat with an already present actor. See [Training Day](../data/encounterTimelines/fates/f1f1/136.json) for a protected recruit and an officer.
 - A director's `bNpcSpawner` uses an absolute XYZ position per slot. Each spawn has its own entity ID. Set `spawnLayouts` to supply a layout ID for each slot, including repeated IDs. The source template supplies the base and name unless the actor overrides `baseId` and `nameId`. Wave actors default to the event level unless they specify `level`. Single actors spawned directly by layout keep their layout level. See [Sleep Tight](../data/encounterTimelines/fates/f1f1/139.json) for three concurrent enemy groups.
 - Set `binding.reserveLayout` only when a FATE owns a layout that would otherwise spawn in the open world. Borrowed templates do not need a reservation.
-- An actor's `onDefeat` can run an immediate `bNpcSpawner` with offsets relative to the defeated actor. [There's Something about Lou](../data/encounterTimelines/fates/f1f1/142.json) uses this twice. The encounter tracks each generation by entity so a shared layout does not cause the wrong split.
+- Set `onDefeat` on each actor template that affects the objective or spawns another wave. Omit it for supporting actors with no defeat effect. The encounter resolves each defeat by entity, so generations can share a client layout.
 - `ambientActions` selects actors by name ID within the event. An optional `fallbackPotency` applies only when the normal action lookup has no usable effects. It leaves the global action table unchanged.
-- Set `fate.startLayout` to an initial friendly actor to delay the director and countdown. Combat encounters can also start on proximity. Collection encounters wait for an NPC interaction. A waiting encounter expires after one duration.
-- With `completion.type` set to `defeatCount`, only event enemies count. `targetLayout` restricts the objective to a particular boss and displays its missing HP percentage. `protectLayout` ends the event in failure if that actor falls.
+- Set `fate.start` to `immediate`, `proximity` or `interaction`. Immediate events begin when selected. The other modes require `fate.startLayout` pointing to an initial friendly actor. The starter can accept a start command in both modes. Proximity also starts the director when a living player enters the arena. A waiting encounter expires after one duration.
+- With `completion.type` set to `defeatCount`, set `completion.count` to the required total. At least one actor must grant progress. For a single boss, set `completion.trackHpLayout` to the boss template's layout to show damage taken as progress. The boss still needs an `advanceFate` action.
 - With `completion.type` set to `deliverItems`, the starter also accepts deliveries. Set `item` to the EventItem ID, `object` to the EObj base ID, and `nodes` to the pickup layouts and positions. The five `dialogue` entries select FateEvent rows for the introduction, request, empty inventory and the two corresponding cases during the grace period.
 - Duration, cooldown and `graceSeconds` are seconds. Timeline offsets and intervals are milliseconds.
 
-The territory manages registration, timeouts, contribution, rewards and cleanup. Each active FATE owns a separate encounter. No dungeon director or territory script drives the waves.
+## Defeat actions
+
+Each actor's `onDefeat` array accepts one objective action and one optional `bNpcSpawner`. Both run immediately. A spawner can also run alone.
+
+| Action | Effect |
+| --- | --- |
+| `advanceFate` | Adds `data.amount` points toward the defeat goal and grants contribution to eligible players. |
+| `grantFateItem` | Gives eligible players `data.amount` of the collection item, up to 99 held. Hand-ins advance the objective. |
+| `failFate` | Fails the event when the actor falls. Use this on an NPC the player must defend. |
+| `bNpcSpawner` | Spawns a wave using offsets from the defeated actor. See [There's Something about Lou](../data/encounterTimelines/fates/f1f1/142.json). |
+
+For example, the recruit in [Training Day](../data/encounterTimelines/fates/f1f1/136.json) has `"onDefeat": [{"type": "failFate"}]`. The officer awards one point.
+
+```json
+{
+  "onDefeat": [
+    {"type": "advanceFate", "data": {"amount": 1}}
+  ]
+}
+```
+
+When migrating an older version 31 FATE, add `fate.start`, replace `targetLayout` with `trackHpLayout` and an explicit boss action, and replace `protectLayout` with `failFate`. Wrap each existing defeat spawner in an array and include its progress action if appropriate.
+
+Keep actor selection, spawn schedules, objectives, dialogue, timers and rewards in the timeline file. The territory handles registration, participation, timers, payouts and cleanup. Add reusable mechanics to the encounter engine and put named regression cases in [FateSmokeTest.cpp](../src/xiv_offline/tests/FateSmokeTest.cpp).
 
 ## 3.3 client evidence
 

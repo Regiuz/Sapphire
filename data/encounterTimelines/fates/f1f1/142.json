@@ -4,7 +4,7 @@
   "name": "There's Something about Lou",
   "arena": {"type": "cylinder", "center": [-334.97, 21.2, 191.55], "radius": 62.97, "height": 11.2},
   "completion": {"type": "defeatCount", "count": 13},
-  "fate": {"id": 142, "level": 14, "syncLevel": 19, "rangeId": 3852613, "duration": 900, "cooldown": 480, "exp": 1380, "gil": 28, "seals": 80},
+  "fate": {"start": "immediate", "id": 142, "level": 14, "syncLevel": 19, "rangeId": 3852613, "duration": 900, "cooldown": 480, "exp": 1380, "gil": 28, "seals": 80},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
   "bgm": {},
   "lifecycle": {},
@@ -20,17 +20,20 @@
       "completionRole": "supporting",
       "phases": [],
       "subactors": [],
-      "onDefeat": {
-        "type": "bNpcSpawner",
-        "startTime": 0,
-        "data": {
-          "spawnActor": "MediumLou",
-          "count": 3,
-          "maxCount": 3,
-          "spawnLayouts": [3852622, 3852622, 3852622],
-          "offsets": [[0, 0, 5], [-4.375, 0, -2.5], [4.375, 0, -2.5]]
+      "onDefeat": [
+        {"type": "advanceFate", "data": {"amount": 1}},
+        {
+          "type": "bNpcSpawner",
+          "startTime": 0,
+          "data": {
+            "spawnActor": "MediumLou",
+            "count": 3,
+            "maxCount": 3,
+            "spawnLayouts": [3852622, 3852622, 3852622],
+            "offsets": [[0, 0, 5], [-4.375, 0, -2.5], [4.375, 0, -2.5]]
+          }
         }
-      }
+      ]
     },
     {
       "id": 2,
@@ -45,17 +48,20 @@
       "subactors": [],
       "baseId": 601,
       "nameId": 448,
-      "onDefeat": {
-        "type": "bNpcSpawner",
-        "startTime": 0,
-        "data": {
-          "spawnActor": "SmallLou",
-          "count": 3,
-          "maxCount": 3,
-          "spawnLayouts": [3852622, 3852622, 3852622],
-          "offsets": [[0, 0, 3], [-2.625, 0, -1.5], [2.625, 0, -1.5]]
+      "onDefeat": [
+        {"type": "advanceFate", "data": {"amount": 1}},
+        {
+          "type": "bNpcSpawner",
+          "startTime": 0,
+          "data": {
+            "spawnActor": "SmallLou",
+            "count": 3,
+            "maxCount": 3,
+            "spawnLayouts": [3852622, 3852622, 3852622],
+            "offsets": [[0, 0, 3], [-2.625, 0, -1.5], [2.625, 0, -1.5]]
+          }
         }
-      },
+      ],
       "level": 14
     },
     {
@@ -64,6 +70,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1133181,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
       "hp": 181,
       "flags": ["NoRoam"],
       "completionRole": "supporting",

@@ -80,11 +80,29 @@ namespace Sapphire::World::Encounter
         require( amount.is_number_integer() && amount >= 0 && amount <= UINT32_MAX, "Invalid FATE reward" );
       }
       positive( fate.at( "rangeId" ) );
-      positive( completion.at( "count" ) );
-      positive( fate.at( "duration" ) );
-      positive( fate.at( "cooldown" ) );
-      def.fateId = fate.at( "id" ).get< uint16_t >();
-      def.fateLevel = fate.at( "level" ).get< uint8_t >();
+      auto& config = def.fate;
+      config.id = fate.at( "id" ).get< uint16_t >();
+      config.level = fate.at( "level" ).get< uint8_t >();
+      config.syncLevel = fate.at( "syncLevel" ).get< uint8_t >();
+      config.enabled = fate.value( "enabled", true );
+      config.goal = positive( completion.at( "count" ) );
+      config.duration = positive( fate.at( "duration" ) );
+      config.cooldown = positive( fate.at( "cooldown" ) );
+      config.exp = fate.at( "exp" ).get< uint32_t >();
+      config.gil = fate.at( "gil" ).get< uint32_t >();
+      config.seals = fate.at( "seals" ).get< uint32_t >();
+      const auto& start = fate.at( "start" );
+      if( start == "proximity" )
+        config.start = FateStart::Proximity;
+      else if( start == "interaction" )
+        config.start = FateStart::Interaction;
+      else
+        require( start == "immediate", "Unknown FATE start condition" );
+      require( fate.contains( "startLayout" ) == ( config.start != FateStart::Immediate ), "Invalid FATE starter" );
+      if( fate.contains( "startLayout" ) )
+        config.startLayout = positive( fate.at( "startLayout" ) );
+      require( !completion.contains( "targetLayout" ) && !completion.contains( "protectLayout" ),
+               "Declare defeat outcomes on actors and use trackHpLayout for health progress" );
     }
     else if( completion.at( "type" ) == "retreatBelowPercent" )
     {
@@ -103,7 +121,7 @@ namespace Sapphire::World::Encounter
     def.linkParticipants = data.value( "linkParticipants", false );
     if( data.contains( "ambientActions" ) )
     {
-      require( ( def.ambient || def.fateId ) && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
+      require( ( def.ambient || def.fate.id ) && data.at( "ambientActions" ).is_array(), "Expected an ambient action list" );
       for( const auto& action : data.at( "ambientActions" ) )
       {
         EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
@@ -178,12 +196,12 @@ namespace Sapphire::World::Encounter
       npc.reserveLayout = binding.value( "reserveLayout", false );
       if( actor.contains( "level" ) )
       {
-        require( def.fateId && positive( actor.at( "level" ) ) <= 60, "Invalid FATE actor level" );
+        require( def.fate.id && positive( actor.at( "level" ) ) <= 60, "Invalid FATE actor level" );
         npc.level = actor.at( "level" ).get< uint8_t >();
       }
       if( actor.contains( "baseId" ) || actor.contains( "nameId" ) )
       {
-        require( def.fateId && binding.at( "activation" ) == "timeline", "Only FATE wave templates may override a BNpc" );
+        require( def.fate.id && binding.at( "activation" ) == "timeline", "Only FATE wave templates may override a BNpc" );
         npc.baseId = positive( actor.at( "baseId" ) );
         npc.nameId = positive( actor.at( "nameId" ) );
       }
@@ -226,48 +244,99 @@ namespace Sapphire::World::Encounter
         require( child.is_object() && child.size() == 1, "Subactors only declare a name" );
         readName( child );
       }
+      if( actor.contains( "onDefeat" ) )
+      {
+        const auto& steps = actor.at( "onDefeat" );
+        require( def.fate.id && steps.is_array() && !steps.empty(), "Expected an immediate FATE defeat action list" );
+        bool spawner = false;
+        for( const auto& step : steps )
+        {
+          require( step.value( "startTime", 0u ) == 0, "Defeat actions must be immediate" );
+          const auto& type = step.at( "type" );
+          if( type == "bNpcSpawner" )
+          {
+            require( !spawner, "Duplicate defeat spawner" );
+            spawner = true;
+            continue;
+          }
+
+          auto& effect = npc.onDefeat;
+          require( effect.type == FateDefeat::Type::None, "Conflicting FATE defeat outcomes" );
+          if( type == "failFate" )
+          {
+            effect.type = FateDefeat::Type::Fail;
+            continue;
+          }
+
+          effect.amount = positive( step.at( "data" ).at( "amount" ) );
+          if( type == "advanceFate" )
+          {
+            require( completion.at( "type" ) == "defeatCount" && effect.amount <= def.fate.goal, "Invalid FATE progress action" );
+            effect.type = FateDefeat::Type::Advance;
+          }
+          else
+          {
+            require( type == "grantFateItem" && completion.at( "type" ) == "deliverItems" && effect.amount <= 99,
+                     "Expected a collection item grant" );
+            effect.type = FateDefeat::Type::GrantItem;
+          }
+        }
+      }
       def.participants.emplace_back( npc );
     }
-    require( required != ( def.ambient || def.fateId ), "Only boss encounters must have a required participant" );
-    if( def.fateId )
+    require( required != ( def.ambient || def.fate.id ), "Only boss encounters must have a required participant" );
+    if( def.fate.id )
     {
       require( !layouts.empty() && data.contains( "director" ), "Expected FATE participants and a director" );
-      if( data.at( "fate" ).contains( "startLayout" ) )
+      auto& config = def.fate;
+      if( config.startLayout )
       {
-        const auto layout = positive( data.at( "fate" ).at( "startLayout" ) );
-        require( std::any_of( def.participants.begin(), def.participants.end(), [ layout ]( const auto& npc ) {
-          return npc.layoutId == layout && !npc.timelineOnly && npc.type == Common::BNpcType::Friendly;
+        require( std::any_of( def.participants.begin(), def.participants.end(), [ & ]( const auto& npc ) {
+          return npc.layoutId == config.startLayout && !npc.timelineOnly && npc.type == Common::BNpcType::Friendly;
         } ), "FATE starter must be an initial friendly actor" );
       }
       if( completion.at( "type" ) == "deliverItems" )
       {
-        require( data.at( "fate" ).contains( "startLayout" ) && !completion.contains( "targetLayout" ) &&
-                 !completion.contains( "protectLayout" ), "Collection FATEs require a single friendly recipient" );
-        positive( completion.at( "item" ) );
-        positive( completion.at( "object" ) );
-        positive( completion.at( "graceSeconds" ) );
-        for( const auto* key : { "intro", "empty", "request", "extra", "complete" } )
-          positive( completion.at( "dialogue" ).at( key ) );
+        require( config.startLayout && !completion.contains( "trackHpLayout" ), "Collection FATEs require a friendly recipient" );
+        auto& collection = config.collection.emplace();
+        collection.item = positive( completion.at( "item" ) );
+        collection.object = positive( completion.at( "object" ) );
+        collection.graceSeconds = positive( completion.at( "graceSeconds" ) );
+        const auto& dialogue = completion.at( "dialogue" );
+        collection.intro = positive( dialogue.at( "intro" ) );
+        collection.request = positive( dialogue.at( "request" ) );
+        collection.empty = positive( dialogue.at( "empty" ) );
+        collection.extra = positive( dialogue.at( "extra" ) );
+        collection.complete = positive( dialogue.at( "complete" ) );
         const auto& nodes = completion.at( "nodes" );
         require( nodes.is_array() && nodes.size() > 3, "Need more than three collection nodes to allow reuse" );
         for( const auto& node : nodes )
         {
-          require( layouts.insert( positive( node.at( "layoutId" ) ) ).second, "Duplicate collection layout" );
+          const auto layout = positive( node.at( "layoutId" ) );
+          require( layouts.insert( layout ).second, "Duplicate collection layout" );
           const auto pos = point( node.at( "position" ) );
+          collection.positions.emplace( layout, pos );
           require( std::hypot( pos.x - def.position.x, pos.z - def.position.z ) <= def.position2.x &&
                    std::abs( pos.y - def.position.y ) <= def.position2.y, "Collection point outside FATE" );
         }
       }
-      for( const auto* key : { "targetLayout", "protectLayout" } )
-        if( completion.contains( key ) )
-          require( layouts.count( positive( completion.at( key ) ) ) != 0, "Unknown FATE objective layout" );
-      if( completion.contains( "targetLayout" ) )
-        require( completion.at( "count" ) == 1 && completion.at( "targetLayout" ) != completion.value( "protectLayout", 0u ),
-                 "Invalid FATE boss objective" );
+      else
+      {
+        require( std::any_of( def.participants.begin(), def.participants.end(), []( const auto& npc ) {
+          return npc.onDefeat.type == FateDefeat::Type::Advance;
+        } ), "FATE has no progress source" );
+        if( completion.contains( "trackHpLayout" ) )
+        {
+          config.trackHpLayout = positive( completion.at( "trackHpLayout" ) );
+          require( config.goal == 1 && std::any_of( def.participants.begin(), def.participants.end(), [ & ]( const auto& npc ) {
+            return npc.layoutId == config.trackHpLayout && npc.onDefeat.type == FateDefeat::Type::Advance;
+          } ), "FATE health progress requires a single defeat objective" );
+        }
+      }
     }
     if( data.contains( "director" ) )
     {
-      require( def.fateId || def.ambient, "A director requires a FATE or territory timeline" );
+      require( def.fate.id || def.ambient, "A director requires a FATE or territory timeline" );
       readName( data.at( "director" ) );
       checkPhases( data.at( "director" ) );
     }
@@ -285,7 +354,7 @@ namespace Sapphire::World::Encounter
     }
     const auto& lockout = data.at( "lockout" );
     def.hasLockout = lockout.at( "enabled" ).get< bool >();
-    require( !( def.ambient || def.fateId ) || !def.hasLockout, "Ambient timelines cannot seal the territory" );
+    require( !( def.ambient || def.fate.id ) || !def.hasLockout, "Ambient timelines cannot seal the territory" );
     require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
     def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();
     std::set< std::string > doors;

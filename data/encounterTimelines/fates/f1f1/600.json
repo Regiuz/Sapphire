@@ -5,6 +5,7 @@
   "arena": {"type": "cylinder", "center": [-323.82, 62.66, -188.93], "radius": 50, "height": 10},
   "completion": {"type": "defeatCount", "count": 12},
   "fate": {
+    "start": "proximity",
     "id": 600,
     "level": 31,
     "syncLevel": 36,
@@ -26,6 +27,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 1162403,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
       "hp": 714,
       "flags": ["NoRoam"],
       "completionRole": "supporting",

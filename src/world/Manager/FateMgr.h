@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <deque>
 #include <map>
-#include <optional>
 #include <set>
 #include <vector>
 #include <Encounter/Encounter.h>
@@ -23,21 +22,12 @@ namespace Sapphire::World::Manager
     void onTalk( Entity::Player& player, uint32_t actorId );
     void onYield( Entity::Player& player, uint16_t scene, uint8_t resumeId, uint8_t count, const std::vector< uint32_t >& results );
     void handleCommand( Entity::Player& player, uint16_t command, uint32_t id, uint32_t value );
-    static bool smokeTest( Sapphire::Territory& territory );
 
   private:
+    friend class FateSmokeTest;
+
     struct Collection
     {
-      uint32_t item;
-      uint32_t object;
-      uint32_t graceSeconds;
-      uint32_t intro;
-      uint32_t request;
-      uint32_t empty;
-      uint32_t extra;
-      uint32_t complete;
-      std::map< uint32_t, Common::Vector3 > positions;
-
       struct Inventory
       {
         uint8_t count{ 0 };
@@ -53,30 +43,21 @@ namespace Sapphire::World::Manager
     {
       Encounter::EncounterDefinition definition;
       Encounter::EncounterPtr pEncounter;
-      uint32_t goal;
-      uint32_t duration;
-      uint32_t cooldown;
-      uint32_t exp;
-      uint32_t gil;
-      uint32_t seals;
-      uint8_t syncLevel;
-      uint32_t bossLayout{ 0 };
-      uint32_t protectLayout{ 0 };
-      uint32_t startLayout{ 0 };
-      bool enabled{ true };
       bool failed{ false };
       uint64_t nextStart{ 0 };
       uint64_t started{ 0 };
       uint64_t startEpoch{ 0 };
       uint64_t finished{ 0 };
       uint32_t completed{ 0 };
-      std::optional< Collection > collection;
+      Collection collection;
       uint8_t progress{ 0 };
       Common::FateStatus status{ Common::FateStatus::Inactive };
       std::map< uint32_t, uint32_t > credit;
       std::set< uint32_t > synced;
       std::set< uint32_t > announced;
       std::set< uint32_t > initialized;
+
+      const Encounter::FateDefinition& config() const { return definition.fate; }
     };
 
     Sapphire::Territory& m_territory;
@@ -97,7 +78,7 @@ namespace Sapphire::World::Manager
     void collect( Entity::Player& player, uint32_t actorId );
     void deliver( Fate& fate, Entity::Player& player, uint32_t quantity );
     static void sendInventory( const Fate& fate, Entity::Player& player );
-    static bool receiveItem( Fate& fate, Entity::Player& player );
+    static bool receiveItem( Fate& fate, Entity::Player& player, uint32_t amount = 1 );
     static bool inRange( const Fate& fate, const Entity::Player& player );
     static void reward( const Fate& fate, Entity::Player& player, uint32_t credit );
   };
