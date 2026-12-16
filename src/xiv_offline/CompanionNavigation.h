@@ -17,7 +17,10 @@ namespace Sapphire::World
 
   class CompanionNavigation
   {
+    friend class CompanionNavigationTest;
+
     using Position = Common::Vector3;
+    static constexpr float companionRadius = 0.36f;
 
   public:
     struct Obstacle {
@@ -80,6 +83,5 @@ namespace Sapphire::World
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
                Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false );
     bool hasLineOfSight( const Position& start, const Position& end ) const;
-    static bool smokeTest( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start );
   };
 }// namespace Sapphire::World

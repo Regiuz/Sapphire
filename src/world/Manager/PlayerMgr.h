@@ -7,14 +7,14 @@
 
 namespace Sapphire::World
 {
-  class OfflineParty;
+  class OfflinePartyTest;
 }
 
 namespace Sapphire::World::Manager
 {
   class PlayerMgr
   {
-    friend class Sapphire::World::OfflineParty;
+    friend class Sapphire::World::OfflinePartyTest;
 
   public:
     PlayerMgr() = default;

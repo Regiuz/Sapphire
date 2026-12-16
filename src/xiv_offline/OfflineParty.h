@@ -26,10 +26,11 @@ namespace Sapphire::World
     static bool canResolveAction( Entity::Chara& source, Entity::Chara& target, bool includeDead = false );
     static bool handleCommand( Entity::Player& owner, const std::string& message );
     static bool dismissByName( Entity::Player& owner, const std::string& name );
-    static bool smokeTest();
     static uint32_t absorb( Entity::Player& owner, uint32_t damage );
 
   private:
+    friend class OfflinePartyTest;
+
     static void updateGear( Entity::Player& owner, std::size_t slotIndex );
     static void awardExp( Entity::Player& owner, uint32_t amount, bool quest );
     static void refreshStats( Entity::Player& member, CompanionGear& gear, bool restore = true );

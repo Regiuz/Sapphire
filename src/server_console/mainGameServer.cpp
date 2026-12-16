@@ -28,11 +28,7 @@ int main( int32_t argc, char* argv[] )
     return 1;
 
   OfflineSession session;
-  if( !session.start() )
-  {
-    pServer->shutdown();
-    return 2;
-  }
+  session.start();
 
   while( pServer->isRunning() && session.waitForTick( *pServer ) )
   {

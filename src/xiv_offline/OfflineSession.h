@@ -9,7 +9,7 @@ namespace Sapphire::World
   class OfflineSession
   {
   public:
-    bool start();
+    void start();
     bool waitForTick( WorldServer& server );
 
   private:

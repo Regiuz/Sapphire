@@ -1,0 +1,21 @@
+add_executable( xiv_offline_tests
+  main.cpp
+  TestSuites.h
+  ConditionTests.cpp
+  EncounterTests.cpp
+  FateSmokeTest.cpp
+  FateSmokeTest.h
+  NavigationTests.cpp
+  PartyTests.cpp
+  QuestTests.cpp
+)
+
+target_include_directories( xiv_offline_tests PRIVATE
+  "${CMAKE_SOURCE_DIR}/src"
+  "${CMAKE_SOURCE_DIR}/src/xiv_offline"
+)
+target_link_libraries( xiv_offline_tests PRIVATE world )
+set_target_properties( xiv_offline_tests PROPERTIES
+  ENABLE_EXPORTS ON
+  WINDOWS_EXPORT_ALL_SYMBOLS ON
+)

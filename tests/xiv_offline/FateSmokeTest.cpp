@@ -28,8 +28,7 @@ namespace Sapphire::World::Manager
       try
       {
         Encounter::EncounterDefinition::parse( data, path );
-      }
-      catch( const std::invalid_argument& )
+      } catch( const std::invalid_argument& )
       {
         return true;
       }
@@ -75,8 +74,7 @@ namespace Sapphire::World::Manager
     }
 
     // The test player has no main hand, so calculateStats skips HP and MP.
-    struct TestPlayer : Entity::Player
-    {
+    struct TestPlayer : Entity::Player {
       TestPlayer()
       {
         m_hp = m_maxHp = 100;

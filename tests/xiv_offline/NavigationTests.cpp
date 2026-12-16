@@ -1,0 +1,321 @@
+#include "TestSuites.h"
+
+#include <xiv_offline/CompanionNavigation.h>
+#include <Manager/TerritoryMgr.h>
+#include <Territory/Territory.h>
+#include <Service.h>
+#include <Logging/Logger.h>
+#include <Util/UtilMath.h>
+#include <algorithm>
+#include <cmath>
+
+using namespace Sapphire;
+using namespace Sapphire::World;
+
+namespace Sapphire::World
+{
+  class CompanionNavigationTest
+  {
+    using Position = CompanionNavigation::Position;
+    using Agent = CompanionNavigation::Agent;
+    static constexpr float companionRadius = CompanionNavigation::companionRadius;
+
+  public:
+    static bool run( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start );
+  };
+}// namespace Sapphire::World
+
+bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start )
+{
+  CompanionNavigation crowd( pProvider );
+  if( !crowd.m_ready )
+    return false;
+  if( pProvider->getInternalName() == "f1f1" )
+  {
+    // Central Shroud, near layout 1408325. The route crosses the edge of
+    // the initial floor search while the actual ground rises gradually.
+    const Position slope[]{
+            { 106.555f, 16.1973f, -262.986f },
+            { 106.909f, 16.5216f, -263.555f },
+            { 107.322f, 16.6717f, -264.076f },
+            { 107.741f, 16.7055f, -264.592f },
+            { 108.164f, 16.7390f, -265.105f },
+            { 108.587f, 16.7726f, -265.620f },
+            { 109.013f, 16.8059f, -266.131f },
+    };
+    Agent agent{};
+    Position floor{};
+    for( const auto& surface : slope )
+    {
+      const auto previous = floor;
+      const bool first = !agent.hasPosition;
+      if( !crowd.followGround( agent, surface, floor ) || floor.x != surface.x || floor.z != surface.z ||
+          ( !first && std::abs( floor.y - previous.y ) > 0.25f ) )
+        return false;
+    }
+    Logger::info( "Central Shroud slope traversal passed" );
+  }
+  // Pick two nearby points connected by a detour, with a blocked direct route.
+  const bool oldGridania = pProvider->getInternalName() == "f1t2";
+  const float center[]{ oldGridania ? -115.f : 0.f, 0.f, oldGridania ? -137.f : 0.f };
+  const float extent[]{ 60, 80, 60 };
+  float a[ 3 ]{};
+  float b[ 3 ]{};
+  dtPolyRef first = 0;
+  dtPolyRef last = 0;
+  dtPolyRef path[ 128 ];
+  if( dtStatusFailed( crowd.m_query.findNearestPoly( center, extent, &crowd.m_filter, &first, a ) ) || !first )
+    return false;
+  start = { a[ 0 ], a[ 1 ], a[ 2 ] };
+  Position end{};
+  bool found = false;
+  for( int j = 0; j < 120 && !found; ++j )
+  {
+    const float angle = j * 2.39996323f;
+    float radius = 14.f + static_cast< float >( j % 15 );
+    const float candidate[]{ a[ 0 ] + radius * std::sin( angle ), a[ 1 ], a[ 2 ] + radius * std::cos( angle ) };
+    float box[]{ 1.f, 6.f, 1.f };
+    if( dtStatusFailed( crowd.m_query.findNearestPoly( candidate, box, &crowd.m_filter, &last, b ) ) || !last )
+      continue;
+    end = { b[ 0 ], b[ 1 ], b[ 2 ] };
+    if( crowd.hasLineOfSight( start, end ) )
+      continue;
+    int count = 0;
+    found = dtStatusSucceed( crowd.m_query.findPath( first, last, a, b, &crowd.m_filter, path, &count, 128 ) ) &&
+            count > 1 && path[ count - 1 ] == last;
+  }
+  if( !found )
+  {
+    Logger::error( "No test detour on mesh" );
+    return false;
+  }
+  Logger::info( "Testing detour from ({},{},{}) to ({},{},{})", a[ 0 ], a[ 1 ], a[ 2 ], b[ 0 ], b[ 1 ], b[ 2 ] );
+  std::array< Position, Common::OfflineRoster::suggestions.size() > positions{};
+  for( size_t i = 0; i < positions.size(); ++i )
+  {
+    if( !crowd.step( i, 0, start, start, 0.f, positions[ i ] ) )
+      return false;
+  }
+
+  size_t grounded = 0;
+  float maxCorrection = 0.f;
+  for( int tick = 1; tick <= 300; ++tick )
+  {
+    crowd.advance( 0.05f );
+    for( size_t i = 0; i < positions.size(); ++i )
+    {
+      auto prev = positions[ i ];
+      Position projected{};
+      if( !crowd.step( i, tick * 50, end, end, 0.f, positions[ i ] ) ||
+          Common::Util::distance( positions[ i ], prev ) > 1.f || !crowd.project( positions[ i ], projected ) )
+        return false;
+      const auto& pos = positions[ i ];
+      float height = projected.y;
+      if( crowd.m_ground.getHeight( projected.x, projected.y, projected.z, height ) )
+      {
+        ++grounded;
+        maxCorrection = std::max( maxCorrection, std::abs( height - projected.y ) );
+      }
+      if( std::abs( pos.y - height ) > 0.01f )
+        return false;
+    }
+  }
+  for( size_t i = 0; i < positions.size(); ++i )
+  {
+    if( Common::Util::distance( positions[ i ], end ) > 5.f || !crowd.hasLineOfSight( positions[ i ], end ) )
+    {
+      Logger::error( "Companion {} stopped {} from navigation test goal", i + 1,
+                     Common::Util::distance( positions[ i ], end ) );
+      return false;
+    }
+    for( size_t j = 0; j < i; ++j )
+    {
+      if( Common::Util::distance( positions[ i ], positions[ j ] ) < 0.6f )
+        return false;
+    }
+
+    int id = crowd.m_agents[ i ].id;
+    crowd.remove( i );
+    if( crowd.m_pCrowd->getAgent( id )->active )
+      return false;
+  }
+  Logger::info( "Seven companions navigated around a blocked line of sight and regrouped. "
+                "{} collision samples, maximum height correction {}.",
+                grounded, maxCorrection );
+  if( grounded != positions.size() * 300 )
+    return false;
+  if( pProvider->getInternalName() == "f1f1" )
+  {
+    // Find open terrain on the installed mesh and exercise both backing off and closing in.
+    Position centerPoint{};
+    Position approach{};
+    bool open = false;
+    for( int i = 0; i < 128 && !open; ++i )
+    {
+      float sample[]{ start.x + ( i % 16 - 8 ) * 10.f, start.y, start.z + ( i / 16 - 4 ) * 10.f };
+      if( dtStatusFailed( crowd.m_query.findNearestPoly( sample, extent, &crowd.m_filter, &first, a ) ) || !first )
+        continue;
+      centerPoint = { a[ 0 ], a[ 1 ], a[ 2 ] };
+      Position goal{};
+      open = crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 26.5f, goal ) &&
+             Common::Util::distance( goal, centerPoint ) > 25.f &&
+             crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 14.f, approach ) &&
+             Common::Util::distance( approach, centerPoint ) > 13.f;
+    }
+    if( !open )
+      return false;
+    uint64_t time = 0;
+    Common::OfflineRoster::Member archer{ 5, 1, true, "Range Test" };
+    for( auto range : { Common::OfflineRoster::Mid, Common::OfflineRoster::Max, Common::OfflineRoster::Close } )
+    {
+      archer.targetRange = range;
+      const auto requested = Common::OfflineRoster::targetDistance( archer );
+      for( int tick = 0; tick < 240; ++tick )
+      {
+        crowd.advance( 0.05f );
+        time += 50;
+        if( !crowd.step( 0, time, centerPoint, centerPoint, requested, positions[ 0 ] ) )
+          return false;
+      }
+      const float actual = Common::Util::distance( positions[ 0 ], centerPoint );
+      Logger::info( "Companion target distance requested {}, reached {} at ({}, {}, {}) from ({}, {}, {})",
+                    requested, actual, positions[ 0 ].x, positions[ 0 ].y, positions[ 0 ].z,
+                    centerPoint.x, centerPoint.y, centerPoint.z );
+      if( std::abs( actual - requested ) > 1.5f || !crowd.hasLineOfSight( positions[ 0 ], centerPoint ) )
+        return false;
+    }
+    crowd.remove( 0 );
+
+    // Put a second monster across the direct approach to a large melee target.
+    // Both are real agents in the territory crowd, independent of the party.
+    Position middle{};
+    if( !crowd.project( { ( centerPoint.x + approach.x ) * 0.5f, ( centerPoint.y + approach.y ) * 0.5f,
+                          ( centerPoint.z + approach.z ) * 0.5f },
+                        middle ) )
+      return false;
+    constexpr float bossRadius = 4.f;
+    constexpr float otherRadius = 1.f;
+    const auto boss = pProvider->addAgent( centerPoint, bossRadius, 7.5f );
+    const auto other = pProvider->addAgent( middle, otherRadius, 7.5f );
+    if( boss < 0 || other < 0 )
+      return false;
+    const auto bossPos = pProvider->getAgentPos( boss );
+    const auto otherPos = pProvider->getAgentPos( other );
+    bool clear = true;
+    for( int tick = 0; tick < 160 && clear; ++tick )
+    {
+      time += 100;
+      pProvider->update( 0.1f );
+      crowd.update( time, { { bossPos, bossRadius }, { otherPos, otherRadius } } );
+      for( size_t i = 0; i < positions.size(); ++i )
+      {
+        auto& pos = positions[ i ];
+        if( !crowd.step( i, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) ||
+            std::hypot( pos.x - bossPos.x, pos.z - bossPos.z ) < bossRadius + companionRadius ||
+            std::hypot( pos.x - otherPos.x, pos.z - otherPos.z ) < otherRadius + companionRadius )
+        {
+          Logger::error( "Companion {} entered an occupied hitbox on tick {}", i + 1, tick );
+          clear = false;
+          break;
+        }
+      }
+      if( Common::Util::distance( bossPos, pProvider->getAgentPos( boss ) ) > 0.01f ||
+          Common::Util::distance( otherPos, pProvider->getAgentPos( other ) ) > 0.01f )
+      {
+        Logger::error( "A companion displaced a territory agent" );
+        clear = false;
+      }
+    }
+    pProvider->removeAgent( boss );
+    pProvider->removeAgent( other );
+    if( !clear )
+      return false;
+    for( const auto& pos : positions )
+    {
+      const auto gap = Common::Util::distance( pos, bossPos ) - bossRadius;
+      if( gap > 4.f || !crowd.hasLineOfSight( pos, bossPos ) )
+      {
+        Logger::error( "Companion stopped {} from the target hitbox", gap );
+        return false;
+      }
+    }
+    Logger::info( "Seven companions reached melee range without overlapping or moving either monster" );
+
+    // Introduce a blocker after the companion has already committed to a clear path.
+    for( size_t i = 0; i < positions.size(); ++i )
+      crowd.remove( i );
+    crowd.update( time += 100, { { bossPos, bossRadius } } );
+    Position pos{};
+    if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) || !crowd.m_agents[ 0 ].moving )
+      return false;
+    const auto goal = crowd.m_agents[ 0 ].goal;
+    const Position blocker{ ( pos.x + goal.x ) * 0.5f, ( pos.y + goal.y ) * 0.5f, ( pos.z + goal.z ) * 0.5f };
+    for( int tick = 0; tick < 160; ++tick )
+    {
+      time += 100;
+      crowd.update( time, { { bossPos, bossRadius }, { blocker, otherRadius } } );
+      if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) ||
+          std::hypot( pos.x - blocker.x, pos.z - blocker.z ) < otherRadius + companionRadius )
+        return false;
+    }
+    if( Common::Util::distance( pos, bossPos ) > bossRadius + 4.f )
+      return false;
+    Logger::info( "Companion avoided a monster entering its planned route" );
+
+    // The first boss can be backed against a cliff. Find a second site
+    // with an unobstructed melee ring to test circling the target.
+    crowd.remove( 0 );
+    Position arena{};
+    Position leader{};
+    bool found = false;
+    for( int i = 0; i < 256 && !found; ++i )
+    {
+      float sample[]{ start.x + ( i % 16 - 8 ) * 10.f, start.y, start.z + ( i / 16 - 8 ) * 10.f };
+      if( dtStatusFailed( crowd.m_query.findNearestPoly( sample, extent, &crowd.m_filter, &first, a ) ) || !first )
+        continue;
+      arena = { a[ 0 ], a[ 1 ], a[ 2 ] };
+      found = crowd.project( { arena.x, arena.y, arena.z + 10.f }, leader ) && crowd.hasLineOfSight( arena, leader );
+      for( int step = 0; step < 18 && found; ++step )
+      {
+        const auto angle = step * 0.34906585f;
+        Position candidate{ arena.x + 5.8f * std::sin( angle ), arena.y, arena.z + 5.8f * std::cos( angle ) };
+        Position floor{};
+        found = crowd.project( candidate, floor ) && crowd.hasLineOfSight( arena, floor ) &&
+                crowd.hasLineOfSight( floor, arena );
+      }
+    }
+    if( !found )
+    {
+      Logger::error( "No open area for tank positioning test" );
+      return false;
+    }
+    for( int tick = 0; tick < 140; ++tick )
+    {
+      time += 100;
+      crowd.update( time, { { arena, bossRadius } } );
+      if( !crowd.step( 0, time, leader, arena, 1.8f, pos, 0, bossRadius, true ) ||
+          Common::Util::distance( pos, arena ) < bossRadius + companionRadius )
+        return false;
+    }
+    if( pos.z > arena.z - bossRadius || Common::Util::distance( pos, arena ) > bossRadius + 4.f )
+    {
+      Logger::error( "Tank failed to round the large target, offset {}, gap {}", pos.z - arena.z,
+                     Common::Util::distance( pos, arena ) - bossRadius );
+      return false;
+    }
+    Logger::info( "Tank rounded the hitbox and held the enemy facing away from the party" );
+  }
+  return true;
+}
+
+bool Tests::testNavigation( Common::Vector3& start )
+{
+  auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+  for( const auto type : { 132u, 148u } )
+  {
+    auto pZone = mgr.getTerritoryByTypeId( type );
+    if( !pZone || !CompanionNavigationTest::run( pZone->getNaviProvider(), start ) )
+      return false;
+  }
+  return true;
+}

@@ -181,3 +181,6 @@ set( CMAKE_FOLDER "tools" )
 add_subdirectory( "src/tools" )
 
 add_subdirectory( "src/xiv_offline" )
+
+set( CMAKE_FOLDER "tests" )
+add_subdirectory( "tests/xiv_offline" EXCLUDE_FROM_ALL )

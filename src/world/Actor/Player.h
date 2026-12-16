@@ -18,6 +18,7 @@
 namespace Sapphire::World
 {
   class OfflineParty;
+  class OfflinePartyTest;
 }
 
 namespace Sapphire::Entity
@@ -30,6 +31,7 @@ namespace Sapphire::Entity
   class Player : public Chara
   {
     friend class Sapphire::World::OfflineParty;
+    friend class Sapphire::World::OfflinePartyTest;
 
   public:
     using TitleList = std::array< uint8_t, Common::ARRSIZE_TITLELIST >;

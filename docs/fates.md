@@ -39,7 +39,7 @@ For example, the recruit in [Training Day](../data/encounterTimelines/fates/f1f1
 
 When migrating an older version 31 FATE, add `fate.start`, replace `targetLayout` with `trackHpLayout` and an explicit boss action, and replace `protectLayout` with `failFate`. Wrap each existing defeat spawner in an array and include its progress action if appropriate.
 
-Keep actor selection, spawn schedules, objectives, dialogue, timers and rewards in the timeline file. The territory handles registration, participation, timers, payouts and cleanup. Add reusable mechanics to the encounter engine and put named regression cases in [FateSmokeTest.cpp](../src/xiv_offline/tests/FateSmokeTest.cpp).
+Keep actor selection, spawn schedules, objectives, dialogue, timers and rewards in the timeline file. The territory handles registration, participation, timers, payouts and cleanup. Add reusable mechanics to the encounter engine and keep scenario tests separate from the server.
 
 ## 3.3 client evidence
 
@@ -101,7 +101,7 @@ The DX9 client builds the FATE director in E8E800. Controls 0x72 and 0x73 regist
 
 ## Verification
 
-Run the offline launcher session smoke test with `-Smoke`. It loads the real territory and exercises all 24 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
+Run `test.cmd` from the XIV Offline checkout. The separate [FATE suite](../tests/xiv_offline/FateSmokeTest.cpp) loads the real territory and exercises all 24 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
 
 [A Mother Scorned](../data/encounterTimelines/fates/f1f1/127.json) uses eight kills across repeated spawn layouts. Check that the objective displays 12%, 25%, 37%, 50%, 62%, 75%, 87% and 100% as each Charging Hog falls. The server sends updated context work with each progress change, including boss HP changes and item deliveries.
 

@@ -12,6 +12,7 @@
 namespace Sapphire::World
 {
   class OfflineParty;
+  class OfflinePartyTest;
 }
 
 namespace Sapphire::World::Manager
@@ -52,6 +53,7 @@ namespace Sapphire::World::Manager
   class PartyMgr
   {
     friend class Sapphire::World::OfflineParty;
+    friend class Sapphire::World::OfflinePartyTest;
 
   public:
     PartyMgr() = default;
