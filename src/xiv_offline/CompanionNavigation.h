@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <vector>
 
 #include "GroundMesh.h"
 #include <Navi/NaviProvider.h>
@@ -9,11 +10,17 @@
 
 namespace Sapphire::World
 {
-  // The territory owns and ticks the crowd. A party owns only its agent handles.
   class CompanionNavigation
   {
     using Position = Common::Vector3;
 
+  public:
+    struct Obstacle {
+      Position center;
+      float radius;
+    };
+
+  private:
     struct Agent {
       int id = -1;
       uint64_t nextPlan = 0;
@@ -26,32 +33,40 @@ namespace Sapphire::World
       bool moving = false;
       float pace = 7.5f;
       float targetDistance = 0.f;
+      float targetRadius = 0.f;
       int spacing = 0;
     };
 
     std::array< Agent, Common::OfflineRoster::suggestions.size() > m_agents{};
     std::shared_ptr< Common::Navi::NaviProvider > m_pNaviProvider;
+    // Share the territory mesh, but never let Detour resolve a companion collision by moving a BNpc.
+    std::unique_ptr< dtCrowd > m_pCrowd;
+    std::vector< Obstacle > m_obstacles;
+    uint64_t m_lastUpdate = 0;
     Common::Navi::GroundMesh m_ground;
     dtNavMeshQuery m_query;
     dtQueryFilter m_filter;
     bool m_ready = false;
 
     dtPolyRef project( const Position& point, Position& result ) const;
+    Position getPosition( int id ) const;
+    bool blocked( const Position& from, const Position& to ) const;
+    void advance( float seconds );
     bool followGround( Agent& agent, const Position& surface, Position& position ) const;
     bool chooseGoal( size_t slot, const Position& anchor, const Position& from, const Position& owner,
                      float targetDistance, Position& result ) const;
 
   public:
     explicit CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider );
-    ~CompanionNavigation();
     CompanionNavigation( const CompanionNavigation& ) = delete;
     CompanionNavigation& operator=( const CompanionNavigation& ) = delete;
 
     void remove( size_t slot );
     void stop( size_t slot );
-    float getSpeed( size_t slot ) const { return m_pNaviProvider->getAgentSpeed( m_agents[ slot ].id ); }
+    float getSpeed( size_t slot ) const;
+    void update( uint64_t tickCount, std::vector< Obstacle > obstacles );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
-               Position& position, int spacing = 0 );
+               Position& position, int spacing = 0, float targetRadius = 0.f );
     bool hasLineOfSight( const Position& start, const Position& end ) const;
     static bool smokeTest( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start );
   };

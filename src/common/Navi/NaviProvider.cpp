@@ -675,6 +675,16 @@ bool Sapphire::Common::Navi::NaviProvider::loadMesh( const std::string& path )
   return true;
 }
 
+bool Sapphire::Common::Navi::NaviProvider::initCrowd( dtCrowd& crowd, int maxAgents, float maxRadius ) const
+{
+  if( !m_pCrowd || !crowd.init( maxAgents, maxRadius, m_naviMesh ) )
+    return false;
+
+  for( int i = 0; i < DT_CROWD_MAX_OBSTAVOIDANCE_PARAMS; ++i )
+    crowd.setObstacleAvoidanceParams( i, m_pCrowd->getObstacleAvoidanceParams( i ) );
+  return true;
+}
+
 int32_t Sapphire::Common::Navi::NaviProvider::addAgent( const Common::Vector3& pos, float radius, float speed )
 {
   dtCrowdAgentParams params{};

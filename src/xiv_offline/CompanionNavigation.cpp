@@ -10,10 +10,16 @@
 using namespace Sapphire;
 using namespace Sapphire::World;
 
+namespace
+{
+  constexpr float companionRadius = 0.36f;
+}
+
 CompanionNavigation::CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider )
-    : m_pNaviProvider( std::move( pProvider ) )
+    : m_pNaviProvider( std::move( pProvider ) ), m_pCrowd( std::make_unique< dtCrowd >() )
 {
   m_ready = m_pNaviProvider && m_pNaviProvider->hasNaviMesh() &&
+            m_pNaviProvider->initCrowd( *m_pCrowd, static_cast< int >( m_agents.size() ), companionRadius ) &&
             dtStatusSucceed( m_query.init( m_pNaviProvider->getNavMesh(), 2048 ) );
   if( m_ready )
   {
@@ -24,17 +30,113 @@ CompanionNavigation::CompanionNavigation( std::shared_ptr< Common::Navi::NaviPro
   }
 }
 
-CompanionNavigation::~CompanionNavigation()
+CompanionNavigation::Position CompanionNavigation::getPosition( int id ) const
 {
+  const auto* pos = m_pCrowd->getAgent( id )->npos;
+  return { pos[ 0 ], pos[ 1 ], pos[ 2 ] };
+}
+
+float CompanionNavigation::getSpeed( size_t slot ) const
+{
+  const auto* pAgent = m_pCrowd->getAgent( m_agents[ slot ].id );
+  return pAgent ? std::hypot( pAgent->vel[ 0 ], pAgent->vel[ 2 ] ) : 0.f;
+}
+
+bool CompanionNavigation::blocked( const Position& from, const Position& to ) const
+{
+  const float dx = to.x - from.x;
+  const float dz = to.z - from.z;
+  const float lengthSq = dx * dx + dz * dz;
+  for( const auto& obstacle : m_obstacles )
+  {
+    // Test the whole step against the occupied disc on this floor.
+    const float x = obstacle.center.x - from.x;
+    const float z = obstacle.center.z - from.z;
+    const float along = x * dx + z * dz;
+    // If a moving monster has covered us, allow movement back out.
+    if( lengthSq > 0.f && along <= 0.f )
+      continue;
+    const float t = lengthSq > 0.f ? std::min( along / lengthSq, 1.f ) : 0.f;
+    const float gapX = x - t * dx;
+    const float gapZ = z - t * dz;
+    const float clearance = obstacle.radius + companionRadius + 0.15f;
+    if( gapX * gapX + gapZ * gapZ < clearance * clearance &&
+        std::abs( obstacle.center.y - ( from.y + t * ( to.y - from.y ) ) ) < 3.f )
+      return true;
+  }
+  return false;
+}
+
+void CompanionNavigation::advance( float seconds )
+{
+  std::array< Position, Common::OfflineRoster::suggestions.size() > previous{};
   for( size_t i = 0; i < m_agents.size(); ++i )
-    remove( i );
+  {
+    if( m_agents[ i ].id >= 0 )
+      previous[ i ] = getPosition( m_agents[ i ].id );
+  }
+  m_pCrowd->update( seconds, nullptr );
+  for( size_t i = 0; i < m_agents.size(); ++i )
+  {
+    const auto& agent = m_agents[ i ];
+    if( agent.id < 0 )
+      continue;
+    const auto& from = previous[ i ];
+    const auto to = getPosition( agent.id );
+    if( ( from.x == to.x && from.z == to.z ) || !blocked( from, to ) )
+      continue;
+
+    // Try short turns to either side. Move the corridor as well as the actor so
+    // the next steering step starts on the same walkable floor.
+    auto* pAgent = m_pCrowd->getEditableAgent( agent.id );
+    const float dx = to.x - from.x;
+    const float dz = to.z - from.z;
+    const float stride = std::hypot( dx, dz );
+    const float heading = std::atan2( dx, dz );
+    for( int turn : { 1, -1, 2, -2, 3, -3, 4, -4 } )
+    {
+      const float angle = heading + turn * 0.52359878f;
+      Position candidate{ from.x + stride * std::sin( angle ), from.y, from.z + stride * std::cos( angle ) };
+      if( blocked( from, candidate ) || !hasLineOfSight( from, candidate ) )
+        continue;
+      const float desired[]{ candidate.x, candidate.y, candidate.z };
+      if( pAgent->corridor.movePosition( desired, &m_query, &m_filter ) )
+      {
+        std::copy_n( pAgent->corridor.getPos(), 3, pAgent->npos );
+        if( !blocked( from, getPosition( agent.id ) ) )
+          break;
+      }
+    }
+    if( blocked( from, getPosition( agent.id ) ) )
+    {
+      const float origin[]{ from.x, from.y, from.z };
+      pAgent->corridor.movePosition( origin, &m_query, &m_filter );
+      std::copy_n( pAgent->corridor.getPos(), 3, pAgent->npos );
+    }
+    pAgent->vel[ 0 ] = ( pAgent->npos[ 0 ] - from.x ) / seconds;
+    pAgent->vel[ 2 ] = ( pAgent->npos[ 2 ] - from.z ) / seconds;
+  }
+}
+
+void CompanionNavigation::update( uint64_t tickCount, std::vector< Obstacle > obstacles )
+{
+  m_obstacles = std::move( obstacles );
+  if( m_ready && m_lastUpdate && tickCount > m_lastUpdate )
+  {
+    // Bound catch-up after loading and integrate in at most 50 ms steps.
+    const auto elapsed = std::min< uint64_t >( tickCount - m_lastUpdate, 250 );
+    const auto steps = ( elapsed + 49 ) / 50;
+    for( uint64_t i = 0; i < steps; ++i )
+      advance( static_cast< float >( elapsed ) / ( 1000.f * steps ) );
+  }
+  m_lastUpdate = tickCount;
 }
 
 void CompanionNavigation::stop( size_t slot )
 {
   auto& agent = m_agents[ slot ];
   if( agent.id >= 0 && agent.moving )
-    m_pNaviProvider->resetMoveTarget( agent.id );
+    m_pCrowd->resetMoveTarget( agent.id );
   agent.moving = false;
   agent.nextPlan = 0;
 }
@@ -43,7 +145,7 @@ void CompanionNavigation::remove( size_t slot )
 {
   auto& agent = m_agents[ slot ];
   if( agent.id >= 0 )
-    m_pNaviProvider->removeAgent( agent.id );
+    m_pCrowd->removeAgent( agent.id );
   agent = {};
 }
 
@@ -123,6 +225,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   // destinations so the crowd doesn't try to funnel everyone onto a single point.
   float best = 1.e9f;
   const bool combat = targetDistance > 0.f;
+  const float targetRadius = combat ? m_agents[ slot ].targetRadius : 0.f;
   const float approach = combat ? std::atan2( owner.x - center.x, owner.z - center.z ) : 0.f;
   // Try the preferred radius first. In tight quarters work inward to a visible, supported floor.
   const int rings = targetDistance > 4.f ? 4 : 1;
@@ -134,7 +237,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
     const int ring = j % 3;
     float radius = 1.7f + ring * 0.85f;
     if( combat )
-      radius = j >= 54 ? 2.f : targetDistance * ( 1.f - ( j / 18 ) * 0.33f );
+      radius = targetRadius + ( j >= 54 ? 2.f : targetDistance * ( 1.f - ( j / 18 ) * 0.33f ) );
     else if( m_agents[ slot ].spacing == 1 )
       radius = 1.25f + ring * 0.5f;
     else if( m_agents[ slot ].spacing == 2 )
@@ -142,12 +245,15 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
 
     Position candidate{ center.x + std::sin( angle ) * radius, center.y, center.z + std::cos( angle ) * radius };
     Position floor{};
-    if( !project( candidate, floor ) || Common::Util::distance( center, floor ) < 1.15f )
+    if( !project( candidate, floor ) || Common::Util::distance( center, floor ) < targetRadius + 1.15f ||
+        blocked( floor, floor ) )
       continue;
     if( combat && ( Common::Util::distance( center, floor ) > radius + 0.35f ||
                     Common::Util::distance( owner, floor ) > 29.f ) )
       continue;
     float score = Common::Util::distance( from, floor );
+    if( blocked( from, floor ) )
+      score += 12.f;
     if( combat )
       score += Common::Util::distance( owner, floor ) * 0.35f;
     for( size_t k = 0; k < m_agents.size(); ++k )
@@ -155,7 +261,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
       if( slot == k || m_agents[ k ].id < 0 )
         continue;
       auto& other = m_agents[ k ];
-      auto occupied = other.moving ? other.goal : m_pNaviProvider->getAgentPos( other.id );
+      auto occupied = other.moving ? other.goal : getPosition( other.id );
       score += std::max( 0.f, 1.65f - Common::Util::distance( occupied, floor ) ) * 6.f;
     }
     if( score >= best || !hasLineOfSight( center, floor ) || ( combat && !hasLineOfSight( floor, center ) ) )
@@ -169,7 +275,9 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   }
   if( best < 1.e9f )
     return true;
-  // A narrow passage may only have room on the anchor polygon.
+  // Only fall back to the leader's position if the floor there is free.
+  if( combat || blocked( center, center ) )
+    return false;
   result = center;
   float height = 0.f;
   return m_ground.empty() || m_ground.getHeight( center.x, center.y, center.z, height );
@@ -251,7 +359,7 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
   float maxCorrection = 0.f;
   for( int tick = 1; tick <= 300; ++tick )
   {
-    pProvider->update( 0.05f );
+    crowd.advance( 0.05f );
     for( size_t i = 0; i < positions.size(); ++i )
     {
       auto prev = positions[ i ];
@@ -286,7 +394,7 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
 
     int id = crowd.m_agents[ i ].id;
     crowd.remove( i );
-    if( pProvider->isAgentActive( id ) )
+    if( crowd.m_pCrowd->getAgent( id )->active )
       return false;
   }
   Logger::info( "Seven companions navigated around a blocked line of sight and regrouped. "
@@ -298,6 +406,7 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
   {
     // Find open terrain on the installed mesh and exercise both backing off and closing in.
     Position centerPoint{};
+    Position approach{};
     bool open = false;
     for( int i = 0; i < 128 && !open; ++i )
     {
@@ -308,8 +417,8 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
       Position goal{};
       open = crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 26.5f, goal ) &&
              Common::Util::distance( goal, centerPoint ) > 25.f &&
-             crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 14.f, goal ) &&
-             Common::Util::distance( goal, centerPoint ) > 13.f;
+             crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 14.f, approach ) &&
+             Common::Util::distance( approach, centerPoint ) > 13.f;
     }
     if( !open )
       return false;
@@ -321,7 +430,7 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
       const auto requested = Common::OfflineRoster::targetDistance( archer );
       for( int tick = 0; tick < 240; ++tick )
       {
-        pProvider->update( 0.05f );
+        crowd.advance( 0.05f );
         time += 50;
         if( !crowd.step( 0, time, centerPoint, centerPoint, requested, positions[ 0 ] ) )
           return false;
@@ -333,12 +442,89 @@ bool CompanionNavigation::smokeTest( std::shared_ptr< Common::Navi::NaviProvider
       if( std::abs( actual - requested ) > 1.5f || !crowd.hasLineOfSight( positions[ 0 ], centerPoint ) )
         return false;
     }
+    crowd.remove( 0 );
+
+    // Put a second monster across the direct approach to a large melee target.
+    // Both are real agents in the territory crowd, independent of the party.
+    Position middle{};
+    if( !crowd.project( { ( centerPoint.x + approach.x ) * 0.5f, ( centerPoint.y + approach.y ) * 0.5f,
+                          ( centerPoint.z + approach.z ) * 0.5f },
+                        middle ) )
+      return false;
+    constexpr float bossRadius = 4.f;
+    constexpr float otherRadius = 1.f;
+    const auto boss = pProvider->addAgent( centerPoint, bossRadius, 7.5f );
+    const auto other = pProvider->addAgent( middle, otherRadius, 7.5f );
+    if( boss < 0 || other < 0 )
+      return false;
+    const auto bossPos = pProvider->getAgentPos( boss );
+    const auto otherPos = pProvider->getAgentPos( other );
+    bool clear = true;
+    for( int tick = 0; tick < 160 && clear; ++tick )
+    {
+      time += 100;
+      pProvider->update( 0.1f );
+      crowd.update( time, { { bossPos, bossRadius }, { otherPos, otherRadius } } );
+      for( size_t i = 0; i < positions.size(); ++i )
+      {
+        auto& pos = positions[ i ];
+        if( !crowd.step( i, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) ||
+            std::hypot( pos.x - bossPos.x, pos.z - bossPos.z ) < bossRadius + companionRadius ||
+            std::hypot( pos.x - otherPos.x, pos.z - otherPos.z ) < otherRadius + companionRadius )
+        {
+          Logger::error( "Companion {} entered an occupied hitbox on tick {}", i + 1, tick );
+          clear = false;
+          break;
+        }
+      }
+      if( Common::Util::distance( bossPos, pProvider->getAgentPos( boss ) ) > 0.01f ||
+          Common::Util::distance( otherPos, pProvider->getAgentPos( other ) ) > 0.01f )
+      {
+        Logger::error( "A companion displaced a territory agent" );
+        clear = false;
+      }
+    }
+    pProvider->removeAgent( boss );
+    pProvider->removeAgent( other );
+    if( !clear )
+      return false;
+    for( const auto& pos : positions )
+    {
+      const auto gap = Common::Util::distance( pos, bossPos ) - bossRadius;
+      if( gap > 4.f || !crowd.hasLineOfSight( pos, bossPos ) )
+      {
+        Logger::error( "Companion stopped {} from the target hitbox", gap );
+        return false;
+      }
+    }
+    Logger::info( "Seven companions reached melee range without overlapping or moving either monster" );
+
+    // Introduce a blocker after the companion has already committed to a clear path.
+    for( size_t i = 0; i < positions.size(); ++i )
+      crowd.remove( i );
+    crowd.update( time += 100, { { bossPos, bossRadius } } );
+    Position pos{};
+    if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) || !crowd.m_agents[ 0 ].moving )
+      return false;
+    const auto goal = crowd.m_agents[ 0 ].goal;
+    const Position blocker{ ( pos.x + goal.x ) * 0.5f, ( pos.y + goal.y ) * 0.5f, ( pos.z + goal.z ) * 0.5f };
+    for( int tick = 0; tick < 160; ++tick )
+    {
+      time += 100;
+      crowd.update( time, { { bossPos, bossRadius }, { blocker, otherRadius } } );
+      if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) ||
+          std::hypot( pos.x - blocker.x, pos.z - blocker.z ) < otherRadius + companionRadius )
+        return false;
+    }
+    if( Common::Util::distance( pos, bossPos ) > bossRadius + 4.f )
+      return false;
+    Logger::info( "Companion avoided a monster entering its planned route" );
   }
   return true;
 }
 
 bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus,
-                                float targetDistance, Position& position, int spacing )
+                                float targetDistance, Position& position, int spacing, float targetRadius )
 {
   auto& agent = m_agents[ slot ];
   agent.spacing = spacing;
@@ -347,33 +533,46 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
     Position start{};
     if( !chooseGoal( slot, owner, owner, owner, 0.f, start ) )
       return false;
-    agent.id = m_pNaviProvider->addAgent( start, 0.36f, 7.5f );
+    dtCrowdAgentParams params{};
+    params.height = 3.f;
+    params.radius = companionRadius;
+    params.maxAcceleration = 40.f;
+    params.maxSpeed = agent.pace;
+    params.collisionQueryRange = agent.pace * 0.5f;
+    params.pathOptimizationRange = agent.pace * 3.f;
+    params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO |
+                         DT_CROWD_OBSTACLE_AVOIDANCE | DT_CROWD_SEPARATION;
+    params.separationWeight = 2.f;
+    params.obstacleAvoidanceType = 3;
+    const float point[]{ start.x, start.y, start.z };
+    agent.id = m_pCrowd->addAgent( point, &params );
     if( agent.id < 0 )
       return false;
-    m_pNaviProvider->addAgentUpdateFlag( agent.id, DT_CROWD_SEPARATION );
-    if( Common::Util::distance( start, m_pNaviProvider->getAgentPos( agent.id ) ) > 0.5f )
+    if( Common::Util::distance( start, getPosition( agent.id ) ) > 0.5f )
     {
       remove( slot );
       return false;
     }
   }
-  if( !m_pNaviProvider->isAgentActive( agent.id ) )
+  auto* pAgent = m_pCrowd->getEditableAgent( agent.id );
+  if( !pAgent->active || pAgent->state == DT_CROWDAGENT_STATE_INVALID )
   {
     remove( slot );
     return false;
   }
   // Read the same corridor position as BNpc::moveTo. A second nearest-poly
   // search can select a different floor at a seam or underneath a bridge.
-  const auto surface = m_pNaviProvider->getAgentPos( agent.id );
+  const auto surface = getPosition( agent.id );
   const bool supported = followGround( agent, surface, position );
-  const bool rangeChanged = agent.targetDistance != targetDistance;
+  const bool rangeChanged = agent.targetDistance != targetDistance || agent.targetRadius != targetRadius;
   agent.targetDistance = targetDistance;
+  agent.targetRadius = targetRadius;
   if( !rangeChanged && tickCount < agent.nextPlan )
     return true;
   // Stagger decisions and slow down on approach. Detour remains in charge of
   // acceleration and the path, including during catch-up.
   agent.nextPlan = tickCount + 210 + ( slot * 73 ) % 170;
-  const float distance = Common::Util::distance( surface, focus );
+  const float distance = Common::Util::distance( surface, focus ) - targetRadius;
   const bool combat = targetDistance > 0.f;
   const float tolerance = targetDistance > 4.f ? 1.25f : 0.4f;
   const float minimum = combat ? targetDistance - tolerance : 1.15f;
@@ -396,8 +595,9 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
 
   if( pace != agent.pace )
   {
-    m_pNaviProvider->updateAgentParameters( agent.id, 0.36f, true, pace );
-    m_pNaviProvider->addAgentUpdateFlag( agent.id, DT_CROWD_SEPARATION );
+    pAgent->params.maxSpeed = pace;
+    pAgent->params.collisionQueryRange = pace * 0.5f;
+    pAgent->params.pathOptimizationRange = pace * 3.f;
     agent.pace = pace;
   }
   if( !agent.moving || Common::Util::distance( surface, agent.progressPoint ) > 0.45f )
@@ -408,26 +608,34 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   const bool stalled = tickCount - agent.lastProgress >= 1500;
   // Don't park in a doorway as soon as the leader comes into view. Finish
   // walking to the reserved spot so the agents behind can clear the turn.
-  const bool settled = supported && distance >= minimum && distance < stop &&
+  const bool settled = supported && distance >= minimum && distance < stop && !blocked( surface, surface ) &&
                        ( !combat || Common::Util::distance( surface, owner ) <= 29.f ) &&
                        ( !agent.moving || Common::Util::distance( surface, agent.goal ) < 0.65f ) &&
                        hasLineOfSight( surface, focus );
   if( agent.moving && !rangeChanged && !settled && !stalled && Common::Util::distance( focus, agent.anchor ) <= 0.8f &&
-      m_pNaviProvider->hasTargetState( agent.id ) && hasLineOfSight( agent.goal, focus ) )
+      pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && !blocked( agent.goal, agent.goal ) &&
+      hasLineOfSight( agent.goal, focus ) )
     return true;
   Position target{};
   if( settled || !chooseGoal( slot, focus, surface, owner, targetDistance, target ) ||
       ( combat && Common::Util::distance( surface, target ) < 0.45f ) )
   {
     if( agent.moving )
-      m_pNaviProvider->resetMoveTarget( agent.id );
+      m_pCrowd->resetMoveTarget( agent.id );
     agent.moving = false;
   }
   else
   {
     if( stalled )
       agent.lastProgress = tickCount;
-    m_pNaviProvider->setMoveTarget( agent.id, target );
+    Position floor{};
+    const auto ref = project( target, floor );
+    const float point[]{ floor.x, floor.y, floor.z };
+    if( !ref || !m_pCrowd->requestMoveTarget( agent.id, ref, point ) )
+    {
+      this->stop( slot );
+      return true;
+    }
     agent.goal = target;
     agent.anchor = focus;
     agent.moving = true;

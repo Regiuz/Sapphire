@@ -232,7 +232,8 @@ namespace
   {
     return target.isAlive() && target.getTerritoryId() == member.getTerritoryId() &&
            target.getBoundEncounterId() == member.getBoundEncounterId() &&
-           Common::Util::distance( member.getPos(), target.getPos() ) <= reach &&
+           Common::Util::distance( member.getPos(), target.getPos() ) <=
+                   reach + ( target.isBattleNpc() ? target.getRadius() : 0.f ) &&
            navigation.hasLineOfSight( member.getPos(), target.getPos() );
   }
 
@@ -936,18 +937,19 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   const bool waiting = state.travel == TravelMode::WaitInTown;
   const auto anchor = waiting ? state.waitingPoint : owner.getPos();
   Entity::BNpcPtr pEnemy;
-  if( !waiting && owner.isInCombat() )
+  std::vector< CompanionNavigation::Obstacle > obstacles;
+  obstacles.reserve( owner.m_inRangeBNpc.size() );
+  for( const auto& pMob : owner.m_inRangeBNpc )
   {
-    auto pTarget = owner.lookupTargetById( owner.getTargetId() );
-    if( pTarget && pTarget->isBattleNpc() )
-    {
-      auto pMob = pTarget->getAsBNpc();
-      if( pMob && pMob->getTerritoryId() == owner.getTerritoryId() && pMob->isAlive() &&
-          pMob->hateListHasActor( owner.getAsChara() ) &&
-          Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f )
-        pEnemy = pMob;
-    }
+    if( !pMob || !pMob->isAlive() || pMob->getTerritoryId() != owner.getTerritoryId() )
+      continue;
+    obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
+    if( !waiting && owner.isInCombat() && pMob->getId() == owner.getTargetId() &&
+        pMob->hateListHasActor( owner.getAsChara() ) &&
+        Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
+      pEnemy = pMob;
   }
+  state.pNavigation->update( tickCount, std::move( obstacles ) );
 
   bool refresh = false;
   for( size_t i = 0; i < state.companions.size(); ++i )
@@ -1020,7 +1022,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const auto focus = trackEnemy ? pEnemy->getPos() : anchor;
     const auto range = trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
     Common::Vector3 dest{};
-    if( !state.pNavigation->step( i, tickCount, anchor, focus, range, dest, member.distance ) )
+    if( !state.pNavigation->step( i, tickCount, anchor, focus, range, dest, member.distance,
+                                  trackEnemy ? pEnemy->getRadius() : 0.f ) )
     {
       if( companion.visible )
       {
@@ -1256,6 +1259,7 @@ bool OfflineParty::smokeTest()
   struct TestEnemy : Entity::BNpc {
     explicit TestEnemy( uint8_t level = 1 ) : m_testLevel( level )
     {
+      m_radius = 0.5f;
       setClass( Common::ClassJob::Gladiator );
       m_status = Common::ActorStatus::Idle;
       m_invincibilityType = Common::InvincibilityNone;
@@ -1702,6 +1706,12 @@ bool OfflineParty::smokeTest()
     pOwner->addInRangeActor( pTarget );
     pTarget->addInRangeActor( pOwner );
   }
+  const auto& navigation = *rosters.at( 124 ).pNavigation;
+  const auto gap = Common::Util::distance( pCreated->getPos(), pFirstTarget->getPos() ) - pFirstTarget->getRadius();
+  if( !inActionRange( *pCreated, *pFirstTarget, gap + 0.1f, navigation ) ||
+      inActionRange( *pCreated, *pFirstTarget, gap - 0.1f, navigation ) )
+    return false;
+
   // The world loop is not running yet. Deliver the player's deferred action results.
   auto resolveHits = [] {
     auto& taskMgr = Common::Service< Manager::TaskMgr >::ref();
