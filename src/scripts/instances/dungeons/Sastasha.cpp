@@ -36,6 +36,9 @@ private:
     Green = 2000215
   };
 
+  static constexpr uint32_t MaxSeekersPerClam = 4;
+  static constexpr uint32_t SeekersPerOpening = 2;
+
   enum Variables : uint8_t
   {
     Coral = 0,
@@ -47,7 +50,7 @@ private:
     DennIntro,
     ClamTimerBase,
     SeekerBase = ClamTimerBase + 6,
-    FirstRetreat = SeekerBase + 12,
+    FirstRetreat = SeekerBase + 6 * MaxSeekersPerClam,
     SecondRetreat,
     NextEnemyUpdate
   };
@@ -293,25 +296,28 @@ private:
     }
   }
 
-  static void releaseSeeker( InstanceContent& instance, Entity::BNpc& clam, uint32_t index )
+  static void releaseSeekers( InstanceContent& instance, Entity::BNpc& clam, uint32_t index )
   {
-    // The emitters have no entity IDs. Track the living, targetable adds separately per instance.
-    for( uint32_t slot = 0; slot < 2; ++slot )
+    // Each emitter can release one seeker per opening. Survivors occupy slots across openings.
+    uint32_t released = 0;
+    for( uint32_t slot = 0; slot < MaxSeekersPerClam && released < SeekersPerOpening; ++slot )
     {
-      const auto var = SeekerBase + index * 2 + slot;
+      const auto var = SeekerBase + index * MaxSeekersPerClam + slot;
       auto pExisting = instance.getActiveBNpcByEntityId( static_cast< uint32_t >( instance.getCustomVar( var ) ) );
-      if( pExisting && pExisting->isAlive() )
+      if( pExisting && pExisting->isAlive() && pExisting->getTriggerOwnerId() == clam.getId() )
         continue;
 
-      auto pEmitter = clam.getSubActor( slot == 0 ? "Left" : "Right" );
+      auto pEmitter = clam.getSubActor( released == 0 ? "Left" : "Right" );
       if( !pEmitter )
-        continue;
+        return;
 
       auto pSeeker = instance.createBNpcFromLayoutIdNoPush( Clams[ index ].seekerId, 0, Common::BNpcType::Enemy, clam.getId() );
       if( !pSeeker )
         return;
 
-      pEmitter->pos = Common::Util::getOffsettedPosition( pSeeker->getSpawnPos(), clam.getRot(), slot == 0 ? -0.6f : 0.6f, 0.f, 0.f );
+      const float right = slot % 2 == 0 ? -0.6f : 0.6f;
+      const float forward = slot < 2 ? 0.f : 1.f;
+      pEmitter->pos = Common::Util::getOffsettedPosition( pSeeker->getSpawnPos(), clam.getRot(), right, 0.f, forward );
       pSeeker->setPos( pEmitter->pos, false );
       pSeeker->setEncounterHp( 80 );
       pSeeker->resetFlags( Entity::NoRoam );
@@ -319,7 +325,7 @@ private:
       instance.setCustomVar( var, pSeeker->getId() );
       if( auto pTarget = clam.hateListGetHighest(); pTarget && pTarget->isAlive() )
         pSeeker->aggro( pTarget );
-      return;
+      ++released;
     }
   }
 
@@ -348,7 +354,7 @@ private:
       {
         pClam->removeFlag( Entity::Untargetable );
         pClam->setInvincibilityType( Common::InvincibilityNone );
-        releaseSeeker( instance, *pClam, i );
+        releaseSeekers( instance, *pClam, i );
         pShell->setAnimation( 6 );
         instance.setCustomVar( ClamTimerBase + i, tickCount + 4000 );
       }

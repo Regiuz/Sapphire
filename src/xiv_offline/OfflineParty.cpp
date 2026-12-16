@@ -1637,42 +1637,65 @@ static bool testSastashaClams( InstanceContent& instance )
   if( !pShell || pClam->getHp() != 319 || pShell->getAnimation() != 21 )
     return false;
 
+  // Count actual living actors by owner, independently of the script's slot bookkeeping.
+  auto seekers = []( const Entity::BNpcPtr& pOwner ) {
+    std::set< Entity::BNpcPtr > result;
+    for( const auto& pActor : pOwner->getInRangeActors() )
+    {
+      auto pSeeker = pActor->getAsBNpc();
+      if( pSeeker && pSeeker->isAlive() && pSeeker->getBNpcNameId() == 1209 && pSeeker->getTriggerOwnerId() == pOwner->getId() )
+        result.insert( pSeeker );
+    }
+    return result;
+  };
+
   advance( 2000 );
   pClam->takeDamage( 1, false );
-  auto pFirst = instance.getActiveBNpcByLayoutIdAndTriggerOwner( 3281765, pClam->getId() );
-  if( !pFirst || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != 6 )
+  if( seekers( pClam ).size() != 2 || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != 6 )
     return false;
 
   advance( 6000 );
   if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
     return false;
   advance( 17000 );
-  // The first clam's two reserved seeker slots are instance variables 18 and 19.
-  const auto second = static_cast< uint32_t >( instance.getCustomVar( 19 ) );
-  if( !instance.getActiveBNpcByEntityId( second ) || second == pFirst->getId() )
+  const auto full = seekers( pClam );
+  if( full.size() != 4 )
     return false;
   advance( 21000 );
   advance( 32000 );
-  if( instance.getCustomVar( 18 ) != pFirst->getId() || instance.getCustomVar( 19 ) != second )
+  auto pNeighbor = instance.getActiveBNpcByLayoutId( 3637472 );
+  if( seekers( pClam ) != full || seekers( pNeighbor ).size() != 4 )
     return false;
 
-  pFirst->takeDamage( pFirst->getHp(), false );
+  // Three vacancies require two openings. The last vacancy must only produce one add.
+  auto pSurvivor = *full.begin();
+  for( const auto& pSeeker : full )
+    if( pSeeker != pSurvivor )
+      pSeeker->takeDamage( pSeeker->getHp(), false );
   advance( 36000 );
-  advance( 47000 );
-  const auto replacement = static_cast< uint32_t >( instance.getCustomVar( 18 ) );
-  if( !instance.getActiveBNpcByEntityId( replacement ) || replacement == pFirst->getId() || instance.getCustomVar( 19 ) != second )
+  if( seekers( pClam ).size() != 1 )
     return false;
-  pClam->takeDamage( pClam->getHp(), false );
+  advance( 47000 );
+  if( seekers( pClam ).size() != 3 || seekers( pNeighbor ).size() != 4 )
+    return false;
   advance( 51000 );
   advance( 62000 );
-  if( pShell->getAnimation() != 14 )
+  const auto refilled = seekers( pClam );
+  if( refilled.size() != 4 || !refilled.count( pSurvivor ) )
+    return false;
+
+  pSurvivor->takeDamage( pSurvivor->getHp(), false );
+  pClam->takeDamage( pClam->getHp(), false );
+  advance( 66000 );
+  advance( 77000 );
+  if( pShell->getAnimation() != 14 || seekers( pClam ).size() != 3 )
     return false;
 
   for( const auto& name : { "Captainsquarterskey", "WaveriderGatekey", "KeytotheHole", "Exit" } )
     if( !instance.getEObjByName( name )->getPermissionInvisibility() )
       return false;
 
-  Logger::info( "Sastasha clam vulnerability, seeker cap, replacement, death and hidden keys passed" );
+  Logger::info( "Sastasha clam vulnerability, two seekers per opening, four per clam, partial refills, death and hidden keys passed" );
   return true;
 }
 
