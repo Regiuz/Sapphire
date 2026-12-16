@@ -394,10 +394,10 @@ Sapphire::Common::QuestData Sapphire::World::Quest::getQuestData() const
   return m_data;
 }
 
-bool Sapphire::World::Quest::operator==( const Sapphire::World::Quest &rhs ) const
+bool Sapphire::World::Quest::operator==( const Sapphire::World::Quest& rhs ) const
 {
   return ( m_data.a.questId == rhs.m_data.a.questId ) &&
-         ( m_data.a.sequence == rhs.m_data.a.questId ) &&
+         ( m_data.a.sequence == rhs.m_data.a.sequence ) &&
          ( m_data.a.flags == rhs.m_data.a.flags ) &&
          ( m_data.a.BitFlag8 == rhs.m_data.a.BitFlag8 ) &&
          ( m_data.a.BitFlag16 == rhs.m_data.a.BitFlag16 ) &&
@@ -407,15 +407,7 @@ bool Sapphire::World::Quest::operator==( const Sapphire::World::Quest &rhs ) con
          ( m_data.a.BitFlag48 == rhs.m_data.a.BitFlag48 );
 }
 
-bool Sapphire::World::Quest::operator!=( const Sapphire::World::Quest &rhs ) const
+bool Sapphire::World::Quest::operator!=( const Sapphire::World::Quest& rhs ) const
 {
-  return ( m_data.a.questId != rhs.m_data.a.questId ) ||
-         ( m_data.a.sequence != rhs.m_data.a.questId ) ||
-         ( m_data.a.flags != rhs.m_data.a.flags ) ||
-         ( m_data.a.BitFlag8 != rhs.m_data.a.BitFlag8 ) ||
-         ( m_data.a.BitFlag16 != rhs.m_data.a.BitFlag16 ) ||
-         ( m_data.a.BitFlag24 != rhs.m_data.a.BitFlag24 ) ||
-         ( m_data.a.BitFlag32 != rhs.m_data.a.BitFlag32 ) ||
-         ( m_data.a.BitFlag40 != rhs.m_data.a.BitFlag40 ) ||
-         ( m_data.a.BitFlag48 != rhs.m_data.a.BitFlag48 );
+  return !( *this == rhs );
 }

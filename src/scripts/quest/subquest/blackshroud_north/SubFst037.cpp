@@ -67,6 +67,9 @@ public:
 
   void onBNpcKill( World::Quest& quest, Sapphire::Entity::BNpc& bnpc, Sapphire::Entity::Player& player ) override
   {
+    if( quest.getSeq() != Seq1 )
+      return;
+
     auto credit = 0;
 
     switch( bnpc.getBNpcNameId() )

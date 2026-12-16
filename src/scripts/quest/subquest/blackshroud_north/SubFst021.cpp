@@ -61,7 +61,7 @@ public:
 
   void onBNpcKill( World::Quest& quest, Sapphire::Entity::BNpc& bnpc, Sapphire::Entity::Player& player ) override
   {
-    if( bnpc.getBNpcNameId() != Enemy0 )
+    if( quest.getSeq() != Seq1 || bnpc.getBNpcNameId() != Enemy0 )
       return;
 
     auto credit = quest.getUI8AL();

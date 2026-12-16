@@ -36,6 +36,7 @@
 #include "Manager/ActionMgr.h"
 #include "Encounter/Encounter.h"
 #include "Script/ScriptMgr.h"
+#include "Notifications/PlayerEvents.h"
 #include "Actor/EventObject.h"
 #include "Encounter/TimelinePack.h"
 #include "Encounter/TimelineActor.h"
@@ -2075,6 +2076,120 @@ static bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer )
   return !pSecond->pAction;
 }
 
+static bool testGridaniaQuests( Sapphire::Territory& zone )
+{
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  auto pPlayer = Entity::make_Player();
+  pPlayer->setId( 0x10000001 );
+  pPlayer->setTerritoryId( zone.getGuId() );
+  pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
+  pPlayer->setHp( 100 );
+
+  // Seed the slot in memory and decline the reward to avoid inserting or deleting a saved quest.
+  auto& quest = pPlayer->getQuestByIndex( 0 );
+  auto interact = [ & ]( uint32_t actor, uint16_t scene, uint32_t result = 0 )
+  {
+    const uint32_t eventId = 0x10000 | quest.getId();
+    events.eventStart( *pPlayer, actor, eventId, Event::EventHandler::Talk, 0, 0 );
+    if( !scripts.onTalk( *pPlayer, actor, eventId ) )
+      return false;
+    if( auto pAction = pPlayer->getCurrentAction() )
+    {
+      pAction->execute();
+      pPlayer->setCurrentAction( nullptr );
+    }
+    const auto pEvent = pPlayer->getEvent( eventId );
+    const bool played = pEvent && pEvent->hasPlayedScene();
+    if( played )
+      events.handleReturnEventScene( *pPlayer, eventId, scene, 0, 1, { result } );
+    else
+      events.checkEvent( *pPlayer, eventId );
+    return played;
+  };
+  auto kill = [ & ]( uint32_t base, uint32_t name, uint8_t count )
+  {
+    auto pInfo = std::make_shared< Common::BNpcCacheEntry >();
+    pInfo->BaseId = base;
+    pInfo->NameId = name;
+    pInfo->Level = 10;
+    auto pEnemy = std::make_shared< Entity::BNpc >( 0x4ffffffe, pInfo, zone, 100, Common::Enemy );
+    for( uint8_t i = 0; i < count; ++i )
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+  };
+
+  struct Delivery
+  {
+    uint16_t questId;
+    uint32_t giver;
+    uint32_t recipient;
+    uint32_t enemy;
+    uint8_t required;
+  };
+  const Delivery deliveries[] =
+  {
+    { 98, 1146918, 1146918, 32, 4 },
+    { 128, 1145504, 1145816, 43, 8 },
+    { 156, 1145876, 1145876, 22, 6 },
+    { 157, 1145877, 1145877, 10, 6 },
+  };
+  for( const auto& delivery : deliveries )
+  {
+    quest = World::Quest( delivery.questId, 0, 0 );
+    if( !interact( delivery.giver, 0, 1 ) || quest.getSeq() != 1 )
+      return false;
+    kill( delivery.enemy, delivery.enemy, delivery.required - 1 );
+    if( quest.getSeq() != 1 || quest.getUI8AL() != delivery.required - 1 || quest.getUI8BH() != quest.getUI8AL() )
+      return false;
+    kill( delivery.enemy, delivery.enemy, 2 );
+    if( quest.getSeq() != 255 || quest.getUI8BH() != delivery.required || quest.getUI8AL() ||
+        !interact( delivery.recipient, 1, 1 ) || !pPlayer->getEvent( 0x10000 | delivery.questId ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 0x10000 | delivery.questId, 100, 0, 1, { 0 } );
+    if( quest.getSeq() != 255 || pPlayer->getEventCount() )
+      return false;
+  }
+  // The old Eggs over Queasy script reached the reward with only the kill counter set.
+  quest = World::Quest( 128, 255, 0 );
+  quest.setUI8AL( 7 );
+  if( !interact( 1145816, 1 ) || quest.getUI8BH() != 8 || quest.getUI8AL() || !pPlayer->getEvent( 65664 ) )
+    return false;
+  events.handleReturnEventScene( *pPlayer, 65664, 99, 0, 0, {} );
+  Logger::info( "Gridania hunt deliveries, saved egg count and reward cancellation passed" );
+
+  quest = World::Quest( 376, 1, 0 );
+  const auto briefing = quest;
+  kill( 771, 218, 4 );
+  if( quest != briefing )
+    return false;
+  quest.setSeq( 2 );
+  if( quest == briefing )
+    return false;
+  kill( 771, 218, 4 );
+  if( quest.getSeq() != 255 )
+    return false;
+
+  quest = World::Quest( 195, 1, 0 );
+  if( !interact( 2552655, 1 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 ||
+      !interact( 1146933, 2 ) || !pPlayer->getEvent( 65731 ) )
+    return false;
+  events.handleReturnEventScene( *pPlayer, 65731, 97, 0, 0, {} );
+
+  quest = World::Quest( 125, 1, 0 );
+  kill( 142, 605, 1 );
+  if( quest.getUI8AL() || !interact( 1450121, 1 ) || interact( 1450121, 1 ) || quest.getUI8BH() != 1 )
+    return false;
+  kill( 142, 120, 7 );
+  if( quest.getUI8AL() != 6 || !interact( 1450123, 3 ) || !interact( 1450125, 5 ) ||
+      !interact( 2649988, 6 ) || quest.getSeq() != 2 || quest.getUI8BH() != 4 ||
+      interact( 1145490, 8 ) || !interact( 1161162, 7 ) || quest.getSeq() != 255 ||
+      !interact( 1145490, 8, 1 ) || !pPlayer->getEvent( 65661 ) )
+    return false;
+  events.handleReturnEventScene( *pPlayer, 65661, 88, 0, 1, { 0 } );
+  Logger::info( "Gridania briefing, glimshroom, unique eggs and two-stage delivery passed" );
+  return !pPlayer->getEventCount() && quest.getSeq() == 255;
+}
+
 bool OfflineParty::smokeTest()
 {
   if( !testEncounterDefinitions() || !testEncounterInstances() )
@@ -2133,7 +2248,7 @@ bool OfflineParty::smokeTest()
   auto& territoryMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pCity = territoryMgr.getTerritoryByTypeId( 132 );
   auto pZone = territoryMgr.getTerritoryByTypeId( 148 );
-  if( !pZone || !Manager::FateMgr::smokeTest( *pZone ) )
+  if( !pZone || !Manager::FateMgr::smokeTest( *pZone ) || !testGridaniaQuests( *pZone ) )
     return false;
   Common::Vector3 start{};
   if( !pCity || !CompanionNavigation::smokeTest( pCity->getNaviProvider(), start ) )

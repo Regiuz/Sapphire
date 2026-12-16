@@ -36,7 +36,7 @@ private:
 
   // Entities found in the script data of the quest
   static constexpr auto Actor0 = 1000421;
-  static constexpr auto Enemy0 = 196; //Incorrect: 160
+  static constexpr auto Enemy0 = 160;
   static constexpr auto Seq0Actor0 = 0;
   static constexpr auto Seq2Actor0 = 1;
 
@@ -63,7 +63,7 @@ public:
 
   void onBNpcKill( World::Quest& quest, Sapphire::Entity::BNpc& bnpc, Sapphire::Entity::Player& player ) override
   {
-    if( bnpc.getBNpcNameId() != Enemy0 )
+    if( quest.getSeq() != Seq1 || bnpc.getBNpcBaseId() != Enemy0 )
       return;
 
     auto currentKC = quest.getUI8AL() + 1;

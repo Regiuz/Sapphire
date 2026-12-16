@@ -39,7 +39,7 @@ private:
   // Entities found in the script data of the quest
   static constexpr auto Actor0 = 1000470;//Keitha
   static constexpr auto Actor1 = 1000748;//Roseline
-  static constexpr auto Enemy0 = 218; //Qiqirn Scramber (INCORRECT: 771)
+  static constexpr auto Enemy0 = 771;
 
 public:
   SubFst049() : Sapphire::ScriptAPI::QuestScript( 65912 ){};
@@ -70,7 +70,7 @@ public:
 
   void onBNpcKill( World::Quest& quest, Entity::BNpc& bnpc, Entity::Player& player ) override
   {
-    if( bnpc.getBNpcNameId() != Enemy0 )
+    if( quest.getSeq() != Seq2 || bnpc.getBNpcBaseId() != Enemy0 )
       return;
     else
     {
