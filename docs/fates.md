@@ -20,6 +20,8 @@ The territory manages registration, timeouts, contribution, rewards and cleanup.
 
 ## 3.3 client evidence
 
+Announce the FATE before spawning its actors. On expiry, remove the context immediately. After a successful completion the server keeps the context for five seconds. On a zone transfer, send control 121 for every announced ID, including any still awaiting initialization, before clearing the director and starting the warp. DX11 140D0EB94 updates the current context every frame. Its timer routine at 140D09EE0 writes through the director pointer. Clearing the director while a context remains current can crash the client during Return.
+
 Local IDA input MD5s were `d1250f062d15c36a1449d46b9bacf63b` (DX9) and `719d9a64ab7f9630ad6d4e631383dbd5` (DX11). Addresses are virtual addresses in those databases.
 
 | Operation | DX9 | DX11 |
@@ -81,3 +83,5 @@ Run the offline launcher session smoke test with `-Smoke`. It loads the real ter
 [A Mother Scorned](../data/encounterTimelines/fates/f1f1/127.json) uses eight kills across repeated spawn layouts. Check that the objective displays 12%, 25%, 37%, 50%, 62%, 75%, 87% and 100% as each Charging Hog falls. The server sends updated context work with each progress change, including boss HP changes and item deliveries.
 
 For client verification, enter Central Shroud, inspect the map and countdown, then cross an event boundary above the sync ceiling. Accept sync and check companion levels. Defeat an enemy, leave and re-enter the range, and complete the objective. Check the results panel, currency deltas and removal of the marker and level cap.
+
+For Clever Girls (120), verify the first three Anoles near the center, then clear the wave and wait for the next 12-second reinforcement cycle. Use Return with the event active, re-enter Central Shroud and check that only the new rotation appears. On a separate run, remain synced until the timer expires and check that the marker, objective, enemies and level cap disappear together.

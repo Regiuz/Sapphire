@@ -7,7 +7,9 @@
 #include <WorldServer.h>
 #include <Service.h>
 
+#include <Manager/FateMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Territory/Territory.h>
 #include <Manager/PlayerMgr.h>
 #include <Network/PacketContainer.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
@@ -47,6 +49,11 @@ void MoveTerritoryTask::execute()
   pPlayer->setStance( Common::Stance::Passive );
   pPlayer->setAutoattack( false );
 
+  // The client can discard the director as soon as the zone transfer begins.
+  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
+  if( auto pCurrent = teriMgr.getTerritoryByGuId( pPlayer->getTerritoryId() ); pCurrent && pCurrent->getFateMgr() )
+    pCurrent->getFateMgr()->clearPlayer( *pPlayer );
+
   auto inRangePlayerIds = pPlayer->getInRangePlayerIds( true );
 
   auto warpStart = makeActorControlSelf( pPlayer->getId(), WarpStart, m_warpInfo.m_warpType, 1, 0, m_warpInfo.m_targetTerritoryId, 1 );
@@ -73,7 +80,6 @@ void MoveTerritoryTask::execute()
   pPlayer->setPos( m_warpInfo.m_targetPos, false );
   pPlayer->setRot( m_warpInfo.m_targetRot );
 
-  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
   pPlayer->setOnEnterEventDone( false );
 
   TerritoryPtr pZone;

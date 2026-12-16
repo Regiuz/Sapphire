@@ -33,6 +33,12 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       m_data.LayoutId = bnpc.getLayoutId();
       m_data.FATE = bnpc.getFateId();
+      if( !pSubActor )
+      {
+        const auto& claim = bnpc.getFirstAttack();
+        m_data.FirstAttackType = claim.type;
+        m_data.FirstAttackId = claim.id;
+      }
       m_data.Hp = bnpc.getHp();
       m_data.Mp = bnpc.getMp();
       m_data.HpMax = bnpc.getMaxHp();

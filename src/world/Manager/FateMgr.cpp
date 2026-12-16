@@ -15,6 +15,7 @@
 #include <Manager/PlayerMgr.h>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
+#include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/Util/PacketUtil.h>
 #include <Util/Util.h>
 #include <xiv_offline/OfflineParty.h>
@@ -114,6 +115,9 @@ namespace Sapphire::World::Manager
   void FateMgr::activate( Fate& fate, uint64_t time )
   {
     auto pEncounter = std::make_shared< Encounter::Encounter >( m_territory.shared_from_this(), nullptr, fate.definition );
+    // Announce the context before the timeline pushes any actors to nearby players.
+    for( const auto& [ playerId, pPlayer ] : m_territory.getPlayers() )
+      updatePlayer( fate, *pPlayer );
     pEncounter->init();
     fate.pEncounter = std::move( pEncounter );
     fate.started = time;
@@ -136,6 +140,7 @@ namespace Sapphire::World::Manager
     fate.startEpoch = Common::Util::getTimeSeconds();
     fate.status = Common::FateStatus::Active;
     fate.pEncounter->update( time );
+    Logger::info( "FATE {} ({}) started for {} seconds", fate.definition.fateId, fate.definition.name, fate.duration );
     if( fate.collection )
     {
       auto& collection = *fate.collection;
@@ -195,7 +200,10 @@ namespace Sapphire::World::Manager
       const bool expired = deadline ? time >= deadline : time >= fate.started + fate.duration * 1000ULL;
       if( fate.failed || ( !fate.collection && fate.completed >= fate.goal ) || expired )
       {
-        finish( fate, time, !fate.failed && fate.completed >= fate.goal );
+        const bool success = !fate.failed && fate.completed >= fate.goal;
+        finish( fate, time, success );
+        if( !success )
+          remove( fate );
         continue;
       }
 
@@ -267,8 +275,6 @@ namespace Sapphire::World::Manager
       Logger::error( "Cannot start FATE {}: {}", fate.definition.key, e.what() );
       return;
     }
-    for( const auto& [ playerId, pPlayer ] : players )
-      updatePlayer( fate, *pPlayer );
   }
 
   void FateMgr::sendContext( const Fate& fate, Entity::Player& player ) const
@@ -736,12 +742,20 @@ namespace Sapphire::World::Manager
     fate.pEncounter->removeBNpcs( true );
   }
 
+  void FateMgr::removeContext( Fate& fate, Entity::Player& player )
+  {
+    // Even a pending FATE_INIT_RETURN has a client context after CreateFate.
+    if( fate.announced.erase( player.getId() ) )
+      sendActorControlSelf( player, player.getId(), RemoveFate, fate.definition.fateId );
+    fate.initialized.erase( player.getId() );
+  }
+
   void FateMgr::remove( Fate& fate )
   {
     for( const auto& [ id, pPlayer ] : m_territory.getPlayers() )
-      if( fate.announced.count( id ) )
-        sendActorControlSelf( *pPlayer, id, RemoveFate, fate.definition.fateId );
+      removeContext( fate, *pPlayer );
     clearCollection( fate );
+    Logger::info( "FATE {} ({}) removed at {}%", fate.definition.fateId, fate.definition.name, fate.progress );
     fate.pEncounter.reset();
     fate.status = Common::FateStatus::Inactive;
     fate.announced.clear();
@@ -750,23 +764,34 @@ namespace Sapphire::World::Manager
     fate.credit.clear();
   }
 
-  void FateMgr::leave( Entity::Player& player )
+  void FateMgr::clearPlayer( Entity::Player& player )
   {
+    if( !m_directorPlayers.erase( player.getId() ) )
+      return;
+
     setParticipation( player, 0, 0 );
     for( auto& [ id, fate ] : m_fates )
     {
-      fate.announced.erase( player.getId() );
-      fate.initialized.erase( player.getId() );
+      removeContext( fate, player );
       fate.credit.erase( player.getId() );
       if( fate.collection )
         fate.collection->inventory.erase( player.getId() );
-      if( fate.pEncounter && m_territory.getPlayers().size() == 1 )
-        remove( fate );
     }
-    if( m_directorPlayers.erase( player.getId() ) )
-      sendActorControlSelf( player, player.getId(), DirectorClear, Common::FATE_DIRECTOR_ID );
-    if( m_territory.getPlayers().size() == 1 )
-      m_nextRoll = 0;
+
+    // The 3.3 client's current FATE writes its timer to the director every frame.
+    sendActorControlSelf( player, player.getId(), DirectorClear, Common::FATE_DIRECTOR_ID );
+  }
+
+  void FateMgr::leave( Entity::Player& player )
+  {
+    clearPlayer( player );
+    if( m_territory.getPlayers().size() != 1 )
+      return;
+
+    for( auto& [ id, fate ] : m_fates )
+      if( fate.pEncounter )
+        remove( fate );
+    m_nextRoll = 0;
   }
 
   bool FateMgr::smokeTest( Sapphire::Territory& territory )
@@ -1215,9 +1240,81 @@ namespace Sapphire::World::Manager
     pMgr->m_nextRoll = now + 1100000;
     pMgr->update( now + 1000000 );
     for( const auto* pFate : active )
-      if( !pFate->finished || pFate->status != Common::FateStatus::Inactive )
+      if( !pFate->finished || pFate->status != Common::FateStatus::Inactive || pFate->pEncounter ||
+          !pFate->announced.empty() || !pFate->initialized.empty() )
         return false;
+    if( territory.getBNpcs().size() != baseline )
+      return false;
+
+    // Enter an active Clever Girls, clear the opening wave and wait for the next schedule.
+    auto& clever = pMgr->m_fates.at( 120 );
+    const auto start = now + 1400000;
+    pMgr->m_nextRoll = start + 100000;
+    pMgr->activate( clever, start );
+    pPlayer->setPos( clever.definition.position, false );
+    territory.updateActorPosition( *pPlayer );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 120, 0 );
+    auto anoles = [ & ] {
+      std::vector< Entity::BNpcPtr > result;
+      for( const auto& pActor : pPlayer->getInRangeActors() )
+      {
+        auto pNpc = pActor->getAsBNpc();
+        if( !pNpc || pNpc->getFateId() != 120 || pNpc->getBNpcNameId() != 120 || !pNpc->isAlive() )
+          continue;
+        NpcSpawnPacket spawn( *pNpc, *pPlayer );
+        if( spawn.data().FATE == 120 && spawn.data().LayoutId == 3824728 && !spawn.data().PermissionInvisibility &&
+            !( spawn.data().Flag & 8 ) && pPlayer->isActorSpawnIdValid( spawn.data().Index ) && pPlayer->canInteractWithFate( *pNpc ) )
+          result.push_back( pNpc );
+      }
+      return result;
+    };
+    const auto opening = anoles();
+    if( opening.size() != 3 )
+    {
+      Logger::error( "Clever Girls expected three visible Anoles, found {}", opening.size() );
+      return false;
+    }
+    for( const auto& pNpc : opening )
+    {
+      pMgr->onDeath( *pNpc );
+      territory.removeActor( pNpc );
+    }
+    for( uint32_t elapsed = 250; elapsed <= 12500; elapsed += 250 )
+      pMgr->update( start + elapsed );
+    if( clever.progress != 25 || anoles().size() != 3 )
+      return false;
+
+    // A transfer can happen with both an active context and a pending initialization.
+    pMgr->activate( hogs, start + 13000 );
+    if( !hogs.announced.count( pPlayer->getId() ) || pPlayer->getFateId() != 120 )
+      return false;
+    pMgr->clearPlayer( *pPlayer );
+    if( pPlayer->getFateId() || !clever.announced.empty() || !clever.initialized.empty() ||
+        !hogs.announced.empty() || !pMgr->m_directorPlayers.empty() )
+      return false;
     territory.removeActor( pPlayer );
+    if( territory.getBNpcs().size() != baseline )
+      return false;
+    pPlayer->setLevel( 20 );
+    territory.pushActor( pPlayer );
+    pMgr->activate( clever, start + 14000 );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 120, 0 );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 120, 1 );
+    if( clever.progress || pPlayer->getFateId() != 120 || anoles().size() != 3 )
+      return false;
+
+    const auto expires = clever.started + clever.duration * 1000ULL;
+    pMgr->m_nextRoll = expires + 10000;
+    pMgr->update( expires - 250 );
+    if( pPlayer->getLevelSync() != clever.syncLevel || !clever.pEncounter )
+      return false;
+    pMgr->update( expires );
+    pMgr->handleCommand( *pPlayer, PacketCommand::FATE_SYNC_CONTEXT_WORK, 120, 0 );
+    if( pPlayer->getLevelSync() || pPlayer->getFateId() || clever.pEncounter || !clever.announced.empty() ||
+        !clever.initialized.empty() || !clever.synced.empty() || territory.getBNpcs().size() != baseline )
+      return false;
+    territory.removeActor( pPlayer );
+    Logger::info( "Clever Girls spawns, reinforcements, transfer, re-entry and synced timeout passed" );
     for( auto& [ id, fate ] : pMgr->m_fates )
     {
       if( fate.pEncounter || !fate.announced.empty() || !fate.initialized.empty() )

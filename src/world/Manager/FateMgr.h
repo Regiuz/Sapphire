@@ -16,6 +16,7 @@ namespace Sapphire::World::Manager
     explicit FateMgr( Sapphire::Territory& territory );
 
     void update( uint64_t time );
+    void clearPlayer( Entity::Player& player );
     void leave( Entity::Player& player );
     void onDeath( Entity::BNpc& npc );
     void interact( Entity::Player& player );
@@ -88,6 +89,7 @@ namespace Sapphire::World::Manager
     void start( Fate& fate, uint64_t time );
     void finish( Fate& fate, uint64_t time, bool success );
     void remove( Fate& fate );
+    static void removeContext( Fate& fate, Entity::Player& player );
     void updatePlayer( Fate& fate, Entity::Player& player );
     void setParticipation( Entity::Player& player, uint16_t id, uint8_t syncLevel );
     void sendContext( const Fate& fate, Entity::Player& player ) const;

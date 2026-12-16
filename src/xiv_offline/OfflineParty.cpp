@@ -3212,6 +3212,28 @@ bool OfflineParty::smokeTest()
     return false;
   pOwner->addInRangeActor( pHostile );
   pHostile->addInRangeActor( pOwner );
+  pHostile->setOwner( pExtra );
+  if( pHostile->getFirstAttack().type != 1 || pHostile->getFirstAttack().id != pExtra->getId() )
+    return false;
+  pHostile->setOwner( nullptr );
+
+  // The monster notices the owner, but the tank lands the first hit.
+  pHostile->hateListAdd( pOwner, 1 );
+  pHostile->onActionHostile( pDefender, 2 );
+  static_assert( offsetof( FFXIVIpcFirstAttack, Id ) == 0x08 );
+  static_assert( offsetof( FFXIVIpcPlayerSpawn, FirstAttackType ) == 0x7F );
+  static_assert( offsetof( FFXIVIpcPlayerSpawn, FirstAttackId ) == 0x80 );
+  NpcSpawnPacket claimed( *pHostile, *pOwner );
+  if( claimed.data().FirstAttackType != 2 || claimed.data().FirstAttackId != pOwner->getPartyId() ||
+      pHostile->hateListGetHighest() != pDefender )
+    return false;
+  pHostile->hateListRemove( pDefender );
+  if( pHostile->getFirstAttack().type != 2 || pHostile->getFirstAttack().id != pOwner->getPartyId() )
+    return false;
+  pHostile->hateListRemove( pOwner );
+  if( pHostile->getFirstAttack().type || pHostile->getFirstAttack().id )
+    return false;
+  Logger::info( "Companion party claim, spawn and release passed" );
   pOwner->setTargetId( enemyId );
   pHostile->onActionHostile( pOwner, 1 );
   update( *pOwner, 10100 );

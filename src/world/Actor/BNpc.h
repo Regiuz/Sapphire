@@ -165,7 +165,14 @@ namespace Sapphire::Entity
 
     void checkAggro();
 
-    void setOwner( const CharaPtr& m_pChara );
+    struct FirstAttack
+    {
+      uint8_t type;
+      uint64_t id;
+    };
+
+    void setOwner( const CharaPtr& pChara );
+    const FirstAttack& getFirstAttack() const;
 
     void setLevelId( uint32_t levelId );
     uint32_t getLevelId() const;
@@ -266,6 +273,7 @@ namespace Sapphire::Entity
     Common::Vector3 m_naviTarget;
 
     CharaPtr m_pOwner;
+    FirstAttack m_firstAttack{};
     World::AI::GambitPackPtr m_pGambitPack;
 
     std::vector< SubActor > m_subActors;

@@ -611,6 +611,8 @@ void BNpc::hateListClear()
       notifyPlayerDeaggro( listEntry->m_pChara );
   }
   m_hateList.clear();
+  if( m_pOwner )
+    setOwner( nullptr );
 }
 
 uint32_t BNpc::hateListGetValue( const Sapphire::Entity::CharaPtr& pChara )
@@ -738,6 +740,8 @@ void BNpc::hateListRemove( const CharaPtr& pChara )
     return;
 
   m_hateList.erase( pos );
+  if( m_pOwner == pChara )
+    setOwner( hateListGetHighest() );
 
   if( pChara->isPlayer() )
   {
@@ -1240,17 +1244,29 @@ void BNpc::checkAggro()
     }*/
 }
 
-void BNpc::setOwner( const CharaPtr& m_pChara )
+void BNpc::setOwner( const CharaPtr& pChara )
 {
-  m_pOwner = m_pChara;
-  auto targetId = static_cast< uint32_t >( INVALID_GAME_OBJECT_ID );
-  if( m_pChara != nullptr )
-    targetId = m_pChara->getId();
+  m_pOwner = pChara;
+  m_firstAttack = {};
+  if( pChara )
+  {
+    // The client compares type 1 with the local entity and type 2 with the party ID.
+    auto pPlayer = pChara->getAsPlayer();
+    if( pPlayer && pPlayer->getPartyId() )
+      m_firstAttack = { 2, pPlayer->getPartyId() };
+    else
+      m_firstAttack = { 1, pChara->getId() };
+  }
 
-  auto setOwnerPacket = makeZonePacket< FFXIVIpcFirstAttack >( getId() );
-  setOwnerPacket->data().Type = 0x01;
-  setOwnerPacket->data().Id = targetId;
-  server().queueForPlayers( getInRangePlayerIds(), setOwnerPacket );
+  auto pPacket = makeZonePacket< FFXIVIpcFirstAttack >( getId() );
+  pPacket->data().Type = m_firstAttack.type;
+  pPacket->data().Id = m_firstAttack.id;
+  server().queueForPlayers( getInRangePlayerIds(), pPacket );
+}
+
+const BNpc::FirstAttack& BNpc::getFirstAttack() const
+{
+  return m_firstAttack;
 }
 
 void BNpc::setLevelId( uint32_t levelId )
