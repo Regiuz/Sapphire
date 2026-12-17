@@ -739,8 +739,6 @@ std::map< uint8_t, Sapphire::StatusEffect::StatusEffectPtr >::iterator Chara::re
   statusEffectFreeSlot( effectSlotId );
 
   auto pEffect = pEffectIt->second;
-  pEffect->removeStatus();
-
   m_statusEffectMap.erase( pEffectIt );
 
   for( auto effectIt = m_statusEffectMap.upper_bound( effectSlotId ); effectIt != m_statusEffectMap.end(); )
@@ -767,6 +765,9 @@ std::map< uint8_t, Sapphire::StatusEffect::StatusEffectPtr >::iterator Chara::re
 
     Logger::debug( "Shifted slot {} to slot: {}", currentSlot, shiftedSlot );
   }
+
+  // Expiry scripts can remove other effects. Finish compacting the slots first.
+  pEffect->removeStatus();
 
   Logger::debug( "Slot id being freed: {}", effectSlotId );
 
@@ -838,28 +839,38 @@ void Chara::sendStatusEffectUpdate()
 
 void Chara::updateStatusEffects()
 {
-  uint64_t currentTimeMs = Common::Util::getTimeMs();
+  if( m_statusEffectMap.empty() )
+    return;
 
-  for( auto effectIt = m_statusEffectMap.begin(); effectIt != m_statusEffectMap.end(); )
+  const auto now = Common::Util::getTimeMs();
+  const auto expired = [ now ]( const auto& pEffect ) {
+    return pEffect->getDuration() && now > pEffect->getStartTimeMs() + pEffect->getDuration();
+  };
+  const auto tickDue = [ now ]( const auto& pEffect ) {
+    return now > pEffect->getLastTickMs() + pEffect->getTickRate();
+  };
+
+  // A tick can kill the target and remove several effects. Never keep a map iterator
+  // across a script callback, and defer newly applied effects until the next update.
+  std::vector< StatusEffect::StatusEffectPtr > pending;
+  for( const auto& [ slot, pEffect ] : m_statusEffectMap )
   {
-    uint8_t effectIndex = effectIt->first;
-    auto effect = effectIt->second;
+    if( expired( pEffect ) || tickDue( pEffect ) )
+      pending.push_back( pEffect );
+  }
 
-    uint64_t lastTick = effect->getLastTickMs();
-    uint64_t startTime = effect->getStartTimeMs();
-    uint32_t duration = effect->getDuration();
-    uint32_t tickRate = effect->getTickRate();
+  for( const auto& pEffect : pending )
+  {
+    // Slots can move or be reused during a previous callback.
+    const auto slot = pEffect->getSlot();
+    const auto it = m_statusEffectMap.find( slot );
+    if( it == m_statusEffectMap.end() || it->second != pEffect )
+      continue;
 
-    if( duration > 0 && ( currentTimeMs - startTime ) > duration )
-      effectIt = removeStatusEffect( effectIndex );
-    else
-      ++effectIt;
-
-    if( ( currentTimeMs - lastTick ) > tickRate )
-    {
-      effect->setLastTick( currentTimeMs );
-      effect->onTick();
-    }
+    if( expired( pEffect ) )
+      removeStatusEffect( slot );
+    else if( tickDue( pEffect ) )
+      pEffect->onTick();
   }
 }
 

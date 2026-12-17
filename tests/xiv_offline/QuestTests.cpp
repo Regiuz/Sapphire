@@ -1,6 +1,8 @@
 #include "TestSuites.h"
 #include "Action/Action.h"
 #include "Action/ActionLut.h"
+#include "Action/CommonAction.h"
+#include "StatusEffect/StatusEffect.h"
 #include "Math/CalcStats.h"
 #include "Notifications/PlayerEvents.h"
 
@@ -633,6 +635,45 @@ namespace Sapphire::World::Tests
       for( uint8_t i = 0; i < count; ++i )
         scripts.onBNpcKill( { *pPlayer, *pEnemy } );
     };
+
+    // Soil Despoilers. A lethal Thunder tick removes pending debuffs and shifts later slots.
+    quest = World::Quest( 130, 1, 0 );
+    kill( 32, 32, 2 );
+    auto pInfo = std::make_shared< Common::BNpcCacheEntry >();
+    pInfo->BaseId = 32;
+    pInfo->NameId = 32;
+    pInfo->Level = 10;
+    auto pMicrochu = std::make_shared< Entity::BNpc >( 0x4ffffffd, pInfo, zone, 1, Common::Enemy );
+    auto pSource = std::make_shared< Entity::BNpc >( 0x4ffffffc, pInfo, zone, 100, Common::Friendly );
+    pMicrochu->addStatusEffect( StatusEffect::make_StatusEffect( Action::ThunderStatus, pSource, pMicrochu, 18000, 3000 ) );
+
+    StatusEffect::StatusEffectPtr pPending;
+    // Aero and Bio use the action table's RemoveOnDeath flag.
+    for( const auto actionId : { 121, 164 } )
+    {
+      const auto& statuses = Action::ActionLut::getEntry( actionId ).statuses.target;
+      if( statuses.empty() )
+        return false;
+      const auto& status = statuses.front();
+      pPending = StatusEffect::make_StatusEffect( status.id, pSource, pMicrochu, status.duration,
+                                                 status.modifiers, status.flag, 3000 );
+      pMicrochu->addStatusEffect( pPending );
+    }
+    auto pSurvivor = StatusEffect::make_StatusEffect( Action::VenomousBiteStatus, pSource, pMicrochu, 18000, 3000 );
+    pMicrochu->addStatusEffect( pSurvivor );
+    pMicrochu->updateStatusEffects();
+    if( pMicrochu->isAlive() || !pPending || pPending->getLastTickMs() || pMicrochu->getStatusEffectMap().size() != 2 ||
+        pSurvivor->getSlot() != 1 || !pSurvivor->getLastTickMs() )
+    {
+      Logger::error( "Lethal status tick left HP {}, slot {}, effects {}", pMicrochu->getHp(),
+                     pSurvivor->getSlot(), pMicrochu->getStatusEffectMap().size() );
+      return false;
+    }
+    pMicrochu->removeStatusEffectById( { Action::ThunderStatus, Action::VenomousBiteStatus } );
+    scripts.onBNpcKill( { *pPlayer, *pMicrochu } );
+    if( quest.getUI8AL() != 3 )
+      return false;
+    Logger::info( "Soil Despoilers lethal damage over time, status removal and kill credit passed" );
 
     constexpr uint32_t blade = 4202446;
     constexpr uint32_t galfrid = 1145504;
