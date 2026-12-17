@@ -384,6 +384,43 @@ namespace Sapphire::World::Tests
         scripts.onBNpcKill( { *pPlayer, *pEnemy } );
     };
 
+    constexpr uint32_t jillian = 1141271;
+    constexpr uint32_t ywain = 1141274;
+    const auto previousClass = pPlayer->getClass();
+    pPlayer->setClassJob( Common::ClassJob::Archer );
+    quest = World::Quest( 180, 0, 0 );
+    if( !interact( jillian, 0, 1 ) || pPlayer->isQuestCompleted( 180 ) )
+      return false;
+    quest = World::Quest( 132, 0, 0 );
+    if( !interact( jillian, 0, 1 ) || quest.getSeq() != 255 || !interact( ywain, 1 ) || pPlayer->isClassJobUnlocked( Common::ClassJob::Lancer ) )
+      return false;
+
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    for( uint16_t questId : { 23, 218 } )
+    {
+      const bool starter = questId == 23;
+      const uint32_t giver = starter ? jillian : ywain;
+      quest = World::Quest( questId, 0, 0 );
+      if( !interact( giver, 0 ) || quest.getSeq() || !interact( giver, 0, 1 ) || quest.getSeq() != 1 )
+        return false;
+      if( starter )
+      {
+        kill( 37, 37, 1 );
+        if( quest.getUI8AL() || !interact( ywain, 1, 1 ) || quest.getSeq() != 2 )
+          return false;
+      }
+      kill( 37, 37, 5 );
+      kill( 49, 49, 2 );
+      kill( 47, 47, 3 );
+      if( quest.getSeq() != ( starter ? 2 : 1 ) || quest.getUI8AL() != 3 || quest.getUI8BH() != 2 || quest.getUI8BL() != 3 )
+        return false;
+      kill( 49, 49, 1 );
+      if( quest.getSeq() != 255 || !interact( ywain, starter ? 2 : 1 ) || quest.getSeq() != 255 || pPlayer->getEventCount() )
+        return false;
+    }
+    pPlayer->setClassJob( previousClass );
+    Logger::info( "Lancer guild introductions, training counters and reward cancellation passed" );
+
     struct Delivery {
       uint16_t questId;
       uint32_t giver;
