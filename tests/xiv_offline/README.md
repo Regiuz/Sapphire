@@ -11,6 +11,7 @@ The executable links the production `world` library. Its [main function](main.cp
 | [EncounterTests.cpp](EncounterTests.cpp) | Timeline definitions, Sastasha, Ifrit and subactors |
 | [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards |
 | [QuestTests.cpp](QuestTests.cpp) | Gridania quests and solo duties |
+| [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks and Armoury Chest placement, settings and overflow |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, movement packets and progression |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Quest flags, registration, companion selection, instance start, level sync, wipes, disconnects and cleanup |

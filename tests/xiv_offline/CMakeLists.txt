@@ -7,6 +7,7 @@ add_executable( xiv_offline_tests
   EncounterTests.cpp
   FateSmokeTest.cpp
   FateSmokeTest.h
+  InventoryTests.cpp
   ShopTests.cpp
   NavigationTests.cpp
   PartyTests.cpp

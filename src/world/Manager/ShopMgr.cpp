@@ -3,6 +3,7 @@
 
 #include <Actor/Player.h>
 #include <Exd/ExdData.h>
+#include <Inventory/Crystal.h>
 #include <Inventory/Item.h>
 #include <Service.h>
 
@@ -97,7 +98,7 @@ bool ShopMgr::purchaseGilShopItem( Entity::Player& player, uint32_t shopId, uint
 
   const bool isHq = pShopItem->data().IsHQ;
   // addItem merges stacks before allocating a slot. Avoid a partial purchase when the bags are full.
-  if( pItem->data().StackMax > 1 && !player.getFreeSlotsInBags() )
+  if( !Inventory::isCrystal( itemId ) && pItem->data().StackMax > 1 && !player.getFreeSlotsInBags() )
   {
     uint32_t space = 0;
     for( const auto& [ bag, slot ] : player.getSlotsOfItemsInInventory( itemId ) )

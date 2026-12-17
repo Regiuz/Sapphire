@@ -733,12 +733,13 @@ ItemPtr Player::createItem( uint32_t catalogId, uint32_t quantity, bool isHq )
 
   pItem->setStackSize( quantity );
 
-  db.execute( "INSERT INTO charaglobalitem ( CharacterId, itemId, catalogId, stack, flags ) VALUES ( " +
-               std::to_string( m_characterId ) + ", " +
-               std::to_string( pItem->getUId() ) + ", " +
-               std::to_string( pItem->getId() ) + ", " +
-               std::to_string( quantity ) + ", " +
-               std::to_string( flags ) + ");" );
+  // The next award may immediately query MAX(ItemId) or merge into this stack.
+  db.directExecute( "INSERT INTO charaglobalitem ( CharacterId, itemId, catalogId, stack, flags ) VALUES ( " +
+                     std::to_string( m_characterId ) + ", " +
+                     std::to_string( pItem->getUId() ) + ", " +
+                     std::to_string( pItem->getId() ) + ", " +
+                     std::to_string( quantity ) + ", " +
+                     std::to_string( flags ) + ");" );
 
   return pItem;
 }

@@ -31,6 +31,10 @@ namespace
     if( !pZone || !Manager::FateSmokeTest::run( *pZone ) || !testGridaniaQuests( *pZone ) || !testGilShops( *pZone ) )
       return false;
 
+    Logger::info( "Testing inventory destinations" );
+    if( !testInventory() )
+      return false;
+
     Logger::info( "Testing companion navigation and party behavior" );
     Common::Vector3 start{};
     return testNavigation( start ) && testParty( start );

@@ -20,6 +20,7 @@ bool ItemMgr::isArmory( uint16_t containerId )
     containerId == Common::ArmoryHead ||
     containerId == Common::ArmoryLegs ||
     containerId == Common::ArmoryMain ||
+    containerId == Common::ArmoryNeck ||
     containerId == Common::ArmoryOff ||
     containerId == Common::ArmoryRing ||
     containerId == Common::ArmoryWaist ||

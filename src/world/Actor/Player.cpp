@@ -118,6 +118,7 @@ Player::Player() :
   m_bIsConnected( false )
 {
   m_id = 0;
+  m_configFlags = StoreNewItemsInArmouryChest;
   m_currentStance = Stance::Passive;
   m_onlineStatus = 0;
   m_status = ActorStatus::Idle;

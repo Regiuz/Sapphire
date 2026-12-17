@@ -5,6 +5,7 @@
 
 #include "Territory/Territory.h"
 
+#include "Inventory/Crystal.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 
@@ -56,8 +57,7 @@ void Player::initInventory()
   // gil contianer
   setupContainer( Currency, 11, "charaiteminventory", true );
 
-  // crystals??
-  setupContainer( Crystal, 11, "charaiteminventory", true );
+  setupContainer( Crystal, Inventory::CrystalSlotCount, "charaiteminventory", true );
 
   // armory weapons - 0
   setupContainer( ArmoryMain, inventorySize, "charaiteminventory", true );
@@ -379,77 +379,50 @@ void Player::removeCurrency( Common::CurrencyType type, uint32_t amount )
 }
 
 
+namespace
+{
+  void sendCrystalUpdate( Entity::Player& player, const Sapphire::Item& item )
+  {
+    const auto seq = player.getNextInventorySequence();
+    auto pUpdate = makeZonePacket< FFXIVIpcItemOperation >( player.getId() );
+    pUpdate->data().contextId = seq;
+    pUpdate->data().srcStorageId = Crystal;
+    pUpdate->data().srcStack = item.getStackSize();
+    pUpdate->data().srcContainerIndex = Inventory::crystalSlot( item.getId() );
+    pUpdate->data().srcEntity = player.getId();
+    pUpdate->data().srcCatalogId = item.getId();
+    pUpdate->data().operationType = ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
+    server().queueForPlayer( player.getCharacterId(), pUpdate );
+
+    auto pBatch = makeZonePacket< FFXIVIpcItemOperationBatch >( player.getId() );
+    pBatch->data().contextId = seq;
+    pBatch->data().operationId = seq;
+    pBatch->data().operationType = pUpdate->data().operationType;
+    server().queueForPlayer( player.getCharacterId(), pBatch );
+  }
+}// namespace
+
 void Player::addCrystal( Common::CrystalType type, uint32_t amount )
 {
-  auto currItem = m_storageMap[ Crystal ]->getItem( static_cast< uint8_t >( type ) - 1 );
-
-  if( !currItem )
-  {
-    // TODO: map currency type to itemid
-    currItem = createItem( static_cast< uint8_t >( type ) + 1 );
-    m_storageMap[ Crystal ]->setItem( static_cast< uint8_t >( type ) - 1, currItem );
-  }
-
-  uint32_t currentAmount = currItem->getStackSize();
-
-  currItem->setStackSize( currentAmount + amount );
-
-  writeItem( currItem );
-
-  writeInventory( Crystal );
-
-  auto seq = getNextInventorySequence();
-
-  auto invUpdate = makeZonePacket< FFXIVIpcItemOperation >( getId() );
-  invUpdate->data().contextId = seq;
-  invUpdate->data().srcStorageId = Common::InventoryType::Currency;
-  invUpdate->data().srcStack = currItem->getStackSize();
-  invUpdate->data().srcContainerIndex = static_cast< int16_t >( type ) - 1;
-  invUpdate->data().srcEntity = getId();
-  invUpdate->data().srcCatalogId = currItem->getId();
-  invUpdate->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invUpdate );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-  invTransFinPacket->data().contextId = seq;
-  invTransFinPacket->data().operationId = seq;
-  invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invTransFinPacket );
-  server().queueForPlayer( getCharacterId(), makeActorControlSelf( getId(), ItemObtainIcon, static_cast< uint8_t >( type ) + 1, amount ) );
+  const auto catalogId = Inventory::crystalItemId( type );
+  if( Inventory::isCrystal( catalogId ) )
+    addItem( catalogId, amount );
 }
 
 void Player::removeCrystal( Common::CrystalType type, uint32_t amount )
 {
-  auto currItem = m_storageMap[ Crystal ]->getItem( static_cast< uint8_t >( type ) - 1 );
-
-  if( !currItem )
+  const auto catalogId = Inventory::crystalItemId( type );
+  if( !amount || !Inventory::isCrystal( catalogId ) )
     return;
 
-  uint32_t currentAmount = currItem->getStackSize();
-  if( amount > currentAmount )
-    currItem->setStackSize( 0 );
-  else
-    currItem->setStackSize( currentAmount - amount );
+  auto pItem = getItemAt( Crystal, Inventory::crystalSlot( catalogId ) );
+  if( !pItem || pItem->getId() != catalogId )
+    return;
 
-  writeItem( currItem );
-
-  auto seq = getNextInventorySequence();
-
-  auto invUpdate = makeZonePacket< FFXIVIpcItemOperation >( getId() );
-  invUpdate->data().contextId = seq;
-  invUpdate->data().srcStorageId = Common::InventoryType::Currency;
-  invUpdate->data().srcStack = currItem->getStackSize();
-  invUpdate->data().srcContainerIndex = static_cast< int16_t >( type ) - 1;
-  invUpdate->data().srcEntity = getId();
-  invUpdate->data().srcCatalogId = currItem->getId();
-  invUpdate->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invUpdate );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-  invTransFinPacket->data().contextId = seq;
-  invTransFinPacket->data().operationId = seq;
-  invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invTransFinPacket );
+  const auto count = pItem->getStackSize();
+  pItem->setStackSize( count - std::min( count, amount ) );
+  writeItem( pItem );
+  sendCrystalUpdate( *this, *pItem );
 }
 
 void Player::sendInventory()
@@ -472,6 +445,15 @@ void Player::sendGearInventory()
 Player::InvSlotPairVec Player::getSlotsOfItemsInInventory( uint32_t catalogId )
 {
   InvSlotPairVec outVec;
+  if( Inventory::isCrystal( catalogId ) )
+  {
+    const auto slot = Inventory::crystalSlot( catalogId );
+    auto pItem = getItemAt( Crystal, slot );
+    if( pItem && pItem->getId() == catalogId && pItem->getStackSize() )
+      outVec.emplace_back( Crystal, static_cast< int8_t >( slot ) );
+    return outVec;
+  }
+
   for( auto i : { Bag0, Bag1, Bag2, Bag3 } )
   {
     auto inv = m_storageMap[ i ];
@@ -538,14 +520,12 @@ uint32_t Player::getCurrency( CurrencyType type )
 
 uint32_t Player::getCrystal( CrystalType type )
 {
-
-  auto currItem = m_storageMap[ Crystal ]->getItem( static_cast< uint8_t >( type ) - 1 );
-
-  if( !currItem )
+  const auto catalogId = Inventory::crystalItemId( type );
+  if( !Inventory::isCrystal( catalogId ) )
     return 0;
 
-  return currItem->getStackSize();
-
+  auto pItem = getItemAt( Crystal, Inventory::crystalSlot( catalogId ) );
+  return pItem && pItem->getId() == catalogId ? pItem->getStackSize() : 0;
 }
 
 void Player::writeInventory( InventoryType type )
@@ -574,7 +554,8 @@ void Player::writeInventory( InventoryType type )
   if( storage->isMultiStorage() )
     query += " AND storageId = " + std::to_string( static_cast< uint16_t >( type ) );
 
-  db.execute( query );
+  // Keep successive snapshots of the same bag in order when multiple rewards arrive.
+  db.directExecute( query );
 }
 
 void Player::writeItem( ItemPtr pItem ) const
@@ -629,11 +610,43 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto itemInfo = exdData.getRow< Excel::Item >( catalogId );
 
-  // if item data doesn't exist or it's a blank field
-  if( !itemInfo || itemInfo->data().EquipLevel == 0 )
-  {
+  if( !itemInfo || !quantity )
     return nullptr;
+
+  if( Inventory::isCrystal( catalogId ) )
+  {
+    const auto slot = Inventory::crystalSlot( catalogId );
+    auto pItem = getItemAt( Crystal, slot );
+    const auto capacity = itemInfo->data().StackMax;
+    if( !canMerge || quantity > capacity )
+      return nullptr;
+
+    if( pItem )
+    {
+      if( pItem->getId() != catalogId || pItem->getStackSize() > capacity - quantity )
+        return nullptr;
+
+      pItem->setStackSize( pItem->getStackSize() + quantity );
+      writeItem( pItem );
+    }
+    else
+    {
+      pItem = createItem( catalogId, quantity );
+      if( !pItem )
+        return nullptr;
+      updateContainer( Crystal, slot, pItem );
+    }
+
+    if( !silent )
+    {
+      sendCrystalUpdate( *this, *pItem );
+      server().queueForPlayer( getCharacterId(), makeActorControlSelf( getId(), ItemObtainIcon, catalogId, quantity ) );
+    }
+    return pItem;
   }
+
+  if( !itemInfo->data().EquipLevel )
+    return nullptr;
 
   quantity = std::min< uint32_t >( quantity, itemInfo->data().StackMax );
 
@@ -645,13 +658,11 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
 
   std::vector< uint16_t > bags = { Bag0, Bag1, Bag2, Bag3 };
 
-  // add the related armoury bag to the applicable bags and try and fill a free slot there before falling back to regular inventory
-  // EXD TODO: wtf...
-  if( itemInfo->data().Slot > 0 && getConfigFlags() & StoreNewItemsInArmouryChest )
+  if( getConfigFlags() & StoreNewItemsInArmouryChest )
   {
-    auto bag = World::Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( itemInfo->data().Slot );
-
-    bags.insert( bags.begin(), bag );
+    const auto armory = ItemMgr::getCharaEquipSlotCategoryToArmoryId( itemInfo->data().Slot );
+    if( armory )
+      bags.insert( bags.begin(), armory );
   }
 
   for( auto bag : bags )
@@ -760,6 +771,16 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
 
 bool Player::removeItem( uint32_t catalogId, uint32_t quantity, bool isHq )
 {
+  if( Inventory::isCrystal( catalogId ) )
+  {
+    const auto type = Inventory::crystalType( catalogId );
+    if( isHq || getCrystal( type ) < quantity )
+      return false;
+
+    removeCrystal( type, quantity );
+    return true;
+  }
+
   std::vector< uint16_t > bags = { Bag0, Bag1, Bag2, Bag3 };
 
   for( auto bag : bags )
@@ -948,30 +969,25 @@ void Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t t
 {
   auto fromItem = m_storageMap[ fromInventoryId ]->getItem( fromSlotId );
   auto toItem = m_storageMap[ toInventoryId ]->getItem( toSlot );
-  auto& itemMap = m_storageMap[ fromInventoryId ]->getItemMap();
 
-  if( fromItem == nullptr || toItem == nullptr )
+  if( !fromItem || !toItem )
     return;
 
-  // An item is being moved from bag0-3 to equippment, meaning
-  // the swapped out item will be placed in the matching armory.
-  if( World::Manager::ItemMgr::isEquipment( toInventoryId )
-      && !World::Manager::ItemMgr::isEquipment( fromInventoryId )
-      && !World::Manager::ItemMgr::isArmory( fromInventoryId ) )
+  // If the armoury section is full, return the unequipped item to the vacated bag slot.
+  if( ItemMgr::isEquipment( toInventoryId ) && fromInventoryId <= Bag3 )
   {
-    updateContainer( fromInventoryId, fromSlotId, nullptr );
-    auto& exdData = Common::Service< Data::ExdData >::ref();
-    auto itemInfo = exdData.getRow< Excel::Item >( toItem->getId() );
-    fromInventoryId = World::Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( static_cast< Common::EquipSlotCategory >( itemInfo->data().Slot ) );
-    auto freeSlot = m_storageMap[ fromInventoryId ]->getFreeSlot();
-    if( freeSlot < 0 )
-      return;
-
-    fromSlotId = static_cast< uint8_t >( freeSlot );
+    const auto armory = ItemMgr::getCharaEquipSlotCategoryToArmoryId( toItem->getSlot() );
+    if( armory )
+    {
+      const auto slot = getFreeContainerSlot( armory );
+      if( slot.second >= 0 )
+      {
+        updateContainer( fromInventoryId, fromSlotId, nullptr );
+        fromInventoryId = armory;
+        fromSlotId = slot.second;
+      }
+    }
   }
-
-  auto containerTypeFrom = World::Manager::ItemMgr::getContainerType( fromInventoryId );
-  auto containerTypeTo = World::Manager::ItemMgr::getContainerType( toInventoryId );
 
   updateContainer( toInventoryId, toSlot, fromItem );
   updateContainer( fromInventoryId, fromSlotId, toItem );
