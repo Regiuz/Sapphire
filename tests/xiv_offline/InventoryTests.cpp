@@ -98,6 +98,42 @@ namespace Sapphire::World::Tests
       auto pOverflow = player.addItem( weapon );
       return pOverflow && player.getItemAt( Bag0, 2 ) == pOverflow;
     }
+
+    bool checkLegacyCrystals( Entity::Player& player )
+    {
+      auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      const auto fire = player.getItemAt( Crystal, 6 )->getUId();
+      const auto ice = player.getItemAt( Crystal, 7 )->getUId();
+      auto pOther = player.createItem( 2, 5 );
+      if( !pOther )
+        return false;
+
+      // Two icons for one Fire Crystal stack, a separate Ice Crystal stack,
+      // and a different Fire Shard stack whose destination is already occupied.
+      db.directExecute( fmt::format( "UPDATE charaglobalitem SET stack = IF(itemId = {}, 126, 165) "
+                                     "WHERE CharacterId = 0 AND itemId IN ({}, {})", fire, fire, ice ) );
+      db.directExecute( "UPDATE charaiteminventory SET container_6 = 0, container_7 = 0 "
+                        "WHERE CharacterId = 0 AND storageId = 2001" );
+      db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_3 = {}, container_4 = {}, "
+                                     "container_5 = {}, container_6 = {} WHERE CharacterId = 0 AND storageId = 0",
+                                     fire, fire, ice, pOther->getUId() ) );
+      for( int login = 0; login < 2; ++login )
+      {
+        auto pLoaded = Entity::make_Player();
+        pLoaded->initInventory();
+        auto pBagStack = pLoaded->getItemAt( Bag0, 6 );
+        if( pLoaded->getCrystal( FireCrystal ) != 126 || pLoaded->getCrystal( IceCrystal ) != 165 ||
+            pLoaded->getItemAt( Crystal, 6 )->getUId() != fire || pLoaded->getItemAt( Crystal, 7 )->getUId() != ice ||
+            pLoaded->getItemAt( Bag0, 3 ) || pLoaded->getItemAt( Bag0, 4 ) || pLoaded->getItemAt( Bag0, 5 ) ||
+            !pBagStack || pBagStack->getUId() != pOther->getUId() || pBagStack->getStackSize() != 5 ||
+            pLoaded->getCrystal( FireShard ) != 1 || !pLoaded->getItemAt( Bag0, 2 ) )
+          return false;
+      }
+
+      auto rows = db.query( "SELECT container_3, container_4, container_5 FROM charaiteminventory "
+                            "WHERE CharacterId = 0 AND storageId = 0" );
+      return rows && rows->next() && !rows->getUInt64( 1 ) && !rows->getUInt64( 2 ) && !rows->getUInt64( 3 );
+    }
   }// namespace
 
   bool testInventory()
@@ -131,10 +167,17 @@ namespace Sapphire::World::Tests
         Logger::error( "Inventory reload failed" );
     }
 
+    if( passed )
+    {
+      passed = checkLegacyCrystals( *pPlayer );
+      if( !passed )
+        Logger::error( "Legacy crystal inventory recovery failed" );
+    }
+
     db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3500)" );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     if( passed )
-      Logger::info( "Crystal stacks, armoury categories, opt-out, overflow and inventory reload passed" );
+      Logger::info( "Crystal stacks, legacy bag recovery, armoury categories, opt-out, overflow and inventory reload passed" );
     return passed;
   }
 }// namespace Sapphire::World::Tests

@@ -10,6 +10,7 @@
 #include "Network/PacketWrappers/PlayerSetupPacket.h"
 
 #include "Manager/TerritoryMgr.h"
+#include "Inventory/Crystal.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 #include "Manager/ItemMgr.h"
@@ -744,6 +745,32 @@ ItemPtr Player::createItem( uint32_t catalogId, uint32_t quantity, bool isHq )
   return pItem;
 }
 
+namespace
+{
+  // Old saves may reference the same stack in several bag slots. Move each
+  // reference atomically, without changing the item record or adding its count.
+  bool moveBagCrystal( uint64_t characterId, uint16_t bag, uint16_t slot, const Item& item )
+  {
+    auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+    const auto dest = Inventory::crystalSlot( item.getId() );
+    const auto storage = static_cast< uint16_t >( Crystal );
+    const auto containers = fmt::format(
+      "charaiteminventory b JOIN charaiteminventory c ON c.CharacterId = b.CharacterId AND c.storageId = {}", storage );
+    const auto source = fmt::format( "b.CharacterId = {} AND b.storageId = {}", characterId, bag );
+    db.directExecute( fmt::format(
+      "UPDATE {} JOIN charaglobalitem i ON i.CharacterId = b.CharacterId AND i.itemId = b.container_{} "
+      "SET c.container_{} = {}, b.container_{} = 0 "
+      "WHERE {} AND i.itemId = {} AND i.catalogId = {} AND i.deleted = 0 AND COALESCE(c.container_{}, 0) IN (0, {})",
+      containers, slot, dest, item.getUId(), slot, source, item.getUId(), item.getId(), dest, item.getUId() ) );
+
+    // A missing container or a different stack in the destination must leave
+    // the bag intact. Only mirror a confirmed move into the login snapshot.
+    auto result = db.query( fmt::format( "SELECT 1 FROM {} WHERE {} AND b.container_{} = 0 AND c.container_{} = {}",
+                                         containers, source, slot, dest, item.getUId() ) );
+    return result && result->next();
+  }
+}// namespace
+
 bool Player::loadInventory()
 {
   auto& itemMgr = Common::Service< World::Manager::ItemMgr >::ref();
@@ -817,6 +844,28 @@ bool Player::loadInventory()
   }
 
   bagRes.reset();
+
+  auto& crystals = m_storageMap[ Crystal ];
+  for( const auto bag : { Bag0, Bag1, Bag2, Bag3 } )
+  {
+    auto& container = m_storageMap[ bag ];
+    for( uint16_t slot = 0; slot < container->getMaxSize(); ++slot )
+    {
+      auto pItem = container->getItem( slot );
+      if( !pItem || !Inventory::isCrystal( pItem->getId() ) )
+        continue;
+
+      const auto dest = Inventory::crystalSlot( pItem->getId() );
+      auto pExisting = crystals->getItem( dest );
+      if( pExisting && pExisting->getUId() != pItem->getUId() )
+        continue;
+      if( !moveBagCrystal( m_characterId, bag, slot, *pItem ) )
+        continue;
+
+      crystals->setItem( dest, pItem );
+      container->removeItem( slot, false );
+    }
+  }
 
   auto currencyRes = db.query(fmt::format("SELECT storageId, "
     "container_0, container_1, container_2, container_3, container_4, "
