@@ -85,6 +85,7 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
 
   setZoneHandler( Move, "Move", &GameConnection::moveHandler );
 
+  setZoneHandler( SelectLootAction, "SelectLootAction", &GameConnection::selectLootAction );
   setZoneHandler( ClientItemOperation, "ItemOperation", &GameConnection::itemOperation );
 
   setZoneHandler( BuildPresetHandler, "BuildPresetHandler", &GameConnection::buildPresetHandler );

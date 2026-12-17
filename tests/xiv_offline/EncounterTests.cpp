@@ -17,6 +17,10 @@
 #include <Manager/EventMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
+#include <Network/GameConnection.h>
+#include <Network/PacketWrappers/LootPacket.h>
+#include <cstring>
+#include <Network/Hive.h>
 #include <Script/ScriptMgr.h>
 #include <Territory/InstanceContent.h>
 #include <Territory/Dungeon.h>
@@ -382,6 +386,7 @@ namespace Sapphire::World::Tests
     };
     auto& dungeon = instance.getDungeon();
     auto pPlayer = Entity::make_Player();
+    pPlayer->initInventory();
     pPlayer->setId( 0x10000003 );
     pPlayer->setTerritoryId( instance.getGuId() );
     pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
@@ -539,7 +544,82 @@ namespace Sapphire::World::Tests
       }
     }
     tick();
-    for( size_t i = 0; i < route.at( "treasure" ).size(); ++i )
+    const auto rights = dungeon.getLootRights( *pPlayer );
+    if( rights.size() != route.at( "treasure" ).size() )
+      return failed( __LINE__ );
+    if( !rights.empty() )
+    {
+      const auto& last = rights.back();
+      if( !last.Valid || !last.ItemId || !last.TreasureId || last.Quantity != 1 || last.Choice ||
+          last.TimeLeft <= 0 || last.TimeLeft > last.TimeLimit || last.TimeLimit != 300 ||
+          dungeon.vote( *pPlayer, "list" ).find( "Treasure (" ) != 0 )
+        return failed( __LINE__ );
+
+      // UI requests contain a 32-bit slot. Never truncate it to the result packet's byte.
+      auto select = [ & ]( uint32_t slot, uint8_t action ) {
+        return dungeon.selectLoot( *pPlayer, last.TreasureId, slot, action );
+      };
+      pPlayer->setTerritoryId( 0 );
+      if( !select( last.Slot, 5 ).empty() || !dungeon.getLootRights( *pPlayer ).empty() )
+        return failed( __LINE__ );
+      pPlayer->setTerritoryId( instance.getGuId() );
+      if( !select( last.Slot + 256, 5 ).empty() || !select( last.Slot, 0 ).empty() ||
+          !dungeon.selectLoot( *pPlayer, 0, last.Slot, 5 ).empty() ||
+          dungeon.getLootRights( *pPlayer ).size() != rights.size() )
+        return failed( __LINE__ );
+
+      if( last.Right == 1 && select( last.Slot, 1 ).find( "Your current job" ) != 0 )
+        return failed( __LINE__ );
+      // Feed the 3.3 wire layout to the actual handler, including a truncated selection.
+      using namespace Network::Packets;
+      auto pRight = makeZonePacket< FFXIVIpcLootRight >( pPlayer->getId() );
+      pRight->data() = last;
+      const auto bytes = pRight->getContent();
+      const auto header = sizeof( FFXIVARR_IPC_HEADER );
+      if( bytes.size() != header + 56 || bytes[ 2 ] != 0xB9 || bytes[ 3 ] != 1 ||
+          bytes[ header + 26 ] != last.Slot || bytes[ header + 27 ] != last.Right || bytes[ header + 29 ] != 1 )
+        return failed( __LINE__ );
+
+      using WorldPackets::Client::LootAction;
+      auto checkRoll = [ & ]( LootAction action, uint8_t result, uint8_t roll ) {
+        auto packet = makeLootActionResult( pPlayer->getId(), last.TreasureId, 3, action, 72 )->getContent();
+        return packet.size() == header + 16 && packet[ 2 ] == 0xBA && packet[ 3 ] == 1 &&
+               packet[ header + 4 ] == 3 && packet[ header + 8 ] == result && packet[ header + 9 ] == roll;
+      };
+      if( !checkRoll( LootAction::Need, 0, 72 ) || !checkRoll( LootAction::Greed, 1, 72 ) ||
+          !checkRoll( LootAction::Pass, 4, 0 ) )
+        return failed( __LINE__ );
+      const auto resolved = makeLootResult( pPlayer->getId(), last.TreasureId, 3, 0x10000009 )->getContent();
+      if( resolved.size() != header + 16 || resolved[ 2 ] != 0xD3 || resolved[ 3 ] != 2 ||
+          resolved[ header + 4 ] != 3 || resolved[ header + 8 ] != 9 || resolved[ header + 11 ] != 0x10 )
+        return failed( __LINE__ );
+
+      Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+      FFXIVARR_PACKET_RAW request{};
+      request.data.resize( header + 8 );
+      request.data[ 2 ] = 0xB5;
+      request.data[ 3 ] = 1;
+      std::memcpy( request.data.data() + header, &last.TreasureId, sizeof( last.TreasureId ) );
+      request.data[ header + 4 ] = last.Slot;
+      connection.selectLootAction( request, *pPlayer );
+      if( dungeon.getLootRights( *pPlayer ).size() != rights.size() )
+        return failed( __LINE__ );
+
+      request.data.resize( header + 16 );
+      request.data[ header + 8 ] = 5;
+      connection.selectLootAction( request, *pPlayer );
+      connection.selectLootAction( request, *pPlayer );
+      if( !select( last.Slot, 5 ).empty() )
+        return failed( __LINE__ );
+      const auto remaining = dungeon.getLootRights( *pPlayer );
+      if( remaining.size() + 1 != rights.size() )
+        return failed( __LINE__ );
+      for( size_t i = 0; i < remaining.size(); ++i )
+        if( remaining[ i ].TreasureId != rights[ i ].TreasureId || remaining[ i ].Slot != rights[ i ].Slot ||
+            remaining[ i ].ItemId != rights[ i ].ItemId || remaining[ i ].Order != rights[ i ].Order )
+          return failed( __LINE__ );
+    }
+    for( size_t i = 1; i < rights.size(); ++i )
       if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
         return failed( __LINE__ );
     if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." ||

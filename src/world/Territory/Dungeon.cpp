@@ -4,16 +4,11 @@
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
 #include <Encounter/Encounter.h>
-#include <Exd/ExdData.h>
 #include <Manager/LootTableMgr.h>
-#include <Manager/ItemMgr.h>
 #include <Manager/PlayerMgr.h>
 #include <Manager/WarpMgr.h>
-#include <Network/Util/PacketUtil.h>
-#include <Random/RNGMgr.h>
 #include <Service.h>
 #include <Util/UtilMath.h>
-#include <xiv_offline/OfflineParty.h>
 
 #include <algorithm>
 #include <fstream>
@@ -147,6 +142,7 @@ namespace Sapphire::World
 
   void Dungeon::update( uint64_t tickCount )
   {
+    m_tickCount = tickCount;
     if( m_step < m_steps.size() && !m_steps[ m_step ].encounters.empty() )
     {
       bool complete = true;
@@ -202,96 +198,5 @@ namespace Sapphire::World
         move( *step.destination );
       finishStep();
     }
-  }
-
-  void Dungeon::awardTreasure()
-  {
-    for( auto& treasure : m_treasure )
-    {
-      if( treasure.awarded || m_instance.getEncounter( treasure.encounter )->getStatus() != Encounter::EncounterStatus::SUCCESS )
-        continue;
-      treasure.awarded = true;
-      auto& loot = Common::Service< Manager::LootTableMgr >::ref();
-      const auto results = loot.rollLoot( treasure.table );
-      for( const auto& item : results.items )
-        for( uint32_t i = 0; i < item.quantity; ++i )
-          m_drops.push_back( { item.id } );
-      if( !results.isEmpty() )
-        for( const auto& [ id, pPlayer ] : m_instance.getPlayers() )
-          if( pPlayer && pPlayer->isConnected() && !OfflineParty::isCompanion( id ) )
-            Network::Util::Packet::sendChat( *pPlayer, Common::ChatType::SystemMessage, vote( *pPlayer, "list" ) );
-    }
-  }
-
-  std::string Dungeon::vote( Entity::Player& player, const std::string& choice )
-  {
-    if( !m_instance.isPlayerBound( player.getId() ) || player.getTerritoryId() != m_instance.getGuId() || m_drops.empty() )
-      return "No treasure awaiting a roll.";
-    auto& drop = m_drops.front();
-    const auto itemId = drop.item;
-    auto& exd = Common::Service< Data::ExdData >::ref();
-    auto pItem = exd.getRow< Excel::Item >( itemId );
-    if( !pItem )
-      return "Unknown treasure item.";
-    const std::string item = pItem->getString( pItem->data().Text.SGL );
-    if( choice != "need" && choice != "greed" && choice != "pass" )
-      return "Treasure (" + std::to_string( m_drops.size() ) + ") - " + item + ". Use !loot need, !loot greed or !loot pass.";
-
-    if( choice == "need" )
-    {
-      auto pJobs = exd.getRow< Excel::ClassJobCategory >( pItem->data().CondClassJob );
-      const auto job = static_cast< size_t >( player.getClass() );
-      if( !pJobs || job >= std::size( pJobs->data().ClassJob ) || !pJobs->data().ClassJob[ job ] )
-        return "Your current job cannot roll Need on this item.";
-    }
-    if( choice != "pass" && pItem->data().OnlyOne )
-    {
-      Inventory::InventoryContainerPair location;
-      const auto armory = static_cast< Common::InventoryType >( Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( pItem->data().Slot ) );
-      if( player.findFirstItemWithId( itemId, location, { Common::Bag0, Common::Bag1, Common::Bag2, Common::Bag3, Common::GearSet0, armory } ) )
-        return "You already have this unique item. Use !loot pass.";
-    }
-
-    // Retrying a failed inventory write must not generate a different roll.
-    if( !drop.playerRoll )
-    {
-      auto roll = Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< int >( 1, 99 );
-      drop.playerRoll = roll.next();
-      for( auto& pMember : OfflineParty::getLootCandidates( player, itemId ) )
-      {
-        const auto value = roll.next();
-        if( value > drop.companionRoll )
-        {
-          drop.companionRoll = value;
-          drop.winner = pMember;
-        }
-      }
-    }
-    const auto playerRoll = choice == "need" ? drop.playerRoll : 0;
-    auto pWinner = drop.companionRoll > playerRoll ? drop.winner.lock() : nullptr;
-    const auto best = pWinner ? drop.companionRoll : playerRoll;
-    std::string result;
-    if( pWinner )
-    {
-      if( !OfflineParty::grantLoot( player, pWinner->getId(), itemId ) )
-        return "Could not save companion gear. The item is still pending.";
-      result = pWinner->getName() + " won " + item;
-    }
-    else if( choice != "pass" )
-    {
-      if( !player.addItem( itemId ) )
-        return "Cannot receive treasure. Free up inventory space and try again.";
-      result = "You won " + item;
-    }
-    else
-      result = "Passed on " + item;
-    m_drops.pop_front();
-    if( best )
-      result += " (Need " + std::to_string( best ) + ")";
-    else if( choice == "greed" )
-      result += " (Greed " + std::to_string( drop.playerRoll ) + ")";
-    if( !m_drops.empty() )
-      result += ". " + vote( player, "list" );
-    return result;
   }
 }// namespace Sapphire::World

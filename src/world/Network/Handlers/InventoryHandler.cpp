@@ -5,6 +5,12 @@
 #include <Network/PacketContainer.h>
 #include <Network/PacketDef/Zone/ClientZoneDef.h>
 
+#include <Network/PacketDef/Zone/Loot.h>
+#include <Manager/TerritoryMgr.h>
+#include <Territory/Dungeon.h>
+#include <Territory/InstanceContent.h>
+
+#include "Network/Util/PacketUtil.h"
 #include "Network/GameConnection.h"
 #include "Network/PacketWrappers/ServerNoticePacket.h"
 
@@ -18,6 +24,25 @@ using namespace Sapphire::Common;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::Packets::WorldPackets::Client;
+
+void Sapphire::Network::GameConnection::selectLootAction( const Packets::FFXIVARR_PACKET_RAW& inPacket,
+                                                          Entity::Player& player )
+{
+  if( inPacket.data.size() < sizeof( FFXIVARR_IPC_HEADER ) + sizeof( FFXIVIpcSelectLootAction ) )
+    return;
+
+  auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
+  auto pZone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
+  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+  if( !pInstance )
+    return;
+
+  const auto packet = ZoneChannelPacket< FFXIVIpcSelectLootAction >( inPacket );
+  const auto& data = packet.data();
+  const auto result = pInstance->getDungeon().selectLoot( player, data.TreasureId, data.Slot, data.Action );
+  if( !result.empty() )
+    Util::Packet::sendChat( player, Common::ChatType::SystemMessage, result );
+}
 
 void Sapphire::Network::GameConnection::itemOperation( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                        Entity::Player& player )

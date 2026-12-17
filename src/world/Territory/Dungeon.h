@@ -2,6 +2,7 @@
 
 #include <Common.h>
 #include "ForwardsZone.h"
+#include <Network/PacketDef/Zone/Loot.h>
 
 #include <deque>
 #include <optional>
@@ -18,6 +19,10 @@ namespace Sapphire::World
     void load( const std::string& name );
     void update( uint64_t tickCount );
     void interact( Entity::Player& player, Entity::EventObject& object );
+    using LootRight = Network::Packets::WorldPackets::Server::FFXIVIpcLootRight;
+    std::vector< LootRight > getLootRights( Entity::Player& player ) const;
+    void sendLootRights( Entity::Player& player ) const;
+    std::string selectLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, uint8_t action );
     std::string vote( Entity::Player& player, const std::string& choice );
     const std::optional< Common::Vector3 >& getCheckpoint() const;
 
@@ -40,6 +45,8 @@ namespace Sapphire::World
     void beginStep();
     void finishStep();
     void awardTreasure();
+    bool canRoll( const Entity::Player& player ) const;
+    void sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId ) const;
 
     InstanceContent& m_instance;
     std::vector< Step > m_steps;
@@ -48,11 +55,17 @@ namespace Sapphire::World
     std::optional< Common::Vector3 > m_checkpoint;
     size_t m_step{ 0 };
     struct Drop {
+      uint32_t treasureId;
+      uint8_t slot;
       uint32_t item;
+      uint32_t order;
+      uint64_t expiresAt;
       int playerRoll{ 0 };
       int companionRoll{ 0 };
       std::weak_ptr< Entity::Player > winner;
     };
+    uint64_t m_tickCount{ 0 };
+    uint32_t m_nextOrder{ 0 };
     std::deque< Drop > m_drops;
   };
 }// namespace Sapphire::World

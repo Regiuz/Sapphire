@@ -752,6 +752,8 @@ Sapphire::InstanceContent::onEnterTerritory( Entity::Player& player, uint32_t ev
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   scriptMgr.onInstanceEnterTerritory( *this, player, eventId, param1, param2 );
+  if( m_pDungeon )
+    m_pDungeon->sendLootRights( player );
 
   if( !hasPlayerPreviouslySpawned( player ) )
   {
