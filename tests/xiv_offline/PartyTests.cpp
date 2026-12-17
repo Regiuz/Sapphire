@@ -52,6 +52,7 @@
 #include "Manager/FateMgr.h"
 #include "Math/CalcStats.h"
 #include "Network/PacketWrappers/HudParamPacket.h"
+#include "Network/PacketWrappers/InitZonePacket.h"
 #include "Network/PacketWrappers/ModelEquipPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
 #include "Network/PacketWrappers/PlayerSpawnPacket.h"
@@ -178,6 +179,15 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->setTerritoryTypeId( pZone->getTerritoryTypeId() );
   pOwner->setPos( start, false );
   std::strcpy( pOwner->m_name, "Local Test" );
+  static_assert( offsetof( FFXIVIpcInitZone, Flag ) == 0x11 );
+  pOwner->setIsLogin( true );
+  if( InitZonePacket( *pOwner, *pZone ).data().Flag != 1 )
+    return false;
+  pOwner->setIsLogin( false );
+  if( InitZonePacket( *pOwner, *pCity ).data().Flag || InitZonePacket( *pOwner, *pZone ).data().Flag )
+    return false;
+  Logger::info( "Play Guide login and subsequent area-change flags passed" );
+
   playerMgr.m_playerMapById[ pOwner->getId() ] = pOwner;
   if( !testPlayerConditions( *pOwner ) )
     return false;

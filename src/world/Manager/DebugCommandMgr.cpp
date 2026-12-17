@@ -291,8 +291,7 @@ void DebugCommandMgr::set( char* data, Entity::Player& player, std::shared_ptr< 
   else if( subCommand == "discovery_reset" )
   {
     player.resetDiscovery();
-    player.setIsLogin( true );
-    playerMgr.sendZoneInSetup( player );
+    Network::Util::Packet::sendPlayerSetup( player );
   }
   else if( subCommand == "classjob" )
   {
@@ -578,9 +577,7 @@ void DebugCommandMgr::add( char* data, Entity::Player& player, std::shared_ptr< 
   else if( subCommand == "unlockall" )
   {
     player.fillRewardFlags();
-
-    player.setIsLogin( true );
-    playerMgr.sendZoneInSetup( player );
+    Network::Util::Packet::sendPlayerSetup( player );
   }
   else if( subCommand == "effect" )
   {

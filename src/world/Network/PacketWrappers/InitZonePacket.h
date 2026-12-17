@@ -6,9 +6,6 @@
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
 
-  /**
-  * @brief The Ping response packet.
-  */
   class InitZonePacket : public ZoneChannelPacket< FFXIVIpcInitZone >
   {
   public:
@@ -24,7 +21,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.TerritoryType = territory.getTerritoryTypeId();
       m_data.TerritoryIndex = 0;
       m_data.WeatherId = static_cast< uint8_t >( territory.getCurrentWeather() );
-      m_data.Flag = 1;
+      // Bit 0 selects login preferences instead of area-change preferences for the Play Guide.
+      m_data.Flag = player.isLogin() ? 1 : 0;
       m_data.FestivalEid0 = territory.getCurrentFestival().first;
       m_data.FestivalPid0 = territory.getCurrentFestival().second;
       //m_data.LayoutId = 85915;
