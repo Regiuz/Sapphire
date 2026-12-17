@@ -517,6 +517,7 @@ void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::Ga
   if( !enabled )
     return;
 
+  LivingWorld::addActionTargets( source, targets );
   for( const auto& [ id, state ] : rosters )
   {
     auto pOwner = state.pOwner.lock();
@@ -546,6 +547,9 @@ void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::Ga
 
 bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& target, bool includeDead )
 {
+  if( LivingWorld::isVisitor( source.getId() ) || LivingWorld::isVisitor( target.getId() ) )
+    return LivingWorld::canResolveAction( source, target );
+
   if( !isCompanion( source.getId() ) && !isCompanion( target.getId() ) )
     return true;
 
@@ -559,16 +563,23 @@ bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& targe
   return false;
 }
 
-Entity::PlayerPtr OfflineParty::createAdventurer( uint32_t id, const std::string& name, uint8_t race, uint8_t job, uint8_t level )
+Entity::PlayerPtr OfflineParty::createAdventurer( Entity::Player& owner, uint32_t id, const std::string& name, uint8_t race,
+                                                  uint8_t job, uint8_t level )
 {
   auto pActor = Entity::make_Player();
   pActor->setId( id );
   pActor->m_characterId = 0x7ffe000000000000ULL | id;
   setAppearance( *pActor, name, race, id % 8 );
+  pActor->m_customize[ Common::CharaLook::Height ] = 20 + id * 17 % 65;
+  pActor->m_customize[ Common::CharaLook::HairStyle ] = 1 + ( id / 3 ) % 4;
+  pActor->m_customize[ Common::CharaLook::FaceType ] = 1 + ( id / 5 ) % 3;
   pActor->setClassJob( static_cast< Common::ClassJob >( job ) );
   pActor->setLevel( level );
   CompanionGear gear;
   refreshStats( *pActor, gear );
+  pActor->m_tp = 1000;
+  pActor->setLoadingComplete( true );
+  pActor->m_inRangePlayers.insert( owner.getAsPlayer() );
   return pActor;
 }
 

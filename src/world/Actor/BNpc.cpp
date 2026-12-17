@@ -27,6 +27,7 @@
 #include "WorldServer.h"
 #include "xiv_offline/OfflineRules.h"
 #include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/LivingWorld.h"
 #include "Session.h"
 #include "Chara.h"
 #include "BNpc.h"
@@ -949,6 +950,12 @@ void BNpc::onDeath()
   {
     const auto& pHateEntry = hatePair.second;
     auto pPlayer = pHateEntry->m_pChara->getAsPlayer();
+    if( pPlayer && LivingWorld::isVisitor( pPlayer->getId() ) )
+    {
+      LivingWorld::credit( *pPlayer, *this );
+      continue;
+    }
+
     // The owner's kill event already distributes companion experience.
     if( pPlayer && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {

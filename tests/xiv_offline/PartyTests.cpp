@@ -34,6 +34,7 @@
 #include <Manager/LootTableMgr.h>
 #include "CompanionNavigation.h"
 #include "LivingWorld.h"
+#include "AdventurerTasks.h"
 #include "Event/EventDefs.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
@@ -180,18 +181,26 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   playerMgr.m_playerMapById[ pOwner->getId() ] = pOwner;
   if( !testPlayerConditions( *pOwner ) )
     return false;
-  // Exercise an independent patrol before the player calls any companions.
+  const auto local = AdventurerTasks::load( 148 );
+  Logger::info( "Central Shroud visitor tasks: {} stops and {} local quests", local.stops.size(), local.quests.size() );
+  if( local.stops.empty() || local.quests.empty() )
+    return false;
+
   LivingWorld::simulate( *pOwner, 1000, 0, false );
   if( LivingWorld::visitor( *pOwner, 0 ) )
     return false;
+
   persist( partyFolder + "123.journeys", "11" );
   LivingWorld::simulate( *pOwner, 1000, 3, true );
   auto pScout = LivingWorld::visitor( *pOwner, 0 );
-  if( !pScout || !LivingWorld::visitor( *pOwner, 2 ) || LivingWorld::visitor( *pOwner, 3 ) ||
+  auto pOther = LivingWorld::visitor( *pOwner, 2 );
+  if( !pScout || !pOther || LivingWorld::visitor( *pOwner, 3 ) || pScout->getName() == pOther->getName() ||
       pScout->getPartyId() || playerMgr.findPlayer( pScout->getId() ) || pOwner->getPartyId() )
+  {
+    Logger::error( "Visitor population failed at {}, {}, {}", start.x, start.y, start.z );
     return false;
+  }
   const auto initial = pScout->getPos();
-  const auto initialLevel = pScout->getLevel();
   float travelled = 0.f;
   for( uint64_t tick = 1100; tick <= 31000; tick += 100 )
   {
@@ -199,14 +208,53 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     travelled = std::max( travelled, Common::Util::distance( initial, pScout->getPos() ) );
   }
   LivingWorld::logout( *pOwner );
-  if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) || pScout->getLevel() != initialLevel + 1 )
+  if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) )
     return false;
-  LivingWorld::simulate( *pOwner, 32000, 3, false );
-  auto pReturning = LivingWorld::visitor( *pOwner, 0 );
-  if( !pReturning || pReturning->getLevel() != pScout->getLevel() )
+  LivingWorld::simulate( *pOwner, 32000, 1, false );
+  auto pHunter = LivingWorld::visitor( *pOwner, 0 );
+  if( !pHunter || pHunter->getName() == pScout->getName() || pHunter->getName() == pOther->getName() )
     return false;
+
+  auto pPreyInfo = std::make_shared< Common::BNpcCacheEntry >();
+  pPreyInfo->BaseId = 37;
+  pPreyInfo->NameId = 37;
+  pPreyInfo->Level = pHunter->getLevel();
+  pPreyInfo->x = pHunter->getPos().x + 1.5f;
+  pPreyInfo->y = pHunter->getPos().y;
+  pPreyInfo->z = pHunter->getPos().z;
+  auto pPrey = std::make_shared< Entity::BNpc >( 0x4ffffff8, pPreyInfo, *pZone, 10000, Common::Enemy );
+  pZone->pushActor( pPrey );
+  pOwner->addInRangeActor( pPrey );
+  pPrey->addInRangeActor( pOwner );
+  const auto preyHp = pPrey->getHp();
+  const auto ownerExp = pOwner->getCurrentExp();
+  for( uint64_t tick = 32100; tick <= 46000 && pPrey->getHp() == preyHp; tick += 100 )
+  {
+    LivingWorld::simulate( *pOwner, tick, 1, false );
+    if( auto pCast = pHunter->getCurrentAction() )
+    {
+      pCast->execute();
+      pHunter->setCurrentAction( nullptr );
+    }
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 301 );
+  }
+  if( pPrey->getHp() >= preyHp || pPrey->hateListGetHighest() != pHunter || pOwner->isInCombat() ||
+      pPrey->lookupTargetById( pHunter->getId() ) != pHunter )
+  {
+    Logger::error( "Visitor hunt failed: {} level {}, prey HP {} of {}, target {}", pHunter->getName(), pHunter->getLevel(),
+                   pPrey->getHp(), preyHp, pHunter->getTargetId() );
+    return false;
+  }
+  pOwner->setTargetId( pPrey->getId() );
+  LivingWorld::simulate( *pOwner, 46100, 1, false );
+  if( pPrey->hateListHasActor( pHunter ) || pHunter->canResolveAction( *pPrey ) || pOwner->getCurrentExp() != ownerExp )
+    return false;
+  pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
   LivingWorld::logout( *pOwner );
-  Logger::info( "Independent field patrol, level gain, persistence and logout passed" );
+  pZone->removeActor( pPrey );
+  Logger::info( "Visitor routes, roster rotation, combat, player priority and logout passed" );
 
   persist( partyFolder + "123.party", "1 19 1" );
   update( *pOwner, 1000 );
@@ -429,6 +477,38 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   for( uint64_t tick = 1000; tick <= 10000; tick += 100 )
     LivingWorld::simulate( *pOwner, tick, 7, false );
   if( !LivingWorld::visitor( *pOwner, 0 ) || !LivingWorld::visitor( *pOwner, 6 ) )
+    return false;
+  std::set< std::string > residents;
+  for( uint64_t tick = 10100; tick <= 220000; tick += 100 )
+  {
+    LivingWorld::simulate( *pOwner, tick, 7, false );
+    for( size_t i = 0; i < 7; ++i )
+    {
+      if( auto pVisitor = LivingWorld::visitor( *pOwner, i ) )
+        residents.insert( pVisitor->getName() );
+    }
+  }
+  LivingWorld::logout( *pOwner );
+  std::ifstream journal( partyFolder + "123.journeys" );
+  uint32_t trips = 0;
+  for( size_t i = 0; i < 64; ++i )
+  {
+    uint32_t progress;
+    if( !( journal >> progress ) )
+      return false;
+    trips += progress;
+  }
+  size_t profile;
+  uint32_t questId;
+  size_t completed = 0;
+  while( journal >> profile >> questId )
+  {
+    if( questId )
+      ++completed;
+  }
+  journal.close();
+  Logger::info( "Gridania rotation: {} adventurers, {} recorded quest turn-ins, {} journeys", residents.size(), completed, trips );
+  if( residents.size() <= 7 || !completed || trips != 11 + completed )
     return false;
   pOwner->setPos( plaza.x + 60.f, plaza.y, plaza.z, false );
   for( int i = 0; i < 20; ++i )

@@ -1,4 +1,9 @@
 #include "LivingWorld.h"
+#include "AdventurerTasks.h"
+#include "OfflineMode.h"
+#include <Action/Action.h>
+#include <Manager/ActionMgr.h>
+#include <Inventory/Item.h>
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
 #include <nlohmann/json.hpp>
@@ -13,11 +18,9 @@
 #include <Network/PacketWrappers/ModelEquipPacket.h>
 #include <Network/Util/PacketUtil.h>
 #include <Service.h>
-#include <Territory/InstanceObjectCache.h>
 #include <Territory/Territory.h>
 #include <Util/UtilMath.h>
 #include <WorldServer.h>
-#include <datReader/DatCategories/bg/lgb.h>
 
 #include <algorithm>
 #include <array>
@@ -33,8 +36,10 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
 namespace
 {
+  using namespace AdventurerTasks;
   using Position = Common::Vector3;
 
+  constexpr size_t rosterSize = 64;
   constexpr auto maxVisitors = Common::OfflineRoster::suggestions.size();
   constexpr uint32_t firstVisitorId = 0x1ffe0000;
   constexpr uint32_t journeysPerLevel = 12;
@@ -47,11 +52,12 @@ namespace
     std::string greeting;
   };
 
-  using Profiles = std::array< Profile, maxVisitors >;
+  using Profiles = std::array< Profile, rosterSize >;
 
   Profiles loadProfiles()
   {
     Profiles profiles;
+    std::set< std::string > names;
     try
     {
       std::ifstream input( "data/xiv_offline/adventurers.json" );
@@ -63,10 +69,10 @@ namespace
         const auto level = row.at( "level" ).get< int >();
         const auto name = row.at( "name" ).get< std::string >();
         const auto greeting = row.value( "greeting", std::string{} );
-        if( slot < 1 || slot > maxVisitors || !profiles[ slot - 1 ].name.empty() ||
+        if( slot < 1 || slot > rosterSize || !profiles[ slot - 1 ].name.empty() ||
             race < 1 || race > Common::OfflineRoster::races.size() || !OfflinePartyDetail::isCombat( job ) ||
             level < 1 || level > Common::MAX_PLAYER_LEVEL || !Common::OfflineRoster::validName( name ) ||
-            greeting.size() > 255 )
+            greeting.size() > 255 || !names.insert( Common::OfflineRoster::key( name ) ).second )
         {
           Logger::warn( "Skipping invalid adventurer slot {}", slot );
           continue;
@@ -82,28 +88,38 @@ namespace
     return profiles;
   }
 
-  struct Traveller {
-    Entity::PlayerPtr pActor;
+  struct Traveller : OfflinePartyDetail::Companion {
+    size_t profile = 0;
+    Assignment assignment;
+    size_t step = 0;
+    std::weak_ptr< Entity::BNpc > enemy;
     Position destination{};
-    uint64_t nextAction = 0;
+    uint64_t nextPlan = 0;
     uint64_t deadline = 0;
+    uint64_t huntUntil = 0;
+    uint64_t departAt = 0;
     bool greeted = false;
+    bool defeated = false;
   };
 
   struct Population {
     uint32_t territory = 0;
     bool town = false;
+    std::weak_ptr< Entity::Player > observer;
     std::unique_ptr< CompanionNavigation > pNavigation;
     std::array< Traveller, maxVisitors > travellers{};
-    std::array< uint32_t, maxVisitors > journeys{};
-    std::vector< Position > landmarks;
+    std::array< uint32_t, rosterSize > journeys{};
+    std::array< std::set< uint32_t >, rosterSize > completed;
+    std::deque< size_t > recent;
+    Area area;
+    std::vector< Position > entrances;
     std::mt19937 random;
     uint64_t nextGreeting = 0;
     bool dirty = false;
   };
 
-  // These actors have a spawn index only on the observing client. They never
-  // register a session, claim a monster or keep an empty territory awake.
+  // Visitors have no session or territory cell. Only their own opponent gets
+  // a reciprocal combat target, and their observer receives the visual updates.
   std::map< uint64_t, Population > populations;
 
   std::string progressPath( const Entity::Player& owner )
@@ -119,6 +135,13 @@ namespace
     std::ostringstream data;
     for( auto count : state.journeys )
       data << count << '\n';
+    for( size_t i = 0; i < rosterSize; ++i )
+    {
+      for( auto quest : state.completed[ i ] )
+        data << i << ' ' << quest << '\n';
+    }
+    for( auto index : state.recent )
+      data << index << " 0\n";
     OfflinePartyDetail::persist( progressPath( owner ), data.str() );
     state.dirty = false;
   }
@@ -148,17 +171,28 @@ namespace
       if( !( progress >> count ) )
         break;
     }
-
-    if( state.town )
+    // The original file contained only the first seven journey counters.
+    size_t index;
+    uint32_t quest;
+    while( progress >> index >> quest )
     {
-      auto& cache = Common::Service< InstanceObjectCache >::ref();
-      if( auto pNpcs = cache.getAllENpc( type ) )
+      if( index >= rosterSize )
+        continue;
+      if( quest )
+        state.completed[ index ].insert( quest );
+      else if( state.recent.size() < maxVisitors )
+        state.recent.push_back( index );
+    }
+    state.observer = owner.getAsPlayer();
+    state.area = AdventurerTasks::load( type );
+    for( const auto& stop : state.area.stops )
+      state.entrances.push_back( stop.position );
+    if( !state.town )
+    {
+      for( const auto& [ id, pMob ] : pZone->getBNpcs() )
       {
-        for( const auto& [ id, pNpc ] : *pNpcs )
-        {
-          const auto& pos = pNpc->header.Transformation.Translation;
-          state.landmarks.push_back( { pos.x, pos.y, pos.z } );
-        }
+        if( !pMob->getFateId() && !pMob->getTriggerOwnerId() && !pMob->getBoundEncounterId() && !pMob->getRank() )
+          state.entrances.push_back( pMob->getSpawnPos() );
       }
     }
   }
@@ -170,42 +204,366 @@ namespace
     return { center.x + radius * std::sin( angle ), center.y, center.z + radius * std::cos( angle ) };
   }
 
-  bool plan( Population& state, size_t slot, const Position& origin, uint64_t tick )
+
+  size_t chooseProfile( Population& state, const Profiles& profiles, const Entity::Player& owner,
+                        const std::vector< Entity::BNpcPtr >& enemies )
   {
-    auto& traveller = state.travellers[ slot ];
-    const auto& from = traveller.pActor->getPos();
-    const auto& leader = state.travellers[ slot - slot % 3 ];
-    const bool follow = !state.town && slot % 3 && leader.pActor && leader.deadline;
-    std::vector< Position > nearby;
-    for( const auto& point : state.landmarks )
+    uint32_t localLevel = 0;
+    size_t count = 0;
+    for( const auto& pMob : enemies )
     {
-      const auto distance = Common::Util::distance( from, point );
-      if( distance > 6.f && distance < 30.f && Common::Util::distance( origin, point ) < 42.f )
-        nearby.push_back( point );
-    }
-
-    for( size_t attempt = 0; attempt < 12; ++attempt )
-    {
-      Position point;
-      if( follow && attempt < 8 )
-        point = around( state, leader.destination, 1.6f, 4.f );
-      else if( !nearby.empty() && attempt < 6 )
-        point = around( state, nearby[ state.random() % nearby.size() ], 1.5f, 2.8f );
-      else
-        point = around( state, Common::Util::distance( from, origin ) > 30.f ? origin : from, 7.f, 21.f );
-
-      if( Common::Util::distance( point, from ) < 4.f )
-        continue;
-      const float speed = state.town ? 1.8f + 0.15f * ( slot % 4 ) : 4.4f + 0.25f * ( slot % 3 );
-      if( state.pNavigation->walkTo( slot, point, speed, traveller.destination ) )
+      if( pMob && !pMob->getFateId() && !pMob->getTriggerOwnerId() && !pMob->getRank() && pMob->getEnemyType() != Common::Friendly )
       {
-        traveller.deadline = tick + 30000;
+        localLevel += pMob->getLevel();
+        ++count;
+      }
+    }
+    if( count )
+      localLevel /= count;
+
+    std::vector< size_t > candidates;
+    for( size_t i = 0; i < profiles.size(); ++i )
+    {
+      if( profiles[ i ].name.empty() || profiles[ i ].name == owner.getName() )
+        continue;
+      if( std::any_of( state.travellers.begin(), state.travellers.end(), [ i ]( const auto& t ) { return t.pActor && t.profile == i; } ) )
+        continue;
+      candidates.push_back( i );
+    }
+    if( candidates.empty() )
+      return rosterSize;
+
+    std::shuffle( candidates.begin(), candidates.end(), state.random );
+    if( localLevel )
+    {
+      // Prefer adventurers who can actually hunt here, without scaling their saved level.
+      std::stable_partition( candidates.begin(), candidates.end(), [ & ]( size_t i ) {
+        const auto level = profiles[ i ].level + state.journeys[ i ] / journeysPerLevel;
+        return level >= localLevel && level <= localLevel + 6;
+      } );
+    }
+    for( auto i : candidates )
+    {
+      if( std::find( state.recent.begin(), state.recent.end(), i ) == state.recent.end() )
+        return i;
+    }
+    return candidates.front();
+  }
+
+  bool place( Population& state, size_t slot, const Position& observer, bool arriving, Position& result )
+  {
+    std::vector< Position > starts;
+    for( const auto& pos : state.entrances )
+    {
+      const auto d = Common::Util::distance( observer, pos );
+      if( d > ( arriving ? 55.f : 15.f ) && d < ( arriving ? 82.f : 62.f ) )
+        starts.push_back( pos );
+    }
+    std::shuffle( starts.begin(), starts.end(), state.random );
+    for( size_t i = 0; i < std::min< size_t >( starts.size(), 20 ); ++i )
+    {
+      auto point = around( state, starts[ i ], 2.f, 5.f );
+      if( std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& t ) {
+            return t.pActor && Common::Util::distance( t.pActor->getPos(), point ) < 6.f;
+          } ) )
+        continue;
+      if( state.pNavigation->place( slot, point, point, result ) )
+        return true;
+    }
+    return false;
+  }
+
+  bool available( Entity::Player& owner, Entity::Player& visitor, const Entity::BNpcPtr& pMob )
+  {
+    if( !pMob || !pMob->isAlive() || !visitor.isAlive() || pMob->getTerritoryId() != visitor.getTerritoryId() ||
+        !owner.isInRangeSet( pMob ) || pMob->getId() == owner.getTargetId() ||
+        pMob->getFateId() || pMob->getBoundEncounterId() || pMob->getTriggerOwnerId() || pMob->getBoundInstanceId() ||
+        pMob->getRank() || pMob->getEnemyType() == Common::Friendly || pMob->getState() == Entity::BNpcState::Retreat ||
+        pMob->getInvincibilityType() != Common::InvincibilityNone ||
+        pMob->hasFlag( Entity::Untargetable | Entity::Invisible | Entity::Invincible | Entity::StayAlive ) )
+      return false;
+
+    const auto& claim = pMob->getFirstAttack();
+    if( claim.type && ( claim.type != 1 || claim.id != visitor.getId() ) )
+      return false;
+    const auto& hate = static_cast< const Entity::BNpc& >( *pMob ).getHateList();
+    return hate.empty() || ( hate.size() == 1 && hate.count( visitor.getId() ) );
+  }
+
+  bool seekEnemy( Population& state, Traveller& traveller, Entity::Player& owner,
+                  const std::vector< Entity::BNpcPtr >& enemies, uint32_t base, uint64_t tick, float radius = 46.f )
+  {
+    if( state.town || traveller.pActor->getHp() < traveller.pActor->getMaxHp() / 2 )
+      return false;
+
+    float nearest = radius;
+    Entity::BNpcPtr pTarget;
+    for( const auto& pMob : enemies )
+    {
+      if( !available( owner, *traveller.pActor, pMob ) || ( base && pMob->getBNpcBaseId() != base ) ||
+          pMob->getLevel() > traveller.pActor->getLevel() + 1 ||
+          ( !base && pMob->getLevel() + 10 < traveller.pActor->getLevel() ) ||
+          Common::Util::distance( owner.getPos(), pMob->getPos() ) < 10.f ||
+          std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& t ) { return t.enemy.lock() == pMob; } ) )
+        continue;
+      const auto distance = Common::Util::distance( traveller.pActor->getPos(), pMob->getPos() );
+      if( distance < nearest )
+      {
+        nearest = distance;
+        pTarget = pMob;
+      }
+    }
+    if( !pTarget )
+      return false;
+
+    traveller.enemy = pTarget;
+    traveller.huntUntil = tick + 65000;
+    traveller.nextPlan = tick;
+    return true;
+  }
+
+  bool travel( Population& state, size_t slot, const Position& goal, uint64_t tick )
+  {
+    auto& t = state.travellers[ slot ];
+    const float distance = Common::Util::distance( t.pActor->getPos(), goal );
+    const float speed = ( state.town && distance < 25.f ? 1.8f : 4.7f ) + ( state.random() % 9 ) * 0.1f;
+    for( int attempt = 0; attempt < 5; ++attempt )
+    {
+      auto point = around( state, goal, 1.6f, 3.2f );
+      if( state.pNavigation->walkTo( slot, point, speed, t.destination ) )
+      {
+        t.deadline = tick + 10000 + static_cast< uint64_t >( 2200.f * distance / speed );
         return true;
       }
     }
     return false;
   }
+
+  void plan( Population& state, size_t slot, Entity::Player& owner, const std::vector< Entity::BNpcPtr >& enemies, uint64_t tick )
+  {
+    auto& t = state.travellers[ slot ];
+    const auto& from = t.pActor->getPos();
+    t.nextPlan = tick + 2200;
+    if( !t.assignment.steps.empty() )
+    {
+      auto& goal = t.assignment.steps[ t.step ];
+      if( goal.activity == Activity::Hunt && seekEnemy( state, t, owner, enemies, goal.enemy, tick ) )
+        return;
+      if( travel( state, slot, goal.position, tick ) )
+        return;
+      t.assignment = {};
+    }
+
+    t.step = 0;
+    const bool departing = tick >= t.departAt;
+    if( !departing && seekEnemy( state, t, owner, enemies, 0, tick, 8.f ) )
+    {
+      t.assignment.steps.push_back( { Activity::Hunt, t.enemy.lock()->getPos() } );
+      return;
+    }
+    if( !departing && state.random() % 3 != 0 )
+    {
+      std::vector< const Assignment* > quests;
+      for( const auto& quest : state.area.quests )
+      {
+        if( quest.level > t.pActor->getLevel() || state.completed[ t.profile ].count( quest.questId ) ||
+            Common::Util::distance( from, quest.steps.front().position ) > 90.f ||
+            std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& other ) {
+              return other.assignment.questId == quest.questId;
+            } ) )
+          continue;
+        quests.push_back( &quest );
+      }
+      std::shuffle( quests.begin(), quests.end(), state.random );
+      for( size_t i = 0; i < std::min< size_t >( quests.size(), 4 ); ++i )
+      {
+        if( travel( state, slot, quests[ i ]->steps.front().position, tick ) )
+        {
+          t.assignment = *quests[ i ];
+          return;
+        }
+      }
+    }
+    if( !departing && seekEnemy( state, t, owner, enemies, 0, tick ) )
+    {
+      t.assignment.steps.push_back( { Activity::Hunt, t.enemy.lock()->getPos() } );
+      return;
+    }
+
+    std::vector< Objective > options;
+    for( const auto& stop : state.area.stops )
+    {
+      const auto d = Common::Util::distance( from, stop.position );
+      if( d > 9.f && d < 115.f && ( !departing || Common::Util::distance( owner.getPos(), stop.position ) > 85.f ) )
+        options.push_back( stop );
+    }
+    if( options.empty() || departing )
+    {
+      for( const auto& point : state.entrances )
+      {
+        const auto d = Common::Util::distance( from, point );
+        if( d > 24.f && d < 110.f && ( !departing || Common::Util::distance( owner.getPos(), point ) > 85.f ) )
+          options.push_back( { Activity::Travel, point } );
+      }
+    }
+    std::shuffle( options.begin(), options.end(), state.random );
+    for( size_t i = 0; i < std::min< size_t >( options.size(), 10 ); ++i )
+    {
+      if( travel( state, slot, options[ i ].position, tick ) )
+      {
+        t.assignment.steps.push_back( options[ i ] );
+        return;
+      }
+    }
+    if( departing )
+      t.departAt = tick + 20000;
+  }
+
+
+  void stopHunt( Entity::Player& owner, Traveller& t )
+  {
+    if( auto pEnemy = t.enemy.lock(); pEnemy && pEnemy->hateListHasActor( t.pActor ) )
+      pEnemy->deaggro( t.pActor );
+    t.enemy.reset();
+    t.huntUntil = 0;
+    t.defeated = false;
+    t.leaveCombat();
+    t.pActor->changeTarget( Common::INVALID_GAME_OBJECT_ID64 );
+    Network::Util::Packet::sendActorControl( owner, t.pActor->getId(), Network::ActorControl::SetBattle, 0 );
+  }
+
+  void retire( Entity::Player& owner, Population& state, size_t slot )
+  {
+    auto& t = state.travellers[ slot ];
+    if( t.huntUntil )
+      stopHunt( owner, t );
+    t.clearEffects();
+    t.pActor->clearInRangeSet();
+    owner.freePlayerSpawnId( t.pActor->getId() );
+    state.pNavigation->remove( slot );
+    t = {};
+  }
+
+  void fight( Population& state, size_t slot, Entity::Player& owner, Entity::BNpc& enemy, uint64_t tick )
+  {
+    auto& t = state.travellers[ slot ];
+    auto& actor = *t.pActor;
+    auto& navigation = *state.pNavigation;
+    const auto job = static_cast< int >( actor.getClass() );
+    const auto reach = std::min( Common::OfflineRoster::attackReach( job ), 18.f );
+    if( !OfflinePartyDetail::inActionRange( actor, enemy, reach, navigation ) )
+    {
+      t.cancelCast();
+      if( tick < t.nextPlan )
+        return;
+      t.nextPlan = tick + 1250;
+      const auto delta = actor.getPos() - enemy.getPos();
+      const auto angle = std::atan2( delta.x, delta.z );
+      const auto radius = enemy.getRadius() + std::min( reach - 0.4f, 5.f );
+      for( float offset : { 0.f, 0.8f, -0.8f, 1.6f, -1.6f } )
+      {
+        const auto& pos = enemy.getPos();
+        const Position point{ pos.x + radius * std::sin( angle + offset ), pos.y, pos.z + radius * std::cos( angle + offset ) };
+        if( navigation.walkTo( slot, point, 5.3f, t.destination ) )
+          return;
+      }
+      t.huntUntil = tick;
+      return;
+    }
+
+    navigation.stop( slot );
+    if( actor.getStance() != Common::Stance::Active )
+    {
+      actor.setStance( Common::Stance::Active );
+      actor.changeTarget( enemy.getId() );
+      Network::Util::Packet::sendActorControl( owner, actor.getId(), Network::ActorControl::SetBattle, 1 );
+    }
+
+    if( actor.hasAction() )
+      return;
+    const auto delta = enemy.getPos() - actor.getPos();
+    actor.setRot( std::atan2( delta.x, delta.z ) );
+
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    if( !Common::OfflineRoster::isCaster( job ) && tick >= t.nextSwing )
+    {
+      if( auto pWeapon = actor.getEquippedWeapon() )
+      {
+        actions.handleTargetedAction( actor, Common::OfflineRoster::isRanged( job ) ? 8 : 7, enemy.getId(), 0 );
+        t.nextSwing = tick + pWeapon->getDelay();
+      }
+    }
+    if( tick < t.nextAction || actor.hasAction() || !enemy.isAlive() )
+      return;
+    t.nextAction = tick + 600;
+    const auto action = CompanionCombat::selectAttack( actor, enemy, t.recasts, tick );
+    if( !action )
+      return;
+    auto pData = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( action );
+    if( !pData || tick < t.recasts[ pData->data().RecastGroup ] )
+      return;
+    actions.handleTargetedAction( actor, action, enemy.getId(), 0 );
+    t.recasts[ pData->data().RecastGroup ] = tick + pData->data().RecastTime * 100;
+  }
 }// namespace
+
+bool LivingWorld::isVisitor( uint32_t id )
+{
+  return id >= firstVisitorId && id < firstVisitorId + rosterSize && Common::isOfflineSession();
+}
+
+void LivingWorld::addActionTargets( Entity::Chara& source, std::set< Entity::GameObjectPtr >& targets )
+{
+  if( !source.isBattleNpc() && !isVisitor( source.getId() ) )
+    return;
+  for( const auto& [ id, state ] : populations )
+  {
+    if( source.getTerritoryId() != state.territory )
+      continue;
+    for( const auto& t : state.travellers )
+    {
+      auto pEnemy = t.enemy.lock();
+      if( !pEnemy || !t.pActor )
+        continue;
+      if( t.pActor.get() == &source )
+        targets.insert( pEnemy );
+      else if( pEnemy.get() == &source && pEnemy->hateListHasActor( t.pActor ) )
+        targets.insert( t.pActor );
+    }
+  }
+}
+
+bool LivingWorld::canResolveAction( Entity::Chara& source, Entity::Chara& target )
+{
+  for( const auto& [ id, state ] : populations )
+  {
+    auto pOwner = state.observer.lock();
+    if( !pOwner || pOwner->getTerritoryId() != state.territory )
+      continue;
+    for( const auto& t : state.travellers )
+    {
+      if( !t.pActor || ( t.pActor.get() != &source && t.pActor.get() != &target ) )
+        continue;
+      auto pEnemy = t.enemy.lock();
+      return available( *pOwner, *t.pActor, pEnemy ) &&
+             ( &source == &target || pEnemy.get() == &target || pEnemy.get() == &source );
+    }
+  }
+  return false;
+}
+
+void LivingWorld::credit( Entity::Player& visitor, Entity::BNpc& mob )
+{
+  for( auto& [ id, state ] : populations )
+  {
+    for( auto& t : state.travellers )
+    {
+      if( t.pActor.get() == &visitor && t.enemy.lock().get() == &mob )
+        t.defeated = true;
+    }
+  }
+}
+
 
 void LivingWorld::update( Entity::Player& owner, uint64_t tickCount )
 {
@@ -227,10 +585,10 @@ void LivingWorld::logout( Entity::Player& owner )
   if( it == populations.end() )
     return;
 
-  for( const auto& traveller : it->second.travellers )
+  for( size_t i = 0; i < maxVisitors; ++i )
   {
-    if( traveller.pActor )
-      owner.freePlayerSpawnId( traveller.pActor->getId() );
+    if( it->second.travellers[ i ].pActor )
+      retire( owner, it->second, i );
   }
   save( owner, it->second );
   populations.erase( it );
@@ -259,7 +617,8 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
   const auto& origin = owner.getPos();
   auto& navigation = *state.pNavigation;
   std::vector< CompanionNavigation::Obstacle > obstacles{ { origin, 0.4f } };
-  for( const auto& pMob : OfflineParty::nearbyEnemies( owner ) )
+  const auto enemies = OfflineParty::nearbyEnemies( owner );
+  for( const auto& pMob : enemies )
   {
     if( pMob && pMob->isAlive() && pMob->getTerritoryId() == state.territory )
       obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
@@ -268,38 +627,35 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
 
   static const auto profiles = loadProfiles();
   auto& server = Common::Service< WorldServer >::ref();
-  for( size_t i = 0; i < std::min( population, profiles.size() ); ++i )
+  for( size_t i = 0; i < maxVisitors; ++i )
   {
-    const auto& profile = profiles[ i ];
-    if( profile.name.empty() )
-      continue;
-
-    auto& traveller = state.travellers[ i ];
-    auto& pActor = traveller.pActor;
+    auto& t = state.travellers[ i ];
+    auto& pActor = t.pActor;
     Position position{};
+    if( i >= population )
+    {
+      if( pActor )
+        retire( owner, state, i );
+      continue;
+    }
     if( !pActor )
     {
-      if( tickCount < traveller.nextAction )
+      if( tickCount < t.nextPlan )
+        continue;
+      const bool arriving = t.nextPlan != 0;
+      t.nextPlan = tickCount + 4000;
+      const auto index = chooseProfile( state, profiles, owner, enemies );
+      if( index == rosterSize || !place( state, i, origin, arriving, position ) )
         continue;
 
-      traveller.nextAction = tickCount + 2000;
-      const auto& leader = state.travellers[ i - i % 3 ];
-      const bool grouped = !state.town && i % 3 && leader.pActor;
-      bool placed = false;
-      for( int attempt = 0; attempt < 16 && !placed; ++attempt )
-      {
-        const auto candidate = grouped ? around( state, leader.pActor->getPos(), 2.f, 5.f ) : around( state, origin, 9.f, 25.f );
-        placed = navigation.place( i, origin, candidate, position );
-      }
-      if( !placed )
-        continue;
-
-      const auto level = std::min< uint32_t >( Common::MAX_PLAYER_LEVEL, profile.level + state.journeys[ i ] / journeysPerLevel );
-      pActor = OfflineParty::createAdventurer( firstVisitorId + i, profile.name, profile.race, profile.job, level );
+      t.profile = index;
+      const auto& profile = profiles[ index ];
+      const auto level = std::min< uint32_t >( Common::MAX_PLAYER_LEVEL, profile.level + state.journeys[ index ] / journeysPerLevel );
+      pActor = OfflineParty::createAdventurer( owner, firstVisitorId + index, profile.name, profile.race, profile.job, level );
       pActor->setTerritoryId( state.territory );
       pActor->setTerritoryTypeId( owner.getTerritoryTypeId() );
       pActor->Chara::setPos( position, false );
-      pActor->setRot( std::atan2( origin.x - position.x, origin.z - position.z ) );
+      pActor->setRot( std::uniform_real_distribution< float >( -3.14f, 3.14f )( state.random ) );
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pActor, owner );
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
       {
@@ -308,16 +664,35 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
         continue;
       }
       server.queueForPlayer( owner.getCharacterId(), pSpawn );
-      traveller.nextAction = tickCount + 300 + 350 * i;
+      state.recent.push_back( index );
+      if( state.recent.size() > maxVisitors )
+        state.recent.pop_front();
+      state.dirty = true;
+      t.nextPlan = tickCount + 300 + state.random() % 2200;
+      t.departAt = tickCount + 75000 + state.random() % 105000;
       continue;
     }
 
-    if( !navigation.sample( i, position ) || Common::Util::distance( position, origin ) > 65.f )
+    if( !navigation.sample( i, position ) || Common::Util::distance( position, origin ) > 95.f ||
+        ( tickCount >= t.departAt && !t.huntUntil && Common::Util::distance( position, origin ) > 70.f ) )
     {
-      owner.freePlayerSpawnId( pActor->getId() );
-      navigation.remove( i );
-      traveller = {};
-      traveller.nextAction = tickCount + 2000 + state.random() % 6000;
+      retire( owner, state, i );
+      t.nextPlan = tickCount + 3500 + state.random() % 8500;
+      continue;
+    }
+
+    if( !pActor->isAlive() )
+    {
+      navigation.stop( i );
+      if( t.huntUntil )
+        stopHunt( owner, t );
+      if( !t.deadline )
+        t.deadline = tickCount + 12000;
+      if( tickCount >= t.deadline )
+      {
+        retire( owner, state, i );
+        t.nextPlan = tickCount + 12000;
+      }
       continue;
     }
 
@@ -327,44 +702,92 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
       server.queueForPlayer( owner.getCharacterId(), packet );
     }
 
-    if( traveller.deadline )
+    const auto& profile = profiles[ t.profile ];
+    pActor->update( tickCount );
+    if( t.huntUntil )
     {
-      const bool arrived = Common::Util::distance( position, traveller.destination ) < 1.f;
-      if( !arrived && tickCount < traveller.deadline )
+      auto pEnemy = t.enemy.lock();
+      if( !t.defeated && tickCount < t.huntUntil && available( owner, *pActor, pEnemy ) )
+      {
+        fight( state, i, owner, *pEnemy, tickCount );
+        continue;
+      }
+      const bool killed = t.defeated;
+      stopHunt( owner, t );
+      navigation.stop( i );
+      t.nextPlan = tickCount + 1500 + state.random() % 2000;
+      if( !killed )
+      {
+        t.assignment = {};
+        continue;
+      }
+      if( --t.assignment.steps[ t.step ].count )
+        continue;
+      ++t.step;
+    }
+    else if( t.deadline )
+    {
+      const bool arrived = Common::Util::distance( position, t.destination ) < 1.f;
+      if( !arrived && tickCount < t.deadline )
         continue;
 
       navigation.stop( i );
-      traveller.deadline = 0;
-      traveller.nextAction = tickCount + 2500 + state.random() % ( state.town ? 11000 : 4000 );
-      if( arrived && !state.town && pActor->getLevel() < Common::MAX_PLAYER_LEVEL )
+      t.deadline = 0;
+      t.nextPlan = tickCount + 1200 + state.random() % 2600;
+      const auto& goal = t.assignment.steps[ t.step ];
+      if( !arrived || goal.activity == Activity::Hunt )
       {
-        ++state.journeys[ i ];
+        if( !arrived || !seekEnemy( state, t, owner, enemies, goal.enemy, tickCount ) )
+          t.assignment = {};
+        continue;
+      }
+
+      if( goal.activity != Activity::Travel )
+      {
+        const auto delta = goal.position - position;
+        pActor->setRot( std::atan2( delta.x, delta.z ) );
+        server.queueForPlayer( owner.getCharacterId(), OfflinePartyDetail::moveCompanion( *pActor, position, 0.f ) );
+        t.nextPlan += goal.activity == Activity::Shop ? 10000 : 4000;
+      }
+      ++t.step;
+    }
+
+    if( !t.assignment.steps.empty() && t.step == t.assignment.steps.size() )
+    {
+      const auto quest = t.assignment.questId;
+      if( quest )
+        state.completed[ t.profile ].insert( quest );
+      if( quest || t.assignment.steps.back().activity == Activity::Hunt )
+      {
+        auto& journeys = state.journeys[ t.profile ];
+        ++journeys;
         state.dirty = true;
-        if( state.journeys[ i ] % journeysPerLevel == 0 )
+        if( journeys % journeysPerLevel == 0 && pActor->getLevel() < Common::MAX_PLAYER_LEVEL )
         {
           const auto previous = pActor->getLevel();
           pActor->setLevel( previous + 1 );
-          CompanionGear gear;
-          OfflineParty::refreshStats( *pActor, gear );
+          OfflineParty::refreshStats( *pActor, t.gear );
           server.queueForPlayer( owner.getCharacterId(), std::make_shared< ModelEquipPacket >( *pActor ) );
           Network::Util::Packet::sendActorControl( owner, pActor->getId(), Network::ActorControl::LevelUpEffect,
                                                    profile.job, pActor->getLevel(), previous );
-          save( owner, state );
         }
+        save( owner, state );
       }
+      t.assignment = {};
     }
 
-    if( greetings && !profile.greeting.empty() && !traveller.greeted && tickCount >= state.nextGreeting &&
+    if( !t.deadline && tickCount >= t.nextPlan )
+      plan( state, i, owner, enemies, tickCount );
+
+    if( !t.deadline && !t.huntUntil && greetings && !profile.greeting.empty() && !t.greeted && tickCount >= state.nextGreeting &&
         !owner.isInCombat() && !owner.isInCutscene() && owner.isAlive() &&
         Common::Util::distance( position, origin ) < 9.f && navigation.hasLineOfSight( position, origin ) )
     {
-      traveller.greeted = true;
+      t.greeted = true;
       state.nextGreeting = tickCount + 90000;
-      traveller.nextAction = tickCount + 3000;
+      t.nextPlan = tickCount + 3000;
       Network::Util::Packet::sendActorControlTarget( owner, pActor->getId(), Network::ActorControl::Emote, 9, 0, 1, 0, owner.getId() );
       server.queueForPlayer( owner.getCharacterId(), std::make_shared< ChatPacket >( *pActor, Common::ChatType::Say, profile.greeting ) );
     }
-    if( tickCount >= traveller.nextAction && !plan( state, i, origin, tickCount ) )
-      traveller.nextAction = tickCount + 2500;
   }
 }

@@ -40,7 +40,7 @@ namespace Sapphire::World
     friend class LivingWorld;
 
     static void setAppearance( Entity::Player& member, const std::string& name, uint8_t race, size_t variant );
-    static Entity::PlayerPtr createAdventurer( uint32_t id, const std::string& name, uint8_t race, uint8_t job, uint8_t level );
+    static Entity::PlayerPtr createAdventurer( Entity::Player& owner, uint32_t id, const std::string& name, uint8_t race, uint8_t job, uint8_t level );
     static std::vector< Entity::BNpcPtr > nearbyEnemies( const Entity::Player& owner );
 
     static void updateGear( Entity::Player& owner, std::size_t slotIndex );

@@ -236,7 +236,7 @@ namespace Sapphire::Entity
     uint32_t m_rank;
     uint32_t m_boundInstanceId;
     uint32_t m_layoutId;
-    uint32_t m_triggerOwnerId;
+    uint32_t m_triggerOwnerId{ 0 };
 
     uint32_t m_flags;
 

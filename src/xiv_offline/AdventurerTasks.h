@@ -1,0 +1,38 @@
+#pragma once
+
+#include <Common.h>
+#include <vector>
+
+namespace Sapphire::World::AdventurerTasks
+{
+  enum class Activity
+  {
+    Travel,
+    Visit,
+    Inspect,
+    Shop,
+    Accept,
+    Hunt,
+    Report
+  };
+
+  struct Objective {
+    Activity activity;
+    Common::Vector3 position;
+    uint32_t enemy = 0;
+    uint8_t count = 1;
+  };
+
+  struct Assignment {
+    uint32_t questId = 0;
+    uint16_t level = 0;
+    std::vector< Objective > steps;
+  };
+
+  struct Area {
+    std::vector< Objective > stops;
+    std::vector< Assignment > quests;
+  };
+
+  Area load( uint16_t territoryType );
+}// namespace Sapphire::World::AdventurerTasks
