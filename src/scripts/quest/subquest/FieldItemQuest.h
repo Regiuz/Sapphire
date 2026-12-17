@@ -21,6 +21,15 @@ namespace Sapphire::ScriptAPI
     {
     }
 
+    // Some quests use one shared progress counter and reserve an item for delivery.
+    FieldItemQuest( uint32_t id, uint32_t giver, uint32_t recipient, std::initializer_list< Site > sites, TurnIn turnIn ) :
+      FieldQuest( id, giver, recipient, static_cast< uint16_t >( 2 + 2 * sites.size() + ( turnIn == TurnIn::Trade ) ), turnIn ),
+      m_sites( sites ),
+      m_sharedCounter( true ),
+      m_reserve( turnIn == TurnIn::Trade ? 1 : 0 )
+    {
+    }
+
     void onTalk( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
     {
       if( quest.getSeq() != Seq1 )
@@ -78,7 +87,9 @@ namespace Sapphire::ScriptAPI
 
     void setRemaining( World::Quest& quest, uint8_t count ) const
     {
-      if( m_sites.size() == 2 )
+      if( m_sharedCounter )
+        quest.setUI8BH( count + m_reserve );
+      else if( m_sites.size() == 2 )
         quest.setUI8BL( count );
       else
         quest.setUI8CH( count );
@@ -87,8 +98,11 @@ namespace Sapphire::ScriptAPI
     void completeSite( World::Quest& quest, Entity::Player& player, uint8_t index )
     {
       quest.setBitFlag8( index + 1, true );
-      const auto count = static_cast< uint8_t >( quest.getUI8AH() + 1 );
-      quest.setUI8AH( count );
+      const auto count = static_cast< uint8_t >( ( m_sharedCounter ? quest.getUI8AL() : quest.getUI8AH() ) + 1 );
+      if( m_sharedCounter )
+        quest.setUI8AL( count );
+      else
+        quest.setUI8AH( count );
       setRemaining( quest, static_cast< uint8_t >( m_sites.size() - count ) );
       eventMgr().sendEventNotice( player, getId(), 0, 2, count, m_sites.size() );
       if( count == m_sites.size() )
@@ -96,5 +110,7 @@ namespace Sapphire::ScriptAPI
     }
 
     const std::vector< Site > m_sites;
+    const bool m_sharedCounter{ false };
+    const uint8_t m_reserve{ 0 };
   };
 }

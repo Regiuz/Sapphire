@@ -1044,20 +1044,22 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     Logger::info( "North Shroud event items, ambushes, rescue and blockade passed" );
 
-    auto capture = [ & ]( uint32_t layout, uint32_t item ) {
-      auto pEnemy = pNorth->createBNpcFromLayoutId( layout, 0, Common::BNpcType::Enemy );
+    auto captureIn = [ & ]( Sapphire::Territory& territory, uint32_t layout, uint32_t item, uint8_t threshold = 50 ) {
+      auto pEnemy = territory.createBNpcFromLayoutId( layout, 0, Common::BNpcType::Enemy );
       if( !pEnemy )
         return false;
       pEnemy->hateListAdd( pPlayer, 1 );
+      const auto limit = pEnemy->getMaxHp() * threshold / 100;
+      pEnemy->setHp( limit + 1 );
       useItem( item, pEnemy->getId(), 0 );
       if( !pEnemy->isAlive() )
         return false;
-      pEnemy->setHp( 1 );
+      pEnemy->setHp( limit );
       useItem( item, pEnemy->getId(), 0 );
       return !pEnemy->isAlive();
     };
-    if( !start( 66327, 4257013 ) || !capture( 1144155, 2000621 ) || !trade( 4256976, 2 ) ||
-        !start( 66333, 4256844 ) || !capture( 1369197, 2000627 ) || !capture( 1369203, 2000627 ) ||
+    if( !start( 66327, 4257013 ) || !captureIn( *pNorth, 1144155, 2000621 ) || !trade( 4256976, 2 ) ||
+        !start( 66333, 4256844 ) || !captureIn( *pNorth, 1369197, 2000627 ) || !captureIn( *pNorth, 1369203, 2000627 ) ||
         quest.getUI8BL() != 2 || !trade( 4256844, 2 ) )
       return failed( __LINE__ );
 
@@ -1082,6 +1084,215 @@ namespace Sapphire::World::Tests
         !interact( 1141271, 9 ) || !interact( 1141274, 10 ) || quest.getSeq() != 255 )
       return failed( __LINE__ );
     Logger::info( "Weakened captures and Spear of the Fearless passed" );
+
+
+    // Exercise the real event callbacks and leave each reward window unclaimed.
+    auto finishTalk = [ & ]( uint32_t actor, uint16_t scene ) {
+      return quest.getSeq() == 255 && interact( actor, scene ) && !pPlayer->getEventCount();
+    };
+    auto say = [ & ]( uint32_t phrase, uint16_t scene ) {
+      events.eventStart( *pPlayer, 4633435, 66964, Event::EventHandler::Say, 0, 0 );
+      scripts.onSay( *pPlayer, 4633435, 66964, phrase );
+      auto pEvent = pPlayer->getEvent( 66964 );
+      const bool played = pEvent && pEvent->hasPlayedScene();
+      if( played )
+        events.handleReturnEventScene( *pPlayer, 66964, scene, 0, 0, {} );
+      else
+        events.checkEvent( *pPlayer, 66964 );
+      return played;
+    };
+    if( !start( 66964, 1144288 ) || !interact( 4633435, 2 ) || say( 1, 6 ) || !say( 0, 4 ) ||
+        !say( 1, 6 ) || !interact( 4633435, 7 ) || !say( 2, 9 ) || !trade( 4633435, 10 ) ||
+        quest.getUI8BH() || !say( 3, 13 ) || !finishTalk( 1144288, 14 ) )
+      return failed( __LINE__ );
+    quest = World::Quest( 673, 0, 0 );
+    if( !interact( 4082255, 0, 1 ) || !finishTalk( 1673081, 1 ) )
+      return failed( __LINE__ );
+
+    pPlayer->setClassJob( Common::ClassJob::Conjurer );
+    quest = World::Quest( 211, 0, 0 );
+    if( !interact( 1170796, 0, 1 ) )
+      return failed( __LINE__ );
+    kill( 37, 37, 4 );
+    kill( 49, 49, 3 );
+    kill( 47, 47, 3 );
+    if( quest.getUI8AL() != 3 || !finishTalk( 1170796, 1 ) )
+      return failed( __LINE__ );
+
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    auto enter = [ & ]( uint32_t range, uint16_t scene ) {
+      const auto id = 0x10000u | quest.getId();
+      events.eventStart( *pPlayer, range, id, Event::EventHandler::Talk, 0, 0 );
+      scripts.onWithinRange( *pPlayer, id, range, 0, 0, 0 );
+      events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+    };
+    for( bool starter : { true, false } )
+    {
+      if( !start( starter ? 65571 : 65679, ywain ) )
+        return failed( __LINE__ );
+      enter( starter ? 3785532 : 3895753, 2 );
+      if( !defeat( zone, 3785539 ) || !interact( objectId( starter ? 2000966 : 2000967 ), 3 ) ||
+          quest.getSeq() != 1 || !defeat( zone, 3785540 ) || !interact( objectId( starter ? 2000966 : 2000967 ), 4 ) ||
+          quest.getSeq() != 2 || quest.getUI8AL() )
+        return failed( __LINE__ );
+      enter( starter ? 3785665 : 3895754, 7 );
+      if( !defeat( zone, 3785704 ) || !defeat( zone, 3785703 ) || !interact( objectId( starter ? 2000917 : 2000918 ), 9 ) ||
+          quest.getUI8BH() != 1 || !trade( ywain, 12 ) )
+        return failed( __LINE__ );
+    }
+    Logger::info( "Gridania greetings, Call of the Sea, My First Cane and both Courage of Stone routes passed" );
+
+    quest = World::Quest( 160, 0, 0 );
+    if( !interact( 1146413, 0, 1 ) )
+      return failed( __LINE__ );
+    constexpr std::array< uint32_t, 6 > slugs{ 1886902, 1886903, 1887083, 1887164, 1887165, 1887166 };
+    for( uint8_t i = 0; i < 3; ++i )
+    {
+      const auto target = objectId( 2000043 + i );
+      if( !useItem( 2000100, target, 100 - i * 2 ) || !defeat( zone, slugs[ 2 * i ] ) ||
+          quest.getUI8AH() != i || !defeat( zone, slugs[ 2 * i + 1 ] ) || useItem( 2000100, target, 100 - i * 2 ) )
+        return failed( __LINE__ );
+    }
+    if( !finishTalk( 1146413, 4 ) || !start( 66340, 4257902 ) )
+      return failed( __LINE__ );
+    kill( 48, 166, 1 );
+    if( quest.getUI8BH() )
+      return failed( __LINE__ );
+    kill( 48, 48, 6 );
+    if( quest.getUI8BH() != 5 || !trade( 4257902, 2 ) )
+      return failed( __LINE__ );
+
+    auto markedHunt = [ & ]( Sapphire::Territory& territory, uint32_t layout, uint32_t item ) {
+      auto pEnemy = territory.createBNpcFromLayoutId( layout, 0, Common::BNpcType::Enemy );
+      if( !pEnemy )
+        return false;
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+      if( quest.getSeq() != 1 )
+        return false;
+      useItem( item, pEnemy->getId(), 0 );
+      kill( pEnemy->getBNpcBaseId(), pEnemy->getBNpcNameId(), 1 );
+      if( quest.getSeq() != 1 )
+        return false;
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+      territory.removeActor( pEnemy );
+      return quest.getSeq() == 255;
+    };
+    if( !start( 66341, 4257902 ) || !captureIn( zone, 2154901, 2000632 ) ||
+        quest.getUI8BH() != 1 || !trade( 4257902, 2 ) || !start( 66343, 4257902 ) ||
+        !markedHunt( zone, 3693188, 2000958 ) || !trade( 4257902, 2 ) || !start( 66342, 4257903 ) ||
+        !interact( objectId( 2002004 ), 5 ) || interact( objectId( 2002004 ), 5 ) ||
+        !interact( objectId( 2002003 ), 3 ) || !interact( objectId( 2002005 ), 7 ) ||
+        quest.getUI8BH() != 3 || !trade( 4257903, 8 ) )
+      return failed( __LINE__ );
+    Logger::info( "Central Shroud slug sites, Marcette hunts and Hopeseed Pond samples passed" );
+
+    auto moveTo = [ & ]( Sapphire::Territory& territory ) {
+      pPlayer->setTerritoryId( territory.getGuId() );
+      pPlayer->setTerritoryTypeId( territory.getTerritoryTypeId() );
+    };
+    auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+    auto pEast = territories.getTerritoryByTypeId( 152 );
+    auto pSouth = territories.getTerritoryByTypeId( 153 );
+    if( !pEast || !pSouth )
+      return failed( __LINE__ );
+    moveTo( *pEast );
+    if( !start( 66248, 2339560 ) || !useItem( 2000572, objectId( 2000720 ), 3 ) ||
+        useItem( 2000572, objectId( 2000720 ), 3 ) || !useItem( 2000572, objectId( 2000721 ), 5 ) ||
+        !useItem( 2000572, objectId( 2000722 ), 7 ) || !finishTalk( 2339560, 8 ) || !start( 66252, 1146491 ) )
+      return failed( __LINE__ );
+    for( uint8_t i = 0; i < 4; ++i )
+    {
+      if( !interact( objectId( 2001909 + i ), 3 + i * 2 ) )
+        return failed( __LINE__ );
+    }
+    if( quest.getSeq() != 2 || quest.getUI8BL() != 3 || !interact( 1146491, 10 ) || quest.getSeq() != 2 ||
+        !trade( 1146491, 10 ) || !trade( 1146523, 12 ) || !start( 66281, 1146512 ) ||
+        !captureIn( *pEast, 1136191, 2000597, 25 ) || !captureIn( *pEast, 1136192, 2000597, 25 ) ||
+        !captureIn( *pEast, 2350401, 2000597, 25 ) || quest.getUI8BL() != 3 || !trade( 1146512, 2 ) )
+      return failed( __LINE__ );
+    Logger::info( "East Shroud quest traps, rooftop searches, deliveries and blood samples passed" );
+
+    moveTo( *pSouth );
+    pPlayer->getClassArray().fill( 30 );
+    if( !hasOffer( Manager::MapMgr::Quest, 66265, 1146560 ) || hasOffer( Manager::MapMgr::Quest, 66266, 4250404 ) )
+      return failed( __LINE__ );
+    pPlayer->updateQuestsCompleted( 66265 - 0x10000 );
+    if( hasOffer( Manager::MapMgr::Quest, 66265, 1146560 ) || !hasOffer( Manager::MapMgr::Quest, 66266, 4250404 ) ||
+        !hasOffer( Manager::MapMgr::All, 66267, 3638452 ) )
+      return failed( __LINE__ );
+    pPlayer->removeQuestsCompleted( 66265 - 0x10000 );
+    Logger::info( "South Shroud quest markers and both No Guts, No Glory follow-ups passed" );
+
+    if( !start( 66263, 1146555 ) || !markedHunt( *pSouth, 4329476, 2000828 ) ||
+        !finishTalk( 1146555, 2 ) || !start( 66264, 1146555 ) )
+      return failed( __LINE__ );
+    kill( 3, 3, 5 );
+    kill( 23, 23, 2 );
+    const auto treant = objectId( 2002258 );
+    if( quest.getSeq() != 2 || quest.getUI8BH() != 4 || !trade( treant, 2 ) || !trade( treant, 4 ) ||
+        quest.getSeq() != 4 )
+      return failed( __LINE__ );
+    events.eventStart( *pPlayer, treant, 66264, Event::EventHandler::Talk, 0, 0 );
+    scripts.onEmote( *pPlayer, treant, 66264, 19 );
+    events.handleReturnEventScene( *pPlayer, 66264, 9, 0, 0, {} );
+    if( !finishTalk( 1146555, 14 ) || !start( 66265, 1146560 ) )
+      return failed( __LINE__ );
+    kill( 302, 235, 1 );
+    if( quest.getUI8AL() )
+      return failed( __LINE__ );
+    kill( 302, 234, 3 );
+    if( !finishTalk( 1146560, 2 ) || !start( 66266, 4250404 ) || !interact( 3679085, 2 ) ||
+        !interact( objectId( 2002459 ), 4 ) )
+      return failed( __LINE__ );
+    for( uint32_t layout : { 4309478, 4309481, 4309485, 4309486, 4309487 } )
+    {
+      if( !defeat( *pSouth, layout ) )
+        return failed( __LINE__ );
+    }
+    if( !interact( 3679085, 5 ) || !finishTalk( 4250404, 6 ) || !start( 66267, 3638452 ) )
+      return failed( __LINE__ );
+    constexpr std::array< uint32_t, 8 > potsherds{ 2000727, 2000728, 2000729, 2001184, 2001185, 2001186, 2001187, 2001188 };
+    for( uint8_t i = 0; i < potsherds.size(); ++i )
+    {
+      if( !interact( objectId( potsherds[ i ] ), 3 + i * 2 ) )
+        return failed( __LINE__ );
+    }
+    if( quest.getUI8BH() != 8 || !trade( 3638452, 18 ) || !start( 66275, 1146560 ) ||
+        !interact( 4250763, 3 ) || interact( 4250763, 3 ) || !interact( 4250754, 2 ) ||
+        !finishTalk( 1146560, 4 ) || !start( 66278, 1146560 ) || !interact( objectId( 2001956 ), 5 ) ||
+        !defeat( *pSouth, 4279022 ) || !interact( objectId( 2001955 ), 3 ) || !defeat( *pSouth, 4278617 ) ||
+        !finishTalk( 1146560, 6 ) || !start( 66303, 2366522 ) || !interact( 4255843, 2 ) || !finishTalk( 2366522, 3 ) )
+      return failed( __LINE__ );
+    Logger::info( "South Shroud quest offerings, interviews, hunts and ambushes passed" );
+
+    if( !start( 66304, 4255793 ) || !interact( 4310495, 2 ) )
+      return failed( __LINE__ );
+    constexpr std::array< uint32_t, 6 > apples{ 2001969, 2001970, 2001971, 2001972, 2002269, 2001973 };
+    for( uint8_t i = 0; i < apples.size(); ++i )
+    {
+      if( !interact( objectId( apples[ i ] ), 4 + i * 2 ) || ( i % 2 && !defeat( *pSouth, 4278319 + i / 2 ) ) )
+        return failed( __LINE__ );
+    }
+    if( quest.getUI8BH() != 6 || !trade( 4310495, 15 ) || !start( 66305, 4310495 ) ||
+        !useItem( 2000857, objectId( 2002278 ), 3 ) || quest.getUI8BH() != 1 || !trade( 2048050, 4 ) ||
+        !start( 66306, 3861108 ) )
+      return failed( __LINE__ );
+    kill( 84, 52, 1 );
+    kill( 87, 83, 1 );
+    kill( 86, 172, 1 );
+    if( !finishTalk( 3861108, 2 ) || !start( 66308, 4255754 ) || !finishTalk( 3854667, 2 ) ||
+        !start( 66309, 3854667 ) || !interact( objectId( 2002281 ), 5 ) || !interact( objectId( 2001975 ), 3 ) ||
+        !interact( objectId( 2002282 ), 7 ) || !trade( objectId( 2001976 ), 8 ) ||
+        !interact( 3854668, 10 ) || !trade( 4255754, 11 ) || !start( 66353, 4256141 ) )
+      return failed( __LINE__ );
+    enter( 4292885, 2 );
+    if( !defeat( *pSouth, 4292844 ) || !defeat( *pSouth, 4292847 ) || !interact( 4256156, 4 ) ||
+        !trade( 4256141, 9 ) || !start( 66354, 3656491 ) || !interact( objectId( 2002040 ), 3 ) ||
+        !interact( objectId( 2002041 ), 5 ) || !defeat( *pSouth, 4334614 ) ||
+        !interact( objectId( 2002042 ), 7 ) || !defeat( *pSouth, 4334617 ) || !trade( 3656491, 8 ) )
+      return failed( __LINE__ );
+    Logger::info( "South Shroud quest apples, spices, trader rescue and lumber passed" );
+    moveTo( zone );
 
     quest = World::Quest( 195, 1, 0 );
     if( !interact( 2552655, 1 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 ||

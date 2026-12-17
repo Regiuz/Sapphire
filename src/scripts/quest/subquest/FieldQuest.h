@@ -9,8 +9,8 @@
 
 namespace Sapphire::ScriptAPI
 {
-  // The offer and acceptance use separate scenes. A delivery may also need a
-  // successful NPC trade immediately before the reward scene.
+  // Most offers have a separate acceptance scene. Older scripts can combine
+  // both in scene zero. Deliveries also require a confirmed trade before rewards.
   class FieldQuest : public QuestScript
   {
   public:
@@ -20,12 +20,20 @@ namespace Sapphire::ScriptAPI
       Trade
     };
 
-    FieldQuest( uint32_t questId, uint32_t giver, uint32_t recipient, uint16_t rewardScene, TurnIn turnIn = TurnIn::Talk ) :
+    enum class Offer
+    {
+      Separate,
+      Combined
+    };
+
+    FieldQuest( uint32_t questId, uint32_t giver, uint32_t recipient, uint16_t rewardScene,
+                TurnIn turnIn = TurnIn::Talk, Offer offer = Offer::Separate ) :
       QuestScript( questId ),
       m_giver( giver ),
       m_recipient( recipient ),
       m_rewardScene( rewardScene ),
-      m_turnIn( turnIn )
+      m_turnIn( turnIn ),
+      m_offer( offer )
     {
     }
 
@@ -48,6 +56,8 @@ namespace Sapphire::ScriptAPI
       Seq0 = 0,
       Seq1 = 1,
       Seq2 = 2,
+      Seq3 = 3,
+      Seq4 = 4,
       SeqFinish = 255,
     };
 
@@ -59,6 +69,21 @@ namespace Sapphire::ScriptAPI
     static bool confirmed( const Event::SceneResult& result )
     {
       return result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1;
+    }
+
+    virtual void reward( Entity::Player& player, uint32_t choice )
+    {
+      player.finishQuest( getId(), choice );
+    }
+
+    void search( Entity::Player& player, uint32_t action, uint16_t scene,
+                 Event::EventHandler::QuestSceneReturnCallback callback, uint32_t flags = NONE )
+    {
+      eventMgr().eventActionStart( player, getId(), action,
+        [ this, scene, callback, flags ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
+        {
+          eventMgr().playQuestScene( player, eventId, scene, flags, callback );
+        }, nullptr, 0 );
     }
 
     void spawnEnemy( Entity::Player& player, uint32_t layoutId )
@@ -77,7 +102,12 @@ namespace Sapphire::ScriptAPI
   private:
     void onOffer( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
     {
-      if( quest.getSeq() == Seq0 && confirmed( result ) )
+      if( quest.getSeq() != Seq0 || !confirmed( result ) )
+        return;
+
+      if( m_offer == Offer::Combined )
+        accept( quest );
+      else
         eventMgr().playQuestScene( player, getId(), 1, HIDE_HOTBAR, bindSceneReturn( &FieldQuest::onAccept ) );
     }
 
@@ -101,12 +131,13 @@ namespace Sapphire::ScriptAPI
     void onReward( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
     {
       if( quest.getSeq() == SeqFinish && confirmed( result ) )
-        player.finishQuest( getId(), result.getResult( 1 ) );
+        reward( player, result.getResult( 1 ) );
     }
 
     const uint32_t m_giver;
     const uint32_t m_recipient;
     const uint16_t m_rewardScene;
     const TurnIn m_turnIn;
+    const Offer m_offer;
   };
 }
