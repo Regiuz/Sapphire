@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -34,6 +35,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/TrialbyWater", 0 );
     instance.addEObj( "Herbpatch", 2000269, 0, 3538830, 4, { -168.030701f, -29.340919f, 84.545708f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3747939, 4, { -212.848099f, -33.035831f, 113.542397f }, 0.930786f, 0.000048f, 0); 
     instance.addEObj( "unknown_1", 2000409, 0, 3748525, 4, { -162.298599f, -31.120291f, 110.046402f }, 0.779493f, 0.000048f, 0); 
@@ -117,17 +119,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { -64.093f, -7.158f, 213.363f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 6 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 7 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( TrialbyWater );

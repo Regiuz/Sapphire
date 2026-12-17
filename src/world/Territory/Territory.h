@@ -210,8 +210,8 @@ namespace Sapphire
 
     World::Manager::FateMgr* getFateMgr() const { return m_pFateMgr.get(); }
     void reserveBNpcLayout( uint32_t layoutId );
-    Entity::BNpcPtr createFateBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
-                                    uint8_t fateLevel, const Common::Vector3& position );
+    Entity::BNpcPtr createEncounterBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
+                                    uint8_t defaultLevel, const Common::Vector3& position );
 
     Entity::GameObjectPtr getEntityById( uint32_t entityId );
 

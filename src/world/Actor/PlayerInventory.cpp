@@ -52,7 +52,7 @@ void Player::initInventory()
   setupContainer( Bag3, inventorySize, "charaiteminventory", true );
 
   // gear set
-  setupContainer( GearSet0, 13, "charaitemgearset", true );
+  setupContainer( GearSet0, SoulCrystal + 1, "charaitemgearset", true );
 
   // gil contianer
   setupContainer( Currency, 11, "charaiteminventory", true );
@@ -569,7 +569,9 @@ void Player::writeItem( ItemPtr pItem ) const
   stmt->setInt( 3, pItem->getStain() );
   stmt->setInt( 4, pItem->getPattern() );
 
-  stmt->setInt64( 5, pItem->getUId() );
+  for( size_t i = 0; i < pItem->materia.size(); ++i )
+    stmt->setUInt( 5 + i, pItem->materia[ i ].packed() );
+  stmt->setInt64( 10, pItem->getUId() );
 
   db.directExecute( stmt );
 }
@@ -600,7 +602,65 @@ void Player::deleteItemDb( ItemPtr item ) const
 
 bool Player::isObtainable( uint32_t catalogId, uint8_t quantity )
 {
+  return canReceiveItems( { { catalogId, quantity } } );
+}
 
+// Reserve capacity for a complete set of normal quality rewards before changing any stacks.
+bool Player::canReceiveItems( const std::map< uint32_t, uint32_t >& items )
+{
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  std::map< uint16_t, uint32_t > available;
+  auto freeSlots = [ this ]( uint16_t container ) -> uint32_t {
+    if( !isValidInventoryContainer( container ) )
+      return 0;
+    const auto& storage = m_storageMap.at( container );
+    return storage->getMaxSize() - storage->getEntryCount();
+  };
+  uint32_t bags = 0;
+  for( auto bag : { Bag0, Bag1, Bag2, Bag3 } )
+    bags += freeSlots( bag );
+
+  for( const auto& [ id, quantity ] : items )
+  {
+    auto pItem = exd.getRow< Excel::Item >( id );
+    if( !pItem || !quantity || !pItem->data().StackMax )
+      return false;
+    const auto& data = pItem->data();
+    const uint32_t capacity = data.StackMax;
+    if( Inventory::isCrystal( id ) )
+    {
+      auto pStack = getItemAt( Crystal, Inventory::crystalSlot( id ) );
+      if( !isValidInventoryContainer( Crystal ) || quantity > capacity ||
+          ( pStack && ( pStack->getId() != id || pStack->getStackSize() > capacity - quantity ) ) )
+        return false;
+      continue;
+    }
+    if( !data.EquipLevel || !isValidInventoryContainer( Bag0 ) )
+      return false;
+
+    auto remaining = quantity;
+    if( capacity > 1 )
+    {
+      for( const auto& [ bag, slot ] : getSlotsOfItemsInInventory( id ) )
+      {
+        const auto pStack = getItemAt( bag, slot );
+        if( !pStack->isHq() && pStack->getStackSize() < capacity )
+          remaining -= std::min( remaining, capacity - pStack->getStackSize() );
+      }
+    }
+    uint32_t slots = remaining / capacity + ( remaining % capacity != 0 );
+    const auto armory = ItemMgr::getCharaEquipSlotCategoryToArmoryId( data.Slot );
+    if( armory && ( getConfigFlags() & StoreNewItemsInArmouryChest ) )
+    {
+      auto& free = available.try_emplace( armory, freeSlots( armory ) ).first->second;
+      const auto used = std::min( slots, free );
+      free -= used;
+      slots -= used;
+    }
+    if( slots > bags )
+      return false;
+    bags -= slots;
+  }
   return true;
 }
 
@@ -827,6 +887,45 @@ bool Player::removeItem( uint32_t catalogId, uint32_t quantity, bool isHq )
   return quantity == 0;
 }
 
+namespace
+{
+  bool canEquip( Entity::Player& player, const Sapphire::Item& item, uint16_t slot )
+  {
+    static constexpr uint16_t armory[] = {
+      ArmoryMain, ArmoryOff, ArmoryHead, ArmoryBody, ArmoryHand, ArmoryWaist, ArmoryLegs,
+      ArmoryFeet, ArmoryEar, ArmoryNeck, ArmoryWrist, ArmoryRing, ArmoryRing, ArmorySoulCrystal
+    };
+    if( slot >= std::size( armory ) ||
+        ( ItemMgr::getCharaEquipSlotCategoryToArmoryId( item.getSlot() ) != armory[ slot ] &&
+          !( slot == OffHand && item.getSlot() == MainOrOffHand ) ) )
+      return false;
+
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    auto pItem = exd.getRow< Excel::Item >( item.getId() );
+    if( !pItem )
+      return false;
+    const auto& data = pItem->data();
+    const auto job = static_cast< uint8_t >( player.getClass() );
+    if( slot == MainHand || slot == SoulCrystal )
+    {
+      auto pClass = exd.getRow< Excel::ClassJob >( data.Class );
+      if( !pClass || !data.Class || pClass->data().WorkIndex >= Common::ARRSIZE_CLASSJOB )
+        return false;
+      if( slot == SoulCrystal )
+      {
+        auto pCurrent = exd.getRow< Excel::ClassJob >( job );
+        if( !pCurrent || pCurrent->data().MainClass != pClass->data().MainClass ||
+            pClass->data().JobCrystalItemId != item.getId() )
+          return false;
+      }
+      return player.getLevelForClass( static_cast< ClassJob >( data.Class ) ) >= data.EquipLevel;
+    }
+    auto pCategory = exd.getRow< Excel::ClassJobCategory >( data.CondClassJob );
+    return pCategory && job < std::size( pCategory->data().ClassJob ) && pCategory->data().ClassJob[ job ] &&
+           player.getLevelForClass( player.getClass() ) >= data.EquipLevel;
+  }
+}// namespace
+
 void
 Player::moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot )
 {
@@ -834,7 +933,7 @@ Player::moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInve
   auto tmpItem = m_storageMap[ fromInventoryId ]->getItem( fromSlotId );
   auto& itemMap = m_storageMap[ fromInventoryId ]->getItemMap();
 
-  if( tmpItem == nullptr )
+  if( !tmpItem || ( toInventoryId == GearSet0 && !canEquip( *this, *tmpItem, toSlot ) ) )
     return;
 
   if( m_storageMap[ toInventoryId ]->getItem( toSlot ) )
@@ -970,7 +1069,9 @@ void Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t t
   auto fromItem = m_storageMap[ fromInventoryId ]->getItem( fromSlotId );
   auto toItem = m_storageMap[ toInventoryId ]->getItem( toSlot );
 
-  if( !fromItem || !toItem )
+  if( !fromItem || !toItem ||
+      ( toInventoryId == GearSet0 && !canEquip( *this, *fromItem, toSlot ) ) ||
+      ( fromInventoryId == GearSet0 && !canEquip( *this, *toItem, fromSlotId ) ) )
     return;
 
   // If the armoury section is full, return the unequipped item to the vacated bag slot.
@@ -1072,8 +1173,19 @@ void Player::calculateBonusStats()
   {
     auto pItem = it->second;
 
-    if( pItem && pItem->getCategory() != Common::ItemUICategory::SoulCrystal )
+    if( pItem && pItem->getDurability() && pItem->getCategory() != Common::ItemUICategory::SoulCrystal )
     {
+      auto& exd = Common::Service< Data::ExdData >::ref();
+      for( const auto& meld : pItem->materia )
+      {
+        if( !meld.type )
+          continue;
+        auto pMateria = exd.getRow< Excel::Materia >( meld.type );
+        if( pMateria && meld.grade < std::size( pMateria->data().ParamValue ) &&
+            pMateria->data().Param < m_bonusStats.size() )
+          m_bonusStats[ pMateria->data().Param ] += pMateria->data().ParamValue[ meld.grade ];
+      }
+
       auto baseParams = pItem->getBaseParams();
       for( auto i = 0; i < 6; ++i )
       {

@@ -577,6 +577,10 @@ void Sapphire::Scripting::ScriptMgr::onBNpcKill( const World::Notifications::Npc
   auto& bnpc = event.npc;
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
 
+  // Shared kill credit must not advance another player's private objective.
+  if( bnpc.getTriggerOwnerId() && bnpc.getTriggerOwnerId() != player.getId() )
+    return;
+
   // loop through all active quests and try to call available onBNpcKill callbacks
   for( size_t i = 0; i < 30; i++ )
   {

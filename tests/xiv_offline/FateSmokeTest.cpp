@@ -8,6 +8,8 @@
 #include <Event/EventDefs.h>
 #include <Manager/EventMgr.h>
 #include <Manager/FateMgr.h>
+#include <Manager/TerritoryMgr.h>
+#include <Service.h>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketWrappers/FateContextWorkPacket.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
@@ -88,6 +90,35 @@ namespace Sapphire::World::Manager
     const auto now = Common::Util::getTimeMs();
     const auto baseline = territory.getBNpcs().size();
 
+    for( uint16_t area : { 152, 153, 154 } )
+    {
+      auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByTypeId( area );
+      auto pRotation = pZone ? pZone->getFateMgr() : nullptr;
+      if( !pRotation || pRotation->m_fates.size() < 4 )
+        return false;
+      pPlayer->setTerritoryId( pZone->getGuId() );
+      const auto count = pZone->getBNpcs().size();
+      for( auto& [ id, fate ] : pRotation->m_fates )
+      {
+        if( !fate.config().trackHpLayout )
+          continue;
+        Logger::info( "Testing Shroud FATE {} in {}", id, area );
+        pRotation->activate( fate, now );
+        auto pBoss = fate.pEncounter ? fate.pEncounter->getBNpc( fate.config().trackHpLayout ) : nullptr;
+        if( !pBoss || pBoss->getFateId() != id || !pBoss->isAlive() )
+          return false;
+        pPlayer->setPos( pBoss->getPos(), false );
+        if( !fate.inRange( *pPlayer ) )
+          return false;
+        pRotation->onDeath( *pBoss );
+        if( fate.progress != 100 )
+          return false;
+        pRotation->remove( fate );
+        if( pZone->getBNpcs().size() != count )
+          return false;
+      }
+    }
+    pPlayer->setTerritoryId( territory.getGuId() );
     // With the same FATE ID and layouts, the edited timeline makes the first add
     // worth two points and the original boss worth none.
     auto& changed = pMgr->m_fates.at( variant.fate.id );

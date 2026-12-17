@@ -128,11 +128,7 @@ public:
       {
         if( quest.getSeq() == Seq3 )
         {
-          //TODO: Selecting "Procede" causes the game to fade out, so if we don't send the player to an instance it soft-locks them.
-          //Scene00011( quest, player );
-          playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-          eventMgr().sendEventNotice( player, getId(), 2, 0 );
-          quest.setSeq( Seq4 );
+          Scene00011( quest, player );
         }
         break;
       }
@@ -338,14 +334,10 @@ private:
 
   void Scene00011Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )//selected "Procede"
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
-      //TODO: QuestBattle content
-
-      /* auto pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
-
       eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );*/
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
     }
   }
 

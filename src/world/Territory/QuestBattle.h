@@ -96,6 +96,7 @@ namespace Sapphire
     Event::Director::DirectorState m_state;
 
     void stopTimeline();
+    void completeDuty( Entity::Player& player );
 
     std::string m_timelinePath;
     uint16_t m_introScene{ 1 };

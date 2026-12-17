@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -24,6 +25,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/InNaturesEmbrace", 0 );
     instance.addEObj( "Blueflame", 2001709, 0, 4127684, 4, { 212.863602f, 76.055717f, -263.921509f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2001710, 4127721, 4127718, 5, { 243.772705f, 76.571930f, -296.237213f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -136,17 +138,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { 328.255f, 4.356f, -89.760f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 7 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 255 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( InNaturesEmbrace );

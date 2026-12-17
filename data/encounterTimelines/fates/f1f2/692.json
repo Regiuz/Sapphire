@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "WhatABoar",
+  "name": "What a Boar",
+  "arena": {"type": "cylinder", "center": [91.83, -29.59, -158.23], "radius": 50.3, "height": 20.49},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4507196},
+  "fate": {"start": "immediate", "id": 692, "level": 49, "syncLevel": 52, "rangeId": 4507193, "duration": 900, "cooldown": 480, "exp": 4165, "gil": 98, "seals": 294},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Kafre",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4507196,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 30380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What a Boar",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Kafre"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

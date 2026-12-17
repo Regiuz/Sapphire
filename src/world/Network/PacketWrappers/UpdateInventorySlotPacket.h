@@ -40,6 +40,11 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.item.pattern = item.getPattern();
       m_data.item.durability = item.getDurability();
       m_data.item.signatureId = 0;
+      for( size_t i = 0; i < item.materia.size(); ++i )
+      {
+        m_data.item.materiaType[ i ] = item.materia[ i ].type;
+        m_data.item.materiaGrade[ i ] = item.materia[ i ].grade;
+      }
     };
 
     void initialize( uint16_t slot, uint16_t storageId, uint32_t contextId )

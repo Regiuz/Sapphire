@@ -123,9 +123,9 @@ void DutyProgress::restore( Entity::Player& player )
   {
     auto quest = player.getQuest( entry.questId );
     const bool finished = player.isQuestCompleted( entry.questId );
-    if( finished || ( quest && quest->getSeq() >= entry.unlockSeq ) )
+    if( finished || ( entry.unlockSeq && quest && quest->getSeq() >= entry.unlockSeq ) )
       setFlag( m_unlocks, entry.contentId );
-    if( finished || ( quest && quest->getSeq() >= entry.clearSeq ) )
+    if( entry.clearSeq && ( finished || ( quest && quest->getSeq() >= entry.clearSeq ) ) )
       setFlag( m_clears, entry.contentId );
   }
 }
@@ -134,7 +134,7 @@ void DutyProgress::onQuest( Entity::Player& player, const Quest& quest )
 {
   for( const auto& entry : dutyQuests() )
   {
-    if( quest.getId() == entry.questId && quest.getSeq() >= entry.unlockSeq )
+    if( entry.unlockSeq && quest.getId() == entry.questId && quest.getSeq() >= entry.unlockSeq )
       unlock( player, entry.contentId );
   }
 }
@@ -158,7 +158,7 @@ bool DutyProgress::complete( Entity::Player& player, uint32_t contentId )
   // A repeated clear can still satisfy a quest that was abandoned and accepted again.
   for( const auto& entry : dutyQuests() )
   {
-    if( entry.contentId != contentId )
+    if( !entry.clearSeq || entry.contentId != contentId )
       continue;
     if( auto quest = player.getQuest( entry.questId ); quest && quest->getSeq() == entry.unlockSeq )
     {

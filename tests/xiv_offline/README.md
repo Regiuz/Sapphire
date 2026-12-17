@@ -8,10 +8,10 @@ The executable links the production `world` library. Its [main function](main.cp
 | --- | --- |
 | [ActionTests.cpp](ActionTests.cpp) | Hit requirements, exclusive forms, status consumption and revival targets |
 | [ConditionTests.cpp](ConditionTests.cpp) | Player conditions and packets |
-| [EncounterTests.cpp](EncounterTests.cpp) | Timeline definitions, Sastasha, Ifrit and subactors |
-| [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards |
-| [QuestTests.cpp](QuestTests.cpp) | Gridania quests and solo duties |
-| [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks and Armoury Chest placement, settings and overflow |
+| [EncounterTests.cpp](EncounterTests.cpp) | Timeline definitions, the first three dungeons, Basic Training, Ifrit and subactors |
+| [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards, plus boss activation, range, defeat and cleanup in the other three Shroud areas |
+| [QuestTests.cpp](QuestTests.cpp) | Gridania quests, Bentbranch trial, repeatable leve cancellation and solo duties including 15 class and job battles |
+| [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, movement packets and progression |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Quest flags, registration, companion selection, instance start, level sync, wipes, disconnects and cleanup |

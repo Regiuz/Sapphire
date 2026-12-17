@@ -1,0 +1,60 @@
+[
+  {
+    "leve": 546,
+    "quest": 65756,
+    "sequence": 2,
+    "territory": 148,
+    "level": 10,
+    "layout": 1133042,
+    "marker": 3244753,
+    "center": [
+      -135.631,
+      0.643,
+      -110.114
+    ],
+    "seconds": 1200,
+    "count": 3
+  },
+  {
+    "leve": 537,
+    "quest": 65756,
+    "sequence": 0,
+    "territory": 148,
+    "level": 10,
+    "layout": 1133179,
+    "marker": 3244753,
+    "center": [
+      -135.631,
+      0.643,
+      -110.114
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "name": "Going Green",
+    "base": 39,
+    "enemy": 177,
+    "exp": 800,
+    "gil": 60
+  },
+  {
+    "leve": 538,
+    "quest": 65756,
+    "sequence": 0,
+    "territory": 148,
+    "level": 10,
+    "layout": 1133022,
+    "marker": 3244753,
+    "center": [
+      -135.631,
+      0.643,
+      -110.114
+    ],
+    "seconds": 1200,
+    "count": 5,
+    "name": "Infestation Cessation",
+    "base": 43,
+    "enemy": 181,
+    "exp": 900,
+    "gil": 75
+  }
+]

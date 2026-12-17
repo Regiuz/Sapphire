@@ -168,7 +168,9 @@ namespace
     }
     if( !main && !vitality )
       return 0;
-    return main * 100 + vitality * 20 + item.Level + item.Defense + item.MagicDefense;
+    const bool caster = primary == BaseParam::Intelligence || primary == BaseParam::Mind;
+    const auto damage = caster ? item.MagicDamage : item.Damage;
+    return damage * 200 + main * 100 + vitality * 20 + item.Level + item.Defense + item.MagicDefense;
   }
 
   const Kit& upgrades( const Entity::Player& member, int level )

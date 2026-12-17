@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "TheHunted",
+  "name": "The Hunted",
+  "arena": {"type": "cylinder", "center": [-79.41, 0.03, 59.01], "radius": 51.59, "height": 18.99},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3877985},
+  "fate": {"start": "immediate", "id": 153, "level": 23, "syncLevel": 28, "rangeId": 3877983, "duration": 900, "cooldown": 480, "exp": 1955, "gil": 46, "seals": 138},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sirocco",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3877985,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Hunted",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Sirocco"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -776,6 +776,7 @@ namespace Sapphire::Entity
     void removeCrystal( Common::CrystalType type, uint32_t amount );
 
     bool isObtainable( uint32_t catalogId, uint8_t quantity );
+    bool canReceiveItems( const std::map< uint32_t, uint32_t >& items );
 
     uint32_t getNextInventorySequence();
 

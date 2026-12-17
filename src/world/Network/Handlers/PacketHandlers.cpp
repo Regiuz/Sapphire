@@ -42,6 +42,8 @@
 #include "Session.h"
 #include "WorldServer.h"
 #include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/Workshop.h"
+#include "Quest/BattleLeve.h"
 #include <ForwardsCommon.h>
 #include "DatCategories/InstanceObjectParser.h"
 
@@ -430,7 +432,8 @@ void Sapphire::Network::GameConnection::chatHandler( const Packets::FFXIVARR_PAC
   if( data.message[ 0 ] == '!' )
   {
     std::string command( data.message, strnlen( data.message, sizeof( data.message ) ) );
-    if( World::OfflineParty::handleCommand( player, command ) )
+    if( World::BattleLeve::handleCommand( player, command ) || World::Workshop::handleCommand( player, command ) ||
+        World::OfflineParty::handleCommand( player, command ) )
       return;
 
     // execute game console command
@@ -554,7 +557,8 @@ void Sapphire::Network::GameConnection::chatToChannelHandler( const Packets::FFX
   auto& chatChannelMgr = Common::Service< ChatChannelMgr >::ref();
 
   std::string message( data.message, strnlen( data.message, sizeof( data.message ) ) );
-  if( World::OfflineParty::handleCommand( player, message ) )
+  if( World::BattleLeve::handleCommand( player, message ) || World::Workshop::handleCommand( player, message ) ||
+      World::OfflineParty::handleCommand( player, message ) )
     return;
 
   chatChannelMgr.sendMessageToChannel( data.channelID, player, message );

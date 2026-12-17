@@ -3,6 +3,8 @@
 #include <Actor/BNpc.h>
 #include <Actor/Player.h>
 #include <Manager/EventMgr.h>
+#include <Manager/QuestMgr.h>
+#include <Service.h>
 #include <Manager/TerritoryMgr.h>
 #include <ScriptObject.h>
 #include <Territory/Territory.h>
@@ -94,7 +96,10 @@ namespace Sapphire::ScriptAPI
 
       auto pEnemy = pZone->getActiveBNpcByLayoutIdAndTriggerOwner( layoutId, player.getId() );
       if( !pEnemy )
+      {
         pEnemy = pZone->createBNpcFromLayoutId( layoutId, 0, Common::BNpcType::Enemy, player.getId() );
+        Common::Service< World::Manager::QuestMgr >::ref().trackEnemy( getId(), pEnemy );
+      }
       if( pEnemy && !pEnemy->hateListHasActor( player.getAsPlayer() ) )
         pEnemy->hateListAdd( player.getAsPlayer(), 1 );
     }

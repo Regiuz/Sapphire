@@ -28,6 +28,8 @@ target_sources( world PRIVATE
   GroundMesh.h
   LivingWorld.cpp
   LivingWorld.h
+  Workshop.cpp
+  Workshop.h
   OfflineGear.h
   OfflineMode.h
   OfflineDuty.cpp

@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -32,6 +33,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/ADangerousProposition", 0 );
     instance.addEObj( "Entrance", 2000182, 5021407, 5021409, 5, { 623.000000f, 23.872311f, 94.505638f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "Exit", 2000139, 0, 5022207, 4, { 623.000000f, 23.656260f, 61.956181f }, 1.000000f, 0.000000f, 0); 
@@ -119,17 +121,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { 304.471f, -1.165f, -306.892f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 4 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 255 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( ADangerousProposition );

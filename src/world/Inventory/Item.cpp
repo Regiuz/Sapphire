@@ -57,7 +57,7 @@ uint16_t Sapphire::Item::getDefenseMag() const
 
 float Sapphire::Item::getAutoAttackDmg() const
 {
-  return m_autoAttackDmg;
+  return m_durability ? m_autoAttackDmg : 0;
 }
 
 uint16_t Sapphire::Item::getDelay() const
@@ -67,12 +67,12 @@ uint16_t Sapphire::Item::getDelay() const
 
 uint16_t Sapphire::Item::getPhysicalDmg() const
 {
-  return m_physicalDmg;
+  return m_durability ? m_physicalDmg : 0;
 }
 
 uint16_t Sapphire::Item::getMagicalDmg() const
 {
-  return m_magicalDmg;
+  return m_durability ? m_magicalDmg : 0;
 }
 
 uint16_t Sapphire::Item::getItemLevel() const
@@ -87,7 +87,7 @@ uint8_t Sapphire::Item::getSlot() const
 
 uint16_t Sapphire::Item::getWeaponDmg() const
 {
-  return m_weaponDmg;
+  return m_durability ? m_weaponDmg : 0;
 }
 
 bool Sapphire::Item::isWeapon() const

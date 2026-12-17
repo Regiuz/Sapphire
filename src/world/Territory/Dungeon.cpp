@@ -97,8 +97,11 @@ namespace Sapphire::World
     }
     if( !m_steps.empty() )
     {
-      object( "Exit" )->setPermissionInvisibility( 1 );
-      object( "Shortcut" )->setPermissionInvisibility( 1 );
+      // Guildhests finish through the duty UI and have no exit or shortcut objects.
+      if( auto pExit = m_instance.getEObjByName( "Exit" ) )
+        pExit->setPermissionInvisibility( 1 );
+      if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
+        pShortcut->setPermissionInvisibility( 1 );
       beginStep();
     }
   }
@@ -108,7 +111,8 @@ namespace Sapphire::World
     m_used.clear();
     if( m_step == m_steps.size() )
     {
-      m_instance.getEObjByName( "Exit" )->setPermissionInvisibility( 0 );
+      if( auto pExit = m_instance.getEObjByName( "Exit" ) )
+        pExit->setPermissionInvisibility( 0 );
       m_instance.setVar( 0, 255 );
       m_instance.setState( InstanceContentState::DutyFinished );
       return;
@@ -134,7 +138,8 @@ namespace Sapphire::World
     if( step.checkpoint )
     {
       m_checkpoint = step.checkpoint;
-      m_instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
+      if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
+        pShortcut->setPermissionInvisibility( 0 );
     }
     ++m_step;
     beginStep();

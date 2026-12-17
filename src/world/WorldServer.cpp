@@ -93,6 +93,7 @@ WorldServer::WorldServer( const std::string& configName ) : m_configName( config
 
   ///////////////////////////////////
 
+  subscribeEvent( m_playerEvents.died, &PlayerMgr::onDeath );
   subscribeEvent( m_playerEvents.died, &Sapphire::Scripting::ScriptMgr::onPlayerDeath );
 
   subscribeEvent( m_playerEvents.eventObjectHit, &Sapphire::Scripting::ScriptMgr::onPlayerEventObjectHit );

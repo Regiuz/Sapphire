@@ -1,7 +1,9 @@
 #include "PlayerMgr.h"
+#include <Quest/BattleLeve.h>
 
 #include "xiv_offline/OfflineMode.h"
 #include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/Workshop.h"
 #include "ContentFinder/ContentFinder.h"
 #include "xiv_offline/OfflineRules.h"
 #include <Service.h>
@@ -259,9 +261,17 @@ void PlayerMgr::onLogin( const Notifications::PlayerLoggedIn& )
 {
 }
 
+void PlayerMgr::onDeath( const Notifications::PlayerDied& event )
+{
+  Workshop::wear( event.player );
+}
+
 void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& event )
 {
   Common::Service< World::ContentFinder >::ref().onLogout( event.player );
+  Workshop::logout( event.player );
+  Common::Service< QuestMgr >::ref().clearEnemies( event.player.getId() );
+  BattleLeve::leave( event.player );
   OfflineParty::logout( event.player );
   auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( event.player.getTerritoryId() );
   if( auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr )
@@ -353,8 +363,11 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
 {
   // todo: shouldnt all this be in Player::update()?
   if( player.getHp() <= 0 && player.getStatus() != Common::ActorStatus::Dead )
+  {
     player.die();
+  }
 
+  BattleLeve::update( player, tickCount );
   OfflineParty::update( player, tickCount );
   if( !player.isAlive() )
     return;
@@ -557,6 +570,7 @@ void PlayerMgr::sendBattleTalk( Sapphire::Entity::Player& player, uint32_t battl
 
 void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
 {
+  BattleLeve::credit( event.player, event.npc );
   OfflineParty::credit( event.player, event.npc );
 
   auto& player = event.player;

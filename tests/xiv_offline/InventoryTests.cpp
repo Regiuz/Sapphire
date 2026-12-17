@@ -7,6 +7,7 @@
 #include <Logging/Logger.h>
 #include <Manager/ItemMgr.h>
 #include <Service.h>
+#include <xiv_offline/Workshop.h>
 
 using namespace Sapphire;
 using namespace Sapphire::Common;
@@ -96,7 +97,92 @@ namespace Sapphire::World::Tests
       }
 
       auto pOverflow = player.addItem( weapon );
-      return pOverflow && player.getItemAt( Bag0, 2 ) == pOverflow;
+      if( !pOverflow || player.getItemAt( Bag0, 2 ) != pOverflow ||
+          !player.canReceiveItems( { { weapon, 97 }, { 4551, 1 } } ) ||
+          player.canReceiveItems( { { weapon, 98 } } ) || player.canReceiveItems( { { 2, 10000 } } ) )
+        return false;
+
+      pOverflow->materia[ 4 ] = { 7, 3 };
+      pOverflow->setDurability( 23100 );
+      player.writeItem( pOverflow );
+      auto pSaved = Service< Manager::ItemMgr >::ref().loadItem( pOverflow->getUId() );
+      return pSaved && pSaved->materia[ 4 ].type == 7 && pSaved->materia[ 4 ].grade == 3 &&
+             pSaved->getDurability() == 23100;
+    }
+
+    bool checkWorkshop( Entity::Player& player )
+    {
+      auto& exd = Service< Data::ExdData >::ref();
+      player.setLoadingComplete( true );
+      player.setHp( 100 );
+      player.setLookAt( CharaLook::Tribe, 1 );
+      player.setTerritoryTypeId( 148 );
+      player.setPos( { 65.052f, 9.925f, -237.792f }, false );
+      auto equip = [ & ]( ClassJob job ) {
+        player.setClassJob( job );
+        player.setLevel( 5 );
+        for( uint32_t id = 1; id < 6000; ++id )
+        {
+          auto pData = exd.getRow< Excel::Item >( id );
+          if( pData && pData->data().Class == static_cast< uint8_t >( job ) &&
+              pData->data().EquipLevel == 1 && Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( pData->data().Slot ) == ArmoryMain )
+          {
+            auto pItem = player.createItem( id, 1 );
+            if( !pItem )
+              return false;
+            pItem->setDurability( 30000 );
+            Logger::info( "Testing tool {} on class {}", id, static_cast< uint8_t >( job ) );
+            player.updateContainer( GearSet0, MainHand, pItem );
+            return true;
+          }
+        }
+        return false;
+      };
+      if( !equip( ClassJob::Botanist ) || !Workshop::handleCommand( player, "!gather 5380" ) ||
+          player.getSlotsOfItemsInInventory( 5380 ).empty() )
+        return false;
+      Logger::info( "Testing gathering recast" );
+      Workshop::handleCommand( player, "!gather 5380" );
+      Workshop::logout( player );
+      if( !equip( ClassJob::Carpenter ) || !Workshop::handleCommand( player, "!craft 1008" ) ||
+          !player.getSlotsOfItemsInInventory( 5361 ).empty() || !player.addItem( 5380, 2 ) )
+        return false;
+      Logger::info( "Testing recipe with sufficient stock" );
+      Workshop::handleCommand( player, "!craft 1008" );
+      Workshop::logout( player );
+      Logger::info( "After synthesis: logs {} lumber {} shards {}",
+                    player.getSlotsOfItemsInInventory( 5380 ).size(), player.getSlotsOfItemsInInventory( 5361 ).size(),
+                    player.getCrystal( WindShard ) );
+      return player.getSlotsOfItemsInInventory( 5380 ).empty() &&
+             !player.getSlotsOfItemsInInventory( 5361 ).empty() && !player.getCrystal( WindShard );
+    }
+
+    bool checkEquipment( Entity::Player& player )
+    {
+      // Hard leather skullcap, a level 15 crafted piece with two sockets.
+      auto pPiece = player.createItem( 2672, 1 );
+      if( !pPiece || !player.addItem( 5604 ) )
+        return false;
+      pPiece->setDurability( 0 );
+      player.updateContainer( GearSet0, Head, pPiece );
+      player.addCurrency( CurrencyType::Gil, 5000 );
+      Workshop::handleCommand( player, "!repair" );
+      Logger::info( "Quoted repair with {} gil and {} condition", player.getCurrency( CurrencyType::Gil ), pPiece->getDurability() );
+      if( pPiece->getDurability() || player.getCurrency( CurrencyType::Gil ) != 5000 )
+        return false;
+      Workshop::handleCommand( player, "!repair all" );
+      Logger::info( "After repair {} gil and {} condition", player.getCurrency( CurrencyType::Gil ), pPiece->getDurability() );
+      if( pPiece->getDurability() != 30000 || player.getCurrency( CurrencyType::Gil ) >= 5000 )
+        return false;
+      Workshop::handleCommand( player, "!meld " + std::to_string( Head ) + " 5604" );
+      auto pReloaded = Service< Manager::ItemMgr >::ref().loadItem( pPiece->getUId() );
+      Logger::info( "Meld type {} loaded as {} on item level {}", pPiece->materia.front().type,
+                    pReloaded ? pReloaded->materia.front().type : 0, pPiece->getItemLevel() );
+      if( !pReloaded || pReloaded->getDurability() != 30000 || pReloaded->materia.front().type != 2 ||
+          !player.getSlotsOfItemsInInventory( 5604 ).empty() )
+        return false;
+      Logger::info( "Repair quote, gil charge, materia consumption and reload passed" );
+      return true;
     }
 
     bool checkLegacyCrystals( Entity::Player& player )
@@ -174,6 +260,16 @@ namespace Sapphire::World::Tests
         Logger::error( "Legacy crystal inventory recovery failed" );
     }
 
+    if( passed && !checkWorkshop( *pPlayer ) )
+    {
+      Logger::error( "Workshop harvest, cooldown, stock validation or synthesis failed" );
+      passed = false;
+    }
+    if( passed && !checkEquipment( *pPlayer ) )
+    {
+      Logger::error( "Equipped gear repair or materia melding failed" );
+      passed = false;
+    }
     db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3500)" );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     if( passed )

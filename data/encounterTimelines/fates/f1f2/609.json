@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "TheSquirrelTrapperSWife",
+  "name": "The Squirrel Trapper's Wife",
+  "arena": {"type": "cylinder", "center": [84.36, 9.25, -17.63], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4309361},
+  "fate": {"start": "immediate", "id": 609, "level": 43, "syncLevel": 48, "rangeId": 4309359, "duration": 900, "cooldown": 480, "exp": 3655, "gil": 86, "seals": 258},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CapriciousCassie",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4309361,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 24080,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Squirrel Trapper's Wife",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "CapriciousCassie"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

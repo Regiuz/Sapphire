@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "ATaleOfTwoTails",
+  "name": "A Tale of Two-tails",
+  "arena": {"type": "cylinder", "center": [-312.29, 11.68, 615.54], "radius": 50.0, "height": 17.81},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3872615},
+  "fate": {"start": "immediate", "id": 169, "level": 32, "syncLevel": 37, "rangeId": 3867133, "duration": 900, "cooldown": 480, "exp": 2720, "gil": 64, "seals": 192},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "YabiTwoTails",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3872615,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 14400,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Tale of Two-tails",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "YabiTwoTails"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

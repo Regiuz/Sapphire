@@ -109,16 +109,7 @@ public:
       {
         if( quest.getSeq() == Seq4 )
         {
-          eventMgr().sendEventNotice( player, getId(), 3, 0 );
-          playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-          quest.setSeq( Seq5 );
-          //Actually calling Scene00008 causes the screen to fade before the return is called, softlocking the player without this solution.
-          /* eventMgr().eventActionStart(
-                  player, getId(), 0x03,
-                  [ & ]( Entity::Player &player, uint32_t eventId, uint64_t additional ) {
-                    Scene00008( quest, player );
-                  },
-                  nullptr, 0 );*/
+          Scene00008( quest, player );
         }
         break;
       }
@@ -253,9 +244,10 @@ private:
 
   void Scene00008Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Quest Battle
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
+      eventMgr().eventFinish( player, result.eventId, 0 );
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
     }
   }
 

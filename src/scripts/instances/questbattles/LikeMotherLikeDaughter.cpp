@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -40,6 +41,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/LikeMotherLikeDaughter", 0 );
     instance.addEObj( "Pollencluster", 2000129, 0, 2315601, 4, { -154.833298f, -0.625671f, 171.099396f }, 1.144348f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3715786, 4, { -151.751007f, 1.608049f, 145.860992f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138563, 4138562, 5, { -173.216400f, -3.430103f, 183.856796f }, 1.000000f, 0.000000f, 0); 
@@ -318,17 +320,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { 41.913f, 3.811f, 44.812f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 3 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 4 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( LikeMotherLikeDaughter );

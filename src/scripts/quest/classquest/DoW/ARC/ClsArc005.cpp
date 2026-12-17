@@ -228,14 +228,8 @@ private:
   {
     if( result.getResult( 0 ) == 1 )
     {
-      //TODO: Questbattles be broken
-      playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-      eventMgr().sendEventNotice( player, getId(), 3, 0 );
-      quest.setSeq( SeqFinish );
-      /*auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
-
       eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );*/
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
     }
   }
 

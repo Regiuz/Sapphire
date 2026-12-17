@@ -1347,20 +1347,14 @@ void BNpc::clearFlags()
 
 void BNpc::autoAttack( CharaPtr pTarget )
 {
-  auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
-  auto pZone = teriMgr.getTerritoryByGuId( getTerritoryId() );
-  auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
-  auto& exdData = Common::Service< Data::ExdData >::ref();
+  // Aggro can schedule the opening attack in the future. Subtracting that
+  // timestamp from an unsigned clock would make the first swing immediate.
+  const auto now = Common::Util::getTimeMs();
+  if( !pTarget || !pTarget->isAlive() || now < m_lastAttack + 2500 )
+    return;
 
-  uint64_t tick = Common::Util::getTimeMs();
-
-  // todo: this needs to use the auto attack delay for the equipped weapon
-  if( ( tick - m_lastAttack ) > 2500 )
-  {
-    m_lastAttack = tick;
-    srand( static_cast< uint32_t >( tick ) );
-    actionMgr.handleTargetedAction( *this, 7, pTarget->getId(), 0 );
-  }
+  m_lastAttack = now;
+  Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, 7, pTarget->getId(), 0 );
 }
 
 void BNpc::calculateStats()

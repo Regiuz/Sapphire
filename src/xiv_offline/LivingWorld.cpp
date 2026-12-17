@@ -273,7 +273,7 @@ namespace
     return false;
   }
 
-  bool available( Entity::Player& owner, Entity::Player& visitor, const Entity::BNpcPtr& pMob )
+  bool available( const Population& state, Entity::Player& owner, Entity::Player& visitor, const Entity::BNpcPtr& pMob )
   {
     if( !pMob || !pMob->isAlive() || !visitor.isAlive() || pMob->getTerritoryId() != visitor.getTerritoryId() ||
         !owner.isInRangeSet( pMob ) || pMob->getId() == owner.getTargetId() ||
@@ -283,11 +283,20 @@ namespace
         pMob->hasFlag( Entity::Untargetable | Entity::Invisible | Entity::Invincible | Entity::StayAlive ) )
       return false;
 
+    // Two visitors hunting together may share a claim. Never inherit a player,
+    // companion or unrelated visitor's enmity.
+    auto sharesHunt = [ & ]( uint32_t id ) {
+      if( id == visitor.getId() )
+        return true;
+      return std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& partner ) {
+        return partner.pActor && partner.pActor->getId() == id && partner.enemy.lock() == pMob;
+      } );
+    };
     const auto& claim = pMob->getFirstAttack();
-    if( claim.type && ( claim.type != 1 || claim.id != visitor.getId() ) )
+    if( claim.type && ( claim.type != 1 || !sharesHunt( claim.id ) ) )
       return false;
     const auto& hate = static_cast< const Entity::BNpc& >( *pMob ).getHateList();
-    return hate.empty() || ( hate.size() == 1 && hate.count( visitor.getId() ) );
+    return std::all_of( hate.begin(), hate.end(), [ & ]( const auto& entry ) { return sharesHunt( entry.first ); } );
   }
 
   bool seekEnemy( Population& state, Traveller& traveller, Entity::Player& owner,
@@ -300,7 +309,7 @@ namespace
     Entity::BNpcPtr pTarget;
     for( const auto& pMob : enemies )
     {
-      if( !available( owner, *traveller.pActor, pMob ) || ( base && pMob->getBNpcBaseId() != base ) ||
+      if( !available( state, owner, *traveller.pActor, pMob ) || ( base && pMob->getBNpcBaseId() != base ) ||
           pMob->getLevel() > traveller.pActor->getLevel() + 1 ||
           ( !base && pMob->getLevel() + 10 < traveller.pActor->getLevel() ) ||
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 10.f ||
@@ -319,6 +328,33 @@ namespace
     traveller.enemy = pTarget;
     traveller.huntUntil = tick + 65000;
     traveller.nextPlan = tick;
+
+    // Invite a nearby adventurer on difficult hunts. A visitor already
+    // running an errand keeps that objective and its saved progress.
+    if( pTarget->getLevel() >= traveller.pActor->getLevel() )
+    {
+      for( size_t slot = 0; slot < state.travellers.size(); ++slot )
+      {
+        auto& partner = state.travellers[ slot ];
+        const auto& route = partner.assignment;
+        if( !partner.pActor || partner.huntUntil || partner.departAt <= tick || route.questId ||
+            ( !route.steps.empty() && route.steps.front().activity != Activity::Travel ) ||
+            !partner.pActor->isAlive() ||
+            partner.pActor->getLevel() + 2 < pTarget->getLevel() ||
+            Common::Util::distance( partner.pActor->getPos(), traveller.pActor->getPos() ) > 30.f )
+          continue;
+
+        state.pNavigation->stop( slot );
+        partner.deadline = 0;
+        partner.assignment = {};
+        partner.step = 0;
+        partner.assignment.steps.push_back( { Activity::Hunt, pTarget->getPos() } );
+        partner.enemy = pTarget;
+        partner.huntUntil = traveller.huntUntil;
+        partner.nextPlan = tick + 400 + state.random() % 850;
+        break;
+      }
+    }
     return true;
   }
 
@@ -474,6 +510,8 @@ namespace
     navigation.stop( slot );
     if( actor.getStance() != Common::Stance::Active )
     {
+      if( tick < t.nextPlan )
+        return;
       actor.setStance( Common::Stance::Active );
       actor.changeTarget( enemy.getId() );
       Network::Util::Packet::sendActorControl( owner, actor.getId(), Network::ActorControl::SetBattle, 1 );
@@ -545,7 +583,7 @@ bool LivingWorld::canResolveAction( Entity::Chara& source, Entity::Chara& target
       if( !t.pActor || ( t.pActor.get() != &source && t.pActor.get() != &target ) )
         continue;
       auto pEnemy = t.enemy.lock();
-      return available( *pOwner, *t.pActor, pEnemy ) &&
+      return available( state, *pOwner, *t.pActor, pEnemy ) &&
              ( &source == &target || pEnemy.get() == &target || pEnemy.get() == &source );
     }
   }
@@ -558,7 +596,8 @@ void LivingWorld::credit( Entity::Player& visitor, Entity::BNpc& mob )
   {
     for( auto& t : state.travellers )
     {
-      if( t.pActor.get() == &visitor && t.enemy.lock().get() == &mob )
+      if( t.pActor && t.pActor->isAlive() && t.enemy.lock().get() == &mob &&
+          ( t.pActor.get() == &visitor || mob.hateListHasActor( t.pActor ) ) )
         t.defeated = true;
     }
   }
@@ -707,7 +746,7 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
     if( t.huntUntil )
     {
       auto pEnemy = t.enemy.lock();
-      if( !t.defeated && tickCount < t.huntUntil && available( owner, *pActor, pEnemy ) )
+      if( !t.defeated && tickCount < t.huntUntil && available( state, owner, *pActor, pEnemy ) )
       {
         fight( state, i, owner, *pEnemy, tickCount );
         continue;

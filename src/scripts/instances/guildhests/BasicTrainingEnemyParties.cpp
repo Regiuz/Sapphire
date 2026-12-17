@@ -1,6 +1,7 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Territory/Dungeon.h>
 
 using namespace Sapphire;
 
@@ -163,37 +164,10 @@ public:
 
     pEObj = instance.addEObj( "Heavensturnmortar", 2006757, 0, 6137669, 4, { 128.331802f, 59.273659f, 236.177399f }, 1.000000f, -0.744751f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_20", 2007341, 0, 6394311, 4, { 128.918900f, 45.601929f, 130.427505f }, 0.991760f, 0.831417f, 0 ); 
+    pEObj = instance.addEObj( "unknown_20", 2007341, 0, 6394311, 4, { 128.918900f, 45.601929f, 130.427505f }, 0.991760f, 0.831417f, 0 );
 
-
+    instance.getDungeon().load( "enemyParties" );
   }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
-  {
-
-  }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( BasicTrainingEnemyParties );

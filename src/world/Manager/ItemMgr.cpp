@@ -144,6 +144,11 @@ ItemPtr ItemMgr::loadItem( uint64_t uId )
     pItem->setStain( itemRes->getUInt16( 13 ) );
     pItem->setPattern( itemRes->getUInt( 14 ) );
     pItem->setDurability( itemRes->getInt16( 6 ) );
+    for( size_t i = 0; i < pItem->materia.size(); ++i )
+    {
+      const auto packed = itemRes->getUInt( 8 + i );
+      pItem->materia[ i ] = { static_cast< uint16_t >( packed ), static_cast< uint8_t >( packed >> 16 ) };
+    }
     pItem->setGlamModelIds();
 
     return pItem;

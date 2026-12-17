@@ -380,16 +380,29 @@ void Sapphire::QuestBattle::success( uint16_t scene )
     [ this, scene, &eventMgr ]( Entity::Player& player, const Event::SceneResult& result )
     {
       eventMgr.eventFinish( player, getDirectorId(), 1 );
+      if( !scene )
+      {
+        completeDuty( player );
+        return;
+      }
+
       eventMgr.eventStart( player, player.getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
       eventMgr.playScene( player, getDirectorId(), scene, HIDE_HOTBAR | NO_DEFAULT_CAMERA,
         [ this, &eventMgr ]( Entity::Player& player, const Event::SceneResult& result )
         {
           eventMgr.eventFinish( player, getDirectorId(), 1 );
-          auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-          scriptMgr.onDutyComplete( *this, player );
-          playerMgr().onExitInstance( player );
+          completeDuty( player );
         } );
     } );
+}
+
+void Sapphire::QuestBattle::completeDuty( Entity::Player& player )
+{
+  if( m_state != DutyFinished || m_pPlayer.get() != &player )
+    return;
+
+  Common::Service< Scripting::ScriptMgr >::ref().onDutyComplete( *this, player );
+  playerMgr().onExitInstance( player );
 }
 
 void Sapphire::QuestBattle::fail()

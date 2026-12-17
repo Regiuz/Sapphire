@@ -40,6 +40,7 @@ namespace Sapphire::World::Manager
     void sendLoginMessage( Sapphire::Entity::Player& player );
 
     void onLogin( const Notifications::PlayerLoggedIn& event );
+    void onDeath( const Notifications::PlayerDied& event );
     void onLogout( const Notifications::PlayerLoggedOut& event );
     void sendZoneInSetup( Sapphire::Entity::Player& player );
 

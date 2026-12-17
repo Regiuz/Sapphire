@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "DschubbaSnacks",
+  "name": "Dschubba Snacks",
+  "arena": {"type": "cylinder", "center": [178.43, -39.74, 354.51], "radius": 42.64, "height": 22.45},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3879484},
+  "fate": {"start": "immediate", "id": 178, "level": 3, "syncLevel": 8, "rangeId": 3879483, "duration": 900, "cooldown": 480, "exp": 255, "gil": 6, "seals": 18},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Dschubba",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3879484,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 480,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Dschubba Snacks",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Dschubba"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

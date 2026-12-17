@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "JackOfAllTrades",
+  "name": "Jack of All Trades",
+  "arena": {"type": "cylinder", "center": [-22.57, 7.85, 419.74], "radius": 51.57, "height": 27.63},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3869235},
+  "fate": {"start": "immediate", "id": 150, "level": 19, "syncLevel": 24, "rangeId": 3853616, "duration": 900, "cooldown": 480, "exp": 1615, "gil": 38, "seals": 114},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Jackanapes",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3869235,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 6080,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Jack of All Trades",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Jackanapes"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

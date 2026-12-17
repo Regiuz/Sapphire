@@ -366,7 +366,7 @@ namespace Sapphire::World::Encounter
           position = { pos[ 0 ], pos[ 1 ], pos[ 2 ] };
         }
         const auto layout = spawner.m_spawnLayouts.empty() ? 0u : spawner.m_spawnLayouts.at( slot );
-        pChild = m_pTeri->createFateBNpc( *it, layout, m_definition.fate.level, position );
+        pChild = m_pTeri->createEncounterBNpc( *it, layout, m_definition.fate.level, position );
         if( pChild )
           pChild->setTriggerOwnerId( ownerId );
       }

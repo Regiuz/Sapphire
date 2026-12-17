@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "RudeAwakening",
+  "name": "Rude Awakening",
+  "arena": {"type": "cylinder", "center": [18.44, -0.55, -82.44], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4309463},
+  "fate": {"start": "immediate", "id": 632, "level": 48, "syncLevel": 51, "rangeId": 4309456, "duration": 900, "cooldown": 480, "exp": 4080, "gil": 96, "seals": 288},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Daedalus",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4309463,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 29280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Rude Awakening",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Daedalus"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

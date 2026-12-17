@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "Micromanaging",
+  "name": "Micromanaging",
+  "arena": {"type": "cylinder", "center": [239.4, -7.83, 19.69], "radius": 45.07, "height": 12.18},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3873190},
+  "fate": {"start": "immediate", "id": 185, "level": 8, "syncLevel": 13, "rangeId": 3867939, "duration": 900, "cooldown": 480, "exp": 680, "gil": 16, "seals": 48},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Curupira",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3873190,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1680,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Micromanaging",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Curupira"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

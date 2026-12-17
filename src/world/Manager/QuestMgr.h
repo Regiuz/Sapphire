@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <string>
+#include <map>
+#include <memory>
 #include <ForwardsZone.h>
 #include "Notifications/Forwards.h"
 
@@ -15,10 +17,7 @@ namespace Sapphire::World::Manager
 
     /// Perform required actions for events
     void onActiveQuestChanged( const Notifications::ActiveQuestChanged& event );
-    void onCompleteQuest( Entity::Player& player, uint16_t questId, uint32_t optionalChoice = 0 );
-
-
-    ////////////////////
+    void onCompleteQuest( Entity::Player& player, uint16_t questId );
 
     void sendQuestTracker( Entity::Player& player );
 
@@ -27,6 +26,12 @@ namespace Sapphire::World::Manager
     bool giveQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice );
 
     uint16_t getItemIcon( uint32_t itemId );
+
+    void trackEnemy( uint16_t questId, const Entity::BNpcPtr& pEnemy );
+    void clearEnemies( uint32_t owner, uint16_t questId = 0 );
+
+  private:
+    std::multimap< uint32_t, std::pair< uint16_t, std::weak_ptr< Entity::BNpc > > > m_enemies;
   };
 
 }

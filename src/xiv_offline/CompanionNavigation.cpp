@@ -336,6 +336,12 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
                     Common::Util::distance( owner, floor ) > 29.f ) )
       continue;
     float score = Common::Util::distance( from, floor );
+    // Replanning to the same point behind a crowded corner leaves an agent
+    // permanently queued. Prefer another visible approach when progress stops.
+    if( !combat && m_agents[ slot ].moving &&
+        Common::Util::distance( center, m_agents[ slot ].anchor ) <= 0.8f &&
+        Common::Util::distance( floor, m_agents[ slot ].goal ) < 1.f )
+      score += 4.f;
     if( combat && m_agents[ slot ].tanking )
     {
       // Work around the hitbox in visible steps, facing the enemy away
@@ -360,7 +366,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
       auto occupied = other.moving ? other.goal : getPosition( other.id );
       score += std::max( 0.f, 1.65f - Common::Util::distance( occupied, floor ) ) * 6.f;
     }
-    if( score >= best || !hasLineOfSight( center, floor ) || ( combat && !hasLineOfSight( floor, center ) ) )
+    if( score >= best || !hasLineOfSight( center, floor ) || !hasLineOfSight( floor, center ) )
       continue;
     // Avoid parking on the simplified edge of a polygon above a gap.
     float height = 0.f;

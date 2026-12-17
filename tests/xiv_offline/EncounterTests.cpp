@@ -398,10 +398,13 @@ namespace Sapphire::World::Tests
     auto path = "dungeons/" + name + "/";
     std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
     auto route = nlohmann::json::parse( input );
-    use( name == "tamtara" ? "Cultistorb" : "Tinykey" );
+    const bool guildhest = name == "enemyParties";
+    if( !guildhest )
+      use( name == "tamtara" ? "Cultistorb" : "Tinykey" );
     for( const auto& step : route.at( "steps" ) )
     {
-      if( instance.getState() != InstanceContentState::DutyInProgress || !instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+      if( instance.getState() != InstanceContentState::DutyInProgress ||
+          ( !guildhest && !instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) )
         return false;
       if( step.contains( "objects" ) )
       {
@@ -523,8 +526,9 @@ namespace Sapphire::World::Tests
     for( size_t i = 0; i < route.at( "treasure" ).size(); ++i )
       if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
         return false;
-    if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." || !dungeon.getCheckpoint() ||
-        instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+    if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." ||
+        instance.getState() != InstanceContentState::DutyFinished ||
+        ( !guildhest && ( !dungeon.getCheckpoint() || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return false;
     instance.unbindPlayer( pPlayer->getId() );
     Logger::info( "{} objectives, waves, resets, treasure and exit passed", name );
@@ -535,7 +539,7 @@ namespace Sapphire::World::Tests
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 2u, 3u, 4u, 20001u } )
+    for( const auto contentId : { 2u, 3u, 4u, 10001u, 20001u } )
     {
       InstanceContentPtr pInstance;
       for( const auto& [ id, pCondition ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
@@ -552,6 +556,11 @@ namespace Sapphire::World::Tests
       if( contentId == 2 || contentId == 3 )
       {
         if( !testDungeon( *pInstance, contentId == 2 ? "tamtara" : "copperbell" ) )
+          return false;
+      }
+      else if( contentId == 10001 )
+      {
+        if( !testDungeon( *pInstance, "enemyParties" ) )
           return false;
       }
       else if( contentId == 4 )

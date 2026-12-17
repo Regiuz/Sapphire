@@ -21,14 +21,19 @@ DutyProgress& Player::getDutyProgress()
 
 void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
 {
-  removeQuest( questId );
+  // Guild introductions can finish in their offer scene without occupying a journal slot.
+  const bool active = hasQuest( questId );
+  if( !active && isQuestCompleted( questId ) )
+    return;
 
   auto& questMgr = Common::Service< Manager::QuestMgr >::ref();
+  if( !questMgr.giveQuestRewards( *this, questId, optionalChoice ) )
+    return;
 
+  if( active )
+    removeQuest( questId );
   updateQuestsCompleted( questId );
-
-  //@todo should probably be changed to a bool function in case reward can not be obtained as quests will not complete in that case
-  questMgr.onCompleteQuest( *this, questId, optionalChoice );
+  questMgr.onCompleteQuest( *this, questId );
   Common::Service< WorldServer >::ref().playerEvents().questCompleted.publish( { *this, questId } );
 }
 

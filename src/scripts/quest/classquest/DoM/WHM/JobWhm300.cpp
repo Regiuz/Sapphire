@@ -78,11 +78,7 @@ public:
       {
         if( quest.getSeq() == Seq1 )
         {
-          //TODO: Selecting "Procede" causes the game to fade out, so if we don't send the player to an instance it soft-locks them.
-          //Scene00002( quest, player );
-          playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-          eventMgr().sendEventNotice( player, getId(), 0, 0 );
-          quest.setSeq( SeqFinish );
+          Scene00002( quest, player );
         }
         break;
       }
@@ -145,8 +141,6 @@ private:
   {
     if( result.getResult( 0 ) == 1 )
     {
-      //TODO: QuestBattle content
-
       auto &pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 
       eventMgr().eventFinish( player, result.eventId, 0 );
@@ -212,9 +206,12 @@ private:
 
   void Scene00007Return( World::Quest &quest, Entity::Player &player, const Event::SceneResult &result )
   {
-    //TODO: Unlock Skill
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != SeqFinish )
+      return;
+
     player.finishQuest( getId() );
-    player.addGearSet();
+    if( player.isQuestCompleted( getId() ) )
+      player.addGearSet();
   }
 };
 

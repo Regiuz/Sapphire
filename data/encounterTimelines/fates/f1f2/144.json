@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "RoyalRumble",
+  "name": "Royal Rumble",
+  "arena": {"type": "cylinder", "center": [-118.59, -1.29, 303.7], "radius": 40.72, "height": 7.96},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3877978},
+  "fate": {"start": "immediate", "id": 144, "level": 16, "syncLevel": 21, "rangeId": 3877977, "duration": 900, "cooldown": 480, "exp": 1360, "gil": 32, "seals": 96},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "PrinceOfPestilence",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3877978,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 4640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Royal Rumble",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "PrinceOfPestilence"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

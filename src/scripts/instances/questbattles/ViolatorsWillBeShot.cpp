@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -38,6 +39,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/ViolatorsWillBeShot", 0 );
     instance.addEObj( "unknown_0", 2001217, 0, 3896009, 4, { 143.907898f, -26.213240f, 288.586304f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemfragment", 2001212, 0, 3920288, 4, { -233.827194f, -31.603571f, 363.483490f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemfragment_1", 2001212, 0, 3920291, 4, { -210.405304f, -30.263439f, 339.910309f }, 1.000000f, 0.000000f, 0); 
@@ -133,17 +135,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { 305.987f, -8.743f, 33.371f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 4 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 5 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( ViolatorsWillBeShot );

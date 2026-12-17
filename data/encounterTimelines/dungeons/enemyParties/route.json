@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {
+      "encounters": [
+        "SouthPatrol",
+        "NorthPatrol"
+      ]
+    },
+    {
+      "encounter": "ElderGoobbue"
+    }
+  ],
+  "treasure": []
+}

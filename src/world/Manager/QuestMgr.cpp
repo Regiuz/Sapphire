@@ -16,11 +16,48 @@
 #include "QuestMgr.h"
 
 #include "Actor/Player.h"
+#include "Actor/BNpc.h"
+#include "Manager/TerritoryMgr.h"
+#include "Territory/Territory.h"
 
 using namespace Sapphire::Common;
 using namespace Sapphire::World::Manager;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
+
+void QuestMgr::trackEnemy( uint16_t questId, const Entity::BNpcPtr& pEnemy )
+{
+  if( pEnemy && pEnemy->getTriggerOwnerId() )
+    m_enemies.emplace( pEnemy->getTriggerOwnerId(), std::make_pair( questId, pEnemy ) );
+}
+
+void QuestMgr::clearEnemies( uint32_t owner, uint16_t questId )
+{
+  std::vector< Entity::BNpcPtr > enemies;
+  auto [ it, end ] = m_enemies.equal_range( owner );
+  while( it != end )
+  {
+    auto pEnemy = it->second.second.lock();
+    if( pEnemy && questId && it->second.first != questId )
+    {
+      ++it;
+      continue;
+    }
+    if( pEnemy && pEnemy->isAlive() && pEnemy->getTriggerOwnerId() == owner )
+      enemies.push_back( pEnemy );
+    it = m_enemies.erase( it );
+  }
+
+  for( auto& pEnemy : enemies )
+  {
+    auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( pEnemy->getTerritoryId() );
+    if( pZone && pZone->getActiveBNpcByEntityId( pEnemy->getId() ) == pEnemy )
+    {
+      pEnemy->hateListClear();
+      pZone->removeActor( pEnemy );
+    }
+  }
+}
 
 void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& event )
 {
@@ -31,6 +68,7 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
   data.index = event.slot;
   if( event.kind == Notifications::ActiveQuestChanged::Kind::Removed )
   {
+    clearEnemies( player.getId(), event.questId );
     data.questInfo.c.questId = 0;
     data.questInfo.c.sequence = 0xFF;
   }
@@ -41,7 +79,7 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
   sendQuestTracker( player );
 }
 
-void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId, uint32_t optionalChoice )
+void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
   auto questFinishPacket = makeZonePacket< FFXIVIpcQuestFinish >( player.getId() );
@@ -49,8 +87,6 @@ void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId, uint32
   questFinishPacket->data().flag1 = 1;
   questFinishPacket->data().flag2 = 1;
   server.queueForPlayer( player.getCharacterId(), questFinishPacket );
-
-  giveQuestRewards( player, questId, optionalChoice );
 }
 
 bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice )
@@ -70,27 +106,43 @@ bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint3
   const auto& rules = World::OfflineRules::get();
   const auto gilReward = World::OfflineRules::scale( questInfo->data().Reward.Gil, rules.questGil );
 
-  // TODO: check if there is room in inventory, else return false;
+  std::map< uint32_t, uint32_t > items;
+  const auto& reward = questInfo->data().Reward;
+  for( size_t i = 0; i < std::size( reward.Item ); ++i )
+  {
+    if( reward.Item[ i ] && reward.ItemNum[ i ] )
+      items[ reward.Item[ i ] ] += reward.ItemNum[ i ];
+  }
+  for( size_t i = 0; i < std::size( reward.OptionalItem ); ++i )
+  {
+    if( optionalChoice && reward.OptionalItem[ i ] == optionalChoice )
+    {
+      items[ optionalChoice ] += reward.OptionalItemNum[ i ];
+      break;
+    }
+  }
+  if( !player.canReceiveItems( items ) )
+  {
+    PlayerMgr::sendServerNotice( player, "Make room in your inventory and try turning in the quest again." );
+    return false;
+  }
+  for( const auto& [ id, count ] : items )
+  {
+    auto remaining = count;
+    const auto capacity = exdData.getRow< Excel::Item >( id )->data().StackMax;
+    while( remaining )
+    {
+      const auto quantity = std::min< uint32_t >( remaining, capacity );
+      if( !player.addItem( id, quantity ) )
+        return false;
+      remaining -= quantity;
+    }
+  }
+
   if( exp > 0 )
   {
     const auto gainedExp = playerMgr.onGainExp( player, World::OfflineRules::scale( exp, rules.questExp ) );
     World::OfflineParty::creditQuest( player, gainedExp );
-  }
-
-  for( uint32_t i = 0; i < 6; i++ )
-  {
-    if( questInfo->data().Reward.Item[ i ] != 0 )
-      player.addItem( questInfo->data().Reward.Item[ i ], questInfo->data().Reward.ItemNum[ i ] );
-  }
-
-  for( uint32_t i = 0; i < 5; i++ )
-  {
-    auto itemId = questInfo->data().Reward.OptionalItem[ i ];
-    if( itemId == optionalChoice )
-    {
-      player.addItem( itemId, questInfo->data().Reward.OptionalItemNum[ i ] );
-      break;
-    }
   }
 
   if( gilReward > 0 )

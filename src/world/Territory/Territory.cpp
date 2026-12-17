@@ -1254,8 +1254,8 @@ void Territory::reserveBNpcLayout( uint32_t layoutId )
   m_spawnInfo.erase( std::remove_if( m_spawnInfo.begin(), m_spawnInfo.end(), matches ), m_spawnInfo.end() );
 }
 
-Entity::BNpcPtr Territory::createFateBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
-                                          uint8_t fateLevel, const Common::Vector3& position )
+Entity::BNpcPtr Territory::createEncounterBNpc( const World::Encounter::EncounterBNpc& actor, uint32_t spawnLayout,
+                                          uint8_t defaultLevel, const Common::Vector3& position )
 {
   auto it = m_bNpcBaseMap.find( actor.layoutId );
   if( it == m_bNpcBaseMap.end() )
@@ -1264,7 +1264,7 @@ Entity::BNpcPtr Territory::createFateBNpc( const World::Encounter::EncounterBNpc
   // A wave borrows a template without claiming its world spawn or respawn timer.
   auto pInfo = std::make_shared< Common::BNpcCacheEntry >( *it->second );
   pInfo->instanceId = spawnLayout;
-  pInfo->Level = actor.level ? actor.level : fateLevel;
+  pInfo->Level = actor.level ? actor.level : defaultLevel;
   pInfo->LinkGroup = 0;
   pInfo->LinkFamily = 0;
   pInfo->LinkParent = 0;

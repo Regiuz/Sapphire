@@ -1,0 +1,11 @@
+[
+  { "territory": 148, "base": 11, "position": [65.052, 9.925, -237.792] },
+  { "territory": 148, "base": 16, "position": [-125.22, 4.16, -43.57] },
+  { "territory": 148, "base": 17, "position": [267.58, -0.58, -253.83] },
+  { "territory": 152, "base": 22, "position": [-275.43, 12.90, 369.84] },
+  { "territory": 153, "base": 24, "position": [-79.0, 0.0, 59.0] },
+  { "territory": 153, "base": 47, "position": [-303.0, 0.0, 440.0] },
+  { "territory": 154, "base": 12, "position": [178.0, -40.0, 355.0] },
+  { "territory": 154, "base": 13, "position": [239.0, -8.0, 20.0] },
+  { "territory": 154, "base": 152, "position": [116.0, -25.0, 179.0] }
+]

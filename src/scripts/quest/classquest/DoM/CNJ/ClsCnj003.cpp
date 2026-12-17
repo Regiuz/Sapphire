@@ -463,10 +463,11 @@ private:
 
   void Scene00017Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: QuestBattle
-    playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-    eventMgr().sendEventNotice( player, getId(), 5, 0 );
-    quest.setSeq( Seq7 );
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
+    {
+      eventMgr().eventFinish( player, result.eventId, 0 );
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
+    }
   }
 
   //////////////////////////////////////////////////////////////////////

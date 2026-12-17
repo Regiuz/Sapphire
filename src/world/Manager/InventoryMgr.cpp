@@ -59,6 +59,11 @@ void InventoryMgr::sendInventoryContainer( Entity::Player& player, ItemContainer
       itemInfoPacket->data().item.stack = itM.second->getStackSize();
       itemInfoPacket->data().item.catalogId = itM.second->getId();
       itemInfoPacket->data().item.durability = itM.second->getDurability();
+      for( size_t i = 0; i < itM.second->materia.size(); ++i )
+      {
+        itemInfoPacket->data().item.materiaType[ i ] = itM.second->materia[ i ].type;
+        itemInfoPacket->data().item.materiaGrade[ i ] = itM.second->materia[ i ].grade;
+      }
 //      itemInfoPacket->data().spiritBond = itM->second->getSpiritbond();
 //      itemInfoPacket->data().reservedFlag = itM->second->getReservedFlag();
       // todo: not sure if correct flag?

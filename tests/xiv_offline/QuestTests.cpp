@@ -1,4 +1,5 @@
 #include "TestSuites.h"
+#include <Quest/BattleLeve.h>
 #include "Action/Action.h"
 #include "Action/ActionLut.h"
 #include "Action/CommonAction.h"
@@ -36,7 +37,8 @@ using namespace Sapphire::World;
 namespace Sapphire::World::Tests
 {
   static bool testQuestBattle( uint32_t questId, uint16_t battleId, const char* key, uint8_t entry, bool wipe,
-                               bool clearEscort = false )
+                               bool clearEscort = false, uint8_t expectedSequence = 0,
+                               const std::vector< std::vector< uint32_t > >& waves = {} )
   {
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
     auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -96,7 +98,7 @@ namespace Sapphire::World::Tests
     auto scene = [ & ]( uint16_t id ) {
       events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
     };
-    if( gladiator )
+    if( gladiator || !waves.empty() )
       events.checkEvent( *pPlayer, director );
     else
       scene( 1 );
@@ -132,7 +134,7 @@ namespace Sapphire::World::Tests
         auto pNpc = pEncounter->getBNpc( npc.layoutId );
         if( !pNpc || !checked.insert( npc.layoutId ).second )
           continue;
-        if( pNpc->getMaxHp() != npc.hp )
+        if( !pNpc->getMaxHp() || ( npc.hp && pNpc->getMaxHp() != npc.hp ) )
         {
           Logger::error( "{} layout {} expected {} HP, got {}", key, npc.layoutId, npc.hp, pNpc->getMaxHp() );
           validStats = false;
@@ -162,7 +164,32 @@ namespace Sapphire::World::Tests
       return true;
     };
     advance();
-    if( grotto || sultantree )
+    if( !waves.empty() )
+    {
+      size_t seen = 0;
+      for( const auto& wave : waves )
+      {
+        seen += wave.size();
+        if( checked.size() != seen || pBattle->getState() != Event::Director::DutyInProgress )
+          return failed( __LINE__ );
+        for( auto layout : wave )
+        {
+          auto pEnemy = actor( layout );
+          if( !pEnemy || !pEnemy->isAlive() || pEnemy->hateListGetHighest() != pPlayer )
+            return failed( __LINE__ );
+          if( !wipe )
+            pEnemy->setHp( 0 );
+        }
+        if( wipe )
+        {
+          pPlayer->setHp( 0 );
+          pBattle->onUpdate( now + 1 );
+          break;
+        }
+        advance();
+      }
+    }
+    else if( grotto || sultantree )
     {
       const auto boss = grotto ? 4083604u : 4077147u;
       const auto ally = grotto ? 4083622u : 4077150u;
@@ -464,14 +491,15 @@ namespace Sapphire::World::Tests
     {
       if( pBattle->getState() != Event::Director::DutyFinished || !pPlayer->getEvent( director ) )
         return failed( __LINE__ );
-      scene( 60001 );
+      if( waves.empty() )
+        scene( 60001 );
       // Exercise the completion callback without queuing a world transfer for the test player.
-      if( !pPlayer->getEvent( director ) || !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != entry + 1 )
+      if( !pPlayer->getEvent( director ) || !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != ( expectedSequence ? expectedSequence : entry + 1 ) )
         return failed( __LINE__ );
       events.eventFinish( *pPlayer, director, 1 );
     }
     pBattle->onLeaveTerritory( *pPlayer );
-    if( !wipe && !grotto && !sultantree && !spirithold && !gladiator )
+    if( waves.empty() && !wipe && !grotto && !sultantree && !spirithold && !gladiator )
     {
       const uint16_t territory = copper ? 130 : inferno ? 146
                                                         : 148;
@@ -585,6 +613,99 @@ namespace Sapphire::World::Tests
       if( battle.id == 45 && !testQuestBattle( battle.quest, battle.id, battle.key, battle.sequence, false, true ) )
         return false;
     }
+    struct ClassBattle
+    {
+      uint32_t quest;
+      uint16_t id;
+      const char* key;
+      uint8_t sequence;
+      uint8_t next;
+      std::vector< std::vector< uint32_t > > waves;
+    };
+    const ClassBattle training[] = {
+      { 65612, 2, "CoeurlclawFalconers", 1, 2, { { 3708966, 3715772 }, { 3762271 } } },
+      { 65612, 3, "TheOnethatGotAway", 2, 255, { { 3762259, 3762262 }, { 3762267 } } },
+      { 65607, 4, "Homecoming", 4, 255, { { 3906824, 3906825 }, { 3777844 } } },
+      { 65606, 5, "ToCatchaPoacher", 4, 5, { { 3818973, 3818974 }, { 3818975 } } },
+      { 65604, 6, "ViolatorsWillBeShot", 4, 5, { { 3818957, 3818959 }, { 3818956 } } },
+      { 65591, 7, "ADangerousProposition", 4, 255, { { 3792905, 3792907 }, { 3792908, 3792909 }, { 3792898 } } },
+      { 65592, 8, "LancersTrial", 1, 2, { { 3793627 }, { 3793628 }, { 3793632 } } },
+      { 65975, 9, "RescueThibain", 1, 2, { { 3818776, 3818777 }, { 3818778, 3818779 } } },
+      { 65975, 10, "ProofofMight", 2, 255, { { 4312452, 4312453 }, { 3818846 } } },
+      { 65628, 16, "TrialbyWater", 6, 7, { { 3875540, 3879109 }, { 4263967 } } },
+      { 65977, 17, "InNaturesEmbrace", 7, 255, { { 4273807, 4273810 }, { 3796294 } } },
+      { 65627, 54, "WindTrial", 4, 5, { { 4248510 }, { 4261180 } } },
+      { 65592, 55, "LanceofDestiny", 5, 255, { { 4248928, 4248929 }, { 4248927 } } },
+      { 65976, 56, "LikeMotherLikeDaughter", 3, 4, { { 4249083, 4249087 }, { 4249132 } } },
+      { 66615, 75, "SeerFolly", 1, 255, { { 4293124 }, { 4293129, 4293131 }, { 4293151 } } },
+    };
+    for( const auto& battle : training )
+    {
+      for( bool wipe : { true, false } )
+      {
+        if( !testQuestBattle( battle.quest, battle.id, battle.key, battle.sequence, wipe, false,
+                              battle.next, battle.waves ) )
+          return false;
+      }
+    }
+    return true;
+  }
+
+  static bool testBattleLeves( Sapphire::Territory& zone )
+  {
+    auto pPlayer = Entity::make_Player();
+    pPlayer->setId( 0x10000001 );
+    pPlayer->setTerritoryId( zone.getGuId() );
+    pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    pPlayer->setHp( 100 );
+
+    auto& quest = pPlayer->getQuestByIndex( 0 );
+    quest = World::Quest( 220, 2, 0 );
+    pPlayer->setLoadingComplete( true );
+    pPlayer->setPos( { -135.631f, 0.643f, -110.114f }, false );
+    const auto now = Common::Util::getTimeMs();
+    auto enemies = [ & ] {
+      std::vector< Entity::BNpcPtr > result;
+      for( auto& [ id, pNpc ] : zone.getBNpcs() )
+        if( pNpc->getTriggerOwnerId() == pPlayer->getId() && pNpc->getLayoutId() == 3244753 )
+          result.push_back( pNpc );
+      return result;
+    };
+    BattleLeve::update( *pPlayer, now );
+    auto trial = enemies();
+    if( trial.size() != 3 )
+      return false;
+    BattleLeve::credit( *pPlayer, *trial.front() );
+    BattleLeve::credit( *pPlayer, *trial.front() );
+    BattleLeve::update( *pPlayer, now + 1200001 );
+    if( quest.getUI8AL() != 1 || !enemies().empty() )
+      return false;
+    BattleLeve::update( *pPlayer, now + 1200002 );
+    trial = enemies();
+    if( trial.size() != 2 )
+      return false;
+    for( const auto& pNpc : trial )
+      BattleLeve::credit( *pPlayer, *pNpc );
+    BattleLeve::leave( *pPlayer );
+    if( !enemies().empty() || quest.getSeq() != 255 )
+      return false;
+    Logger::info( "Bentbranch trial timeout, duplicate credit and retry passed" );
+    quest = World::Quest();
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 10 );
+    if( !BattleLeve::handleCommand( *pPlayer, "!leve 537" ) || !enemies().empty() )
+      return false;
+    pPlayer->updateQuestsCompleted( 220 );
+    for( const auto id : { 537, 538 } )
+    {
+      BattleLeve::handleCommand( *pPlayer, "!leve " + std::to_string( id ) );
+      if( enemies().size() != ( id == 537 ? 4 : 5 ) )
+        return false;
+      BattleLeve::handleCommand( *pPlayer, "!leve cancel" );
+      if( !enemies().empty() )
+        return false;
+    }
+    Logger::info( "Repeatable leve unlocks, spawning and cancellation passed" );
     return true;
   }
 
@@ -624,6 +745,12 @@ namespace Sapphire::World::Tests
       reachable.insert( id );
     }
     Logger::info( "Gridania to Ifrit quest scripts and prerequisites passed" );
+    for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756 } )
+      if( !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
+        return false;
+
+    if( !testBattleLeves( zone ) )
+      return false;
     auto pPlayer = Entity::make_Player();
     pPlayer->setId( 0x10000001 );
     pPlayer->setTerritoryId( zone.getGuId() );

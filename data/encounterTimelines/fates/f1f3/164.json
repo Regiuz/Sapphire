@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "TheCoeurlKing",
+  "name": "The Coeurl King",
+  "arena": {"type": "cylinder", "center": [452.02, 0.56, -86.07], "radius": 90.29, "height": 19.55},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3879007},
+  "fate": {"start": "immediate", "id": 164, "level": 29, "syncLevel": 34, "rangeId": 3878966, "duration": 900, "cooldown": 480, "exp": 2465, "gil": 58, "seals": 174},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CoeurlclawKing",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3879007,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 12180,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Coeurl King",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "CoeurlclawKing"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

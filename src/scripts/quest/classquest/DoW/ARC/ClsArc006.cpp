@@ -187,14 +187,8 @@ private:
   {
     if( result.getResult( 0 ) == 1 )
     {
-      //TODO: QuestBattles don't work atm
-      playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-      eventMgr().sendEventNotice( player, getId(), 2, 0 );
-      quest.setSeq( Seq2 );
-      /*auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
-
-      eventMgr().eventFinish(player, result.eventId, 0);
-      pTeriMgr.createAndJoinQuestBattle(player, Questbattle0);*/
+      eventMgr().eventFinish( player, result.eventId, 0 );
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
     }
   }
 
@@ -297,14 +291,8 @@ private:
   {
     if( result.getResult( 0 ) == 1 )
     {
-      //TODO: QuestBattles don't work atm
-      playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-      eventMgr().sendEventNotice( player, getId(), 3, 0 );
-      quest.setSeq( SeqFinish );
-      /*auto pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
-
-      eventMgr().eventFinish(player, result.eventId, 0);
-      pTeriMgr.createAndJoinQuestBattle(player, Questbattle1);*/
+      eventMgr().eventFinish( player, result.eventId, 0 );
+      teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle1 );
     }
   }
 

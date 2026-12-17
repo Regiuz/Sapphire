@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Actor/Player.h>
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
@@ -35,6 +36,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
+    instance.setTimeline( "questbattles/TheOnethatGotAway", 0 );
     instance.addEObj( "unknown_0", 2005192, 5760474, 5766960, 4, { -51.493111f, 0.309087f, 71.436897f }, 1.000000f, -0.000006f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138425, 4138424, 5, { -51.452221f, -36.919319f, 313.645203f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -204,17 +206,21 @@ public:
 
   }
 
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
+  void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-
+    player.setPos( { -75.802f, 0.031f, 62.781f } );
   }
 
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
   {
+    auto pQuest = player.getQuest( instance.getQuestId() );
+    if( !pQuest || pQuest->getSeq() != 2 )
+      return;
 
+    pQuest->setUI8AL( 0 );
+    pQuest->setSeq( 255 );
+    player.updateQuest( *pQuest );
   }
-
 };
 
 EXPOSE_SCRIPT( TheOnethatGotAway );

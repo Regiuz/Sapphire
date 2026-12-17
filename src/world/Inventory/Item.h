@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Common.h>
+#include <array>
 #include "ForwardsZone.h"
 
 namespace Sapphire
@@ -89,6 +90,19 @@ namespace Sapphire
     uint32_t getReservedFlag() const;
 
     BaseParamStruct* getBaseParams();
+
+    struct Meld
+    {
+      uint16_t type = 0;
+      uint8_t grade = 0;
+
+      uint32_t packed() const
+      {
+        return type | ( static_cast< uint32_t >( grade ) << 16 );
+      }
+    };
+
+    std::array< Meld, 5 > materia{};
 
   protected:
     uint32_t m_id;
