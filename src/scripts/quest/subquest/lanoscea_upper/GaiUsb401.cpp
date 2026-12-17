@@ -1,12 +1,4 @@
-// This is an automatically generated C++ script template
-// Content needs to be added by hand to make it function
-// In order for this script to be loaded, move it to the correct folder in <root>/scripts/
-
-#include "Manager/EventMgr.h"
-#include <Actor/Player.h>
-#include <Actor/BNpc.h>
-#include <ScriptObject.h>
-#include <Service.h>
+#include "../../DutyEntryQuest.h"
 
 // Quest Script: GaiUsb401_00857
 // Quest Name: Lord of Crags
@@ -16,7 +8,7 @@
 
 using namespace Sapphire;
 
-class GaiUsb401 : public Sapphire::ScriptAPI::QuestScript
+class GaiUsb401 : public Sapphire::ScriptAPI::DutyEntryQuest
 {
 private:
   // Basic quest information
@@ -25,7 +17,7 @@ private:
 
   /// Countable Num: 0 Seq: 1 Event: 1 Listener: 2002086
   /// Countable Num: 0 Seq: 2 Event: 1 Listener: 5010000
-  /// Countable Num: 0 Seq: 255 Event: 1 Listener: 1007711
+  /// Countable Num: 0 Seq: 255 Event: 1 Listener: 1006343
   // Steps in this quest ( 0 is before accepting,
   // 1 is first, 255 means ready for turning it in
   enum Sequence : uint8_t
@@ -52,7 +44,7 @@ private:
   static constexpr auto UnlockImageVsTitan = 77;
 
 public:
-  GaiUsb401() : Sapphire::ScriptAPI::QuestScript( 66393 ){};
+  GaiUsb401() : Sapphire::ScriptAPI::DutyEntryQuest( 66393 ){};
   ~GaiUsb401() = default;
 
   //////////////////////////////////////////////////////////////////////
@@ -69,6 +61,8 @@ public:
       }
       case Actor2:
       {
+        if( quest.getSeq() == Seq2 )
+          Scene00004( quest, player );
         break;
       }
       case Actor3:
@@ -85,12 +79,7 @@ public:
       }
       case Eobject0:
       {
-        eventMgr().eventActionStart(
-                player, getId(), EventActionProcessUpperMiddle,
-                [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                  Scene00003( quest, player );
-                },
-                nullptr, 0 );
+        interactAtSequence( player, Seq1, EventActionProcessUpperMiddle, bindQuestScene( &GaiUsb401::Scene00003 ) );
         break;
       }
     }
@@ -147,7 +136,9 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Unlock Titan
+    if( quest.getSeq() != Seq1 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     eventMgr().sendEventNotice( player, getId(), 0, 0 );
     quest.setSeq( Seq2 );
   }

@@ -11,6 +11,7 @@
 #include <Actor/Player.h>
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
+#include <Math/CalcStats.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketWrappers/ChatPacket.h>
@@ -578,7 +579,9 @@ namespace
     if( !pData || tick < t.recasts[ pData->data().RecastGroup ] )
       return;
     actions.handleTargetedAction( actor, action, enemy.getId(), 0 );
-    t.recasts[ pData->data().RecastGroup ] = tick + pData->data().RecastTime * 100;
+    const auto& data = pData->data();
+    const auto category = static_cast< Common::ActionCategory >( data.Category );
+    t.recasts[ data.RecastGroup ] = tick + Math::CalcStats::actionTimeMs( actor, category, data.RecastTime * 100 );
   }
 }// namespace
 

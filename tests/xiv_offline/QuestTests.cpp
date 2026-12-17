@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include <Quest/BattleLeve.h>
+#include <Quest/QuestRequirements.h>
 #include "Action/Action.h"
 #include "Action/ActionLut.h"
 #include "Action/CommonAction.h"
@@ -737,21 +738,53 @@ namespace Sapphire::World::Tests
         return false;
       }
       const auto& quest = pQuest->data();
-      bool any = false;
-      for( auto required : quest.PrevQuest )
+      if( id != route[ 0 ] && !World::QuestRequirements::matches( quest.PrevQuest, quest.PrevQuestOperator,
+          [ & ]( uint32_t required ) { return reachable.count( required ) != 0; }, false ) )
       {
-        if( !required )
-          continue;
-        if( reachable.count( required ) )
-          any = true;
-        else if( quest.PrevQuestOperator == 1 )
-          return false;
-      }
-      if( id != route[ 0 ] && !any )
+        Logger::error( "Unreachable Gridania route quest {}, prerequisite operation {}", id, quest.PrevQuestOperator );
         return false;
+      }
       reachable.insert( id );
     }
-    Logger::info( "Gridania to Ifrit quest scripts and prerequisites passed" );
+
+    // Walk the client prerequisites independently for each Grand Company. A successful alternative
+    // must not mask a missing script in another company or a missing branch of an all-of quest.
+    for( const auto company : { 66219u, 66220u, 66221u } )
+    {
+      auto complete = reachable;
+      std::set< uint32_t > visiting;
+      const auto visit = [ & ]( const auto& self, uint32_t id ) -> bool {
+        if( complete.count( id ) )
+          return true;
+        if( id >= 66219 && id <= 66221 && id != company )
+          return false;
+        if( !visiting.insert( id ).second )
+          return false;
+
+        auto pRow = exd.getRow< Excel::Quest >( id );
+        if( !pRow || !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
+        {
+          Logger::error( "Missing quest {} on the route to Titan via {}", id, company );
+          return false;
+        }
+        const auto& data = pRow->data();
+        const bool available = World::QuestRequirements::matches( data.PrevQuest, data.PrevQuestOperator,
+          [ & ]( uint32_t required ) { return self( self, required ); }, false );
+        visiting.erase( id );
+        if( available )
+          complete.insert( id );
+        else
+          Logger::error( "Unreachable quest {} via {}, prerequisite operation {}", id, company, data.PrevQuestOperator );
+        return available;
+      };
+      if( !visit( visit, 66393 ) || !complete.count( company ) || !complete.count( 66322 ) || !complete.count( 66323 ) )
+      {
+        Logger::error( "Incomplete route via {}, joined {}, branches {} and {}", company, complete.count( company ),
+                       complete.count( 66322 ), complete.count( 66323 ) );
+        return false;
+      }
+      Logger::info( "Gridania to Titan via {} verified {} quest scripts and prerequisites", company, complete.size() );
+    }
     for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756,
                      66216, 66217, 66218, 66219, 66220, 66221, 66236, 66237, 66238,
                      66260, 66276, 66050, 66318, 66337, 66347, 66368, 66393 } )
@@ -768,7 +801,7 @@ namespace Sapphire::World::Tests
 
     // Seed the slot in memory and decline the reward to avoid inserting or deleting a saved quest.
     auto& quest = pPlayer->getQuestByIndex( 0 );
-    auto interact = [ & ]( uint32_t actor, uint16_t scene, uint32_t result = 0 ) {
+    auto interact = [ & ]( uint32_t actor, uint16_t scene, uint32_t result = 0, uint8_t error = 0 ) {
       const uint32_t eventId = 0x10000 | quest.getId();
       events.eventStart( *pPlayer, actor, eventId, Event::EventHandler::Talk, 0, 0 );
       if( !scripts.onTalk( *pPlayer, actor, eventId ) )
@@ -781,11 +814,34 @@ namespace Sapphire::World::Tests
       const auto pEvent = pPlayer->getEvent( eventId );
       const bool played = pEvent && pEvent->hasPlayedScene();
       if( played )
-        events.handleReturnEventScene( *pPlayer, eventId, scene, 0, 1, { result } );
+        events.handleReturnEventScene( *pPlayer, eventId, scene, error, 1, { result } );
       else
         events.checkEvent( *pPlayer, eventId );
       return played;
     };
+    // Quest object interactions must be retryable after cancellation and inert after a clear.
+    struct Entrance {
+      uint16_t questId;
+      uint32_t layout;
+      uint32_t content;
+      uint8_t cleared;
+    };
+    for( const auto& entry : { Entrance{ 801, 4273865, 6, 3 }, Entrance{ 857, 4293686, 20002, 255 } } )
+    {
+      quest = World::Quest( entry.questId, 1, 0 );
+      auto& progress = pPlayer->getDutyProgress();
+      if( !interact( entry.layout, 3, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) ||
+          quest.getSeq() != 1 || progress.isUnlocked( entry.content ) ||
+          !interact( entry.layout, 3 ) || quest.getSeq() != 2 || !progress.isUnlocked( entry.content ) ||
+          !progress.complete( *pPlayer, entry.content ) || quest.getSeq() != entry.cleared ||
+          interact( entry.layout, 3 ) || quest.getSeq() != entry.cleared )
+      {
+        Logger::error( "Duty quest {} failed at layout {} (base {}, sequence {})", entry.questId, entry.layout,
+                       events.getActorBaseId( entry.layout ), quest.getSeq() );
+        return false;
+      }
+    }
+    Logger::info( "Duty entrance cancellation, retry, clear and replay checks passed" );
     auto kill = [ & ]( uint32_t base, uint32_t name, uint8_t count ) {
       auto pInfo = std::make_shared< Common::BNpcCacheEntry >();
       pInfo->BaseId = base;
@@ -821,9 +877,12 @@ namespace Sapphire::World::Tests
     }
     auto pSurvivor = StatusEffect::make_StatusEffect( Action::VenomousBiteStatus, pSource, pMicrochu, 18000, 3000 );
     pMicrochu->addStatusEffect( pSurvivor );
+    const auto previousTick = Common::Util::getTimeMs() - 3000;
+    for( const auto& [ slot, pEffect ] : pMicrochu->getStatusEffectMap() )
+      pEffect->setLastTick( previousTick );
     pMicrochu->updateStatusEffects();
-    if( pMicrochu->isAlive() || !pPending || pPending->getLastTickMs() || pMicrochu->getStatusEffectMap().size() != 2 ||
-        pSurvivor->getSlot() != 1 || !pSurvivor->getLastTickMs() )
+    if( pMicrochu->isAlive() || !pPending || pPending->getLastTickMs() != previousTick || pMicrochu->getStatusEffectMap().size() != 2 ||
+        pSurvivor->getSlot() != 1 || pSurvivor->getLastTickMs() == previousTick )
     {
       Logger::error( "Lethal status tick left HP {}, slot {}, effects {}", pMicrochu->getHp(),
                      pSurvivor->getSlot(), pMicrochu->getStatusEffectMap().size() );

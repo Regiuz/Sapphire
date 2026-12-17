@@ -46,6 +46,7 @@
     {
       "id": 2,
       "name": "GraniteGaol2",
+      "priorityTarget": true,
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -66,11 +67,8 @@
   "waves": [
     {
       "source": 4039257,
-      "hpMax": 55,
+      "hpMax": 50,
       "actors": [
-        4249552
-      ],
-      "protectors": [
         4249552
       ]
     }

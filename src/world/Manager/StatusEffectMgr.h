@@ -12,6 +12,7 @@ namespace Sapphire::World::Manager
     StatusEffectMgr() = default;
     ~StatusEffectMgr() = default;
 
+    void applyTick( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, Common::ParamModifier type, uint32_t potency );
     void damage( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, uint32_t amount );
     void heal( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, uint32_t amount );
     void restoreMP( Entity::CharaPtr pTarget, uint32_t amount );

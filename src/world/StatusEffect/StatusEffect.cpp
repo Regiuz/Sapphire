@@ -114,6 +114,13 @@ void Sapphire::StatusEffect::StatusEffect::onTick()
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   bool hasScript = scriptMgr.onStatusTick( m_targetActor, *this );
 
+  if( !hasScript && m_currTickEffect.second )
+  {
+    auto& statusEffectMgr = Common::Service< World::Manager::StatusEffectMgr >::ref();
+    statusEffectMgr.applyTick( m_sourceActor, m_targetActor, m_currTickEffect.first, m_currTickEffect.second );
+    return;
+  }
+
   if( !hasScript && getFlag() & static_cast< uint32_t >( Common::StatusEffectFlag::GroundTarget ) && m_groundAOE.vfxId > 0 )
   {
     // filter by allies

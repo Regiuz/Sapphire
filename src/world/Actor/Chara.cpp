@@ -847,7 +847,16 @@ void Chara::updateStatusEffects()
     return pEffect->getDuration() && now > pEffect->getStartTimeMs() + pEffect->getDuration();
   };
   const auto tickDue = [ now ]( const auto& pEffect ) {
-    return now > pEffect->getLastTickMs() + pEffect->getTickRate();
+    const auto rate = pEffect->getTickRate();
+    const auto last = pEffect->getLastTickMs();
+    if( rate != 3000 )
+      return now > last + rate;
+
+    // Periodic effects share the server's three-second boundaries. A late update may
+    // straddle both the last boundary and expiration, but never pays a tick twice.
+    const auto start = pEffect->getStartTimeMs();
+    const auto end = pEffect->getDuration() ? std::min( now, start + pEffect->getDuration() ) : now;
+    return end / rate > ( last ? last : start ) / rate;
   };
 
   // A tick can kill the target and remove several effects. Never keep a map iterator
@@ -867,10 +876,12 @@ void Chara::updateStatusEffects()
     if( it == m_statusEffectMap.end() || it->second != pEffect )
       continue;
 
-    if( expired( pEffect ) )
-      removeStatusEffect( slot );
-    else if( tickDue( pEffect ) )
+    if( tickDue( pEffect ) && ( !expired( pEffect ) || pEffect->getTickRate() == 3000 ) )
       pEffect->onTick();
+
+    const auto current = m_statusEffectMap.find( pEffect->getSlot() );
+    if( current != m_statusEffectMap.end() && current->second == pEffect && expired( pEffect ) )
+      removeStatusEffect( current->first );
   }
 }
 
@@ -1138,44 +1149,6 @@ bool Sapphire::Entity::Chara::isFriendly( Chara& chara )
 
 void Chara::onTick()
 {
-  if( !isAlive() )
-    return;
-
-  uint32_t thisTickDmg = 0;
-  uint32_t thisTickHeal = 0;
-
-  for( const auto& effectIt : m_statusEffectMap )
-  {
-    auto thisEffect = effectIt.second->getTickEffect();
-    switch( thisEffect.first )
-    {
-      case Common::ParamModifier::TickDamage:
-      {
-        thisTickDmg += thisEffect.second;
-        break;
-      }
-
-      case Common::ParamModifier::TickHeal:
-      {
-        thisTickHeal += thisEffect.second;
-        break;
-      }
-      default:
-        break;
-    }
-  }
-
-  // TODO: don't really like how this is handled
-  // TODO: calculate actual damage from potency
-  if( thisTickDmg != 0 )
-  {
-    takeDamage( thisTickDmg );
-  }
-
-  if( thisTickHeal != 0 )
-  {
-    heal( thisTickHeal );
-  }
 }
 
 void Chara::knockback( const Vector3& origin, float distance, bool ignoreNav )

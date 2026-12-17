@@ -130,9 +130,11 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq1 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     quest.setSeq( Seq2 );
     eventMgr().sendEventNotice( player, getId(), 0, 0 );
-    //TODO:Unlock Thousand Maws
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -155,6 +157,9 @@ private:
 
   void Scene00004Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq3 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     quest.setSeq( SeqFinish );
   }
 

@@ -493,7 +493,7 @@ namespace Sapphire::Entity
     void setRecastGroup( uint8_t index, float time );
 
     float getRecastGroup( uint8_t index ) const;
-    const std::array< float, 80 >& getRecastGroups() const;
+    std::array< float, 80 > getRecastGroups() const;
     const std::array< float, 80 >& getRecastGroupsMax() const;
 
     void resetRecastGroups();
@@ -857,7 +857,7 @@ namespace Sapphire::Entity
 
     World::Action::ActionPtr m_pQueuedAction;
     uint64_t m_lastActionTick;
-    std::array< float, 80 > m_recast{};
+    std::array< uint64_t, 80 > m_recastEnd{};
     std::array< float, 80 > m_recastMax{};
 
     InventoryMap m_storageMap;

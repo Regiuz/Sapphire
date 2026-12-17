@@ -215,6 +215,9 @@ namespace Sapphire::World::Encounter
       npc.despawnEvent = binding.value( "despawnEvent", std::string{} );
       npc.targetInstigator = binding.value( "targetInstigator", false );
       npc.timelineOnly = binding.at( "activation" ) == "timeline";
+      npc.priorityTarget = actor.value( "priorityTarget", false );
+      require( !npc.priorityTarget || ( npc.timelineOnly && npc.type == Common::BNpcType::Enemy ),
+               "A priority target must be an enemy activated by the timeline" );
       require( npc.timelineOnly || binding.at( "activation" ) == "initial", "Invalid activation" );
       require( npc.spawnEvent.empty() || npc.timelineOnly, "Event actors must start dormant" );
       if( actor.at( "completionRole" ) == "required" )

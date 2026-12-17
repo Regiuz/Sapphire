@@ -101,13 +101,13 @@ bool Action::Action::init( uint16_t fallbackPotency )
   auto zone = teriMgr.getTerritoryByGuId( m_pSource->getTerritoryId() );
   m_resultId = zone->getNextActionResultId();
 
-  m_castTimeMs = static_cast< uint32_t >( m_actionData->data().CastTime * 100 );
-  m_recastTimeMs = static_cast< uint32_t >( m_actionData->data().RecastTime * 100 );
+  m_category = static_cast< Common::ActionCategory >( m_actionData->data().Category );
+  m_castTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().CastTime * 100 );
+  m_recastTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().RecastTime * 100 );
   m_cooldownGroup = m_actionData->data().RecastGroup;
   m_range = m_actionData->data().SelectRange;
   m_effectRange = m_actionData->data().EffectRange;
   m_effectWidth = m_actionData->data().EffectWidth;
-  m_category = static_cast< Common::ActionCategory >( m_actionData->data().Category );
   m_castType = static_cast< Common::CastType >( m_actionData->data().EffectType );
   m_aspect = static_cast< Common::ActionAspect >( m_actionData->data().Element );
 
@@ -286,7 +286,8 @@ bool Action::Action::update()
     player->setLastActionTick( tickCount );
     uint64_t delayMs = 100ull - lastTickMs;
     castTime = ( m_castTimeMs + delayMs );
-    m_castTimeRestMs = static_cast< uint64_t >( m_castTimeMs ) - static_cast< uint64_t >( std::difftime( tickCount, startTime ) );
+    const auto elapsed = tickCount > startTime ? static_cast< uint64_t >( tickCount - startTime ) : 0;
+    m_castTimeRestMs = elapsed < m_castTimeMs ? m_castTimeMs - elapsed : 0;
   }
 
   if( !hasCastTime() || std::difftime( tickCount, startTime ) > castTime )
@@ -327,12 +328,11 @@ void Action::Action::start()
       player->setCondition( PlayerCondition::Casting );
   }
   
-  // todo: m_recastTimeMs needs to be adjusted for player sks/sps
   auto actionStartPkt = makeActorControlSelf( m_pSource->getId(), ActorControlType::ActionStart, m_cooldownGroup, getId(), m_recastTimeMs / 10 );
 
   if( player )
   {
-    player->setRecastGroup( m_cooldownGroup, static_cast< float >( m_castTimeMs ) / 1000.f );
+    player->setRecastGroup( m_cooldownGroup, static_cast< float >( m_recastTimeMs ) / 1000.f );
     server().queueForPlayer( player->getCharacterId(), actionStartPkt );
   }
 

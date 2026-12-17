@@ -472,6 +472,12 @@ namespace Sapphire::World::Tests
               if( pFight->activateDevice( wave.device ) )
                 return failed( __LINE__ );
             }
+            for( auto layout : wave.protectors )
+            {
+              auto pProtector = pFight->getBNpc( layout );
+              if( !pProtector || !pFight->isPriorityTarget( *pProtector ) || pFight->isPriorityTarget( *pBoss ) )
+                return failed( __LINE__ );
+            }
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
               return failed( __LINE__ );
           }
@@ -601,6 +607,9 @@ namespace Sapphire::World::Tests
           return false;
         auto pNail = pEncounter->spawnParticipant( 4126281 );
         if( !pNail || pNail != pEncounter->spawnParticipant( 4126281 ) )
+          return false;
+        pEncounter->start();
+        if( !pEncounter->isPriorityTarget( *pNail ) || pEncounter->isPriorityTarget( *pBoss ) )
           return false;
         // Run the real outer plume schedule. Each cast must keep its own ground position.
         auto pTimeline = pEncounter->getTimelinePack();

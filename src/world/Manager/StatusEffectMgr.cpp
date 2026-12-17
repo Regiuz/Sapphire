@@ -1,6 +1,7 @@
 #include "StatusEffectMgr.h"
 
 #include "Actor/Chara.h"
+#include "Actor/Player.h"
 #include "StatusEffect/StatusEffect.h"
 
 #include "Network/Util/PacketUtil.h"
@@ -13,6 +14,35 @@ using namespace Sapphire;
 using namespace Sapphire::World::Manager;
 
 
+void StatusEffectMgr::applyTick( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, Common::ParamModifier type, uint32_t potency )
+{
+  if( !pSource || !pTarget || !pTarget->isAlive() || pSource->getTerritoryId() != pTarget->getTerritoryId() ||
+      !pSource->canResolveAction( *pTarget ) )
+    return;
+
+  if( auto pPlayer = pSource->getAsPlayer(); pPlayer && !pPlayer->getEquippedWeapon() )
+    return;
+
+  const auto role = pSource->getRole();
+  const bool magical = role == Common::Role::RangedMagical || role == Common::Role::Healer;
+  const auto weapon = magical ? pSource->getMagicalWeaponDamage() : pSource->getPhysicalWeaponDamage();
+  const auto speed = pSource->isPlayer() ? Math::CalcStats::speed( *pSource ) / 1000.f : 1.f;
+  if( type == Common::ParamModifier::TickDamage )
+  {
+    auto stat = magical ? Common::BaseParam::Intelligence : Common::BaseParam::Strength;
+    if( !magical && pSource->getPrimaryStat() == Common::BaseParam::Dexterity )
+      stat = Common::BaseParam::Dexterity;
+
+    const auto result = Math::CalcStats::calcActionDamage( *pSource, potency, stat, weapon );
+    damage( pSource, pTarget, static_cast< uint32_t >( result.first * speed ) );
+  }
+  else if( type == Common::ParamModifier::TickHeal )
+  {
+    const auto result = Math::CalcStats::calcActionHealing( *pSource, potency, weapon );
+    heal( pSource, pTarget, static_cast< uint32_t >( result.first * speed ) );
+  }
+}
+
 void StatusEffectMgr::damage( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, uint32_t amount )
 {
   pTarget->takeDamage( amount );
@@ -24,16 +54,8 @@ void StatusEffectMgr::heal( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, 
 {
   pTarget->heal( amount );
 
-  int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *pSource, amount, 0.5f );
-  auto hateList = pTarget->getHateList();
-
-  if( !hateList.empty() )
-    aggro = aggro / hateList.size();
-
-  for( auto entry : hateList )
-  {
-    entry->onActionHostile( pSource, aggro );
-  }
+  const auto aggro = Math::CalcStats::calcAggro( *pSource, amount, 0.5f );
+  splitAggroApplication( pSource, pTarget, aggro );
 }
 
 void StatusEffectMgr::restoreMP( Entity::CharaPtr pTarget, uint32_t amount )

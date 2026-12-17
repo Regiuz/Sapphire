@@ -132,6 +132,9 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq1 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     eventMgr().sendEventNotice( player, getId(), 0, 0 );
     quest.setSeq( Seq2 );
   }
@@ -145,7 +148,9 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO:Unlock Dungeon
+    if( quest.getSeq() != Seq2 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     eventMgr().sendEventNotice( player, getId(), 1, 0 );
     quest.setSeq( Seq3 );
   }
@@ -170,6 +175,9 @@ private:
 
   void Scene00005Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq4 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     quest.setUI8BH( 1 );
     eventMgr().sendEventNotice( player, getId(), 3, 0 );
     quest.setSeq( SeqFinish );

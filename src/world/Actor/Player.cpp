@@ -132,12 +132,6 @@ Player::Player() :
   std::fill( std::begin( m_classArray ), std::end( m_classArray ), 0 );
   std::fill( std::begin( m_expArray ), std::end( m_expArray ), 0 );
 
-  for( uint8_t i = 0; i < 80; ++i )
-  {
-    m_recast[ i ] = 0.0f;
-    m_recastMax[ i ] = 0.0f;
-  }
-
   for( auto& i : m_charaLandData )
   {
     memset( &i, 0xFF, 8 );
@@ -1665,19 +1659,29 @@ uint64_t Player::getLastActionTick() const
 
 void Player::setRecastGroup( uint8_t index, float time )
 {
-  m_recast[ index ] = time;
-  if( time > m_recastMax[ index ] )
-    m_recastMax[ index ] = time;
+  if( index >= m_recastEnd.size() || time < 0.f )
+    return;
+
+  m_recastEnd[ index ] = Common::Util::getTimeMs() + static_cast< uint64_t >( std::round( time * 1000.f ) );
+  m_recastMax[ index ] = time;
 }
 
 float Player::getRecastGroup( uint8_t index ) const
 {
-  return m_recast[ index ];
+  const auto now = Common::Util::getTimeMs();
+  if( index >= m_recastEnd.size() || now >= m_recastEnd[ index ] )
+    return 0.f;
+
+  return static_cast< float >( m_recastEnd[ index ] - now ) / 1000.f;
 }
 
-const std::array< float, 80 >& Player::getRecastGroups() const
+std::array< float, 80 > Player::getRecastGroups() const
 {
-  return m_recast;
+  std::array< float, 80 > remaining{};
+  for( uint8_t i = 0; i < remaining.size(); ++i )
+    remaining[ i ] = getRecastGroup( i );
+
+  return remaining;
 }
 
 const std::array< float, 80 >& Player::getRecastGroupsMax() const
@@ -1687,11 +1691,8 @@ const std::array< float, 80 >& Player::getRecastGroupsMax() const
 
 void Player::resetRecastGroups()
 {
-  for( size_t i = 0; i < 80; ++i )
-  {
-    m_recast[ i ] = 0.0f;
-    m_recastMax[ i ] = 0.0f;
-  }
+  m_recastEnd.fill( 0 );
+  m_recastMax.fill( 0.f );
   Network::Util::Packet::sendRecastGroups( *this );
 }
 

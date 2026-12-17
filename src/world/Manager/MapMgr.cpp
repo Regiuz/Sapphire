@@ -1,5 +1,6 @@
 #include <Common.h>
 #include <Service.h>
+#include "Quest/QuestRequirements.h"
 
 #include <Exd/ExdData.h>
 
@@ -301,24 +302,10 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
       return false;
   }
 
-  if( quest.InstanceContentOperator == 1 || quest.InstanceContentOperator == 2 )
-  {
-    bool required = false;
-    bool cleared = false;
-    for( auto contentId : quest.InstanceContent )
-    {
-      if( !contentId )
-        continue;
-
-      required = true;
-      if( player.getDutyProgress().isCleared( contentId ) )
-        cleared = true;
-      else if( quest.InstanceContentOperator == 1 )
-        return false;
-    }
-    if( required && !cleared )
-      return false;
-  }
+  if( !QuestRequirements::matches( quest.InstanceContent, quest.InstanceContentOperator, [ & ]( uint32_t id ) {
+        return player.getDutyProgress().isCleared( id );
+      } ) )
+    return false;
 
   if( quest.TimeBegin || quest.TimeEnd )
   {
@@ -390,57 +377,15 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
   if( quest.Header != 0 && !player.hasReward( static_cast< Common::UnlockEntry >( quest.Header ) ) )
     return false;
 
-  if( quest.PrevQuestOperator == 1 )
-  {
-    for( auto i = 0; i < 3; ++i )
-    {
-      if( quest.PrevQuest[ i ] == 0 )
-        continue;
+  if( !QuestRequirements::matches( quest.PrevQuest, quest.PrevQuestOperator, [ & ]( uint32_t id ) {
+        return player.isQuestCompleted( id );
+      } ) )
+    return false;
 
-      if( !player.isQuestCompleted( quest.PrevQuest[ i ] ) )
-        return false;
-    }
-  }
-  else if( quest.PrevQuestOperator == 2 )
-  {
-    for( auto i = 0; i <= 3; ++i )
-    {
-      if( i == 3 )
-        return false;
-
-      if( quest.PrevQuest[ i ] == 0 )
-        continue;
-
-      if( player.isQuestCompleted( quest.PrevQuest[ i ] ) )
-        break;
-    }
-  }
-
-  if( quest.ExcludeQuestOperator == 1 )
-  {
-    for( auto i = 0; i <= 2; ++i )
-    {
-      if( i == 2 )
-        return false;
-
-      if( quest.ExcludeQuest[ i ] == 0 )
-        continue;
-
-      if( !player.isQuestCompleted( quest.ExcludeQuest[ i ] ) && !player.hasQuest( quest.ExcludeQuest[ i ] ) )
-        break;
-    }
-  }
-  else if( quest.ExcludeQuestOperator == 2 )
-  {
-    for( auto i = 0; i < 2; ++i )
-    {
-      if( quest.ExcludeQuest[ i ] == 0 )
-        continue;
-
-      if( player.isQuestCompleted( quest.ExcludeQuest[ i ] ) || player.hasQuest( quest.ExcludeQuest[ i ] ) )
-        return false;
-    }
-  }
+  if( QuestRequirements::matches( quest.ExcludeQuest, quest.ExcludeQuestOperator, [ & ]( uint32_t id ) {
+        return player.isQuestCompleted( id ) || player.hasQuest( id );
+      }, false ) )
+    return false;
 
   if( quest.Festival )
   {

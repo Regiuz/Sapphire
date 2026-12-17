@@ -12,6 +12,7 @@
 #include "AI/Controller/Controller.h"
 
 #include "Logging/Logger.h"
+#include <Exd/ExdData.h>
 
 #include "Manager/PlayerMgr.h"
 
@@ -587,6 +588,28 @@ namespace Sapphire::World::Encounter
         pMember->aggro( pTarget );
   }
 
+  bool Encounter::isPriorityTarget( const Entity::BNpc& actor ) const
+  {
+    const auto layout = actor.getLayoutId();
+    if( m_status != EncounterStatus::ACTIVE || !actor.isAlive() || getBNpc( layout ).get() != &actor ||
+        actor.hasFlag( Entity::Untargetable ) || actor.getInvincibilityType() != Common::InvincibilityNone )
+      return false;
+
+    for( const auto& participant : m_definition.participants )
+      if( participant.layoutId == layout && participant.priorityTarget )
+        return true;
+
+    if( !m_nextWave )
+      return false;
+
+    const auto& wave = m_definition.waves[ m_nextWave - 1 ];
+    if( std::find( wave.protectors.begin(), wave.protectors.end(), layout ) == wave.protectors.end() )
+      return false;
+
+    auto pSource = getBNpc( wave.source );
+    return pSource && pSource->isAlive() && pSource->getInvincibilityType() == Common::InvincibilityIgnoreDamage;
+  }
+
   void Encounter::updateActions( uint64_t time )
   {
     if( m_definition.actions.empty() || time < m_nextActionUpdate )
@@ -623,7 +646,12 @@ namespace Sapphire::World::Encounter
           if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) <= rule.range + pEnemy->getRadius() + pTarget->getRadius() &&
               pEnemy->isFacingTarget( *pTarget, 0.9f ) )
           {
-            due = time + rule.cooldownMs;
+            auto pAction = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( rule.actionId );
+            if( !pAction )
+              continue;
+
+            const uint32_t recastMs = pAction->data().RecastTime * 100;
+            due = time + std::max( rule.cooldownMs, recastMs );
             actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(),
                                             0, rule.fallbackPotency );
             break;

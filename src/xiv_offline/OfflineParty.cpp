@@ -30,6 +30,7 @@
 #include "Actor/BNpc.h"
 #include "Actor/Player.h"
 #include "CompanionCombat.h"
+#include "Encounter/Encounter.h"
 #include "CompanionGear.h"
 #include "CompanionNavigation.h"
 #include "CompanionReactions.h"
@@ -279,6 +280,35 @@ namespace Sapphire::World::OfflinePartyDetail
     return result;
   }
 
+  bool isDutyObjective( const Roster& state, const Entity::BNpc& actor )
+  {
+    if( !state.inDuty )
+      return false;
+
+    auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( state.territory );
+    auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+    if( !pInstance )
+      return false;
+
+    if( auto pController = pInstance->getControllerEncounter(); pController && pController->isPriorityTarget( actor ) )
+      return true;
+
+    for( const auto& [ name, pEncounter ] : pInstance->getEncounters() )
+      if( pEncounter && pEncounter->isPriorityTarget( actor ) )
+        return true;
+    return false;
+  }
+
+  bool engagedWithParty( const Roster& state, Entity::Player& owner, Entity::BNpc& actor )
+  {
+    if( actor.hateListHasActor( owner.getAsChara() ) )
+      return true;
+
+    return state.inDuty && std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
+      return ally.visible && ally.pActor && actor.hateListHasActor( ally.pActor );
+    } );
+  }
+
   bool isCombatActor( const Roster& state, Entity::Player& owner, Entity::Chara& actor, bool includeDead = false )
   {
     if( state.travel != TravelMode::Follow || !state.party || state.party != owner.getPartyId() ||
@@ -287,7 +317,7 @@ namespace Sapphire::World::OfflinePartyDetail
       return false;
     if( actor.isBattleNpc() )
       return owner.isInRangeSet( actor.getAsBNpc() ) &&
-             ( actor.getAsBNpc()->hateListHasActor( owner.getAsChara() ) ||
+             ( engagedWithParty( state, owner, *actor.getAsBNpc() ) || isDutyObjective( state, *actor.getAsBNpc() ) ||
                ( owner.getBoundEncounterId() && actor.getAsBNpc()->getSubActorCount() ) );
     if( !OfflineParty::isCompanion( actor.getId() ) )
       return &actor == &owner;
@@ -1316,8 +1346,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
 
   const bool waiting = state.travel == TravelMode::WaitInTown;
   const auto anchor = waiting ? state.waitingPoint : owner.getPos();
-  Entity::BNpcPtr pEnemy;
+  Entity::BNpcPtr pSelected;
   Entity::BNpcPtr pAssist;
+  Entity::BNpcPtr pObjective;
+  const auto prefer = []( const Entity::BNpcPtr& pCandidate, const Entity::BNpcPtr& pCurrent ) {
+    return !pCurrent || getHpPercent( *pCandidate ) < getHpPercent( *pCurrent ) ||
+           ( getHpPercent( *pCandidate ) == getHpPercent( *pCurrent ) && pCandidate->getId() < pCurrent->getId() );
+  };
   std::vector< CompanionNavigation::Obstacle > obstacles;
   size_t engaged = 0;
   std::vector< std::weak_ptr< Action::Action > > hazards;
@@ -1339,12 +1374,12 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
           pMob->getInvincibilityType() == Common::InvincibilityNone &&
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       {
-        const bool engagedWithParty = pMob->hateListHasActor( owner.getAsChara() ) ||
-          std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
-            return ally.visible && ally.pActor && pMob->hateListHasActor( ally.pActor );
-          } );
-        if( engagedWithParty && ( !pAssist || getHpPercent( *pMob ) < getHpPercent( *pAssist ) ||
-            ( getHpPercent( *pMob ) == getHpPercent( *pAssist ) && pMob->getId() < pAssist->getId() ) ) )
+        if( isDutyObjective( state, *pMob ) )
+        {
+          if( prefer( pMob, pObjective ) )
+            pObjective = pMob;
+        }
+        else if( engagedWithParty( state, owner, *pMob ) && prefer( pMob, pAssist ) )
           pAssist = pMob;
       }
       considerCast( pMob->getCurrentAction() );
@@ -1356,10 +1391,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
         Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
-      pEnemy = pMob;
+      pSelected = pMob;
   }
-  if( !pEnemy )
-    pEnemy = pAssist;
+  if( !pSelected )
+    pSelected = pAssist;
   state.pNavigation->update( tickCount, std::move( obstacles ), std::move( hazards ) );
 
   CompanionReactions reactions;
@@ -1400,6 +1435,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->setCondition( Common::PlayerCondition::InCombat );
     else if( !fighting && pMember->isInCombat() )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
+    // Keep an active boss facing the tank while damage dealers switch to a mechanic.
+    const bool holdTarget = OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank && pSelected &&
+                            pSelected->hateListGetHighest() == pMember;
+    const auto& pEnemy = pObjective && !holdTarget ? pObjective : pSelected;
     const bool hasEnemy = fighting && pEnemy && pEnemy->isAlive();
     if( !hasEnemy )
       companion.pAttackTarget.reset();
@@ -1657,7 +1696,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( data.CastTime )
         continue;
     }
-    companion.recasts[ data.RecastGroup ] = tickCount + data.RecastTime * 100;
+    const auto category = static_cast< Common::ActionCategory >( data.Category );
+    companion.recasts[ data.RecastGroup ] = tickCount + Math::CalcStats::actionTimeMs( *pMember, category, data.RecastTime * 100 );
   }
 
   if( refresh )

@@ -1,0 +1,82 @@
+{
+  "totorak": {
+    "source": "https://www.ffxivinfo.com/dungeons/thousand-maws-of-toto-rak",
+    "encounters": {
+      "FirstCoeurl": "Coeurl O' Nine Tails",
+      "SecondCoeurl": "Coeurl O' Nine Tails",
+      "Graffias": "Graffias"
+    },
+    "reportedItems": {
+      "Coeurl O' Nine Tails": [ 2724, 2726, 2747, 2748, 2749, 3058, 3061, 3063, 3093, 3094, 3095, 3344, 3346, 3364, 3571, 3573, 3584, 3585, 3801, 3803, 3807, 3824 ],
+      "Graffias": [ 1624, 1696, 1835, 2013, 2117, 2159, 2245, 9195 ]
+    }
+  },
+  "tamtara": {
+    "source": "https://www.ffxivinfo.com/dungeons/the-tam-tara-deepcroft",
+    "encounters": {
+      "RitualOne": "Void Soulcounter",
+      "RitualTwo": "Void Soulcounter",
+      "RitualThree": "Void Soulcounter",
+      "Galvanth": "Galvanth The Dominator"
+    },
+    "reportedItems": {
+      "Void Soulcounter": [ 1608, 1687, 1755, 1826, 1896, 1962, 2060, 2148, 2234, 2235, 2679, 2682, 2683, 2684, 3030, 3031, 3032, 3033, 3331, 3556, 3781, 3782, 3783, 9187 ],
+      "Galvanth The Dominator": [ 3034, 3035, 3329, 3330, 3554, 3555, 3786, 3787 ]
+    }
+  },
+  "sastasha": {
+    "source": "https://www.ffxivinfo.com/dungeons/sastasha-seagrot",
+    "encounters": {
+      "Chopper": "Chopper",
+      "Madison": "Captain Madison",
+      "Madison2": "Captain Madison",
+      "Denn": "Denn The Orcatoothed"
+    },
+    "reportedItems": {
+      "Chopper": [ 2683, 2684, 3030, 3031, 3032, 3033, 3331, 3556, 3781, 3782, 3783 ],
+      "Captain Madison": [ 1608, 1687, 1755, 1826, 1896, 1962, 2060, 2148, 2234, 2235, 2679, 2682, 9187 ],
+      "Denn The Orcatoothed": [ 3034, 3035, 3329, 3330, 3554, 3555, 3786, 3787 ]
+    }
+  },
+  "copperbell": {
+    "source": "https://www.ffxivinfo.com/dungeons/copperbell-mines",
+    "encounters": {
+      "Kottos": "Kottos",
+      "Ire": "Ichorous Ire",
+      "Gyges": "Gyges The Great"
+    },
+    "reportedItems": {
+      "Kottos": [ 2683, 2684, 3030, 3031, 3032, 3033, 3331, 3556, 3781, 3782, 3783 ],
+      "Ichorous Ire": [ 1608, 1687, 1755, 1826, 1896, 1962, 2060, 2148, 2234, 2235, 2679, 2682, 9187 ],
+      "Gyges The Great": [ 3034, 3035, 3329, 3330, 3554, 3555, 3786, 3787 ]
+    }
+  },
+  "haukke": {
+    "source": "https://www.ffxivinfo.com/dungeons/haukke-manor",
+    "encounters": {
+      "Claviger": "Manor Claviger",
+      "StewardAndJester": "Manor Jester",
+      "Amandine": "Lady Amandine"
+    },
+    "reportedItems": {
+      "Manor Claviger": [ 1628, 1700, 1770, 1839, 1909, 1968, 2070, 2161, 2251, 9197 ],
+      "Manor Jester": [ 2736, 2738, 2740, 2742, 2744, 2746, 2754, 2756, 3101, 3103, 3366, 3368, 3371, 3598, 3600, 3826, 3828 ],
+      "Lady Amandine": [ 1632, 1705, 1775, 1844, 1914, 2120, 2165, 2256, 9198 ]
+    }
+  },
+  "brayflox": {
+    "source": "https://www.ffxivinfo.com/dungeons/brayfloxs-longstop",
+    "encounters": {
+      "Pelican": "Great Yellow Pelican",
+      "InfernoDrake": "Inferno Drake",
+      "Hellbender": "Hellbender",
+      "Aiatar": "Aiatar"
+    },
+    "reportedItems": {
+      "Great Yellow Pelican": [ 1634, 1707, 1777, 1846, 1916, 2022, 2077, 2161, 9202 ],
+      "Inferno Drake": [ 3838, 3839, 3840 ],
+      "Hellbender": [ 2770, 2771, 2772, 3608, 3609, 3610 ],
+      "Aiatar": [ 3122, 3123, 3124, 3380, 3381, 3382 ]
+    }
+  }
+}

@@ -1025,6 +1025,7 @@
       "initialPhaseId": 1,
       "layoutId": 4126281,
       "name": "Infernal Nail",
+      "priorityTarget": true,
       "phases": [
         {
           "id": 1,

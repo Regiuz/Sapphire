@@ -425,6 +425,27 @@ float CalcStats::speed( const Sapphire::Entity::Chara& chara )
   return Common::Util::trunc( 130.f * ( speedVal - subVal ) / divVal + 1000.f, 3 );
 }
 
+uint32_t CalcStats::actionTimeMs( const Entity::Chara& chara, Common::ActionCategory category, uint32_t baseMs )
+{
+  if( !baseMs || !chara.isPlayer() ||
+      ( category != Common::ActionCategory::Spell && category != Common::ActionCategory::Weaponskill ) )
+    return baseMs;
+
+  const auto level = chara.getEffectiveLevel();
+  if( !level || level >= std::size( levelTable ) )
+    return baseMs;
+
+  const auto param = category == Common::ActionCategory::Spell ? Common::BaseParam::SpellSpeed : Common::BaseParam::SkillSpeed;
+  const auto rating = static_cast< int32_t >( chara.getStatValue( param ) );
+  const auto divisor = levelTable[ level ][ Common::LevelTableEntry::DIV ];
+  if( rating <= 0 || !divisor )
+    return baseMs;
+
+  // Speed is tiered in thousandths. The client receives the result in hundredths of a second.
+  const auto tier = 130 * ( rating - levelTable[ level ][ Common::LevelTableEntry::SUB ] ) / divisor;
+  return static_cast< uint32_t >( static_cast< uint64_t >( baseMs ) * std::max( 1, 1000 - tier ) / 10000 ) * 10;
+}
+
 float CalcStats::criticalHitBonus( const Sapphire::Entity::Chara& chara )
 {
   auto level = chara.getEffectiveLevel();
@@ -432,7 +453,7 @@ float CalcStats::criticalHitBonus( const Sapphire::Entity::Chara& chara )
   auto subVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
   auto divVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
 
-  return std::floor( 200.f * ( chara.getStatValue( Common::BaseParam::CriticalHit ) - subVal ) / divVal + 1400.f ) / 1000.f;
+  return std::floor( 200.f * ( chara.getStatValue( Common::BaseParam::CriticalHit ) - subVal ) / divVal + 1450.f ) / 1000.f;
 }
 
 float CalcStats::physicalDefence( const Entity::Chara& chara )

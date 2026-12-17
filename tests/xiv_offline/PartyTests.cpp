@@ -33,6 +33,7 @@
 #include "CompanionCombat.h"
 #include "CompanionGear.h"
 #include <Manager/LootTableMgr.h>
+#include <StatusEffect/StatusEffect.h>
 #include "CompanionNavigation.h"
 #include "LivingWorld.h"
 #include "AdventurerTasks.h"
@@ -1145,6 +1146,26 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   Logger::info( "Medica party snapshot and multi-target healing passed" );
 
+  const auto& effects = Action::ActionLut::getEntry( 137 ).statuses.target;
+  if( effects.empty() )
+    return false;
+  const auto& regen = effects.front();
+  pDefender->addStatusEffect( StatusEffect::make_StatusEffect( regen.id, pMedic, pDefender, regen.duration,
+                                                              regen.modifiers, regen.flag, 3000 ) );
+  pDefender->setHp( fullHp / 4 );
+  const auto beforeRegen = pHostile->hateListGetValue( pMedic );
+  auto pRegenEffect = pDefender->getStatusEffectById( regen.id );
+  if( !pRegenEffect )
+    return false;
+  pRegenEffect->setLastTick( Common::Util::getTimeMs() - 3000 );
+  pDefender->updateStatusEffects();
+  if( pDefender->getHp() <= fullHp / 4 || pHostile->hateListGetValue( pMedic ) <= beforeRegen )
+  {
+    Logger::error( "Regen tick failed to apply healing and caster enmity" );
+    return false;
+  }
+  pDefender->removeSingleStatusEffectById( regen.id );
+
   pHostile->setLastAttack( 0 );
   pHostile->autoAttack( pDefender );
   const auto hpBeforeDismiss = pDefender->getHp();
@@ -1187,7 +1208,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->resetHp();
   update( *pOwner, 20000 );
   auto pRaise = pMedic->getCurrentAction();
-  if( !pRaise || pRaise->getId() != Action::Resurrection::Raise || pRaise->getCastTime() != 8000 ||
+  const auto raiseMs = Math::CalcStats::actionTimeMs( *pMedic, Common::ActionCategory::Spell, 8000 );
+  if( !pRaise || pRaise->getId() != Action::Resurrection::Raise || pRaise->getCastTime() != raiseMs ||
       pRaise->getTargetId() != pReplacement->getId() || pReplacement->isAlive() )
   {
     Action::Action probe( pMedic, Action::Resurrection::Raise, 0 );
@@ -1246,6 +1268,18 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       CompanionCombat::selectAttack( *pMedic, *pHostile, {}, 0 ) == 121 )
   {
     Logger::error( "Aero failed to advance the companion rotation" );
+    return false;
+  }
+  const auto beforeAero = pHostile->getHp();
+  const auto beforeHate = pHostile->hateListGetValue( pMedic );
+  auto pAeroEffect = pHostile->getStatusEffectById( 143 );
+  if( !pAeroEffect )
+    return false;
+  pAeroEffect->setLastTick( Common::Util::getTimeMs() - 3000 );
+  pHostile->updateStatusEffects();
+  if( pHostile->getHp() >= beforeAero || pHostile->hateListGetValue( pMedic ) <= beforeHate )
+  {
+    Logger::error( "Aero tick failed to apply damage and caster enmity" );
     return false;
   }
   pHostile->removeSingleStatusEffectById( 143 );
@@ -1470,6 +1504,27 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     }
     Logger::info( "Level {} BNpc mean raw damage per swing {}", level, total / 100.f );
   }
+  auto pCaster = Entity::make_Player();
+  pCaster->setClassJob( Common::ClassJob::Conjurer );
+  pCaster->setLevel( 60 );
+  pCaster->setStatValue( Common::BaseParam::CriticalHit, 354 );
+  pCaster->setStatValue( Common::BaseParam::SkillSpeed, 354 );
+  pCaster->setStatValue( Common::BaseParam::SpellSpeed, 420 );
+  if( Math::CalcStats::criticalHitBonus( *pCaster ) != 1.45f ||
+      Math::CalcStats::actionTimeMs( *pCaster, Common::ActionCategory::Spell, 2500 ) != 2470 ||
+      Math::CalcStats::actionTimeMs( *pCaster, Common::ActionCategory::Weaponskill, 2500 ) != 2500 ||
+      Math::CalcStats::actionTimeMs( *pCaster, Common::ActionCategory::Ability, 30000 ) != 30000 )
+    return false;
+
+  pCaster->setRecastGroup( 58, 2.5f );
+  pCaster->setRecastGroup( 58, 2.47f );
+  pCaster->setRecastGroup( 80, 1.f );
+  if( !pCaster->getRecastGroups()[ 58 ] || pCaster->getRecastGroupsMax()[ 58 ] != 2.47f || pCaster->getRecastGroup( 80 ) )
+    return false;
+  pCaster->resetRecastGroups();
+  if( pCaster->getRecastGroup( 58 ) || pCaster->getRecastGroupsMax()[ 58 ] )
+    return false;
+
   auto pUnarmoured = Entity::make_Player();
   pUnarmoured->setClassJob( Common::ClassJob::Gladiator );
   auto pSprite = std::make_shared< TestEnemy >( 58 );

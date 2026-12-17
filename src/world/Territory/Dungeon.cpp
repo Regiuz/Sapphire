@@ -240,7 +240,8 @@ namespace Sapphire::World
     if( choice == "need" )
     {
       auto pJobs = exd.getRow< Excel::ClassJobCategory >( pItem->data().CondClassJob );
-      if( !pJobs || !pJobs->data().ClassJob[ static_cast< int >( player.getClass() ) ] )
+      const auto job = static_cast< size_t >( player.getClass() );
+      if( !pJobs || job >= std::size( pJobs->data().ClassJob ) || !pJobs->data().ClassJob[ job ] )
         return "Your current job cannot roll Need on this item.";
     }
     if( choice != "pass" && pItem->data().OnlyOne )
@@ -287,6 +288,8 @@ namespace Sapphire::World
     m_drops.pop_front();
     if( best )
       result += " (Need " + std::to_string( best ) + ")";
+    else if( choice == "greed" )
+      result += " (Greed " + std::to_string( drop.playerRoll ) + ")";
     if( !m_drops.empty() )
       result += ". " + vote( player, "list" );
     return result;

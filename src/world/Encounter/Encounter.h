@@ -154,6 +154,7 @@ namespace Sapphire::World::Encounter
     uint8_t level{ 0 };
     bool reserveLayout{ false };
     FateDefeat onDefeat;
+    bool priorityTarget{ false };
   };
 
   struct EncounterWave {
@@ -277,6 +278,7 @@ namespace Sapphire::World::Encounter
     void addBNpc( Entity::BNpcPtr pBNpc, bool bind = false );
 
     Entity::BNpcPtr getBNpc( uint32_t layoutId ) const;
+    bool isPriorityTarget( const Entity::BNpc& actor ) const;
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );

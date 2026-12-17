@@ -40,8 +40,12 @@ namespace
       uint16_t content;
       uint8_t seq;
       uint8_t next;
+      uint16_t destination{ 0 };
     };
-    const Entry entries[] = { { 675, 157, 4, 4, 3, 255 }, { 677, 164, 2, 2, 2, 255 }, { 660, 161, 3, 3, 3, 4 }, { 343, 202, 56, 20001, 4, 5 } };
+    const Entry entries[] = {
+      { 675, 157, 4, 4, 3, 255 }, { 677, 164, 2, 2, 2, 255 }, { 660, 161, 3, 3, 3, 4 }, { 343, 202, 56, 20001, 4, 5 },
+      { 514, 169, 1, 1, 2, 3, 153 }, { 801, 166, 6, 6, 2, 3, 148 }, { 832, 158, 8, 8, 3, 4 }, { 857, 206, 57, 20002, 2, 255, 139 }
+    };
     auto& exd = Common::Service< Data::ExdData >::ref();
     for( const auto& entry : entries )
     {
@@ -61,7 +65,8 @@ namespace
       pPlayer->updateQuest( quest );
       if( !progress.isUnlocked( entry.content ) || progress.isCleared( entry.content ) ||
           !progress.complete( *pPlayer, entry.content ) || quest.getSeq() != entry.next ||
-          progress.complete( *pPlayer, entry.content ) )
+          progress.complete( *pPlayer, entry.content ) ||
+          ( entry.destination && pPlayer->getPrevTerritoryTypeId() != entry.destination ) )
         return false;
     }
 
@@ -77,7 +82,10 @@ namespace
 
     DutyProgress loaded;
     loaded.load( { progress.unlocks().begin(), progress.unlocks().end() }, { progress.clears().begin(), progress.clears().end() } );
-    if( loaded.unlocks()[ 28 ] != 14 || loaded.clears()[ 56 ] != 1 || loaded.isUnlocked( 1 ) ||
+    for( const auto& entry : entries )
+      if( !loaded.isUnlocked( entry.content ) || !loaded.isCleared( entry.content ) )
+        return false;
+    if( loaded.unlocks()[ 28 ] != 175 || loaded.clears()[ 56 ] != 3 || loaded.isUnlocked( 5 ) ||
         loaded.isUnlocked( 0 ) || loaded.isCleared( 20043 ) || loaded.isUnlocked( 47 ) )
       return false;
     Logger::info( "Duty territory links, unlock sequences, completion and save flags passed" );
