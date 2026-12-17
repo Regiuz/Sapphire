@@ -42,6 +42,7 @@ namespace Sapphire::Entity
     using QuestComplete = std::array< uint8_t, Common::ARRSIZE_QUESTCOMPLETE >;
     using Discovery = std::array< uint8_t, Common::ARRSIZE_DISCOVERY >;
     using AetheryteList = std::array< uint8_t, Common::ARRSIZE_AETHERYTES >;
+    using ChocoboTaxiStandList = std::array< uint8_t, 8 >;
     using UnlockList = std::array< uint8_t, Common::ARRSIZE_UNLOCKS >;
     using OrchestrionList = std::array< uint8_t, Common::ARRSIZE_ORCHESTRION >;
     using Condition = std::array< uint8_t, Common::ARRSIZE_CONDITION >;
@@ -417,6 +418,9 @@ namespace Sapphire::Entity
 
     /*! return a pointer to the aetheryte unlock bitmask array */
     AetheryteList& getAetheryteArray();
+
+    bool registerChocoboTaxiStand( uint16_t standId );
+    const ChocoboTaxiStandList& getChocoboTaxiStands() const;
 
     /*! set homepoint */
     void setHomepoint( uint8_t aetheryteId );
@@ -995,6 +999,7 @@ namespace Sapphire::Entity
 
     uint64_t m_partyId;
     std::vector< uint32_t > m_lastPcSearch;
+    ChocoboTaxiStandList m_chocoboTaxiStands{};
 
     bool addQuest( const World::Quest& quest );
 

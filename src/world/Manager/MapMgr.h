@@ -45,7 +45,6 @@ namespace Sapphire::World::Manager
     void onPlayerClassJobUpdated( const Notifications::PlayerClassJobUpdated& event );
     void onPlayerWarpFinished( const Notifications::PlayerWarpFinished& event );
 
-  private:
     struct EventData
     {
       uint32_t iconId;
@@ -73,8 +72,10 @@ namespace Sapphire::World::Manager
     };
 
     using EventSet = std::multiset< EventData, less >;
-    
 
+    EventSet getMarkers( Entity::Player& player, UpdateMode mode );
+
+  private:
     QuestMap m_questCacheMap;
     ENpcDataCache m_eNpcCacheMap;
     EObjDataCache m_eObjCacheMap;
@@ -84,14 +85,13 @@ namespace Sapphire::World::Manager
     std::shared_ptr< Excel::ExcelStruct< Excel::ENpcBase > > getENpcBaseRow( uint32_t eNpcBaseId );
     std::shared_ptr< Excel::ExcelStruct< Excel::EObj > > getEObjRow( uint32_t eObjBaseId );
 
-    void insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, EventSet& mapData );
+    void insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData );
 
     bool isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
     bool isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
     bool isTripleTriadAvailable( Entity::Player& player, uint32_t tripleTriadId );
 
-    void fillPacket( EventSet& mapData, uint32_t* iconIds, uint32_t* levelIds, uint32_t* eventIds );
-    void sendPackets( Entity::Player& player, EventSet& mapData, UpdateMode updateMode );
+    void sendPackets( Entity::Player& player, const EventSet& mapData, UpdateMode updateMode );
   };
 
 }

@@ -13,12 +13,14 @@ namespace Sapphire::ScriptAPI
   class SearchAmbushQuest : public QuestScript
   {
   public:
-    SearchAmbushQuest( uint32_t questId, uint32_t giver, uint32_t object, uint32_t enemyLayout, uint8_t nextSeq ) :
+    SearchAmbushQuest( uint32_t questId, uint32_t giver, uint32_t object, uint32_t enemyLayout, uint8_t nextSeq,
+                       uint16_t searchScene = 100 ) :
       QuestScript( questId ),
       m_giver( giver ),
       m_object( object ),
       m_enemyLayout( enemyLayout ),
-      m_nextSeq( nextSeq )
+      m_nextSeq( nextSeq ),
+      m_searchScene( searchScene )
     {
     }
 
@@ -40,7 +42,7 @@ namespace Sapphire::ScriptAPI
         eventMgr().eventActionStart( player, getId(), EventActionSearch,
           [ this ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
           {
-            eventMgr().playQuestScene( player, eventId, 100, NONE, bindSceneReturn( &SearchAmbushQuest::onSearch ) );
+            eventMgr().playQuestScene( player, eventId, m_searchScene, NONE, bindSceneReturn( &SearchAmbushQuest::onSearch ) );
           }, nullptr, 0 );
       }
     }
@@ -101,5 +103,6 @@ namespace Sapphire::ScriptAPI
     const uint32_t m_object;
     const uint32_t m_enemyLayout;
     const uint8_t m_nextSeq;
+    const uint16_t m_searchScene;
   };
 }

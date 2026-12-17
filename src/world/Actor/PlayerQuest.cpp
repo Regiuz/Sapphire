@@ -156,7 +156,7 @@ void Player::addQuestTracking( uint8_t idx )
 
 void Player::updateQuestsCompleted( uint32_t questId )
 {
-  size_t index = questId / 8;
+  const size_t index = static_cast< uint16_t >( questId ) / 8;
   uint8_t bitIndex = static_cast< uint8_t >( questId % 8 );
   if( index >= m_questCompleteFlags.size() )
     return;
@@ -170,7 +170,11 @@ void Player::updateQuestsCompleted( uint32_t questId )
 
 bool Player::isQuestCompleted( uint32_t questId )
 {
-  uint8_t index = questId / 8;
+  // Callers pass both short quest ids and full quest event ids.
+  const size_t index = static_cast< uint16_t >( questId ) / 8;
+  if( index >= m_questCompleteFlags.size() )
+    return false;
+
   uint8_t bitIndex = ( questId ) % 8;
 
   uint8_t value = 0x80 >> bitIndex;
@@ -180,7 +184,10 @@ bool Player::isQuestCompleted( uint32_t questId )
 
 void Player::removeQuestsCompleted( uint32_t questId )
 {
-  uint8_t index = questId / 8;
+  const size_t index = static_cast< uint16_t >( questId ) / 8;
+  if( index >= m_questCompleteFlags.size() )
+    return;
+
   uint8_t bitIndex = ( questId ) % 8;
 
   uint8_t value = 0x80 >> bitIndex;

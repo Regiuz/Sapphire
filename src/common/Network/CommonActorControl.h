@@ -245,6 +245,7 @@ namespace Sapphire::Network::ActorControl
     SetHomepoint = 0x1FB,
     SetFavorite = 0x1FC,
     LearnTeleport = 0x1FD,
+    LearnChocoboTaxiStand = 0x1FE,
 
     /*!
      * param1 = event type bitmask

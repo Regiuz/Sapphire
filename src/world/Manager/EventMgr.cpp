@@ -126,6 +126,9 @@ std::string EventMgr::getEventName( uint32_t eventId )
       return unknown + "Warp"; //who know
     }
 
+    case Event::EventHandler::EventHandlerType::ChocoboTaxiStand:
+      return "ChocoboTaxiStand";
+
     case Event::EventHandler::EventHandlerType::Shop:
     {
       return "GilShop" + std::to_string( eventId );

@@ -17,6 +17,8 @@
 #include <Event/EventDefs.h>
 #include <Manager/EventMgr.h>
 #include <Manager/PlayerMgr.h>
+#include <Manager/MapMgr.h>
+#include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
@@ -25,6 +27,7 @@
 #include <Exd/ExdData.h>
 #include <Territory/QuestBattle.h>
 #include <Territory/InstanceObjectCache.h>
+#include <DatCategories/InstanceObjectParser.h>
 #include <unordered_set>
 
 using namespace Sapphire;
@@ -826,7 +829,61 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryId( pNorth->getGuId() );
     pPlayer->setTerritoryTypeId( pNorth->getTerritoryTypeId() );
 
-    auto ambush = [ & ]( uint16_t id, uint32_t giver, uint32_t object, uint32_t layout, uint8_t nextSeq ) {
+    auto& mapMgr = Common::Service< Manager::MapMgr >::ref();
+    auto hasOffer = [ & ]( Manager::MapMgr::UpdateMode mode, uint32_t id, uint32_t layout ) {
+      auto markers = mapMgr.getMarkers( *pPlayer, mode );
+      return std::any_of( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+        return marker.handlerId == id && marker.layoutId == layout && marker.iconId == 71021;
+      } );
+    };
+
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->getClassArray().fill( 9 );
+    if( !hasOffer( Manager::MapMgr::All, 65706, 1146890 ) || hasOffer( Manager::MapMgr::Quest, 65707, 1146890 ) )
+    {
+      Logger::error( "North Shroud initial map offers are incorrect" );
+      return false;
+    }
+    pPlayer->updateQuestsCompleted( 0x10000 | 2218 );
+    if( pPlayer->isQuestCompleted( 170 ) || !pPlayer->isQuestCompleted( 2218 ) )
+      return false;
+    pPlayer->removeQuestsCompleted( 2218 );
+    pPlayer->updateQuestsCompleted( 170 );
+    if( hasOffer( Manager::MapMgr::Quest, 65706, 1146890 ) || !hasOffer( Manager::MapMgr::Quest, 65707, 1146890 ) )
+      return false;
+    quest = World::Quest( 171, 1, 0 );
+    if( hasOffer( Manager::MapMgr::All, 65707, 1146890 ) )
+      return false;
+    Logger::info( "North Shroud map offers, prerequisites and accepted quest removal passed" );
+
+    constexpr uint32_t hyrstmill = 0x00120007;
+    auto visit = [ & ]( uint32_t actor ) {
+      events.eventStart( *pPlayer, actor, hyrstmill, Event::EventHandler::Talk, 0, 0 );
+      scripts.onTalk( *pPlayer, actor, hyrstmill );
+      const auto pEvent = pPlayer->getEvent( hyrstmill );
+      const bool played = pEvent && pEvent->hasPlayedScene();
+      if( played )
+        events.handleReturnEventScene( *pPlayer, hyrstmill, 0, 0, 1, { 0 } );
+      else
+        events.checkEvent( *pPlayer, hyrstmill );
+      return played;
+    };
+    if( !visit( 3841492 ) || pPlayer->getChocoboTaxiStands()[ 0 ] )
+    {
+      Logger::error( "Hyrstmill chocokeep low-level dialogue failed" );
+      return false;
+    }
+    pPlayer->getClassArray().back() = 10;
+    if( visit( 1146890 ) || pPlayer->getChocoboTaxiStands()[ 0 ] ||
+        !visit( 3841492 ) || !visit( 3841492 ) || pPlayer->getChocoboTaxiStands()[ 0 ] != 0x80 ||
+        pPlayer->registerChocoboTaxiStand( 7 ) || pPlayer->registerChocoboTaxiStand( 64 ) )
+      return false;
+    Network::Packets::WorldPackets::Server::PlayerSetupPacket setup( *pPlayer );
+    if( setup.data().ChocoboTaxiStand[ 0 ] != 0x80 )
+      return false;
+    Logger::info( "Hyrstmill chocokeep level gate, NPC binding, repeat visit and login flags passed" );
+
+    auto ambush = [ & ]( uint16_t id, uint32_t giver, uint32_t object, uint32_t layout, uint8_t nextSeq, uint16_t scene = 100 ) {
       quest = World::Quest( id, 0, 0 );
       if( !interact( giver, 0 ) || quest.getSeq() || !interact( giver, 0, 1 ) || quest.getSeq() != 1 )
         return false;
@@ -837,13 +894,13 @@ namespace Sapphire::World::Tests
         return false;
       pPlayer->getCurrentAction()->execute();
       pPlayer->setCurrentAction( nullptr );
-      events.handleReturnEventScene( *pPlayer, eventId, 100, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      events.handleReturnEventScene( *pPlayer, eventId, scene, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
       if( quest.getSeq() != 1 || pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() ) ||
-          !interact( object, 100 ) )
+          !interact( object, scene ) )
         return false;
 
       auto pEnemy = pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
-      if( !pEnemy || !pEnemy->isAlive() || !pEnemy->hateListHasActor( pPlayer ) || interact( object, 100 ) )
+      if( !pEnemy || !pEnemy->isAlive() || !pEnemy->hateListHasActor( pPlayer ) || interact( object, scene ) )
         return false;
 
       pEnemy->setTriggerOwnerId( pPlayer->getId() + 1 );
@@ -869,10 +926,163 @@ namespace Sapphire::World::Tests
     events.handleReturnEventScene( *pPlayer, 65707, 96, 0, 1, { 0 } );
     if( pPlayer->getEventCount() || quest.getSeq() != 255 || quest.getUI8BH() != 1 )
       return false;
+    if( !ambush( 99, 1481412, 1450086, 2313265, 2, 2 ) || quest.getUI8BH() != 1 ||
+        !interact( 1481412, 4, 1 ) || !pPlayer->getEvent( 65635 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 65635, 5, 0, 0, {} );
+    if( quest.getSeq() != 255 || quest.getUI8BH() || !interact( 1140490, 7 ) )
+      return false;
     Logger::info( "Bodwine and Eadbert ambushes, owner credit and Guithrit hand-in passed" );
+
+    auto failed = []( int line ) {
+      Logger::error( "Shroud objective failed at line {}", line );
+      return false;
+    };
+    auto start = [ & ]( uint32_t id, uint32_t giver ) {
+      quest = World::Quest( static_cast< uint16_t >( id ), 0, 0 );
+      if( !interact( giver, 0, 1 ) || !pPlayer->getEvent( id ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, id, 1, 0, 0, {} );
+      return quest.getSeq() && !pPlayer->getEventCount();
+    };
+    auto trade = [ & ]( uint32_t actor, uint16_t scene ) {
+      const auto id = 0x10000 | quest.getId();
+      if( !interact( actor, scene, 1 ) || !pPlayer->getEvent( id ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, id, scene + 1, 0, 1, { 0 } );
+      return !pPlayer->getEventCount();
+    };
+    auto& objects = Common::Service< InstanceObjectCache >::ref();
+    auto objectId = [ & ]( uint32_t base ) {
+      auto pObject = objects.getEObjByBaseId( pPlayer->getTerritoryTypeId(), base );
+      return pObject ? pObject->header.InstanceID : 0u;
+    };
+    auto useItem = [ & ]( uint32_t item, uint32_t target, uint16_t scene ) {
+      const uint32_t id = 0x10000 | quest.getId();
+      events.eventStart( *pPlayer, target, id, Event::EventHandler::ActionResult, 0, 0 );
+      scripts.onEventItem( *pPlayer, item, id, target );
+      auto pEvent = pPlayer->getEvent( id );
+      const bool played = pEvent && pEvent->hasPlayedScene();
+      if( played )
+        events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+      else
+        events.checkEvent( *pPlayer, id );
+      return played;
+    };
+    auto defeat = [ & ]( Sapphire::Territory& territory, uint32_t layout ) {
+      auto pEnemy = territory.getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+      if( !pEnemy || !pEnemy->isAlive() )
+        return false;
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+      pEnemy->hateListClear();
+      territory.removeActor( pEnemy );
+      return true;
+    };
+
+    quest = World::Quest( 173, 0, 0 );
+    if( !interact( 1146893, 0, 1 ) || interact( 1146893, 4 ) || interact( 1332314, 3 ) ||
+        !interact( 2331883, 1 ) || !interact( 2643618, 100 ) || quest.getUI8BH() != 1 ||
+        !interact( 1332314, 3, 1 ) || quest.getUI8BH() || quest.getSeq() != 255 )
+      return failed( __LINE__ );
+    events.handleReturnEventScene( *pPlayer, 65709, 98, 0, 0, {} );
+    if( !interact( 1146893, 4 ) || !start( 65710, 1146873 ) )
+      return failed( __LINE__ );
+    kill( 743, 192, 18 );
+    kill( 744, 193, 2 );
+    kill( 745, 194, 2 );
+    if( quest.getUI8AL() != 2 || !interact( 1146873, 2 ) )
+      return failed( __LINE__ );
+
+    quest = World::Quest( 199, 0, 0 );
+    if( !interact( 2552654, 0, 1 ) || !interact( objectId( 2000143 ), 100 ) ||
+        interact( objectId( 2000143 ), 100 ) || quest.getUI8AL() != 1 ||
+        !interact( objectId( 2000144 ), 98 ) || !interact( 1146888, 3 ) )
+      return failed( __LINE__ );
+
+    if( !start( 66324, 4256958 ) || !interact( objectId( 2001989 ), 3 ) || quest.getUI8BH() != 1 ||
+        !trade( 3656570, 4 ) || !start( 66325, 3656534 ) || !trade( 4257008, 2 ) ||
+        !start( 66331, 3656564 ) || !interact( objectId( 2001995 ), 3 ) || !trade( 3656564, 4 ) ||
+        !start( 66443, 4256996 ) || !interact( 4257001, 2 ) || !start( 66445, 4257001 ) || !trade( 4262375, 2 ) )
+      return failed( __LINE__ );
+
+    if( !start( 66330, 3656564 ) || !trade( 4256840, 2 ) || quest.getSeq() != 255 || !interact( 3656564, 5 ) ||
+        !start( 66332, 3656570 ) || quest.getUI8CH() != 3 || !trade( 4256844, 6 ) || interact( 4256844, 6 ) ||
+        !trade( 4256842, 2 ) || !trade( 4256843, 4 ) || quest.getUI8CH() || !interact( 3656570, 8 ) )
+      return failed( __LINE__ );
+    Logger::info( "Fallgourd Float collection, trade and individual delivery checks passed" );
+
+    if( !start( 66326, 4257013 ) )
+      return failed( __LINE__ );
+    const uint32_t hares[] = { 4286256, 4286261, 4286265 };
+    for( uint8_t i = 0; i < 3; ++i )
+    {
+      if( !useItem( 2000620, objectId( 2001990 + i ), 3 + 2 * i ) || !defeat( *pNorth, hares[ i ] ) ||
+          !quest.getBitFlag8( i + 1 ) || quest.getUI8AH() != i + 1 )
+        return failed( __LINE__ );
+    }
+    if( !interact( 4257013, 8 ) || !start( 66328, 3656570 ) ||
+        !useItem( 2000623, objectId( 2001993 ), 3 ) || useItem( 2000623, objectId( 2001993 ), 3 ) ||
+        !useItem( 2000623, objectId( 2001994 ), 5 ) || !interact( 3656570, 6 ) ||
+        !start( 66334, 4256844 ) || !useItem( 2000629, objectId( 2001996 ), 3 ) ||
+        !useItem( 2000629, objectId( 2001997 ), 5 ) || !useItem( 2000629, objectId( 2001998 ), 7 ) ||
+        !interact( 4256844, 8 ) )
+      return failed( __LINE__ );
+
+    if( !start( 66329, 3656570 ) )
+      return failed( __LINE__ );
+    events.eventStart( *pPlayer, 4286922, 66329, Event::EventHandler::Talk, 0, 0 );
+    scripts.onWithinRange( *pPlayer, 66329, 4286922, 0, 0, 0 );
+    events.handleReturnEventScene( *pPlayer, 66329, 2, 0, 0, {} );
+    if( !defeat( *pNorth, 4286954 ) || !interact( 4256836, 6 ) || !interact( 3656570, 8 ) ||
+        !start( 66421, 4257011 ) || !useItem( 2000690, objectId( 2002106 ), 3 ) ||
+        !defeat( *pNorth, 4289819 ) || !defeat( *pNorth, 4289816 ) || !interact( 4257011, 4 ) ||
+        !start( 66442, 4256995 ) || !interact( objectId( 2002133 ), 3 ) ||
+        !defeat( *pNorth, 4293068 ) || !defeat( *pNorth, 4293071 ) || !interact( 4256995, 6 ) ||
+        !start( 66444, 4257001 ) || !useItem( 2000709, objectId( 2002134 ), 3 ) ||
+        !defeat( *pNorth, 4293085 ) || !defeat( *pNorth, 4293087 ) || !defeat( *pNorth, 4293088 ) ||
+        !interact( 4257001, 4 ) )
+      return failed( __LINE__ );
+    Logger::info( "North Shroud event items, ambushes, rescue and blockade passed" );
+
+    auto capture = [ & ]( uint32_t layout, uint32_t item ) {
+      auto pEnemy = pNorth->createBNpcFromLayoutId( layout, 0, Common::BNpcType::Enemy );
+      if( !pEnemy )
+        return false;
+      pEnemy->hateListAdd( pPlayer, 1 );
+      useItem( item, pEnemy->getId(), 0 );
+      if( !pEnemy->isAlive() )
+        return false;
+      pEnemy->setHp( 1 );
+      useItem( item, pEnemy->getId(), 0 );
+      return !pEnemy->isAlive();
+    };
+    if( !start( 66327, 4257013 ) || !capture( 1144155, 2000621 ) || !trade( 4256976, 2 ) ||
+        !start( 66333, 4256844 ) || !capture( 1369197, 2000627 ) || !capture( 1369203, 2000627 ) ||
+        quest.getUI8BL() != 2 || !trade( 4256844, 2 ) )
+      return failed( __LINE__ );
 
     pPlayer->setTerritoryId( zone.getGuId() );
     pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    quest = World::Quest( 378, 0, 0 );
+    if( !interact( 1317430, 0, 1 ) || !interact( objectId( 2001084 ), 98 ) || !defeat( zone, 3856501 ) ||
+        interact( objectId( 2001084 ), 98 ) || !interact( objectId( 2001083 ), 100 ) ||
+        !defeat( zone, 3812252 ) || !interact( 1317430, 3 ) )
+      return failed( __LINE__ );
+    Logger::info( "Shroud search sites, bounded hunt counters and Look, but Won't Touch passed" );
+
+    quest = World::Quest( 47, 0, 0 );
+    if( !interact( 1141274, 0, 1 ) || quest.getUI8CL() != 1 ||
+        !useItem( 2000230, objectId( 2000908 ), 100 ) || !defeat( zone, 3776272 ) ||
+        quest.getUI8AH() || !defeat( zone, 3776273 ) || quest.getUI8AH() != 1 ||
+        !useItem( 2000230, objectId( 2000911 ), 94 ) || !defeat( zone, 3776279 ) ||
+        !defeat( zone, 3776278 ) || quest.getSeq() != 2 || !interact( 1141274, 5 ) ||
+        !interact( objectId( 2000914 ), 92 ) || !defeat( zone, 3777647 ) ||
+        !interact( objectId( 2000915 ), 90 ) || !defeat( zone, 3777652 ) ||
+        !interact( objectId( 2000916 ), 88 ) || !defeat( zone, 3777654 ) ||
+        !interact( 1141271, 9 ) || !interact( 1141274, 10 ) || quest.getSeq() != 255 )
+      return failed( __LINE__ );
+    Logger::info( "Weakened captures and Spear of the Fearless passed" );
+
     quest = World::Quest( 195, 1, 0 );
     if( !interact( 2552655, 1 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 ||
         !interact( 1146933, 2 ) || !pPlayer->getEvent( 65731 ) )

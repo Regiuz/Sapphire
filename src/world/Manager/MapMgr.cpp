@@ -107,154 +107,7 @@ void MapMgr::onPlayerWarpFinished( const Notifications::PlayerWarpFinished& even
 
 void MapMgr::updateAll( Entity::Player& player )
 {
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto& objectCache = Common::Service< Sapphire::InstanceObjectCache >::ref();
-
-  EventSet mapData;
-
-  auto eventNpcs = objectCache.getAllENpc( player.getTerritoryTypeId() );
-  if( !eventNpcs )
-    return;
-  
-  for( const auto& eventNpc : *eventNpcs )
-  {
-    auto eNpcRow = getENpcBaseRow( eventNpc.second->header.BaseId );
-    if( !eNpcRow )
-      continue;
-
-    auto eNpcData = eNpcRow->data().EventHandler;
-    for( auto npcEvent = 0; npcEvent < 32; ++npcEvent )
-    {
-      auto npcData = eNpcData[ npcEvent ].EventHandler;
-
-      if( npcData == 0 )
-        continue; // Some npcs have data gaps, so we have to iterate through the entire array
-
-      EventData eventData;
-      eventData.layoutId = npcData;
-      eventData.handlerId = eventNpc.first;
-    
-      auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( npcData >> 16 );
-
-      switch( eventHandlerType )
-      {
-        case EventHandler::EventHandlerType::Quest:
-        {
-          auto questRow = getQuestRow( npcData );
-          if( !questRow )
-            break;
-
-          auto& quest = questRow->data();
-
-          if( quest.Client == eventNpc.second->header.BaseId )
-          {
-            insertQuest( player, npcData, eventNpc.first, mapData );
-          }
-          break;
-        }
-        case EventHandler::EventHandlerType::GuildLeveAssignment:
-        {
-          if( player.hasReward( static_cast< Common::UnlockEntry >( 5 ) ) )
-          {
-            auto guildLeve = exdData.getRow< Excel::GuildleveAssignment >( npcData )->data();
-
-            eventData.iconId = exdData.getRow< Excel::EventIconType >( 5 )->data().MapAvailable + 1;
-
-            if( player.isQuestCompleted( guildLeve.UnlockQuest ) ||
-                ( ( guildLeve.NeedGrandCompanyRank > 0 || npcData == 393217 || npcData == 393223 || npcData == 393225 ) && // Leve npc locations: Bentbranch / Horizon / Swiftperch
-                ( player.isQuestCompleted( 220 ) || player.isQuestCompleted( 687 ) || player.isQuestCompleted( 693 ) ) ) )
-            {
-              if( guildLeve.NeedGrandCompanyRank > 0 && player.getGc() != 0 )
-              {
-                for( int8_t i = 0; i < 3; ++i )
-                {
-                  if( player.getGcRankArray()[ i ] >= guildLeve.NeedGrandCompanyRank )
-                  {
-                    mapData.insert( eventData );
-                    break;
-                  }
-                }
-              }
-              else
-              {
-                mapData.insert( eventData );
-              }
-            }
-          }
-          break;
-        }
-        case EventHandler::EventHandlerType::CustomTalk:
-        {
-          // Include only the beginner arena icon yet. There a few other ones, that aren't referenced in the game files (Some examples are: The Triple Triad Tournament npc which has multiple icons and the ocean fishing icon)
-          if( npcData == 721223 )
-          {
-            auto customTalk = exdData.getRow< Excel::CustomTalk >( npcData )->data();
-            
-            eventData.iconId = customTalk.MapIcon;
-            
-            mapData.insert( eventData );
-          }
-          break;
-        }  
-        case EventHandler::EventHandlerType::GuildOrderGuide:
-        {
-          if( player.hasReward( static_cast< Common::UnlockEntry>( 7 ) ) )
-          {
-            eventData.iconId = exdData.getRow< Excel::EventIconType >( 6 )->data().MapAvailable + 1;
-            
-            mapData.insert( eventData );
-          }
-          break;
-        }
-        case EventHandler::EventHandlerType::TripleTriad:
-        {
-          if( npcData == 2293771 ) // Triple Triad Master npc for now only
-          {
-            eventData.iconId = exdData.getRow< Excel::EventIconType >( 7 )->data().MapAvailable + 1;
-            
-            mapData.insert( eventData );
-          }
-          break;
-        }
-        default:
-          break;
-      }
-    }
-  }
-  
-  auto eventObjs = objectCache.getAllEObj( player.getTerritoryTypeId() );
-  if( !eventObjs )
-    return;
-
-  for( const auto& eventObj : *eventObjs )
-  {
-    auto eObjRow = getEObjRow( eventObj.second->header.BaseId );
-    if( !eObjRow )
-      continue;
-
-    auto eObjData = eObjRow->data();
-    EventData eventData;
-    eventData.handlerId = eObjData.EventHandler;
-    eventData.layoutId = eventObj.first;
-    
-    auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( eObjData.EventHandler >> 16 );
-
-    if( eventHandlerType == EventHandler::EventHandlerType::Quest )
-    {
-      auto questRow = getQuestRow( eObjData.EventHandler );
-      if( !questRow )
-        continue;
-
-      auto& quest = questRow->data();
-
-      if( quest.Client == eventObj.second->header.BaseId )
-      {
-        insertQuest( player, eObjData.EventHandler, eventObj.first, mapData );
-      }
-    }
-  }
-  
-  sendPackets( player, mapData, All );
+  sendPackets( player, getMarkers( player, All ), All );
 }
 
 void MapMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& event )
@@ -274,88 +127,130 @@ void MapMgr::onPlayerClassJobUpdated( const Notifications::PlayerClassJobUpdated
 
 void MapMgr::updateQuests( Entity::Player& player )
 {
+  sendPackets( player, getMarkers( player, Quest ), Quest );
+}
+
+MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
+{
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto& objectCache = Common::Service< Sapphire::InstanceObjectCache >::ref();
 
   EventSet mapData;
 
-  auto eventNpcs = objectCache.getAllENpc( player.getTerritoryTypeId() );
-  if( !eventNpcs )
-    return;
-
-  for( const auto& eventNpc : *eventNpcs )
+  if( auto eventNpcs = objectCache.getAllENpc( player.getTerritoryTypeId() ) )
   {
-    auto eNpcRow = getENpcBaseRow( eventNpc.second->header.BaseId );
-    if( !eNpcRow )
-      continue;
-
-    auto eNpcData = eNpcRow->data().EventHandler;
-
-    for( auto npcEvent = 0; npcEvent < 32; ++npcEvent )
+    for( const auto& eventNpc : *eventNpcs )
     {
-      auto npcData = eNpcData[ npcEvent ].EventHandler;
+      auto eNpcRow = getENpcBaseRow( eventNpc.second->header.BaseId );
+      if( !eNpcRow )
+        continue;
 
-      if( npcData == 0 )
-        continue; // Some npcs have data gaps, so we have to iterate through the entire array
-
-      EventData eventData;
-      eventData.handlerId = npcData;
-      eventData.layoutId = eventNpc.first;
-      
-      auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( npcData >> 16 );
-
-      if( eventHandlerType == EventHandler::EventHandlerType::Quest )
+      for( const auto& handler : eNpcRow->data().EventHandler )
       {
-        auto questRow = getQuestRow( npcData );
-        if( !questRow )
+        const auto npcData = handler.EventHandler;
+
+        if( npcData == 0 )
+          continue; // Some npcs have data gaps, so we have to iterate through the entire array
+
+        const auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( npcData >> 16 );
+        if( mode == Quest && eventHandlerType != EventHandler::EventHandlerType::Quest )
           continue;
 
-        auto& quest = questRow->data();
-
-        if( quest.Client == eventNpc.second->header.BaseId )
+        EventData eventData{ 0, eventNpc.first, npcData };
+        switch( eventHandlerType )
         {
-          insertQuest( player, npcData, eventNpc.first, mapData );
+          case EventHandler::EventHandlerType::Quest:
+            insertQuest( player, npcData, eventNpc.first, eventNpc.second->header.BaseId, mapData );
+            break;
+          case EventHandler::EventHandlerType::GuildLeveAssignment:
+          {
+            if( player.hasReward( static_cast< Common::UnlockEntry >( 5 ) ) )
+            {
+              auto guildLeve = exdData.getRow< Excel::GuildleveAssignment >( npcData )->data();
+
+              eventData.iconId = exdData.getRow< Excel::EventIconType >( 5 )->data().MapAvailable + 1;
+
+              if( player.isQuestCompleted( guildLeve.UnlockQuest ) ||
+                  ( ( guildLeve.NeedGrandCompanyRank > 0 || npcData == 393217 || npcData == 393223 || npcData == 393225 ) && // Leve npc locations: Bentbranch / Horizon / Swiftperch
+                  ( player.isQuestCompleted( 220 ) || player.isQuestCompleted( 687 ) || player.isQuestCompleted( 693 ) ) ) )
+              {
+                if( guildLeve.NeedGrandCompanyRank > 0 && player.getGc() != 0 )
+                {
+                  for( int8_t i = 0; i < 3; ++i )
+                  {
+                    if( player.getGcRankArray()[ i ] >= guildLeve.NeedGrandCompanyRank )
+                    {
+                      mapData.insert( eventData );
+                      break;
+                    }
+                  }
+                }
+                else
+                {
+                  mapData.insert( eventData );
+                }
+              }
+            }
+            break;
+          }
+          case EventHandler::EventHandlerType::CustomTalk:
+          {
+            // Include only the beginner arena icon yet. There a few other ones, that aren't referenced in the game files (Some examples are: The Triple Triad Tournament npc which has multiple icons and the ocean fishing icon)
+            if( npcData == 721223 )
+            {
+              auto customTalk = exdData.getRow< Excel::CustomTalk >( npcData )->data();
+
+              eventData.iconId = customTalk.MapIcon;
+
+              mapData.insert( eventData );
+            }
+            break;
+          }
+          case EventHandler::EventHandlerType::GuildOrderGuide:
+          {
+            if( player.hasReward( static_cast< Common::UnlockEntry>( 7 ) ) )
+            {
+              eventData.iconId = exdData.getRow< Excel::EventIconType >( 6 )->data().MapAvailable + 1;
+
+              mapData.insert( eventData );
+            }
+            break;
+          }
+          case EventHandler::EventHandlerType::TripleTriad:
+          {
+            if( npcData == 2293771 ) // Triple Triad Master npc for now only
+            {
+              eventData.iconId = exdData.getRow< Excel::EventIconType >( 7 )->data().MapAvailable + 1;
+
+              mapData.insert( eventData );
+            }
+            break;
+          }
+          default:
+            break;
         }
       }
     }
   }
 
-  auto eventObjs = objectCache.getAllEObj( player.getTerritoryTypeId() );
-  if( !eventObjs )
-    return;
-
-  for( const auto& eventObj : *eventObjs )
+  if( auto eventObjs = objectCache.getAllEObj( player.getTerritoryTypeId() ) )
   {
-    auto eObjRow = getEObjRow( eventObj.second->header.BaseId );
-    if( !eObjRow )
-      continue;
-
-    auto eObjData = eObjRow->data();
-    EventData eventData;
-    eventData.handlerId = eObjData.EventHandler;
-    eventData.layoutId = eventObj.first;
-  
-    auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( eObjData.EventHandler >> 16 );
-
-    if( eventHandlerType == EventHandler::EventHandlerType::Quest )
+    for( const auto& eventObj : *eventObjs )
     {
-      auto questRow = getQuestRow( eObjData.EventHandler );
-      if( !questRow )
+      auto eObjRow = getEObjRow( eventObj.second->header.BaseId );
+      if( !eObjRow )
         continue;
 
-      auto& quest = questRow->data();
-
-      if( quest.Client == eventObj.second->header.BaseId )
-      {
-        insertQuest( player, eObjData.EventHandler, eventObj.first, mapData );
-      }
+      const auto handlerId = eObjRow->data().EventHandler;
+      if( handlerId >> 16 == EventHandler::EventHandlerType::Quest )
+        insertQuest( player, handlerId, eventObj.first, eventObj.second->header.BaseId, mapData );
     }
   }
 
-  sendPackets( player, mapData, Quest );
+  return mapData;
 }
 
-void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, EventSet& mapData )
+void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
@@ -366,14 +261,14 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
 
   auto& quest = questRow->data();
 
-  if( isQuestVisible( player, questId, quest ) )
+  if( quest.Client == baseId && !quest.HideOfferIcon && isQuestVisible( player, questId, quest ) )
   {
     auto script = scriptMgr.getNativeScriptHandler().getScript< Sapphire::ScriptAPI::QuestScript >( questId );
 
     // Just don't show quests on map, that aren't implemented yet
     if( !script )
       return;
-             
+
     EventData eventData;
     eventData.handlerId = questId;
     eventData.layoutId = layoutId;
@@ -503,19 +398,7 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
         continue;
 
       if( !player.isQuestCompleted( quest.PrevQuest[ i ] ) )
-      {
-        // todo: see if this can be done in 3.x
-        /*if( i == 0 && questPtr->previousQuest0Sequence != 0 )
-        {
-          if( player.getQuestSeq( questPtr->previousQuest[ i ] ) < questPtr->previousQuest0Sequence )
-            return false;
-        }
-        else
-        {
-          return false;
-        }*/
         return false;
-      }
     }
   }
   else if( quest.PrevQuestOperator == 2 )
@@ -576,6 +459,9 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
   {
     auto classJobCategory = exdData.getRow< Excel::ClassJobCategory >( quest.ClassJob );
 
+    if( !classJobCategory )
+      return false;
+
     for( auto i = 1; i <= Common::CLASSJOB_TOTAL; ++i )
     {
       if( i == Common::CLASSJOB_TOTAL )
@@ -594,50 +480,14 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
       return false;
   }
 
-  // TODO: I think this changed in 3.x to be for all relics, more research is needed.
-  // todo: fix this inner j loop
-  for( auto i = 0; i < Common::CLASSJOB_TOTAL; ++i )
-  {
-    auto classJob = exdData.getRow< Excel::ClassJob >( i );
-
-    if( classJob->data().ARRRelicQuestId == questId )
-    {
-      if( player.hasQuest( classJob->data().ARRRelicQuestId ) )
-        return false;
-    }
-  }
-
   if( quest.BeastTribe )
     return false;
-    
+
   if( quest.House )
     return false;
 
   if( quest.DeliveryQuest )
     return false;
-
-  // TODO: dunno if 3.x has this, have to check
-  /*if( player.getQuestSeq( questId ) == 0 )
-  {
-    auto& questAccept = exdData.getRow< Excel::QuestAcceptAdditionCondition >( questId );
-
-    if( questAccept )
-    {
-      for( int32_t i = 0; i < 2; i++ )
-      {
-        if( ( &questAccept->requirement0 )[ i ] >= 65536 )
-        {
-          if( !player.isActionLearned( 245 ) && !player.isQuestCompleted( ( &questAccept->requirement0 )[ i ] ) )
-            return false;
-        }
-        else
-        {
-          if( !player.isActionLearned( ( &questAccept->requirement0 )[ i ] ) )
-            return false;
-        }
-      }
-    }
-  }*/
 
   return true;
 }
@@ -677,88 +527,46 @@ bool MapMgr::isTripleTriadAvailable( Entity::Player& player, uint32_t tripleTria
   return true;
 }
 
-void MapMgr::fillPacket( EventSet& mapData, uint32_t* iconIds, uint32_t* layoutIds, uint32_t* handlerIds )
-{
-  int32_t i = 0;
-  for( auto& eventData : mapData )
-  {
-    iconIds[ i ] = eventData.iconId;
-    layoutIds[ i ] = eventData.layoutId;
-    handlerIds[ i ] = eventData.handlerId;
-
-    i++;
-  }
-}
-
-void MapMgr::sendPackets( Entity::Player& player, EventSet& mapData, UpdateMode updateMode )
+void MapMgr::sendPackets( Entity::Player& player, const EventSet& mapData, UpdateMode updateMode )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
-
   server.queueForPlayer( player.getCharacterId(), makeActorControlSelf( player.getId(), Network::ActorControl::BeginMapUpdate, updateMode ) );
 
-  if( mapData.size() <= 2 )
+  auto it = mapData.begin();
+  auto remaining = mapData.size();
+  auto send = [ & ]( auto pPacket ) {
+    auto& data = pPacket->data();
+    const auto count = std::min( remaining, std::size( data.iconIds ) );
+    data.numOfMarkers = static_cast< uint8_t >( count );
+    for( size_t i = 0; i < count; ++i, ++it )
+    {
+      data.iconIds[ i ] = it->iconId;
+      data.layoutIds[ i ] = it->layoutId;
+      data.handlerIds[ i ] = it->handlerId;
+    }
+
+    remaining -= count;
+    server.queueForPlayer( player.getCharacterId(), pPacket );
+  };
+
+  // Keep the entire batch between one pair of controls, including an empty refresh.
+  do
   {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker2 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 4 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker4 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 8 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker8 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 16 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker16 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 32 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker32 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 64 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker64 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
-  else if( mapData.size() <= 128 )
-  {
-    auto mapUpdatePacket = makeZonePacket< FFXIVIpcMapMarker128 >( player.getId() );
-    mapUpdatePacket->data().numOfMarkers = static_cast< uint8_t >( mapData.size() );
-
-    fillPacket( mapData, mapUpdatePacket->data().iconIds, mapUpdatePacket->data().layoutIds, mapUpdatePacket->data().handlerIds );
-
-    server.queueForPlayer( player.getCharacterId(), mapUpdatePacket );
-  }
+    if( remaining <= 2 )
+      send( makeZonePacket< FFXIVIpcMapMarker2 >( player.getId() ) );
+    else if( remaining <= 4 )
+      send( makeZonePacket< FFXIVIpcMapMarker4 >( player.getId() ) );
+    else if( remaining <= 8 )
+      send( makeZonePacket< FFXIVIpcMapMarker8 >( player.getId() ) );
+    else if( remaining <= 16 )
+      send( makeZonePacket< FFXIVIpcMapMarker16 >( player.getId() ) );
+    else if( remaining <= 32 )
+      send( makeZonePacket< FFXIVIpcMapMarker32 >( player.getId() ) );
+    else if( remaining <= 64 )
+      send( makeZonePacket< FFXIVIpcMapMarker64 >( player.getId() ) );
+    else
+      send( makeZonePacket< FFXIVIpcMapMarker128 >( player.getId() ) );
+  } while( remaining );
 
   server.queueForPlayer( player.getCharacterId(), makeActorControlSelf( player.getId(), Network::ActorControl::FinishMapUpdate ) );
 }

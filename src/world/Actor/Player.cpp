@@ -524,6 +524,26 @@ void Player::registerAetheryte( uint8_t aetheryteId )
   Network::Util::Packet::sendActorControlSelf( *this, getId(), LearnTeleport, aetheryteId, 1 );
 }
 
+bool Player::registerChocoboTaxiStand( uint16_t standId )
+{
+  if( standId >= m_chocoboTaxiStands.size() * 8 )
+    return false;
+
+  auto& flags = m_chocoboTaxiStands[ standId / 8 ];
+  const auto mask = static_cast< uint8_t >( 1u << ( standId % 8 ) );
+  if( flags & mask )
+    return false;
+
+  flags |= mask;
+  Network::Util::Packet::sendActorControlSelf( *this, getId(), LearnChocoboTaxiStand, standId, 1 );
+  return true;
+}
+
+const Player::ChocoboTaxiStandList& Player::getChocoboTaxiStands() const
+{
+  return m_chocoboTaxiStands;
+}
+
 bool Player::isAetheryteRegistered( uint8_t aetheryteId ) const
 {
   uint16_t index;

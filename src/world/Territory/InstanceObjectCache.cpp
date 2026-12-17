@@ -182,7 +182,7 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
             case eAssetType::EventObject:
             {
               auto pEObj = std::reinterpret_pointer_cast< EventObjectEntry >( pEntry );
-              m_eobjCache.insert( 0, pEObj );
+              m_eobjCache.insert( id, pEObj );
               m_eobjBaseInstanceMap.emplace( std::make_pair( id, pEObj->header.BaseId ), pEObj->header.InstanceID );
               break;
             }

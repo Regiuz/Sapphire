@@ -47,6 +47,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       strcpy( reinterpret_cast< char* >( m_data.Name ), player.getName().c_str() );
 
       memcpy( m_data.Aetheryte, player.getAetheryteArray().data(), sizeof( m_data.Aetheryte ) );
+      memcpy( m_data.ChocoboTaxiStand, player.getChocoboTaxiStands().data(), sizeof( m_data.ChocoboTaxiStand ) );
 
       // Set the class levels and exp.
       for( uint8_t i = 0; i < Common::ARRSIZE_CLASSJOB; ++i )
