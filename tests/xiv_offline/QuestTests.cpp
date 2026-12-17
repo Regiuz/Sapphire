@@ -12,6 +12,7 @@
 #include <Encounter/Encounter.h>
 #include <Event/EventDefs.h>
 #include <Manager/EventMgr.h>
+#include <Manager/PlayerMgr.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Script/ScriptMgr.h>
@@ -54,17 +55,28 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryTypeId( pBattle->getTerritoryTypeId() );
     pPlayer->setHp( 100 );
     pPlayer->setLoadingComplete( true );
+    const bool shadows = battleId == 11;
     const bool leia = battleId == 14;
     const bool copper = battleId == 44;
     const bool inferno = battleId == 45;
-    const uint8_t entry = copper ? 4 : leia ? 3
-                                            : 2;
+    const uint8_t entry = shadows ? 1 : copper ? 4 : leia ? 3 : 2;
     auto& quest = pPlayer->getQuestByIndex( 0 );
     quest = World::Quest( static_cast< uint16_t >( questId ), entry, 0 );
 
     const auto director = pBattle->getDirectorId();
     pBattle->onBeforePlayerZoneIn( *pPlayer );
-    pBattle->onPlayerZoneIn( *pPlayer );
+    if( shadows )
+    {
+      pPlayer->initInventory();
+      pPlayer->setLookAt( Common::CharaLook::Tribe, 1 );
+      if( wipe )
+        pPlayer->setLevel( 5 );
+      Common::Service< Manager::PlayerMgr >::ref().sendZoneInSetup( *pPlayer );
+      if( pPlayer->getEffectiveLevel() != ( wipe ? 5 : 9 ) || pPlayer->getLevel() != ( wipe ? 5 : 20 ) )
+        return failed( __LINE__ );
+    }
+    else
+      pBattle->onPlayerZoneIn( *pPlayer );
     pBattle->onInitDirector( *pPlayer );
     events.eventStart( *pPlayer, pPlayer->getId(), director, Event::EventHandler::EnterTerritory, 1, 0 );
     pBattle->onEnterTerritory( *pPlayer, director, 0, 0 );
@@ -77,9 +89,11 @@ namespace Sapphire::World::Tests
     now += pBattle->instanceStartDelay;
     pBattle->onUpdate( now );
     scene( 60000 );
-    const auto key = copper ? "IntoaCopperHell" : inferno ? "LordoftheInferno"
-                                          : leia          ? "LeiasLegacy"
-                                                          : "ToGuardaGuardian";
+    const auto key = shadows   ? "ChasingShadows"
+                     : copper  ? "IntoaCopperHell"
+                     : inferno ? "LordoftheInferno"
+                     : leia    ? "LeiasLegacy"
+                               : "ToGuardaGuardian";
     auto pEncounter = pBattle->getEncounter( key );
     if( !pEncounter || pBattle->getState() != Event::Director::DutyInProgress )
       return failed( __LINE__ );
@@ -99,7 +113,51 @@ namespace Sapphire::World::Tests
       return true;
     };
     advance();
-    if( copper || inferno )
+    if( shadows )
+    {
+      auto pElm = actor( 3802315 );
+      auto pYda = actor( 3802271 );
+      auto pPapalymo = actor( 3802272 );
+      if( !pElm || !pYda || !pPapalymo || pElm->getMaxHp() != 21141 ||
+          pElm->hateListGetHighest() != pYda || !actor( 4094218 ) || !actor( 4094220 ) || actor( 4094238 ) )
+        return failed( __LINE__ );
+
+      pElm->setHp( pElm->getMaxHp() * 3 / 4 );
+      advance();
+      auto pBulb = actor( 4094238 );
+      if( !pBulb || pBulb->getMaxHp() != 300 || pBulb->hateListGetHighest() != pPlayer ||
+          !actor( 4094232 ) || actor( 4094240 ) )
+        return failed( __LINE__ );
+
+      if( wipe )
+      {
+        pPlayer->setHp( 0 );
+        pBattle->onUpdate( now );
+      }
+      else
+      {
+        pPlayer->setHp( 40 );
+        advance( 1200 );
+        if( !pPapalymo->getCurrentAction() || pPapalymo->getCurrentAction()->getId() != 120 ||
+            actor( 4094240 ) || actor( 4094238 ) != pBulb )
+          return failed( __LINE__ );
+        if( !defeat( { 4094218, 4094220, 4094232, 4094233, 4094238, 4094239 } ) )
+          return failed( __LINE__ );
+        pElm->setHp( pElm->getMaxHp() / 2 );
+        advance();
+        if( actor( 4094472 ) || !defeat( { 4094474, 4094475, 4094240, 4094471 } ) )
+          return failed( __LINE__ );
+        pElm->setHp( pElm->getMaxHp() / 4 );
+        advance();
+        if( !defeat( { 4094472, 3802315 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( pBattle->getState() != Event::Director::DutyInProgress || !defeat( { 4094473 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+    }
+    else if( copper || inferno )
     {
       if( wipe && copper )
       {
@@ -241,6 +299,12 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       pPlayer->setTerritoryId( pReturn->getGuId() );
       pPlayer->setTerritoryTypeId( territory );
+      if( shadows )
+      {
+        Common::Service< Manager::PlayerMgr >::ref().sendZoneInSetup( *pPlayer );
+        if( pPlayer->getLevelSync() || pPlayer->getEffectiveLevel() != 20 )
+          return failed( __LINE__ );
+      }
       if( inferno )
       {
         auto& cache = Common::Service< InstanceObjectCache >::ref();
@@ -303,8 +367,8 @@ namespace Sapphire::World::Tests
       {
         events.eventStart( *pPlayer, pPlayer->getId(), questId, Event::EventHandler::EnterTerritory, 0, territory );
         scripts.onEnterTerritory( *pPlayer, questId, 0, 0 );
-        events.handleReturnEventScene( *pPlayer, questId, copper ? 12 : 20, 0, 0, {} );
-        if( quest.getSeq() != 255 )
+        events.handleReturnEventScene( *pPlayer, questId, shadows ? 5 : copper ? 12 : 20, 0, 0, {} );
+        if( quest.getSeq() != ( shadows ? 3 : 255 ) )
           return failed( __LINE__ );
       }
     }
@@ -384,6 +448,33 @@ namespace Sapphire::World::Tests
         scripts.onBNpcKill( { *pPlayer, *pEnemy } );
     };
 
+    constexpr uint32_t blade = 4202446;
+    constexpr uint32_t galfrid = 1145504;
+    quest = World::Quest( 445, 3, 0 );
+    if( interact( galfrid, 9 ) || quest.getUI8BH() )
+      return false;
+    events.eventStart( *pPlayer, blade, 65981, Event::EventHandler::Talk, 0, 0 );
+    if( !scripts.onTalk( *pPlayer, blade, 65981 ) || !pPlayer->getCurrentAction() )
+      return false;
+    pPlayer->getCurrentAction()->interrupt();
+    pPlayer->setCurrentAction( nullptr );
+    if( quest.getSeq() != 3 || quest.getUI8BH() || pPlayer->getEvent( 65981 ) )
+      return false;
+
+    interact( blade, 6 );
+    if( quest.getSeq() != 255 || quest.getUI8BH() != 1 || pPlayer->getEvent( 65981 ) ||
+        !interact( galfrid, 9 ) || pPlayer->getEvent( 65981 ) || quest.getUI8BH() != 1 )
+      return false;
+
+    // A previous pickup may have saved only the hand-in sequence.
+    quest.setUI8BH( 0 );
+    if( !interact( galfrid, 9, 1 ) || quest.getUI8BH() != 1 || !pPlayer->getEvent( 65981 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 65981, 10, 0, 1, { 0 } );
+    if( quest.getSeq() != 255 || quest.getUI8BH() != 1 || pPlayer->getEventCount() )
+      return false;
+    Logger::info( "Magicked Blade interruption, pickup, hand-in and saved quest recovery passed" );
+    quest = World::Quest();
     constexpr uint32_t jillian = 1141271;
     constexpr uint32_t ywain = 1141274;
     const auto previousClass = pPlayer->getClass();

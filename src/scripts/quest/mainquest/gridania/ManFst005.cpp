@@ -60,25 +60,32 @@ public:
     if( actorId == Actor0 )
     {
       if( quest.getSeq() == Seq0 )
-      {
         Scene00000( quest, player );
-      }
-      else
+      else if( quest.getSeq() == SeqFinish )
       {
+        // Older saves advanced to the hand-in without recording the blade.
+        if( !quest.getUI8BH() )
+          quest.setUI8BH( 1 );
         Scene00009( quest, player );
       }
     }
-
-    if( actorId == Eobject0 )
+    else if( actorId == Eobject0 && quest.getSeq() == Seq1 )
       Scene00002( quest, player );
-    if( actorId == Eobject1 )
+    else if( actorId == Eobject1 && quest.getSeq() == Seq3 )
     {
       eventMgr().eventActionStart(
-              player, getId(), EventActionProcessShor,
-              [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                quest.setSeq( SeqFinish );
-              },
-              nullptr, getId() );
+        player, getId(), EventActionProcessShor,
+        []( Entity::Player& player, uint32_t eventId, uint64_t additional )
+        {
+          auto activeQuest = player.getQuest( eventId );
+          if( !activeQuest || activeQuest->getSeq() != Seq3 )
+            return;
+
+          activeQuest->setUI8BH( 1 );
+          activeQuest->setSeq( SeqFinish );
+          player.updateQuest( *activeQuest );
+        },
+        nullptr, 0 );
     }
   }
 
@@ -131,11 +138,14 @@ private:
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
     eventMgr().eventActionStart(
-            player, getId(), EventActionProcessShor,
-            [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-              Scene00003( quest, player );
-            },
-            nullptr, getId() );
+      player, getId(), EventActionProcessShor,
+      [ this ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
+      {
+        auto activeQuest = player.getQuest( eventId );
+        if( activeQuest && activeQuest->getSeq() == Seq1 )
+          Scene00003( *activeQuest, player );
+      },
+      nullptr, 0 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -147,7 +157,7 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( quest.getSeq() == Seq1 && result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 
@@ -179,7 +189,8 @@ private:
 
   void Scene00005Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setSeq( Seq3 );
+    if( quest.getSeq() == Seq2 && result.errorCode == Common::EVENT_SCENE_SUCCESS )
+      quest.setSeq( Seq3 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -224,7 +235,8 @@ private:
 
   void Scene00009Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    Scene00010( quest, player );
+    if( quest.getSeq() == SeqFinish && quest.getUI8BH() && result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )
+      Scene00010( quest, player );
   }
 
   //////////////////////////////////////////////////////////////////////

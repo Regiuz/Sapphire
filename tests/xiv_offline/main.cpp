@@ -23,7 +23,8 @@ namespace
       return false;
 
     Logger::info( "Testing quest battles and resets" );
-    if( !testQuestBattle( 65697, 14, true ) || !testQuestBattle( 65697, 14, false ) ||
+    if( !testQuestBattle( 65981, 11, true ) || !testQuestBattle( 65981, 11, false ) ||
+        !testQuestBattle( 65697, 14, true ) || !testQuestBattle( 65697, 14, false ) ||
         !testQuestBattle( 65983, 12, true ) || !testQuestBattle( 65983, 12, false ) ||
         !testQuestBattle( 66196, 44, true ) || !testQuestBattle( 66196, 44, false ) ||
         !testQuestBattle( 65879, 45, true ) || !testQuestBattle( 65879, 45, false ) )

@@ -10,6 +10,7 @@
 #include <Util/Util.h>
 #include <Territory/Land.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/QuestBattle.h>
 
 #include <Manager/TerritoryMgr.h>
 #include <Manager/HousingMgr.h>
@@ -281,6 +282,12 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
   auto& teri = *pZone;
   auto instance = teri.getAsInstanceContent();
   uint8_t levelSync = instance ? instance->getInstanceConfiguration()->data().LevelMax : 0;
+  if( auto pBattle = teri.getAsQuestBattle() )
+  {
+    const auto cap = pBattle->getQuestBattleDetails()->data().SyncLevel;
+    if( cap && player.getLevel() > cap )
+      levelSync = static_cast< uint8_t >( cap );
+  }
   bool updateLevelSync = levelSync || player.getLevelSync();
   if( levelSync != player.getLevelSync() )
   {
