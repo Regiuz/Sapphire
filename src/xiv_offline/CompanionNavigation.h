@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "CompanionReactions.h"
 #include "GroundMesh.h"
 #include <Navi/NaviProvider.h>
 #include "OfflineRoster.h"
@@ -32,6 +33,7 @@ namespace Sapphire::World
     struct Agent {
       int id = -1;
       uint64_t nextPlan = 0;
+      uint64_t moveAt = 0;
       uint64_t lastProgress = 0;
       Position goal{};
       Position anchor{};
@@ -48,6 +50,7 @@ namespace Sapphire::World
       int spacing = 0;
     };
 
+    CompanionReactions m_departures;
     std::array< Agent, Common::OfflineRoster::suggestions.size() > m_agents{};
     std::shared_ptr< Common::Navi::NaviProvider > m_pNaviProvider;
     // Share the territory mesh, but never let Detour resolve a companion collision by moving a BNpc.

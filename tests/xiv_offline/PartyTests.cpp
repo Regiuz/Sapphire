@@ -739,21 +739,23 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       pOwner->hasCondition( Common::PlayerCondition::OutOfCombat ) ||
       pCreated->hasCondition( Common::PlayerCondition::OutOfCombat ) )
     return false;
+  for( uint64_t time = 3800; time <= 4000; time += 100 )
+    update( *pOwner, time );
   resolveHits();
   const auto firstHp = pFirstTarget->getHp();
   const auto nextSwing = rosters.at( 124 ).companions[ 0 ].nextSwing;
-  if( !pCreated->isAutoattackOn() || firstHp >= 1000 || nextSwing <= 3800 )
+  if( !pCreated->isAutoattackOn() || firstHp >= 1000 || nextSwing <= 4100 )
     return false;
   pSecondTarget->hateListAdd( pOwner, 1 );
   pOwner->setTargetId( pSecondTarget->getId() );
-  update( *pOwner, 3800 );
+  update( *pOwner, 4100 );
   if( pCreated->getTargetId() != pSecondTarget->getId() || pSecondTarget->getHp() != 1000 )
     return false;
   auto& eventsMgr = Common::Service< Manager::EventMgr >::ref();
   eventsMgr.eventStart( *pOwner, pOwner->getId(), 0x90001, Event::EventHandler::Talk, 0, 0 );
   eventsMgr.playScene( *pOwner, 0x90001, 1, CONDITION_CUTSCENE );
   const auto pausedAt = pCreated->getPos();
-  update( *pOwner, 3900 );
+  update( *pOwner, 4200 );
   if( pCreated->isAutoattackOn() || Common::Util::distance( pausedAt, pCreated->getPos() ) > 0.01f ||
       !handleCommand( *pOwner, "!conditions" ) )
     return false;
@@ -787,7 +789,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   persist( partyFolder + "124.party", OfflineRoster::write( created ) );
   pOwner->setHp( 45 );
   pSecondTarget->hateListAdd( pOwner, 1 );
-  update( *pOwner, nextSwing + 1000 );
+  const auto castStart = nextSwing + 1000;
+  update( *pOwner, castStart );
   auto& group = rosters.at( 124 ).companions;
   auto pHealer = group[ 1 ].pActor;
   auto pTank = group[ 2 ].pActor;
@@ -801,19 +804,35 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   auto pGuard = pTank->getCurrentAction();
   auto pMage = group[ 3 ].pActor;
   auto pArcanist = group[ 4 ].pActor;
-  if( !pMage || !pMage->hasAction() || pMage->getCurrentAction()->getId() != 142 ||
-      !pArcanist || !pArcanist->hasAction() || pArcanist->getCurrentAction()->getId() != 163 )
+  if( !pMage || !pArcanist )
     return false;
+
+  // Support starts immediately. Observe actual cast starts on each party update.
+  uint64_t blizzardStart = 0;
+  uint64_t ruinStart = 0;
+  for( uint64_t time = castStart; time <= castStart + 300; time += 100 )
+  {
+    if( time > castStart )
+      update( *pOwner, time );
+    if( !blizzardStart && pMage->hasAction() )
+      blizzardStart = time;
+    if( !ruinStart && pArcanist->hasAction() )
+      ruinStart = time;
+  }
+  if( !blizzardStart || !ruinStart || blizzardStart == ruinStart ||
+      pMage->getCurrentAction()->getId() != 142 || pArcanist->getCurrentAction()->getId() != 163 )
+    return false;
+  Logger::info( "Offensive casts staggered by {} ms, Cure and Guard responded immediately",
+                std::max( blizzardStart, ruinStart ) - std::min( blizzardStart, ruinStart ) );
   auto pBlizzard = pMage->getCurrentAction();
   auto pRuin = pArcanist->getCurrentAction();
   const auto enemyHp = pSecondTarget->getHp();
   const auto healMp = pHealer->getMp();
-  const auto castStart = nextSwing + 1000;
   const auto castTime = std::max( pHeal->getCastTime(), pGuard->getCastTime() );
   const auto& cure = pHeal->getActionData()->data();
   Logger::info( "Cure cast {} ms, recast {} ms, guard cast {} ms", pHeal->getCastTime(),
                 cure.RecastTime * 100, pGuard->getCastTime() );
-  update( *pOwner, castStart + 100 );
+  update( *pOwner, castStart + 400 );
   resolveHits();
   if( !castTime || !pHealer->hasCondition( Common::PlayerCondition::Casting ) || pHeal->getId() != 120 ||
       pHealer->getCurrentAction() != pHeal || pOwner->getHp() != 45 || group[ 2 ].shield ||
@@ -856,7 +875,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !pStone->isInterrupted() || pHealer->hasAction() || pHealer->getMp() != beforeInterrupt )
     return false;
   pSecondTarget->hateListAdd( pOwner, 1 );
-  update( *pOwner, finished + 4000 );
+  for( uint64_t time = finished + 4000; time <= finished + 4300; time += 100 )
+    update( *pOwner, time );
   auto pRetry = pHealer->getCurrentAction();
   if( !pRetry || !dismissByName( *pOwner, pHealer->getName() ) || !pRetry->isInterrupted() || pHealer->hasAction() )
     return false;

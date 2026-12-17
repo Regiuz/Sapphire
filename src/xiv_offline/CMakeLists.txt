@@ -24,6 +24,7 @@ target_sources( world PRIVATE
   CompanionGear.h
   CompanionNavigation.cpp
   CompanionNavigation.h
+  CompanionReactions.h
   GroundMesh.h
   LivingWorld.cpp
   LivingWorld.h

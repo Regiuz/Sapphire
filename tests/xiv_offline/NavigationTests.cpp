@@ -8,6 +8,7 @@
 #include <Util/UtilMath.h>
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -202,6 +203,8 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
     const auto bossPos = pProvider->getAgentPos( boss );
     const auto otherPos = pProvider->getAgentPos( other );
     bool clear = true;
+    std::set< int > departures;
+    std::array< bool, Common::OfflineRoster::suggestions.size() > departed{};
     for( int tick = 0; tick < 160 && clear; ++tick )
     {
       time += 100;
@@ -218,6 +221,11 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
           clear = false;
           break;
         }
+        if( !departed[ i ] && crowd.m_agents[ i ].moving )
+        {
+          departed[ i ] = true;
+          departures.insert( tick );
+        }
       }
       if( Common::Util::distance( bossPos, pProvider->getAgentPos( boss ) ) > 0.01f ||
           Common::Util::distance( otherPos, pProvider->getAgentPos( other ) ) > 0.01f )
@@ -228,14 +236,19 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
     }
     pProvider->removeAgent( boss );
     pProvider->removeAgent( other );
-    if( !clear )
+    if( !clear || std::find( departed.begin(), departed.end(), false ) != departed.end() ||
+        departures.size() != 4 || *departures.rbegin() > 3 )
+    {
+      Logger::error( "Party approach used {} distinct departure ticks", departures.size() );
       return false;
+    }
+    Logger::info( "Companions started moving over {} distinct party updates", departures.size() );
     for( const auto& pos : positions )
     {
       const auto gap = Common::Util::distance( pos, bossPos ) - bossRadius;
       if( gap > 4.f || !crowd.hasLineOfSight( pos, bossPos ) )
       {
-        Logger::error( "Companion stopped {} from the target hitbox", gap );
+        Logger::error( "Companion stopped {} from the target hitbox at ({}, {}, {})", gap, pos.x, pos.y, pos.z );
         return false;
       }
     }
@@ -246,7 +259,14 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
       crowd.remove( i );
     crowd.update( time += 100, { { bossPos, bossRadius } } );
     Position pos{};
-    if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) || !crowd.m_agents[ 0 ].moving )
+    for( int tick = 0; tick < 4 && !crowd.m_agents[ 0 ].moving; ++tick )
+    {
+      if( tick )
+        crowd.update( time += 100, { { bossPos, bossRadius } } );
+      if( !crowd.step( 0, time, approach, bossPos, 1.8f, pos, 0, bossRadius ) )
+        return false;
+    }
+    if( !crowd.m_agents[ 0 ].moving )
       return false;
     const auto goal = crowd.m_agents[ 0 ].goal;
     const Position blocker{ ( pos.x + goal.x ) * 0.5f, ( pos.y + goal.y ) * 0.5f, ( pos.z + goal.z ) * 0.5f };

@@ -32,6 +32,7 @@
 #include "CompanionCombat.h"
 #include "CompanionGear.h"
 #include "CompanionNavigation.h"
+#include "CompanionReactions.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 #include "Manager/ActionMgr.h"
@@ -75,6 +76,7 @@ namespace Sapphire::World::OfflinePartyDetail
   {
     if( !pActor )
       return;
+    pAttackTarget.reset();
     cancelCast();
     for( const auto& pEnemy : pActor->getHateList() )
     {
@@ -1123,7 +1125,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   if( tickCount < state.nextUpdate )
     return;
 
-  state.nextUpdate = tickCount + 100;
+  state.nextUpdate = tickCount + CompanionReactions::updateInterval;
   LivingWorld::update( owner, tickCount );
   const bool pending = !owner.isAlive() && owner.hasStatusEffect( Action::Resurrection::PendingRaise );
   if( pending && !state.raiseOffered )
@@ -1263,6 +1265,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   }
   state.pNavigation->update( tickCount, std::move( obstacles ), std::move( hazards ) );
 
+  CompanionReactions reactions;
   bool refresh = false;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
@@ -1300,6 +1303,17 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     else if( !fighting && pMember->isInCombat() )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
     const bool hasEnemy = fighting && pEnemy && pEnemy->isAlive();
+    if( !hasEnemy )
+      companion.pAttackTarget.reset();
+    else if( companion.pAttackTarget.lock() != pEnemy )
+    {
+      companion.pAttackTarget = pEnemy;
+      // Give tanks the first opportunity to establish enmity. Support actions
+      // and hazard avoidance are independent of the offensive reaction timer.
+      companion.attackAt = OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank ?
+                             tickCount : reactions.next( tickCount );
+      companion.nextAttackCheck = 0;
+    }
     pMember->setFateId( owner.getFateId() );
     pMember->setBoundEncounterId( owner.getBoundEncounterId() );
     const auto hp = pMember->getHp();
@@ -1360,7 +1374,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     auto pFallen = !evading && heal.hp >= 35 ? selectRaiseTarget( state, owner, i, tickCount ) : nullptr;
     const bool automatic = !pFallen && action == OfflineRoster::AutoAttackPartyTarget;
     const bool attacking = !pFallen && hasEnemy && ( automatic || action == OfflineRoster::Attack );
-    pMember->setAutoattack( automatic && !evading );
+    const bool reacting = attacking && tickCount < companion.attackAt;
+    pMember->setAutoattack( automatic && !evading && !reacting );
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
     const bool support = pFallen || healing || action == OfflineRoster::Guard;
     auto pAlly = pFallen ? pFallen : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
@@ -1424,7 +1439,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                                                      0, 0, 0, 0, targetId );
     }
 
-    if( waiting || evading || !pMember->isAlive() ||
+    if( waiting || evading || reacting || !pMember->isAlive() ||
         ( !pFallen && ( !owner.isAlive() || action == OfflineRoster::Wait ) ) )
       continue;
     auto pTarget = attacking ? pEnemy->getAsChara() : pAlly->getAsChara();
@@ -1446,7 +1461,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       actionMgr.handleTargetedAction( *pMember, OfflineRoster::isRanged( member.job ) ? 8 : 7, targetId, 0 );
       companion.nextSwing = tickCount + pWeapon->getDelay();
     }
-    if( tickCount < companion.nextAction )
+    if( tickCount < companion.nextAction || ( attacking && tickCount < companion.nextAttackCheck ) )
       continue;
 
     uint64_t actionTarget = targetId;
@@ -1475,7 +1490,17 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       }
     }
     if( !actionId )
+    {
+      // Vary the next rotation check by one update while waiting for a usable
+      // skill. Weapon swings and the actual recast deadlines stay independent.
+      if( attacking )
+      {
+        auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+        const auto updates = rng.getRandGenerator< int >( 1, 2 ).next();
+        companion.nextAttackCheck = tickCount + updates * CompanionReactions::updateInterval;
+      }
       continue;
+    }
     auto pData = getExdData().getRow< Excel::Action >( actionId );
     if( !pData || tickCount < companion.recasts[ pData->data().RecastGroup ] ||
         ( healing && !pFallen && !CompanionCombat::ready( *pMember, actionId, companion.recasts, tickCount ) ) )

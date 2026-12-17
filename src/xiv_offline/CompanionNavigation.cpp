@@ -216,6 +216,7 @@ void CompanionNavigation::stop( size_t slot )
     m_pCrowd->resetMoveTarget( agent.id );
   agent.moving = false;
   agent.nextPlan = 0;
+  agent.moveAt = 0;
 }
 
 void CompanionNavigation::remove( size_t slot )
@@ -277,18 +278,24 @@ bool CompanionNavigation::hasLineOfSight( const Position& start, const Position&
 {
   Position a{}, b{};
   auto ref = project( start, a );
-  if( !ref || !project( end, b ) )
+  const auto endRef = project( end, b );
+  if( !ref || !endRef )
     return false;
   float from[]{ a.x, a.y, a.z }, to[]{ b.x, b.y, b.z };
   dtPolyRef path[ 128 ];
   dtRaycastHit hit{};
   hit.path = path;
   hit.maxPath = 128;
-  if( dtStatusFailed( m_query.raycast( ref, from, to, &m_filter, 0, &hit ) ) || hit.t < 1.f || !hit.pathCount )
+  if( dtStatusFailed( m_query.raycast( ref, from, to, &m_filter, 0, &hit ) ) || !hit.pathCount )
+    return false;
+  // A ray to a polygon edge can stop a few rounding units short of 1.
+  // Only accept that endpoint if the ray already reached the target polygon.
+  const auto lastRef = path[ hit.pathCount - 1 ];
+  if( hit.t < 1.f && ( lastRef != endRef || 1.f - hit.t > 1.e-6f ) )
     return false;
   // A Detour ray is 2D. Verify that it ended on the intended floor as well.
   float height = 0;
-  return dtStatusSucceed( m_query.getPolyHeight( path[ hit.pathCount - 1 ], to, &height ) ) &&
+  return dtStatusSucceed( m_query.getPolyHeight( lastRef, to, &height ) ) &&
          std::abs( height - b.y ) < 0.8f;
 }
 
@@ -478,6 +485,7 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   agent.tanking = tanking;
   if( agent.evading )
   {
+    agent.moveAt = 0;
     if( !agent.moving || Common::Util::distance( agent.goal, agent.escape ) > 0.1f )
     {
       Position floor{};
@@ -492,11 +500,13 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   }
   agent.targetDistance = targetDistance;
   agent.targetRadius = targetRadius;
-  if( !rangeChanged && tickCount < agent.nextPlan )
+  if( rangeChanged )
+    agent.moveAt = 0;
+  else if( tickCount < agent.nextPlan )
     return true;
   // Stagger decisions and slow down on approach. Detour remains in charge of
   // acceleration and the path, including during catch-up.
-  agent.nextPlan = tickCount + 210 + ( slot * 73 ) % 170;
+  agent.nextPlan = tickCount + ( agent.moving ? 210 + ( slot * 73 ) % 170 : 200 );
   const float distance = Common::Util::distance( surface, focus ) - targetRadius;
   const bool combat = targetDistance > 0.f;
   const float tolerance = targetDistance > 4.f ? 1.25f : 0.4f;
@@ -540,6 +550,20 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
                        ( !combat || Common::Util::distance( surface, owner ) <= 29.f ) &&
                        ( !agent.moving || Common::Util::distance( surface, agent.goal ) < 0.65f ) &&
                        hasLineOfSight( surface, focus );
+  // Delay only the first step from rest. Keep following the current focus
+  // during the wait, and never hold an escape or a tank positioning change.
+  if( !agent.moving && !settled && !tanking && !blocked( surface, surface ) )
+  {
+    if( !agent.moveAt )
+      agent.moveAt = m_departures.next( tickCount );
+    if( tickCount < agent.moveAt )
+    {
+      agent.nextPlan = agent.moveAt;
+      return true;
+    }
+  }
+  agent.moveAt = 0;
+
   if( agent.moving && !rangeChanged && !settled && !stalled && Common::Util::distance( focus, agent.anchor ) <= 0.8f &&
       ( !tanking || Common::Util::distance( surface, agent.goal ) > 0.6f ) &&
       pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && !blocked( agent.goal, agent.goal ) &&
@@ -548,7 +572,7 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   Position target{};
   if( settled || ( !m_hazards.empty() && !unsafe( surface ) && unsafe( focus ) && !combat ) ||
       !chooseGoal( slot, focus, surface, owner, targetDistance, target ) ||
-      ( combat && Common::Util::distance( surface, target ) < 0.45f ) )
+      ( combat && Common::Util::distance( surface, target ) < 0.45f && hasLineOfSight( position, focus ) ) )
   {
     if( agent.moving )
       m_pCrowd->resetMoveTarget( agent.id );

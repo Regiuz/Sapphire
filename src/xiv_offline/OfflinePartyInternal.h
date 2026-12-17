@@ -29,6 +29,9 @@ namespace Sapphire::World::OfflinePartyDetail
     std::string path;
     uint64_t nextAction = 0;
     uint64_t nextSwing = 0;
+    std::weak_ptr< Entity::BNpc > pAttackTarget;
+    uint64_t attackAt = 0;
+    uint64_t nextAttackCheck = 0;
     CompanionCombat::Recasts recasts;
     uint64_t raisePendingUntil = 0;
     std::weak_ptr< Entity::Chara > pCastTarget;
