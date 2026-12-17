@@ -819,6 +819,17 @@ namespace Sapphire::World::Tests
         events.checkEvent( *pPlayer, eventId );
       return played;
     };
+    // Leia's Legacy reuses the first interview bit for Kuplu Kopo before and after the battle.
+    quest = World::Quest( 161, 1, 0 );
+    if( !interact( 1146387, 3 ) || !interact( 1146387, 3 ) || quest.getUI8AL() != 1 ||
+        !interact( 1146378, 1 ) || !quest.getBitFlag8( 1 ) || !quest.getBitFlag8( 3 ) ||
+        !interact( 1146385, 2, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getSeq() != 1 ||
+        !interact( 1146385, 2 ) || quest.getSeq() != 2 || quest.getUI8AL() || quest.getUI8F() ||
+        !interact( 1145877, 4 ) || quest.getSeq() != 3 || quest.getBitFlag8( 1 ) ||
+        !interact( 3857282, 5 ) || quest.getSeq() != 3 || quest.getBitFlag8( 1 ) )
+      return false;
+    Logger::info( "Leia's Legacy interviews, Kuplu Kopo marker and battle prompt retry passed" );
+
     // Quest object interactions must be retryable after cancellation and inert after a clear.
     struct Entrance {
       uint16_t questId;

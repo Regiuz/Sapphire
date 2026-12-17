@@ -1,7 +1,3 @@
-// This is an automatically generated C++ script template
-// Content needs to be added by hand to make it function
-// In order for this script to be loaded, move it to the correct folder in <root>/scripts/
-
 #include "Manager/EventMgr.h"
 #include "Manager/TerritoryMgr.h"
 #include <Actor/Player.h>
@@ -123,14 +119,24 @@ public:
 
 
 private:
-  void checkQuestCompletion( World::Quest& quest, Entity::Player& player )
+  void recordInterview( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result, uint8_t index )
   {
-    if( quest.getUI8AL() >= 3 )
-    {
-      quest.setUI8AL( 0 );
-      quest.setSeq( Seq2 );
-    }
+    if( quest.getSeq() != Seq1 || result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getBitFlag8( index ) )
+      return;
+
+    quest.setBitFlag8( index, true );
+    quest.setUI8AL( quest.getUI8AL() + 1 );
+    eventMgr().sendEventNotice( player, getId(), 0, 2, quest.getUI8AL(), 3 );
+    if( quest.getUI8AL() < 3 )
+      return;
+
+    // The client reuses bit 1 for Kuplu Kopo's marker and interaction in sequences 3 and 4.
+    for( uint8_t bit = 1; bit <= 3; ++bit )
+      quest.setBitFlag8( bit, false );
+    quest.setUI8AL( 0 );
+    quest.setSeq( Seq2 );
   }
+
   //////////////////////////////////////////////////////////////////////
   // Available Scenes in this quest, not necessarly all are used
   //////////////////////////////////////////////////////////////////////
@@ -157,10 +163,7 @@ private:
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setUI8AL( quest.getUI8AL() + 1 );
-    quest.setBitFlag8( 1, true );
-    eventMgr().sendEventNotice( player, getId(), 0, 2, quest.getUI8AL(), 3 );
-    checkQuestCompletion( quest, player );
+    recordInterview( quest, player, result, 1 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -172,10 +175,7 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setUI8AL( quest.getUI8AL() + 1 );
-    quest.setBitFlag8( 2, true );
-    eventMgr().sendEventNotice( player, getId(), 0, 2, quest.getUI8AL(), 3 );
-    checkQuestCompletion( quest, player );
+    recordInterview( quest, player, result, 2 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -187,10 +187,7 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setUI8AL( quest.getUI8AL() + 1 );
-    quest.setBitFlag8( 3, true );
-    eventMgr().sendEventNotice( player, getId(), 0, 2, quest.getUI8AL(), 3 );
-    checkQuestCompletion( quest, player );
+    recordInterview( quest, player, result, 3 );
   }
 
   //////////////////////////////////////////////////////////////////////
