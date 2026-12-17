@@ -120,8 +120,8 @@ DebugCommandMgr::DebugCommandMgr()
   registerCommand( "injectc", &DebugCommandMgr::injectChatPacket, "Loads and injects a premade chat packet.", 1 );
   registerCommand( "replay", &DebugCommandMgr::replay, "Replays a saved capture folder.", 1 );
   registerCommand( "nudge", &DebugCommandMgr::nudge, "Nudges you forward/up/down.", 1 );
-  registerCommand( "info", &DebugCommandMgr::serverInfo, "Show server info.", 0 );
-  registerCommand( "help", &DebugCommandMgr::help, "Shows registered commands.", 0 );
+  registerCommand( "info", &DebugCommandMgr::serverInfo, "Show server info.", 1 );
+  registerCommand( "help", &DebugCommandMgr::help, "Shows registered commands.", 1 );
   registerCommand( "script", &DebugCommandMgr::script, "Server script utilities.", 1 );
   registerCommand( "instance", &DebugCommandMgr::instance, "Instance utilities", 1 );
   registerCommand( "questbattle", &DebugCommandMgr::questBattle, "Quest battle utilities", 1 );
@@ -145,12 +145,17 @@ DebugCommandMgr::~DebugCommandMgr()
 // add a command set to the register map
 void DebugCommandMgr::registerCommand( const std::string& n, DebugCommand::pFunc functionPtr, const std::string& hText, uint8_t uLevel )
 {
-  m_commandMap[ std::string( n ) ] = std::make_shared< DebugCommand >( n, functionPtr, hText, uLevel );
+  m_commandMap[ std::string( n ) ] = std::make_shared< DebugCommand >( n, functionPtr, hText, std::max< uint8_t >( 1, uLevel ) );
 }
 
 // try to retrieve the command in question, execute if found
 void DebugCommandMgr::execCommand( char* data, Entity::Player& player )
 {
+
+  // Gameplay commands have their own handlers. Debug commands always require
+  // a privileged character, even if a registration omits its minimum rank.
+  if( !player.getGmRank() || !data )
+    return;
 
   // define callback pointer
   void ( DebugCommandMgr::*pf )( char*, Entity::Player&, std::shared_ptr< DebugCommand > );

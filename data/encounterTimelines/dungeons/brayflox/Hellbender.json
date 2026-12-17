@@ -1,0 +1,90 @@
+{
+  "version": 31,
+  "key": "Hellbender",
+  "name": "Hellbender",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -110,
+      -2,
+      -34
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Hellbender1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3997806,
+      "hp": 4350,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "QueerBubble2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4107077,
+      "hp": 425,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "waves": [
+    {
+      "source": 3997806,
+      "hpMax": 50,
+      "actors": [
+        4107077
+      ],
+      "protectors": [
+        4107077
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1286,
+      "actionId": 524,
+      "cooldownMs": 8100,
+      "range": 12,
+      "fallbackPotency": 145,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

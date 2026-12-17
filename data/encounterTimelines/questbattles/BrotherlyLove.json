@@ -1,0 +1,290 @@
+{
+  "version": 31,
+  "key": "BrotherlyLove",
+  "name": "BrotherlyLove",
+  "arena": {
+    "type": "territory"
+  },
+  "completion": {
+    "type": "ambient"
+  },
+  "lockout": {
+    "enabled": false,
+    "delayMs": 0,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SylpheedSnarl1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4255869,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "SylpheedSnarl2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4255870,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "SylpheedSigh3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4255896,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "SylpheedScreech4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4255897,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "MilkrootMorbol5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4255903,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "SylvanBudnapper6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave4"
+      },
+      "layoutId": 4255868,
+      "hp": 0,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {
+    "duty": "QuestBattleObjectives"
+  },
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "BrotherlyLove",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "SylpheedSnarl1": [
+                    "player"
+                  ],
+                  "SylpheedSnarl2": [
+                    "player"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "SylpheedSnarl1",
+                "SylpheedSnarl2"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "SylpheedSigh3": [
+                        "player"
+                      ],
+                      "SylpheedScreech4": [
+                        "player"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "SylpheedSigh3",
+                "SylpheedScreech4"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "MilkrootMorbol5": [
+                        "player"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "MilkrootMorbol5"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave4",
+                    "engage": {
+                      "SylvanBudnapper6": [
+                        "player"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "SylvanBudnapper6"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "scene": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

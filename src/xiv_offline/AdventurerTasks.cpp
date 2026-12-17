@@ -7,6 +7,9 @@
 #include <datReader/DatCategories/bg/lgb.h>
 
 #include <algorithm>
+#include <fstream>
+#include <Logging/Logger.h>
+#include <nlohmann/json.hpp>
 #include <map>
 #include <set>
 
@@ -19,6 +22,35 @@ namespace Sapphire::World::AdventurerTasks
     Area area;
     auto& cache = Common::Service< InstanceObjectCache >::ref();
     auto& exd = Common::Service< Data::ExdData >::ref();
+    // Meet at the overworld objective. Duty-clear markers are inside the instance.
+    static const auto meetings = [] {
+      std::map< uint32_t, uint16_t > result;
+      std::ifstream input( "data/xiv_offline/dutyMeetings.json" );
+      if( input )
+      {
+        try
+        {
+          const auto entries = nlohmann::json::parse( input );
+          for( const auto& entry : entries )
+            result.emplace( entry.at( "marker" ).get< uint32_t >(), entry.at( "level" ).get< uint16_t >() );
+        } catch( const nlohmann::json::exception& e )
+        {
+          Logger::error( "Cannot load duty meeting points: {}", e.what() );
+          result.clear();
+        }
+      }
+      return result;
+    }();
+    for( const auto& [ marker, level ] : meetings )
+    {
+      auto pMarker = exd.getRow< Excel::Level >( marker );
+      if( pMarker && pMarker->data().TerritoryType == territoryType )
+      {
+        const auto& point = pMarker->data();
+        area.duties.push_back( { 0, level, { { Activity::Duty, { point.TransX, point.TransY, point.TransZ } } } } );
+      }
+    }
+
     auto pNpcs = cache.getAllENpc( territoryType );
     if( !pNpcs )
       return area;

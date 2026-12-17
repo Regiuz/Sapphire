@@ -148,11 +148,26 @@ namespace Sapphire::World::Tests
           !player.getSlotsOfItemsInInventory( 5361 ).empty() || !player.addItem( 5380, 2 ) )
         return false;
       Logger::info( "Testing recipe with sufficient stock" );
-      Workshop::handleCommand( player, "!craft 1008" );
+      Workshop::startCraft( player, 1, 1008, 2 );
+      Workshop::startCraft( player, 4, 1008, 0 );
+      if( !player.getSlotsOfItemsInInventory( 5361 ).empty() )
+        return false;
+      Workshop::startCraft( player, 0, 1008, 0 );
       Workshop::logout( player );
       Logger::info( "After synthesis: logs {} lumber {} shards {}",
                     player.getSlotsOfItemsInInventory( 5380 ).size(), player.getSlotsOfItemsInInventory( 5361 ).size(),
                     player.getCrystal( WindShard ) );
+      player.setGrandCompany( 2 );
+      player.addCurrency( CurrencyType::SerpentSeal, 2200 );
+      Workshop::handleCommand( player, "!company issuance" );
+      Workshop::handleCommand( player, "!company issuance" );
+      if( player.getCurrency( CurrencyType::SerpentSeal ) != 2000 || !player.removeItem( 6018 ) )
+        return false;
+      Workshop::handleCommand( player, "!company promote" );
+      Workshop::handleCommand( player, "!company promote" );
+      if( player.getGcRankArray()[ 1 ] != 2 || player.getCurrency( CurrencyType::SerpentSeal ) )
+        return false;
+      Logger::info( "Company issuance, duplicate purchase and seal promotion checks passed" );
       return player.getSlotsOfItemsInInventory( 5380 ).empty() &&
              !player.getSlotsOfItemsInInventory( 5361 ).empty() && !player.getCrystal( WindShard );
     }

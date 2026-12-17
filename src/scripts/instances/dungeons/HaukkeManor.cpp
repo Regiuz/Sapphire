@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
 
@@ -118,35 +119,13 @@ public:
     pEObj->addCollisionBox( { 75.413490, 1.983421, -2.082597 }, 0.785446, 1.388464, 3.967041, 0.247940 );
     pEObj->addCollisionBox( { 71.247894, 1.983620, 2.082597 }, 0.785446, 1.388464, 3.967041, 0.247940 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "haukke" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( HaukkeManor );

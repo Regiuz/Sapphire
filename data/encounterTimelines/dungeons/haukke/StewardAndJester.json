@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "StewardAndJester",
+  "name": "StewardAndJester",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      17,
+      -19,
+      4
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ManorJester1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3633631,
+      "hp": 2300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "ManorSteward2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3633633,
+      "hp": 2450,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 426,
+      "actionId": 856,
+      "cooldownMs": 9500,
+      "range": 24,
+      "fallbackPotency": 150,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -564,6 +564,16 @@ void Action::Action::buildActionResults()
     }
 
     // Only the first target carries the caster's resource recovery.
+    if( m_lutEntry.cleanse && pTarget->isAlive() )
+      pTarget->removeSingleStatusEffectByFlag( Common::StatusEffectFlag::CanDispel );
+
+    if( m_lutEntry.interruptCast && pTarget->isBattleNpc() && !pTarget->getAsBNpc()->getRank() )
+    {
+      auto pCast = pTarget->getCurrentAction();
+      if( pCast && pCast->getCastTimeRest() && !pCast->isInterrupted() )
+        pCast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
+    }
+
     if( pTarget == m_hitActors.front() && m_lutEntry.restoreMPPercentage )
     {
       const auto amount = m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100;

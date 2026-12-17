@@ -205,7 +205,8 @@ void Player::setGmInvis( bool invis )
 bool Player::isActingAsGm() const
 {
   auto status = getOnlineStatus();
-  return status == OnlineStatus::GameMaster || status == OnlineStatus::GameMaster1 || status == OnlineStatus::GameMaster2;
+  return getGmRank() && ( status == OnlineStatus::GameMaster || status == OnlineStatus::GameMaster1 ||
+                          status == OnlineStatus::GameMaster2 );
 }
 
 uint8_t Player::getMode() const

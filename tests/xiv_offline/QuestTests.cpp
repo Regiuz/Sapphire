@@ -623,6 +623,13 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 66276, 13, "NouveauRiche", 6, 255, { { 4293092, 4293093 }, { 4293097, 4293098 }, { 4293099, 4293096 } } },
+      { 66216, 46, "TheCompanyYouKeepTwinAdder", 2, 255, { { 4103779, 4103793 }, { 4103781, 4103782 }, { 4103777, 4103775 }, { 4103788 } } },
+      { 66218, 47, "TheCompanyYouKeepImmortalFlames", 2, 255, { { 4105373, 4105375 }, { 4105371, 4105372 }, { 4105370, 4105369 }, { 4105368 } } },
+      { 66217, 48, "TheCompanyYouKeepMaelstrom", 2, 255, { { 4105805, 4105804 }, { 4105807, 4105806 }, { 4105803, 4105802 }, { 4105862 } } },
+      { 66260, 57, "BrotherlyLove", 3, 255, { { 4255869, 4255870 }, { 4255896, 4255897 }, { 4255903 }, { 4255868 } } },
+      { 66318, 58, "BigTroubleinLittleAlaMhigo", 3, 255, { { 4252772, 4252773 }, { 4252775, 4252776 }, { 4252785 }, { 4252035 } } },
+      { 66347, 59, "TheLominsanWay", 1, 255, { { 4295472 }, { 4295473 }, { 4295470 } } },
       { 65612, 2, "CoeurlclawFalconers", 1, 2, { { 3708966, 3715772 }, { 3762271 } } },
       { 65612, 3, "TheOnethatGotAway", 2, 255, { { 3762259, 3762262 }, { 3762267 } } },
       { 65607, 4, "Homecoming", 4, 255, { { 3906824, 3906825 }, { 3777844 } } },
@@ -745,7 +752,9 @@ namespace Sapphire::World::Tests
       reachable.insert( id );
     }
     Logger::info( "Gridania to Ifrit quest scripts and prerequisites passed" );
-    for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756 } )
+    for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756,
+                     66216, 66217, 66218, 66219, 66220, 66221, 66236, 66237, 66238,
+                     66260, 66276, 66050, 66318, 66337, 66347, 66368, 66393 } )
       if( !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
         return false;
 

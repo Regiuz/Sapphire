@@ -172,7 +172,7 @@ int SapphireApi::createCharacter( const uint32_t accountId, const std::string& n
   newPlayer.setBirthDay( tmpVector2.at( 3 ), tmpVector2.at( 2 ) );
   newPlayer.setClass( tmpVector2.at( 4 ) );
   newPlayer.setTribe( tmpVector2.at( 5 ) );
-  newPlayer.setGmRank( gmRank );
+  newPlayer.setGmRank( Sapphire::Common::isOfflineSession() ? 0 : gmRank );
 
   newPlayer.saveAsNew();
 

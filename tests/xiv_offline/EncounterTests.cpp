@@ -1,4 +1,5 @@
 #include "TestSuites.h"
+#include <Util/UtilMath.h>
 #include "Action/Action.h"
 
 #include <Actor/Player.h>
@@ -375,6 +376,10 @@ namespace Sapphire::World::Tests
   static bool testDungeon( InstanceContent& instance, const std::string& name )
   {
     using namespace Sapphire::World::Encounter;
+    auto failed = [ & ]( int line ) {
+      Logger::error( "{} route failed at line {}", name, line );
+      return false;
+    };
     auto& dungeon = instance.getDungeon();
     auto pPlayer = Entity::make_Player();
     pPlayer->setId( 0x10000003 );
@@ -382,7 +387,7 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
     pPlayer->setHp( 100 );
     if( !instance.bindPlayer( pPlayer->getId() ) )
-      return false;
+      return failed( __LINE__ );
     instance.setState( InstanceContentState::DutyInProgress );
     auto now = Common::Util::getTimeMs();
     auto tick = [ & ] { dungeon.update( now += 100 ); };
@@ -399,13 +404,13 @@ namespace Sapphire::World::Tests
     std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
     auto route = nlohmann::json::parse( input );
     const bool guildhest = name == "enemyParties";
-    if( !guildhest )
+    if( name == "tamtara" || name == "copperbell" )
       use( name == "tamtara" ? "Cultistorb" : "Tinykey" );
     for( const auto& step : route.at( "steps" ) )
     {
       if( instance.getState() != InstanceContentState::DutyInProgress ||
           ( !guildhest && !instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) )
-        return false;
+        return failed( __LINE__ );
       if( step.contains( "objects" ) )
       {
         for( const auto& key : step.at( "objects" ).get< std::vector< std::string > >() )
@@ -413,9 +418,14 @@ namespace Sapphire::World::Tests
           if( instance.getEObjByName( key )->getPermissionInvisibility() )
           {
             Logger::error( "Unavailable dungeon objective {}", key );
-            return false;
+            return failed( __LINE__ );
           }
           use( key );
+          if( !instance.getEObjByName( key )->getPermissionInvisibility() )
+          {
+            Logger::error( "Dungeon objective {} was not consumed", key );
+            return failed( __LINE__ );
+          }
           use( key );
         }
         continue;
@@ -428,7 +438,7 @@ namespace Sapphire::World::Tests
         auto pFight = instance.getEncounter( key );
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
-          return false;
+          return failed( __LINE__ );
         pFight->reset();
         auto defeat = [ & ]( uint32_t layout ) {
           auto pNpc = pFight->getBNpc( layout );
@@ -438,7 +448,7 @@ namespace Sapphire::World::Tests
         };
         for( const auto& npc : def.participants )
           if( npc.timelineOnly == static_cast< bool >( pFight->getBNpc( npc.layoutId ) ) )
-            return false;
+            return failed( __LINE__ );
         if( !def.waves.empty() && !def.waves.front().source )
         {
           for( const auto& npc : def.participants )
@@ -460,17 +470,17 @@ namespace Sapphire::World::Tests
             {
               use( wave.device );
               if( pFight->activateDevice( wave.device ) )
-                return false;
+                return failed( __LINE__ );
             }
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
-              return false;
+              return failed( __LINE__ );
           }
           if( !wave.device.empty() )
           {
             auto pSource = pFight->getBNpc( wave.source );
             auto pCharge = pFight->getBNpc( wave.layouts.front() );
             if( !pCharge )
-              return false;
+              return failed( __LINE__ );
             if( &wave == &def.waves.front() && !wave.split.empty() )
             {
               pCharge->setPos( pSource->getPos() + Common::Vector3{ 15.f, 0.f, 0.f }, false );
@@ -478,18 +488,18 @@ namespace Sapphire::World::Tests
               now += wave.fuseMs;
               tick();
               if( pFight->getBNpc( wave.layouts.front() ) || pFight->getBNpc( wave.split.front() ) )
-                return false;
+                return failed( __LINE__ );
               use( wave.device );
               pCharge = pFight->getBNpc( wave.layouts.front() );
               if( !pCharge )
-                return false;
+                return failed( __LINE__ );
             }
             pCharge->setPos( pSource->getPos(), false );
             tick();
             now += wave.fuseMs;
             tick();
             if( pFight->getBNpc( wave.layouts.front() ) )
-              return false;
+              return failed( __LINE__ );
             if( wave.fragmentCount )
             {
               size_t count = 0;
@@ -500,7 +510,7 @@ namespace Sapphire::World::Tests
                   pNpc->setHp( 0 );
                 }
               if( count != wave.fragmentCount )
-                return false;
+                return failed( __LINE__ );
             }
           }
           for( auto layout : wave.layouts )
@@ -509,7 +519,7 @@ namespace Sapphire::World::Tests
           tick();
           for( auto layout : wave.split )
             if( !pFight->getBNpc( layout ) )
-              return false;
+              return failed( __LINE__ );
         }
         if( pFight->getStatus() != EncounterStatus::SUCCESS )
         {
@@ -519,17 +529,17 @@ namespace Sapphire::World::Tests
           tick();
         }
         if( pFight->getStatus() != EncounterStatus::SUCCESS )
-          return false;
+          return failed( __LINE__ );
       }
     }
     tick();
     for( size_t i = 0; i < route.at( "treasure" ).size(); ++i )
       if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
-        return false;
+        return failed( __LINE__ );
     if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." ||
         instance.getState() != InstanceContentState::DutyFinished ||
-        ( !guildhest && ( !dungeon.getCheckpoint() || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
-      return false;
+        ( !guildhest && ( ( name != "navel" && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
+      return failed( __LINE__ );
     instance.unbindPlayer( pPlayer->getId() );
     Logger::info( "{} objectives, waves, resets, treasure and exit passed", name );
     return true;
@@ -539,7 +549,7 @@ namespace Sapphire::World::Tests
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 2u, 3u, 4u, 10001u, 20001u } )
+    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 20001u, 20002u } )
     {
       InstanceContentPtr pInstance;
       for( const auto& [ id, pCondition ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
@@ -553,9 +563,13 @@ namespace Sapphire::World::Tests
       if( !pInstance )
         return false;
 
-      if( contentId == 2 || contentId == 3 )
+      const std::map< uint32_t, std::string > routes = {
+        { 1, "totorak" }, { 2, "tamtara" }, { 3, "copperbell" },
+        { 6, "haukke" }, { 8, "brayflox" }, { 20002, "navel" }
+      };
+      if( auto it = routes.find( contentId ); it != routes.end() )
       {
-        if( !testDungeon( *pInstance, contentId == 2 ? "tamtara" : "copperbell" ) )
+        if( !testDungeon( *pInstance, it->second ) )
           return false;
       }
       else if( contentId == 10001 )

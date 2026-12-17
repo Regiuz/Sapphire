@@ -447,6 +447,12 @@ namespace Sapphire::World::OfflinePartyDetail
            ( job >= static_cast< int >( ClassJob::Paladin ) && job <= static_cast< int >( ClassJob::Astrologian ) );
   }
 
+  OfflineRoster::Parties readParties( uint64_t characterId )
+  {
+    std::ifstream input( partyFolder + std::to_string( characterId ) + ".parties" );
+    return OfflineRoster::Parties::read( input );
+  }
+
   void persist( const std::string& path, const std::string& text )
   {
     auto tmp = path + ".tmp";
@@ -845,7 +851,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   std::string verb;
   std::string target;
   input >> prefix;
-  if( prefix == "!conditions" )
+  if( prefix == "!conditions" && owner.getGmRank() )
   {
     std::string active;
     for( uint8_t i = 0; i < static_cast< uint8_t >( Common::PlayerCondition::Count ); ++i )
@@ -953,6 +959,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( verb.empty() || verb == "list" || verb == "help" )
   {
     reply( "Use !vparty call or !vparty dismiss. Add a slot or full name for one companion." );
+    reply( "Use !vparty call light or !vparty call full to switch groups. Save with !vparty save light or full." );
     reply( "Gear commands are !vparty gear <slot>, !vparty bag <slot> [page] and !vparty equip <slot> <number or auto>." );
     bool any = false;
     for( size_t i = 0; i < state.lineup.size(); ++i )
@@ -977,7 +984,12 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       reply( "Create companions on the launcher's Party page first." );
     return true;
   }
-  if( verb != "call" && verb != "dismiss" )
+  if( ( verb == "light" || verb == "full" ) && target.empty() )
+  {
+    target = verb;
+    verb = "call";
+  }
+  if( verb != "call" && verb != "dismiss" && verb != "save" )
   {
     reply( "Use !vparty list, !vparty call or !vparty dismiss." );
     return true;
@@ -993,6 +1005,75 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( call && owner.getPartyId() && owner.getPartyId() != state.party )
   {
     reply( "Leave your current party before calling companions." );
+    return true;
+  }
+
+  const bool preset = target == "light" || target == "full";
+  if( verb == "save" || ( call && preset ) )
+  {
+    if( !preset )
+    {
+      reply( "Use !vparty save light or !vparty save full." );
+      return true;
+    }
+    if( owner.isInCombat() || owner.isOccupiedByEvent() || owner.hasCondition( Common::PlayerCondition::BoundByDuty ) )
+    {
+      reply( "Wait until you are outside combat, events and duties." );
+      return true;
+    }
+    auto parties = readParties( owner.getCharacterId() );
+    auto& mask = target == "light" ? parties.light : parties.full;
+    unsigned current = 0;
+    unsigned eligible = 0;
+    for( size_t i = 0; i < state.lineup.size(); ++i )
+    {
+      if( state.companions[ i ].pActor )
+        current |= 1u << i;
+      if( state.lineup[ i ].job && state.unlocked.count( state.lineup[ i ].job ) )
+        eligible |= 1u << i;
+    }
+    if( verb == "save" )
+    {
+      if( !current || ( target == "light" && OfflineRoster::Parties::count( current ) > 3 ) )
+      {
+        reply( "Call one to three companions for light or one to seven for full." );
+        return true;
+      }
+      mask = current;
+      persist( partyFolder + std::to_string( owner.getCharacterId() ) + ".parties", parties.write() );
+      const auto saved = readParties( owner.getCharacterId() );
+      reply( saved.write() == parties.write() ? "Saved the " + target + " party." : "Could not save your lineup." );
+      return true;
+    }
+    if( !mask || ( mask & eligible ) != mask )
+    {
+      reply( "Choose unlocked companions for this party in the launcher first." );
+      return true;
+    }
+    if( owner.getPartyId() )
+    {
+      auto pParty = getPartyMgr().getParty( owner.getPartyId() );
+      if( !pParty || pParty->LeaderId != owner.getId() || pParty->PartyCount != OfflineRoster::Parties::count( current ) + 1 )
+      {
+        reply( "Only a companion party can switch lineups." );
+        return true;
+      }
+    }
+
+    auto apply = [ & ]( unsigned desired ) {
+      for( size_t i = 0; i < state.lineup.size(); ++i )
+        if( state.companions[ i ].pActor && !( desired & ( 1u << i ) ) &&
+            !dismissByName( owner, state.companions[ i ].pActor->getName() ) )
+          return false;
+      for( size_t i = 0; i < state.lineup.size(); ++i )
+        if( !state.companions[ i ].pActor && ( desired & ( 1u << i ) ) && !summon( owner, i ) )
+          return false;
+      return true;
+    };
+    if( apply( mask ) )
+      reply( "Called the " + target + " party." );
+    else
+      reply( apply( current ) ? "Unable to switch. Previous lineup restored." : "Check the lineup with !vparty list." );
     return true;
   }
 
@@ -1236,6 +1317,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   const bool waiting = state.travel == TravelMode::WaitInTown;
   const auto anchor = waiting ? state.waitingPoint : owner.getPos();
   Entity::BNpcPtr pEnemy;
+  Entity::BNpcPtr pAssist;
   std::vector< CompanionNavigation::Obstacle > obstacles;
   size_t engaged = 0;
   std::vector< std::weak_ptr< Action::Action > > hazards;
@@ -1253,20 +1335,35 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       if( !pMob->hasFlag( Entity::Untargetable ) && pMob->hateListHasActor( owner.getAsChara() ) )
         ++engaged;
+      if( state.inDuty && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
+          pMob->getInvincibilityType() == Common::InvincibilityNone &&
+          Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
+      {
+        const bool engagedWithParty = pMob->hateListHasActor( owner.getAsChara() ) ||
+          std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
+            return ally.visible && ally.pActor && pMob->hateListHasActor( ally.pActor );
+          } );
+        if( engagedWithParty && ( !pAssist || getHpPercent( *pMob ) < getHpPercent( *pAssist ) ||
+            ( getHpPercent( *pMob ) == getHpPercent( *pAssist ) && pMob->getId() < pAssist->getId() ) ) )
+          pAssist = pMob;
+      }
       considerCast( pMob->getCurrentAction() );
       for( const auto& subActor : pMob->getSubActors() )
         considerCast( subActor.pAction );
     }
     if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
-        ( pMob->getId() == owner.getTargetId() || ( state.inDuty && !pEnemy ) ) &&
+        pMob->getId() == owner.getTargetId() &&
         pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
         Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       pEnemy = pMob;
   }
+  if( !pEnemy )
+    pEnemy = pAssist;
   state.pNavigation->update( tickCount, std::move( obstacles ), std::move( hazards ) );
 
   CompanionReactions reactions;
+  std::set< uint32_t > cleansing;
   bool refresh = false;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
@@ -1373,13 +1470,36 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         action = hasEnemy ? OfflineRoster::Attack : OfflineRoster::Wait;
     }
     auto pFallen = !evading && heal.hp >= 35 ? selectRaiseTarget( state, owner, i, tickCount ) : nullptr;
+    const auto cleanse = CompanionCombat::cleanseAction( job );
+    Entity::PlayerPtr pCleanse;
+    if( cleanse && !pFallen && !waiting && !evading && fighting && heal.hp >= 65 &&
+        tickCount >= companion.nextAction && action != OfflineRoster::Wait &&
+        OfflineRoster::effectiveRole( member ) == OfflineRoster::Healer &&
+        CompanionCombat::ready( *pMember, cleanse, companion.recasts, tickCount ) )
+    {
+      auto consider = [ & ]( const Entity::PlayerPtr& pTarget ) {
+        if( !pCleanse && pTarget && pTarget->isAlive() && !cleansing.count( pTarget->getId() ) &&
+            pTarget->hasStatusEffectByFlag( Common::StatusEffectFlag::CanDispel ) &&
+            inActionRange( *pMember, *pTarget, 25.f, *state.pNavigation ) )
+          pCleanse = pTarget;
+      };
+      consider( owner.getAsPlayer() );
+      for( const auto& ally : state.companions )
+        if( ally.visible )
+          consider( ally.pActor );
+      if( pCleanse )
+      {
+        cleansing.insert( pCleanse->getId() );
+        action = OfflineRoster::HealParty;
+      }
+    }
     const bool automatic = !pFallen && action == OfflineRoster::AutoAttackPartyTarget;
     const bool attacking = !pFallen && hasEnemy && ( automatic || action == OfflineRoster::Attack );
     const bool reacting = attacking && tickCount < companion.attackAt;
     pMember->setAutoattack( automatic && !evading && !reacting );
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
     const bool support = pFallen || healing || action == OfflineRoster::Guard;
-    auto pAlly = pFallen ? pFallen : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
+    auto pAlly = pFallen ? pFallen : pCleanse ? pCleanse : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
     const bool approachLeader = support && companion.visible && pAlly != pMember &&
                                 !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
     const bool trackEnemy = hasEnemy && !approachLeader;
@@ -1471,11 +1591,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       actionId = Action::Resurrection::getSpell( *pMember );
     else if( attacking )
     {
-      actionId = engaged >= 3 ? CompanionCombat::selectAreaAttack( *pMember, *pEnemy, companion.recasts,
-                                                                  tickCount, actionTarget ) : 0;
+      actionId = CompanionCombat::interruptAction( *pMember, *pEnemy, companion.recasts, tickCount );
+      if( !actionId && engaged >= 3 )
+        actionId = CompanionCombat::selectAreaAttack( *pMember, *pEnemy, companion.recasts, tickCount, actionTarget );
       if( !actionId )
         actionId = CompanionCombat::selectAttack( *pMember, *pEnemy, companion.recasts, tickCount );
     }
+    else if( pCleanse )
+      actionId = cleanse;
     else if( healing )
     {
       actionId = getHealAction( job );

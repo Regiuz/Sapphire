@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Titan",
+  "name": "Titan",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      -16
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Titan1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4039257,
+      "hp": 10600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "GraniteGaol2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4249552,
+      "hp": 1100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "waves": [
+    {
+      "source": 4039257,
+      "hpMax": 55,
+      "actors": [
+        4249552
+      ],
+      "protectors": [
+        4249552
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1801,
+      "actionId": 650,
+      "cooldownMs": 12300,
+      "range": 28,
+      "fallbackPotency": 185,
+      "targetSelf": false
+    },
+    {
+      "nameId": 1801,
+      "actionId": 642,
+      "cooldownMs": 17000,
+      "range": 25,
+      "fallbackPotency": 140,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 644,
+      "cooldownMs": 14500,
+      "range": 25,
+      "fallbackPotency": 165,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -162,6 +162,7 @@
     }
   },
   "16": {
+    "interruptCast": true,
     "name": "Shield Bash",
     "potency": 110,
     "comboPotency": 0,
@@ -618,6 +619,7 @@
     }
   },
   "39": {
+    "interruptCast": true,
     "name": "Brutal Swing",
     "potency": 100,
     "comboPotency": 0,
@@ -1520,6 +1522,7 @@
     }
   },
   "82": {
+    "interruptCast": true,
     "name": "Leg Sweep",
     "potency": 130,
     "comboPotency": 0,
@@ -2073,6 +2076,7 @@
     }
   },
   "109": {
+    "interruptCast": true,
     "name": "Blunt Arrow",
     "potency": 100,
     "comboPotency": 0,
@@ -2402,6 +2406,7 @@
     }
   },
   "126": {
+    "cleanse": true,
     "name": "Esuna",
     "potency": 0,
     "comboPotency": 0,
@@ -3549,6 +3554,7 @@
     }
   },
   "187": {
+    "cleanse": true,
     "name": "Leeches",
     "potency": 0,
     "comboPotency": 0,
@@ -51930,6 +51936,7 @@
     }
   },
   "3602": {
+    "cleanse": true,
     "name": "Exalted Detriment",
     "potency": 0,
     "comboPotency": 0,

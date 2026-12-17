@@ -1,0 +1,71 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Magitekphotocell_12",
+        "Magitekphotocell",
+        "Magitekphotocell_1",
+        "Magitekphotocell_2"
+      ],
+      "open": [
+        "Accusationchamberdoor"
+      ]
+    },
+    {
+      "encounter": "FirstCoeurl"
+    },
+    {
+      "objects": [
+        "Magitekterminal"
+      ],
+      "sequence": 1,
+      "checkpoint": [
+        -112,
+        -4,
+        112
+      ]
+    },
+    {
+      "objects": [
+        "Magitekphotocell_3",
+        "Magitekphotocell_9",
+        "Magitekphotocell_11",
+        "Magitekphotocell_4"
+      ]
+    },
+    {
+      "encounter": "SecondCoeurl"
+    },
+    {
+      "objects": [
+        "Magitekterminal_1"
+      ],
+      "sequence": 2,
+      "checkpoint": [
+        -80,
+        -8,
+        -48
+      ],
+      "open": [
+        "Abacinationchamberdoor"
+      ]
+    },
+    {
+      "encounter": "Graffias"
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "FirstCoeurl",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "SecondCoeurl",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Graffias",
+      "table": "dungeon_final"
+    }
+  ]
+}

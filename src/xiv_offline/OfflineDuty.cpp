@@ -4,6 +4,8 @@
 
 #include <Exd/ExdData.h>
 #include <Service.h>
+#include <algorithm>
+#include <numeric>
 
 #include "Actor/Player.h"
 #include "Manager/PartyMgr.h"
@@ -70,10 +72,16 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
     if( !pParty || pParty->LeaderId != player.getId() || it == rosters.end() || it->second.party != player.getPartyId() )
       return "Register as the leader of your companion party.";
 
-    // Called slots are considered in launcher order. A tactics override does not change a job's duty role.
+    // Give called preferences priority, then fill missing roles in slot order.
     const auto& companions = it->second.companions;
+    const auto preferred = readParties( player.getCharacterId() ).preferred( type.PartyMemberCount );
+    std::array< size_t, OfflineRoster::suggestions.size() > order{};
+    std::iota( order.begin(), order.end(), 0 );
+    std::stable_partition( order.begin(), order.end(), [ preferred ]( size_t i ) {
+      return ( preferred & ( 1u << i ) ) != 0;
+    } );
     size_t called = 0;
-    for( size_t i = 0; i < companions.size(); ++i )
+    for( size_t i : order )
     {
       const auto& companion = companions[ i ];
       auto pMember = companion.pActor;

@@ -88,6 +88,40 @@ namespace Sapphire::Common::OfflineRoster
 
   using Lineup = std::array< Member, suggestions.size() >;
 
+  // A preferred lineup refers to character-bound slots. Zero keeps automatic selection.
+  struct Parties
+  {
+    unsigned light = 0;
+    unsigned full = 0;
+
+    static unsigned count( unsigned slots )
+    {
+      unsigned result = 0;
+      for( ; slots; slots &= slots - 1 )
+        ++result;
+      return result;
+    }
+
+    static Parties read( std::istream& in )
+    {
+      Parties result;
+      if( !( in >> result.light >> result.full ) || ( result.light | result.full ) >= ( 1u << suggestions.size() ) ||
+          count( result.light ) > 3 )
+        return {};
+      return result;
+    }
+
+    std::string write() const
+    {
+      return std::to_string( light ) + " " + std::to_string( full );
+    }
+
+    unsigned preferred( unsigned partySize ) const
+    {
+      return partySize == 4 ? light : partySize == 8 ? full : 0;
+    }
+  };
+
   inline int effectiveRole( const Member& member )
   {
     if( member.role != Automatic )

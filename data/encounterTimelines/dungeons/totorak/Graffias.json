@@ -1,0 +1,96 @@
+{
+  "version": 31,
+  "key": "Graffias",
+  "name": "Graffias",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      232,
+      -39,
+      -144
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Graffias1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3446839,
+      "hp": 4400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Comesmite2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3862492,
+      "hp": 470,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "waves": [
+    {
+      "source": 3446839,
+      "hpMax": 60,
+      "actors": [
+        3862492
+      ],
+      "protectors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 444,
+      "actionId": 698,
+      "cooldownMs": 11500,
+      "range": 22,
+      "fallbackPotency": 120,
+      "targetSelf": false
+    },
+    {
+      "nameId": 444,
+      "actionId": 448,
+      "cooldownMs": 8500,
+      "range": 9,
+      "fallbackPotency": 155,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

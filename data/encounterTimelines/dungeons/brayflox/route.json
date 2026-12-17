@@ -1,0 +1,70 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "RunstopHeadgate"
+      ],
+      "open": [
+        "RunstopHeadgate"
+      ]
+    },
+    {
+      "encounter": "Pelican",
+      "sequence": 1,
+      "checkpoint": [
+        114,
+        -3,
+        -18
+      ],
+      "open": [
+        "RunstopGutgate"
+      ]
+    },
+    {
+      "encounter": "InfernoDrake",
+      "sequence": 2,
+      "checkpoint": [
+        -9,
+        6,
+        -91
+      ],
+      "open": [
+        "RunstopBackgate"
+      ]
+    },
+    {
+      "encounter": "Hellbender",
+      "sequence": 3,
+      "checkpoint": [
+        -110,
+        -2,
+        -34
+      ],
+      "open": [
+        "LongstopHeadgate",
+        "LongstopGutgate"
+      ]
+    },
+    {
+      "encounter": "Aiatar"
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "Pelican",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "InfernoDrake",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Hellbender",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Aiatar",
+      "table": "dungeon_final"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ using namespace Sapphire::World::Action;
 bool ActionEntry::isValid() const
 {
   return potency || comboPotency || flankPotency || frontPotency || rearPotency || curePotency ||
-         restoreMPPercentage || !statuses.caster.empty() || !statuses.target.empty();
+         restoreMPPercentage || cleanse || interruptCast || !statuses.caster.empty() || !statuses.target.empty();
 }
 
 bool ActionLut::validEntryExists( uint16_t actionId )

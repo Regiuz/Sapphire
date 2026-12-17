@@ -166,7 +166,13 @@ bool Tests::testDutyFinder( Entity::Player& player )
   if( !pParty || pParty->PartyCount != 8 || !OfflineDuty::selectParty( player, 4, false, party ).empty() ||
       party.size() != 4 || party.tanks != 1 || party.damage != 2 || party.healers != 1 )
     return false;
-  Logger::info( "Duty eligibility, undersized registration, withdrawal and party composition passed" );
+  // The owner tanks. Prefer the conjurer, thaumaturge and arcanist over earlier damage slots.
+  const Common::OfflineRoster::Parties preferred{ 0x70, 0x7f };
+  persist( path + ".parties", preferred.write() );
+  if( !OfflineDuty::selectParty( player, 4, false, party ).empty() || party.slots != preferred.light )
+    return false;
+  persist( path + ".parties", "0 0" );
+  Logger::info( "Duty eligibility, undersized registration, withdrawal and preferred party composition passed" );
 
   finder.registerContentRequest( player, 202, 0 );
   finder.update();

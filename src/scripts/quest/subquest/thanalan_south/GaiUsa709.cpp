@@ -4,6 +4,7 @@
 
 #include "Manager/EventMgr.h"
 #include <Actor/Player.h>
+#include <Manager/TerritoryMgr.h>
 #include <Actor/BNpc.h>
 #include <ScriptObject.h>
 #include <Service.h>
@@ -122,11 +123,7 @@ public:
       case Actor5:
       {
         if( quest.getSeq() == Seq3 )
-        {
-          playerMgr().sendUrgent( player, "QuestBattle unimplimented, skipping..." );
-          quest.setSeq( SeqFinish );
-        }
-          //Scene00013( quest, player );
+          Scene00013( quest, player );
         break;
       }
       case Actor6:
@@ -358,6 +355,11 @@ private:
 
   void Scene00013Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq3 || result.errorCode != Common::EVENT_SCENE_SUCCESS || result.getResult( 0 ) != 1 )
+      return;
+
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    Common::Service< World::Manager::TerritoryMgr >::ref().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////

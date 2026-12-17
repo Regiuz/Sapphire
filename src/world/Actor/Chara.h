@@ -54,17 +54,17 @@ namespace Sapphire::Entity
     /*! Current staus of the actor */
     Common::ActorStatus m_status;
     /*! Max HP of the actor ( based on job / class ) */
-    uint32_t m_maxHp;
+    uint32_t m_maxHp{ 1 };
     /*! Max MP of the actor ( based on job / class ) */
-    uint32_t m_maxMp;
+    uint32_t m_maxMp{};
     /*! Current HP of the actor */
-    uint32_t m_hp;
+    uint32_t m_hp{};
     /*! Current MP of the actor */
-    uint32_t m_mp;
+    uint32_t m_mp{};
     /*! Current TP of the actor */
-    uint16_t m_tp;
+    uint16_t m_tp{};
     /*! Current GP of the actor */
-    uint16_t m_gp;
+    uint16_t m_gp{};
     /*! Additional look info of the actor */
     uint8_t m_customize[26];
     /*! Additional model info */

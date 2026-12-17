@@ -74,11 +74,7 @@ public:
       case Actor1:
       {
         if( quest.getSeq() == Seq1 )
-        {
-          playerMgr().sendUrgent( player, "QuestBattle unimplemented, skipping..." );
-          quest.setSeq( SeqFinish );
-        }
-          //Scene00002( quest, player );
+          Scene00002( quest, player );
         break;
       }
       case Actor2:
@@ -118,13 +114,11 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
-    {
-      auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
+    if( quest.getSeq() != Seq1 || result.errorCode != Common::EVENT_SCENE_SUCCESS || result.getResult( 0 ) != 1 )
+      return;
 
-      eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );
-    }
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    Common::Service< World::Manager::TerritoryMgr >::ref().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////

@@ -8,6 +8,7 @@ namespace Sapphire::World::AdventurerTasks
   enum class Activity
   {
     Travel,
+    Duty,
     Visit,
     Inspect,
     Shop,
@@ -31,6 +32,7 @@ namespace Sapphire::World::AdventurerTasks
 
   struct Area {
     std::vector< Objective > stops;
+    std::vector< Assignment > duties;
     std::vector< Assignment > quests;
   };
 

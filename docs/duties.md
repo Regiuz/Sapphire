@@ -68,3 +68,16 @@ DX9 F3EDAC and F3EDDE dispatch 0x2E2 to E4DE30 (clears) and 0x2E3 to E4DF10 (unl
 Only the owner has a connection. The match reserves one place per selected combatant and waits for a single director acknowledgement. The owner counts toward the role limits. Called companions qualify using their earned level and actual job. The server rechecks the owner, territory and selected slots before entry. The local invitation expires after 45 seconds. Undersized parties keep level sync in this implementation.
 
 Run `test.cmd` from XIV Offline for the server checks. For a live client check, reach the Sastasha objective, relog and inspect the unlocked entry. Decline once, then accept with a full roster. Verify the four party frames, entrance barrier, level sync, a wipe and the return point. Clear the duty and relog before turn-in. Confirm the quest objective and completed marker survive, then repeat the duty and compare rewards. Check the Bowl of Embers separately because its three ID values differ.
+
+## Offline progression after Ifrit
+
+The recruitment, Sylph, Laurentius, Little Ala Mhigo and boulder encounters use version 31 quest battle timelines. The scripts handle entry and quest credit. The current waves are simplified, especially allied NPC behavior and the boulder race.
+
+| Duty | Content ID | Route | Progress |
+| --- | --- | --- | --- |
+| The Thousand Maws of Toto-Rak | 1 | totorak | Two photocell groups, terminals, Coeurls and Graffias |
+| Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine and adds |
+| Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Hellbender and Aiatar |
+| The Navel | 20002 | navel | Titan, Landslide, Tumult, Weight of the Land and a protective gaol wave |
+
+These are initial encounter routes. Boss health and action timing are estimates. The gaol wave does not implement the heart or arena transitions. Tests force defeats, exercise objective order, reset encounters and check completion. A client run is still needed to check door collision, pacing, cutscenes and the full quest sequence.

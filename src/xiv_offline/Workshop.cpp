@@ -32,6 +32,7 @@ namespace Sapphire::World::Workshop
     struct Activity
     {
       uint64_t ready = 0;
+      uint64_t nextHint = 0;
       std::map< uint32_t, uint64_t > depleted;
       std::map< uint32_t, uint8_t > strikes;
     };
@@ -65,6 +66,48 @@ namespace Sapphire::World::Workshop
           count += pItem->getStackSize();
       }
       return count;
+    }
+
+    void company( Entity::Player& player, const std::string& option )
+    {
+      const auto gc = player.getGc();
+      if( !gc || gc > player.getGcRankArray().size() )
+        return reply( player, "Enlist in a Grand Company first." );
+
+      const auto rank = player.getGcRankArray()[ gc - 1 ];
+      const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + gc - 1 );
+      const auto balance = player.getCurrency( currency );
+      // Further promotions require hunting log and mission checks.
+      constexpr uint32_t promotions[] = { 0, 2000, 3000, 4000 };
+      constexpr uint32_t issuanceCost = 200;
+      constexpr uint32_t issuances[] = { 6017, 6018, 6019 };
+      const auto item = issuances[ gc - 1 ];
+
+      if( option == "issuance" )
+      {
+        if( !rank || player.hasMount( 1 ) || stock( player, item ) )
+          return reply( player, "You cannot purchase another chocobo issuance." );
+        if( balance < issuanceCost )
+          return reply( player, "You need 200 company seals for a chocobo issuance." );
+        if( !player.addItem( item ) )
+          return reply( player, "Make room in your inventory first." );
+        player.removeCurrency( currency, issuanceCost );
+        return reply( player, "Purchased " + name( item ) + "." );
+      }
+
+      if( option == "promote" )
+      {
+        if( !rank || rank >= std::size( promotions ) )
+          return reply( player, "No further seal-only promotions are available." );
+        if( balance < promotions[ rank ] )
+          return reply( player, "Promotion requires " + std::to_string( promotions[ rank ] ) + " company seals." );
+        player.removeCurrency( currency, promotions[ rank ] );
+        player.setGrandCompanyRankAt( gc - 1, rank + 1 );
+        return reply( player, "You have been promoted to rank " + std::to_string( rank + 1 ) + "." );
+      }
+
+      reply( player, "Rank " + std::to_string( rank ) + " with " + std::to_string( balance ) +
+                     " company seals. Use !company promote or !company issuance." );
     }
 
     const std::vector< Node >& nodes()
@@ -328,6 +371,53 @@ namespace Sapphire::World::Workshop
     }
   }
 
+  namespace
+  {
+    bool canWork( Entity::Player& player, const Activity& state, uint64_t now )
+    {
+      return player.isLoadingComplete() && player.isAlive() && !player.isInCombat() && !player.isOccupiedByEvent() &&
+             !player.hasAction() && !player.hasCondition( Common::PlayerCondition::BoundByDuty ) && now >= state.ready;
+    }
+
+    bool hasTool( Entity::Player& player )
+    {
+      auto pTool = player.getEquippedWeapon();
+      return pTool && pTool->getDurability();
+    }
+  }
+
+  void startCraft( Entity::Player& player, uint32_t mode, uint32_t recipe, uint32_t count )
+  {
+    if( !Common::isOfflineSession() || mode == 4 )
+      return;
+
+    // 3.3 sends mode, recipe and batch count. Only single synthesis supplies no batch count.
+    if( mode || count || !recipe || recipe > UINT16_MAX )
+      return reply( player, "Only single synthesis is available." );
+
+    const auto now = Common::Util::getTimeMs();
+    auto& state = activities[ player.getId() ];
+    if( !canWork( player, state, now ) || !hasTool( player ) )
+      return reply( player, "You cannot synthesize right now." );
+
+    craft( player, state, recipe, now, 1 );
+  }
+
+  void openGatheringLog( Entity::Player& player )
+  {
+    if( !Common::isOfflineSession() ||
+        ( player.getClass() != Common::ClassJob::Miner && player.getClass() != Common::ClassJob::Botanist ) )
+      return;
+
+    const auto now = Common::Util::getTimeMs();
+    auto& state = activities[ player.getId() ];
+    if( now < state.nextHint || !canWork( player, state, now ) || !hasTool( player ) )
+      return;
+
+    state.nextHint = now + 10000;
+    gather( player, state, 0, now );
+  }
+
   bool handleCommand( Entity::Player& player, const std::string& message )
   {
     if( !Common::isOfflineSession() || message.empty() || message.front() != '!' )
@@ -336,14 +426,20 @@ namespace Sapphire::World::Workshop
     std::string command;
     input >> command;
     if( command != "!gather" && command != "!craft" && command != "!recipes" &&
-        command != "!repair" && command != "!meld" )
+        command != "!repair" && command != "!meld" && command != "!company" )
       return false;
     const auto now = Common::Util::getTimeMs();
     auto& state = activities[ player.getId() ];
-    if( !player.isLoadingComplete() || !player.isAlive() || player.isInCombat() || player.isOccupiedByEvent() ||
-        player.hasAction() || player.hasCondition( Common::PlayerCondition::BoundByDuty ) || now < state.ready )
+    if( !canWork( player, state, now ) )
     {
       reply( player, "You cannot do that right now." );
+      return true;
+    }
+    if( command == "!company" )
+    {
+      std::string option;
+      input >> option;
+      company( player, option );
       return true;
     }
     if( command == "!repair" )
@@ -361,7 +457,7 @@ namespace Sapphire::World::Workshop
       input >> item;
       meld( player, id, item );
     }
-    else if( !player.getEquippedWeapon() || !player.getEquippedWeapon()->getDurability() )
+    else if( !hasTool( player ) )
       reply( player, "Equip a working tool first." );
     else if( command == "!gather" )
       gather( player, state, id, now );

@@ -4,5 +4,9 @@
   { "questId": 66213, "instanceContentId": 2, "unlockSeq": 2, "clearSeq": 255 },
   { "questId": 66196, "instanceContentId": 3, "unlockSeq": 3, "clearSeq": 4 },
   { "questId": 65879, "instanceContentId": 20001, "unlockSeq": 4, "clearSeq": 5, "exitPopRange": 4156164 },
+  { "questId": 66050, "instanceContentId": 1, "unlockSeq": 2, "clearSeq": 3 },
+  { "questId": 66337, "instanceContentId": 6, "unlockSeq": 2, "clearSeq": 3 },
+  { "questId": 66368, "instanceContentId": 8, "unlockSeq": 3, "clearSeq": 4 },
+  { "questId": 66393, "instanceContentId": 20002, "unlockSeq": 2, "clearSeq": 255 },
   { "questId": 65596, "instanceContentId": 10001, "unlockSeq": 0, "clearSeq": 0 }
 ]

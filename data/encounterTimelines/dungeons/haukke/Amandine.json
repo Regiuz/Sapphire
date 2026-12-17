@@ -1,0 +1,122 @@
+{
+  "version": 31,
+  "key": "Amandine",
+  "name": "Amandine",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -18,
+      17,
+      0
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LadyAmandine1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3632938,
+      "hp": 5650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "LadySHandmaiden2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3632940,
+      "hp": 520,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "LadySHandmaiden3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3632944,
+      "hp": 520,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "waves": [
+    {
+      "source": 3632938,
+      "hpMax": 65,
+      "actors": [
+        3632940
+      ],
+      "protectors": []
+    },
+    {
+      "source": 3632938,
+      "hpMax": 35,
+      "actors": [
+        3632944
+      ],
+      "protectors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 422,
+      "actionId": 705,
+      "cooldownMs": 12700,
+      "range": 9,
+      "fallbackPotency": 175,
+      "targetSelf": true
+    },
+    {
+      "nameId": 422,
+      "actionId": 856,
+      "cooldownMs": 7400,
+      "range": 24,
+      "fallbackPotency": 140,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

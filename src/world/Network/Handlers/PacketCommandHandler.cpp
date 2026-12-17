@@ -1,4 +1,5 @@
 #include <Common.h>
+#include <xiv_offline/Workshop.h>
 #include <Network/CommonNetwork.h>
 #include <Network/GamePacket.h>
 #include <Logging/Logger.h>
@@ -414,6 +415,13 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
   switch( data.Id )
   {
+    case PacketCommand::START_CRAFT:
+      World::Workshop::startCraft( player, data.Arg0, data.Arg1, data.Arg2 );
+      break;
+    case PacketCommand::GATHERING_NOTEBOOK_START:
+    case PacketCommand::GATHERING_NOTEBOOK_DIVISION:
+      World::Workshop::openGatheringLog( player );
+      break;
     case PacketCommand::FATE_INIT_CHARACTER_RETURN:
     case PacketCommand::FATE_START:
     case PacketCommand::FATE_INIT_RETURN:

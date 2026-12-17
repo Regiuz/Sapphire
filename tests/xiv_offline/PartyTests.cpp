@@ -2,6 +2,7 @@
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
 #include "OfflineRules.h"
+#include <Manager/DebugCommandMgr.h>
 
 #include <algorithm>
 #include <chrono>
@@ -453,6 +454,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   handleCommand( *pOwner, "!vparty call all" );
   if( pFullParty->PartyCount != 8 )
     return false;
+  persist( partyFolder + "123.parties", "37 0" );
+  if( !handleCommand( *pOwner, "!vparty save full" ) ||
+      !handleCommand( *pOwner, "!vparty call light" ) || pFullParty->PartyCount != 4 ||
+      !rosters.at( 123 ).companions[ 5 ].pActor || rosters.at( 123 ).companions[ 1 ].pActor ||
+      !handleCommand( *pOwner, "!vparty full" ) || pFullParty->PartyCount != 8 )
+    return false;
+  persist( partyFolder + "123.parties", "0 0" );
   handleCommand( *pOwner, "!vparty dismiss K'ara Moon" );
   if( find( FIRST_COMPANION_ID + 6 ) || pFullParty->PartyCount != 7 )
     return false;
@@ -791,8 +799,23 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto pausedAt = pCreated->getPos();
   update( *pOwner, 4200 );
   if( pCreated->isAutoattackOn() || Common::Util::distance( pausedAt, pCreated->getPos() ) > 0.01f ||
-      !handleCommand( *pOwner, "!conditions" ) )
+      handleCommand( *pOwner, "!conditions" ) )
     return false;
+  Manager::DebugCommandMgr commands;
+  char moveUp[] = "nudge 1 u";
+  const auto height = pOwner->getPos().y;
+  commands.execCommand( moveUp, *pOwner );
+  if( pOwner->getPos().y != height )
+    return false;
+  pOwner->setGmRank( 90 );
+  commands.execCommand( moveUp, *pOwner );
+  const bool allowed = handleCommand( *pOwner, "!conditions" ) && pOwner->getPos().y == height + 1.f;
+  pOwner->getPos().y = height;
+  pOwner->setGmRank( 0 );
+  commands.execCommand( moveUp, *pOwner );
+  if( !allowed || pOwner->getPos().y != height )
+    return false;
+  Logger::info( "GM command rejection, explicit grant and revocation passed" );
   eventsMgr.handleReturnEventScene( *pOwner, 0x90001, 1, 0, 0, {} );
   update( *pOwner, nextSwing );
   resolveHits();

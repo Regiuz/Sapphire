@@ -1,0 +1,60 @@
+{
+  "version": 31,
+  "key": "InfernoDrake",
+  "name": "InfernoDrake",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -9,
+      6,
+      -91
+    ],
+    "radius": 32,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "InfernoDrake1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4102301,
+      "hp": 4150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1284,
+      "actionId": 517,
+      "cooldownMs": 8700,
+      "range": 7,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

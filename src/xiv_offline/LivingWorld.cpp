@@ -277,10 +277,17 @@ namespace
   {
     if( !pMob || !pMob->isAlive() || !visitor.isAlive() || pMob->getTerritoryId() != visitor.getTerritoryId() ||
         !owner.isInRangeSet( pMob ) || pMob->getId() == owner.getTargetId() ||
-        pMob->getFateId() || pMob->getBoundEncounterId() || pMob->getTriggerOwnerId() || pMob->getBoundInstanceId() ||
+        ( pMob->getFateId() ? pMob->getFateId() != owner.getFateId() : pMob->getBoundEncounterId() != 0 ) ||
+        pMob->getTriggerOwnerId() || pMob->getBoundInstanceId() ||
         pMob->getRank() || pMob->getEnemyType() == Common::Friendly || pMob->getState() == Entity::BNpcState::Retreat ||
         pMob->getInvincibilityType() != Common::InvincibilityNone ||
         pMob->hasFlag( Entity::Untargetable | Entity::Invisible | Entity::Invincible | Entity::StayAlive ) )
+      return false;
+
+    // A public event may only attract visitors while the observer participates.
+    // Leave bosses, personal objectives and the last hits on claimed enemies alone.
+    if( pMob->getFateId() && ( pMob->getLevel() + 2 < visitor.getEffectiveLevel() ||
+                              visitor.getEffectiveLevel() + 1 < pMob->getLevel() ) )
       return false;
 
     // Two visitors hunting together may share a claim. Never inherit a player,
@@ -309,7 +316,7 @@ namespace
     Entity::BNpcPtr pTarget;
     for( const auto& pMob : enemies )
     {
-      if( !available( state, owner, *traveller.pActor, pMob ) || ( base && pMob->getBNpcBaseId() != base ) ||
+      if( !available( state, owner, *traveller.pActor, pMob ) || ( base && ( pMob->getFateId() || pMob->getBNpcBaseId() != base ) ) ||
           pMob->getLevel() > traveller.pActor->getLevel() + 1 ||
           ( !base && pMob->getLevel() + 10 < traveller.pActor->getLevel() ) ||
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 10.f ||
@@ -325,6 +332,7 @@ namespace
     if( !pTarget )
       return false;
 
+    traveller.pActor->setFateId( pTarget->getFateId() );
     traveller.enemy = pTarget;
     traveller.huntUntil = tick + 65000;
     traveller.nextPlan = tick;
@@ -349,6 +357,7 @@ namespace
         partner.assignment = {};
         partner.step = 0;
         partner.assignment.steps.push_back( { Activity::Hunt, pTarget->getPos() } );
+        partner.pActor->setFateId( pTarget->getFateId() );
         partner.enemy = pTarget;
         partner.huntUntil = traveller.huntUntil;
         partner.nextPlan = tick + 400 + state.random() % 850;
@@ -392,6 +401,33 @@ namespace
 
     t.step = 0;
     const bool departing = tick >= t.departAt;
+    if( !state.area.duties.empty() && ( departing || state.random() % 4 == 0 ) )
+    {
+      for( const auto& duty : state.area.duties )
+      {
+        const auto& destination = duty.steps.front().position;
+        if( t.pActor->getEffectiveLevel() < duty.level || Common::Util::distance( from, destination ) > 80.f ||
+            !travel( state, slot, destination, tick ) )
+          continue;
+
+        t.assignment = duty;
+        for( size_t i = 0; i < state.travellers.size(); ++i )
+        {
+          auto& partner = state.travellers[ i ];
+          if( i == slot || !partner.pActor || !partner.pActor->isAlive() || partner.huntUntil ||
+              !partner.assignment.steps.empty() || partner.pActor->getEffectiveLevel() < duty.level ||
+              Common::Util::distance( from, partner.pActor->getPos() ) > 20.f )
+            continue;
+          if( travel( state, i, destination, tick ) )
+          {
+            partner.assignment = duty;
+            partner.step = 0;
+            break;
+          }
+        }
+        return;
+      }
+    }
     if( !departing && seekEnemy( state, t, owner, enemies, 0, tick, 8.f ) )
     {
       t.assignment.steps.push_back( { Activity::Hunt, t.enemy.lock()->getPos() } );
@@ -460,6 +496,7 @@ namespace
   {
     if( auto pEnemy = t.enemy.lock(); pEnemy && pEnemy->hateListHasActor( t.pActor ) )
       pEnemy->deaggro( t.pActor );
+    t.pActor->setFateId( 0 );
     t.enemy.reset();
     t.huntUntil = 0;
     t.defeated = false;
@@ -781,6 +818,13 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
         continue;
       }
 
+      if( goal.activity == Activity::Duty )
+      {
+        // Visitors depart independently. Never reserve a slot or award a clear on the observer's behalf.
+        retire( owner, state, i );
+        t.nextPlan = tickCount + 13000 + state.random() % 20000;
+        continue;
+      }
       if( goal.activity != Activity::Travel )
       {
         const auto delta = goal.position - position;

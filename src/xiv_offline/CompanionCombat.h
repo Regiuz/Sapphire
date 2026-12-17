@@ -47,6 +47,55 @@ namespace Sapphire::World::CompanionCombat
     }
   }
 
+  inline uint16_t cleanseAction( Common::ClassJob job )
+  {
+    using Common::ClassJob;
+    switch( job )
+    {
+      case ClassJob::Conjurer:
+      case ClassJob::Whitemage:
+        return 126; // Esuna
+      case ClassJob::Scholar:
+        return 187; // Leeches
+      case ClassJob::Astrologian:
+        return 3602; // Exalted Detriment
+      default:
+        return 0;
+    }
+  }
+
+  inline uint16_t interruptAction( Entity::Player& player, Entity::BNpc& enemy, const Recasts& recasts, uint64_t tick )
+  {
+    const auto pCast = enemy.getCurrentAction();
+    if( enemy.getRank() || !pCast || pCast->isInterrupted() || !pCast->getCastTimeRest() )
+      return 0;
+
+    using Common::ClassJob;
+    uint16_t id = 0;
+    switch( player.getClass() )
+    {
+      case ClassJob::Gladiator:
+      case ClassJob::Paladin:
+        id = 16; // Shield Bash
+        break;
+      case ClassJob::Marauder:
+      case ClassJob::Warrior:
+        id = 39; // Brutal Swing
+        break;
+      case ClassJob::Lancer:
+      case ClassJob::Dragoon:
+        id = 82; // Leg Sweep
+        break;
+      case ClassJob::Archer:
+      case ClassJob::Bard:
+        id = 109; // Blunt Arrow
+        break;
+      default:
+        return 0;
+    }
+    return ready( player, id, recasts, tick ) ? id : 0;
+  }
+
   inline bool needsRefresh( Entity::Chara& target, uint32_t sourceId, uint16_t status )
   {
     for( const auto& [ slot, pEffect ] : target.getStatusEffectMap() )

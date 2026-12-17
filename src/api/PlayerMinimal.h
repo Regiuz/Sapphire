@@ -190,7 +190,7 @@ namespace Sapphire::Api
     std::map< uint8_t, uint16_t > m_classMap;
     uint8_t m_look[26];
 
-    uint8_t m_gmRank;
+    uint8_t m_gmRank{};
     bool m_gmInvis;
 
     char m_name[34];

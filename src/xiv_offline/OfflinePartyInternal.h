@@ -76,6 +76,7 @@ namespace Sapphire::World::OfflinePartyDetail
 
   extern std::map< uint64_t, Roster > rosters;
   extern std::string partyFolder;
+  OfflineRoster::Parties readParties( uint64_t characterId );
 
   std::shared_ptr< Network::Packets::WorldPackets::Server::MoveActorPacket >
   moveCompanion( Entity::Player& member, const Common::Vector3& dest, float speed );

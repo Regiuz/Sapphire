@@ -1,0 +1,74 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Tinykey"
+      ],
+      "open": [
+        "Lockeddoor",
+        "Lockeddoor_1",
+        "Lockeddoor_2",
+        "Lockeddoor_3"
+      ]
+    },
+    {
+      "encounter": "Claviger"
+    },
+    {
+      "objects": [
+        "Greenkey"
+      ],
+      "open": [
+        "IvyDoor",
+        "Lockeddoor_4",
+        "Lockeddoor_5",
+        "Lockeddoor_6",
+        "Lockeddoor_7"
+      ],
+      "sequence": 1,
+      "checkpoint": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "objects": [
+        "Yellowkey"
+      ],
+      "open": [
+        "CarnationDoor"
+      ]
+    },
+    {
+      "encounter": "StewardAndJester",
+      "open": [
+        "LilyDoor",
+        "Sealedbarrier"
+      ],
+      "sequence": 2,
+      "checkpoint": [
+        17,
+        -19,
+        4
+      ]
+    },
+    {
+      "encounter": "Amandine"
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "Claviger",
+      "table": "dungeon_early"
+    },
+    {
+      "encounter": "StewardAndJester",
+      "table": "dungeon_middle"
+    },
+    {
+      "encounter": "Amandine",
+      "table": "dungeon_final"
+    }
+  ]
+}

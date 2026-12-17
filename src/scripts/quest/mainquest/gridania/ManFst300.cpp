@@ -274,13 +274,12 @@ private:
 
   void Scene00001( World::Quest& quest, Entity::Player& player )
   {
-    eventMgr().playQuestScene( player, getId(), 1, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI, bindSceneReturn( &ManFst300::Scene00001Return ) );
+    eventMgr().playQuestScene( player, getId(), 1, CONDITION_CUTSCENE | HIDE_UI, bindSceneReturn( &ManFst300::Scene00001Return ) );
   }
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
     quest.setSeq( Seq1 );
-    //TODO:Doesn't fade back in? Is it waiting for warp? I don't think so.
   }
 
   //////////////////////////////////////////////////////////////////////

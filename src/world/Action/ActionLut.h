@@ -57,6 +57,8 @@ namespace Sapphire::World::Action
     StatusEffect statuses;
     uint16_t potencyStatus{};
     uint16_t enhancedPotency{};
+    bool cleanse{};
+    bool interruptCast{};
 
     bool isValid() const;
   };
