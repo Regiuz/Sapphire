@@ -381,8 +381,9 @@ TerritoryPtr TerritoryMgr::createQuestBattle( uint32_t questId, uint16_t questBa
 
     auto instanceId = getNextInstanceId();
     auto pZone = make_QuestBattle( pQuestBattleInfo, teriId, instanceId,
-                                                     pTeri->getString( pTeri->data().Name ), questName, questBattleId );
-    pZone->init();
+                                   pTeri->getString( pTeri->data().Name ), questName, questBattleId, questId );
+    if( !pZone->init() )
+      return nullptr;
 
     m_questBattleIdToInstanceMap[ questBattleId ][ pZone->getGuId() ] = pZone;
     m_guIdToTerritoryPtrMap[ pZone->getGuId() ] = pZone;

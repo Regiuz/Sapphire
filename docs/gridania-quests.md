@@ -39,6 +39,8 @@ attempt at the same quest step.
 
 | Quest | What to check in the client |
 | --- | --- |
+| Chasing Shadows (65981) | Let Yda and Papalymo engage the elm. Check three waves of bulbs, then take the Magicked Blade to Galfrid. |
+| Spirithold Broken (65665) | Dodge the golem's cone and circle attacks. Check the return scene after its defeat. |
 | Leia's Legacy (65697) | Protect Kuplu Kopo. Defeat Janremi and all three hedge knights, then speak to Kuplu in Central Shroud to collect the egg. Check that losing Kuplu causes failure. |
 | To Guard a Guardian (65983) | Defeat Quzal early or clear the Ixal waves and wait for Blanga. Watch the transition, defeat the gargoyle and masked mage, then check the return scene in Central Shroud. |
 

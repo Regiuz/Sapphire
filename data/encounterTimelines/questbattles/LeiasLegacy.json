@@ -51,7 +51,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ambush"},
       "layoutId": 2319772,
-      "hp": 195,
+      "hp": 127,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],

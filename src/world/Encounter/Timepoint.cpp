@@ -207,8 +207,10 @@ namespace Sapphire::World::Encounter
         if( pos.size() < 3 )
           pos.resize( 3 );
 
-        m_pData = std::make_shared< TimepointDataAction >( sourceRef, targetRef, actionId, targetType,
-                                                           selectorRef, selectorIndex, pos[ 0 ], pos[ 1 ], pos[ 2 ] );
+        auto pAction = std::make_shared< TimepointDataAction >( sourceRef, targetRef, actionId, targetType,
+                                                               selectorRef, selectorIndex, pos[ 0 ], pos[ 1 ], pos[ 2 ] );
+        pAction->m_fallbackPotency = dataJ.value( "fallbackPotency", uint16_t{ 0 } );
+        m_pData = pAction;
       }
       break;
       case TimepointDataType::SetPos:
@@ -766,7 +768,7 @@ namespace Sapphire::World::Encounter
         if( pActionData->m_targetType == ActionTargetType::SelectorPos || pActionData->m_targetType == ActionTargetType::FixedPos )
           actionMgr.handlePlacedAction( *pBNpc, pActionData->m_actionId, pos, 0, targetId );
         else
-          actionMgr.handleTargetedAction( *pBNpc, pActionData->m_actionId, targetId, 0 );
+          actionMgr.handleTargetedAction( *pBNpc, pActionData->m_actionId, targetId, 0, pActionData->m_fallbackPotency );
       }
       break;
       case TimepointDataType::SetPos:

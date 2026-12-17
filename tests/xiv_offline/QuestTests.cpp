@@ -1,5 +1,7 @@
 #include "TestSuites.h"
 #include "Action/Action.h"
+#include "Action/ActionLut.h"
+#include "Math/CalcStats.h"
 #include "Notifications/PlayerEvents.h"
 
 #include <Actor/Player.h>
@@ -20,13 +22,15 @@
 #include <Exd/ExdData.h>
 #include <Territory/QuestBattle.h>
 #include <Territory/InstanceObjectCache.h>
+#include <unordered_set>
 
 using namespace Sapphire;
 using namespace Sapphire::World;
 
 namespace Sapphire::World::Tests
 {
-  bool testQuestBattle( uint32_t questId, uint16_t battleId, bool wipe )
+  static bool testQuestBattle( uint32_t questId, uint16_t battleId, const char* key, uint8_t entry, bool wipe,
+                               bool clearEscort = false )
   {
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
     auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -59,7 +63,10 @@ namespace Sapphire::World::Tests
     const bool leia = battleId == 14;
     const bool copper = battleId == 44;
     const bool inferno = battleId == 45;
-    const uint8_t entry = shadows ? 1 : copper ? 4 : leia ? 3 : 2;
+    const bool spirithold = battleId == 15;
+    const bool gladiator = battleId == 19;
+    const bool grotto = battleId == 35;
+    const bool sultantree = battleId == 37;
     auto& quest = pPlayer->getQuestByIndex( 0 );
     quest = World::Quest( static_cast< uint16_t >( questId ), entry, 0 );
 
@@ -83,23 +90,59 @@ namespace Sapphire::World::Tests
     auto scene = [ & ]( uint16_t id ) {
       events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
     };
-    scene( 1 );
+    if( gladiator )
+      events.checkEvent( *pPlayer, director );
+    else
+      scene( 1 );
     auto now = Common::Util::getTimeMs();
     pBattle->onUpdate( now );
     now += pBattle->instanceStartDelay;
     pBattle->onUpdate( now );
     scene( 60000 );
-    const auto key = shadows   ? "ChasingShadows"
-                     : copper  ? "IntoaCopperHell"
-                     : inferno ? "LordoftheInferno"
-                     : leia    ? "LeiasLegacy"
-                               : "ToGuardaGuardian";
     auto pEncounter = pBattle->getEncounter( key );
     if( !pEncounter || pBattle->getState() != Event::Director::DutyInProgress )
       return failed( __LINE__ );
+    const auto definition = Encounter::EncounterDefinition::load( std::string( "questbattles/" ) + key );
+    if( definition.version != 31 || definition.participants.empty() )
+      return failed( __LINE__ );
+    // Sample the real attack and mitigation calculations against a character at quest level.
+    // Keep this separate from the actor whose HP is manipulated to test the duty triggers.
+    const auto pQuest = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( questId );
+    auto pTarget = std::make_shared< Entity::Player >();
+    pTarget->initInventory();
+    pTarget->setLookAt( Common::CharaLook::Tribe, 1 );
+    pTarget->setClassJob( gladiator ? Common::ClassJob::Gladiator : Common::ClassJob::Lancer );
+    pTarget->setLevel( static_cast< uint8_t >( pQuest->data().ClassLevel ) );
+    pTarget->calculateStats();
+    const auto targetHp = Math::CalcStats::calculateMaxHp( *pTarget );
+    std::unordered_set< uint32_t > checked;
+    uint32_t maxHit = 0;
+    bool validStats = true;
     auto advance = [ & ]( uint64_t delta = 100 ) {
       now += delta;
       pEncounter->update( now );
+      for( const auto& npc : definition.participants )
+      {
+        auto pNpc = pEncounter->getBNpc( npc.layoutId );
+        if( !pNpc || !checked.insert( npc.layoutId ).second )
+          continue;
+        if( pNpc->getMaxHp() != npc.hp )
+        {
+          Logger::error( "{} layout {} expected {} HP, got {}", key, npc.layoutId, npc.hp, pNpc->getMaxHp() );
+          validStats = false;
+        }
+        if( npc.type == Common::BNpcType::Enemy )
+        {
+          Action::Action attack( pNpc, 7, 0 );
+          attack.init();
+          auto damage = attack.calcDamage( Action::ActionLut::getEntry( 7 ).potency ).first;
+          const auto type = static_cast< uint8_t >( std::abs( attack.getActionData()->data().AttackType ) );
+          damage = Math::CalcStats::calcBNpcDamageTaken( *pNpc, *pTarget, damage, type );
+          if( !damage || damage >= targetHp )
+            validStats = false;
+          maxHit = std::max( maxHit, damage );
+        }
+      }
     };
     auto actor = [ & ]( uint32_t layout ) { return pEncounter->getBNpc( layout ); };
     auto defeat = [ & ]( std::initializer_list< uint32_t > layouts ) {
@@ -113,7 +156,104 @@ namespace Sapphire::World::Tests
       return true;
     };
     advance();
-    if( shadows )
+    if( grotto || sultantree )
+    {
+      const auto boss = grotto ? 4083604u : 4077147u;
+      const auto ally = grotto ? 4083622u : 4077150u;
+      const auto first = grotto ? 4083606u : 4077151u;
+      const auto second = grotto ? 4083608u : 4077427u;
+      auto pBoss = actor( boss );
+      auto pAlly = actor( ally );
+      if( !pBoss || !pAlly || pBoss->getMaxHp() != ( grotto ? 6196 : 10571 ) || pBoss->hateListGetHighest() != pAlly ||
+          pAlly->hateListGetHighest() != pBoss || actor( first ) || actor( second ) )
+        return failed( __LINE__ );
+
+      pBoss->setHp( pBoss->getMaxHp() * ( grotto ? 75 : 70 ) / 100 );
+      advance();
+      if( !actor( first ) || actor( first )->getMaxHp() != 100 || actor( first )->hateListGetHighest() != pPlayer ||
+          !actor( first + 1 ) || actor( second ) )
+        return failed( __LINE__ );
+
+      if( wipe )
+      {
+        pPlayer->setHp( 0 );
+        pBattle->onUpdate( now );
+      }
+      else
+      {
+        pPlayer->setHp( 40 );
+        advance( 1200 );
+        if( !pAlly->getCurrentAction() || pAlly->getCurrentAction()->getId() != 120 || actor( second ) ||
+            !defeat( { first, first + 1 } ) )
+          return failed( __LINE__ );
+        pBoss->setHp( pBoss->getMaxHp() * ( grotto ? 25 : 40 ) / 100 );
+        advance();
+        if( !actor( second ) || actor( second )->getMaxHp() != ( grotto ? 75 : 100 ) ||
+            !defeat( { boss, second, second + 1, second + 2 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( pBattle->getState() != Event::Director::DutyInProgress || !defeat( { second + 3 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+    }
+    else if( gladiator )
+    {
+      auto pBruce = actor( 3977801 );
+      auto pEnemy = actor( 3977803 );
+      if( !pBruce || !pEnemy || pEnemy->getMaxHp() != 160 || pEnemy->hateListGetHighest() != pPlayer ||
+          actor( 3977807 ) || actor( 3983981 ) )
+        return failed( __LINE__ );
+      pPlayer->setHp( 40 );
+      if( wipe )
+      {
+        pEnemy->hateListAdd( pBruce, 2000 );
+        advance( 1200 );
+        if( pBruce->getCurrentAction() )
+          return failed( __LINE__ );
+        pBruce->setHp( 0 );
+        advance();
+      }
+      else
+      {
+        advance( 1200 );
+        if( !pBruce->getCurrentAction() || pBruce->getCurrentAction()->getId() != 120 ||
+            !defeat( { 3977803, 3977804, 3977805 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( actor( 3983981 ) || !defeat( { 3977807, 3977808, 3977809 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( !actor( 3983981 ) || actor( 3983981 )->getMaxHp() != 780 || !defeat( { 3983981 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+    }
+    else if( spirithold )
+    {
+      auto pGolem = actor( 3869528 );
+      if( !pGolem || pGolem->getMaxHp() != 900 || pGolem->hateListGetHighest() != pPlayer )
+        return failed( __LINE__ );
+      if( wipe )
+      {
+        pBattle->onUpdate( now + pBattle->getQuestBattleDetails()->data().LimitTime * 60000ULL );
+      }
+      else
+      {
+        pGolem->setHp( 540 );
+        advance();
+        if( !pGolem->getCurrentAction() || pGolem->getCurrentAction()->getId() != 445 )
+          return failed( __LINE__ );
+        pGolem->setCurrentAction( nullptr );
+        pGolem->setHp( 270 );
+        advance();
+        if( !pGolem->getCurrentAction() || pGolem->getCurrentAction()->getId() != 482 )
+          return failed( __LINE__ );
+        pGolem->setHp( 0 );
+        advance();
+      }
+    }
+    else if( shadows )
     {
       auto pElm = actor( 3802315 );
       auto pYda = actor( 3802271 );
@@ -164,12 +304,6 @@ namespace Sapphire::World::Tests
         pPlayer->setHp( 0 );
         pBattle->onUpdate( now );
       }
-      else if( wipe )
-      {
-        if( !defeat( { 4098749 } ) )
-          return failed( __LINE__ );
-        advance();
-      }
       else if( copper )
       {
         if( !defeat( { 4094987, 4094990, 4094992 } ) )
@@ -188,10 +322,24 @@ namespace Sapphire::World::Tests
           return failed( __LINE__ );
         advance();
         advance();
-        if( !defeat( { 4098839, 4098840, 4098842, 4098886, 4098887, 4098888, 4098889, 4098741 } ) )
+        auto pHighcant = actor( 4098741 );
+        if( !pHighcant || pHighcant->getMaxHp() != 11360 )
           return failed( __LINE__ );
-        advance();
-        advance();
+        advance( 30000 );
+        if( pBattle->getState() != Event::Director::DutyInProgress )
+          return failed( __LINE__ );
+        if( clearEscort )
+        {
+          if( !defeat( { 4098839, 4098840, 4098842, 4098886, 4098887, 4098888, 4098889 } ) )
+            return failed( __LINE__ );
+          advance();
+        }
+        else
+        {
+          if( wipe && !defeat( { 4098749 } ) )
+            return failed( __LINE__ );
+          advance( 31000 );
+        }
       }
     }
     else if( leia )
@@ -271,7 +419,14 @@ namespace Sapphire::World::Tests
       }
     }
 
-    if( quest.getSeq() != entry || !pBattle->getBNpcs().empty() )
+    if( !wipe )
+    {
+      Logger::info( "{} checked {}/{} layouts, highest sampled attack {} against level {} with {} HP",
+                    key, checked.size(), definition.participants.size(), maxHit, pTarget->getLevel(), targetHp );
+      if( checked.size() != definition.participants.size() )
+        return failed( __LINE__ );
+    }
+    if( !validStats || quest.getSeq() != entry || !pBattle->getBNpcs().empty() )
       return failed( __LINE__ );
     if( wipe )
     {
@@ -290,7 +445,7 @@ namespace Sapphire::World::Tests
       events.eventFinish( *pPlayer, director, 1 );
     }
     pBattle->onLeaveTerritory( *pPlayer );
-    if( !wipe )
+    if( !wipe && !grotto && !sultantree && !spirithold && !gladiator )
     {
       const uint16_t territory = copper ? 130 : inferno ? 146
                                                         : 148;
@@ -374,6 +529,37 @@ namespace Sapphire::World::Tests
     }
     Logger::info( "Quest battle {} timeline {} passed", battleId, wipe ? "failure" : "retry and completion" );
     return pBattle->getEncounters().empty() && !pBattle->getPlayerPtr();
+  }
+
+  bool testQuestBattles()
+  {
+    struct Battle
+    {
+      uint32_t quest;
+      uint16_t id;
+      const char* key;
+      uint8_t sequence;
+    };
+    constexpr Battle battles[] = {
+      { 65981, 11, "ChasingShadows", 1 },
+      { 65983, 12, "ToGuardaGuardian", 2 },
+      { 65697, 14, "LeiasLegacy", 3 },
+      { 65665, 15, "SpiritholdBroken", 3 },
+      { 65797, 19, "UldahsMostWanted", 4 },
+      { 66079, 35, "LurkersintheGrotto", 1 },
+      { 66086, 37, "UnderneaththeSultantree", 1 },
+      { 66196, 44, "IntoaCopperHell", 4 },
+      { 65879, 45, "LordoftheInferno", 2 }
+    };
+    for( const auto& battle : battles )
+    {
+      if( !testQuestBattle( battle.quest, battle.id, battle.key, battle.sequence, true ) ||
+          !testQuestBattle( battle.quest, battle.id, battle.key, battle.sequence, false ) )
+        return false;
+      if( battle.id == 45 && !testQuestBattle( battle.quest, battle.id, battle.key, battle.sequence, false, true ) )
+        return false;
+    }
+    return true;
   }
 
   bool testGridaniaQuests( Sapphire::Territory& zone )

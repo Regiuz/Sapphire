@@ -107,7 +107,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098775,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -126,7 +126,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098776,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -145,7 +145,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098777,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -164,7 +164,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098783,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -183,7 +183,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098784,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -202,7 +202,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098791,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -221,7 +221,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098792,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -240,7 +240,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098866,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -259,7 +259,7 @@
         "spawnEvent": "Wave1"
       },
       "layoutId": 4098871,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -278,7 +278,7 @@
         "spawnEvent": "Wave2"
       },
       "layoutId": 4098806,
-      "hp": 220,
+      "hp": 503,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -297,7 +297,7 @@
         "spawnEvent": "Wave2"
       },
       "layoutId": 4098810,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -316,7 +316,7 @@
         "spawnEvent": "Wave2"
       },
       "layoutId": 4098819,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -335,7 +335,7 @@
         "spawnEvent": "Wave2"
       },
       "layoutId": 4098821,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -354,7 +354,7 @@
         "spawnEvent": "Wave2"
       },
       "layoutId": 4098823,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -373,7 +373,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098839,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -392,7 +392,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098840,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -411,7 +411,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098842,
-      "hp": 220,
+      "hp": 247,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -430,7 +430,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098886,
-      "hp": 220,
+      "hp": 503,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -449,7 +449,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098887,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -468,7 +468,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098888,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -487,7 +487,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098889,
-      "hp": 220,
+      "hp": 433,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -506,7 +506,7 @@
         "spawnEvent": "Wave3"
       },
       "layoutId": 4098741,
-      "hp": 1200,
+      "hp": 11360,
       "flags": [
         "NoRoam",
         "NoDeaggro"
@@ -830,7 +830,7 @@
       },
       {
         "id": 3,
-        "name": "Defeat Highcant and his escort",
+        "name": "Survive the final assault",
         "onEnter": [
           {
             "type": "mechanic",
@@ -943,7 +943,23 @@
           }
         ],
         "onExit": [],
-        "schedules": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Ambush",
+            "description": "End the stand against Highcant if the sergeant survives",
+            "loopType": "none",
+            "loopCount": 0,
+            "loopIntervalMs": 0,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 60000,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 2, "requireAlive": "Sergeant"}}
+              }
+            ]
+          }
+        ],
         "triggers": [
           {
             "id": 1,
@@ -981,8 +997,7 @@
                 "Assault3_4",
                 "Assault3_5",
                 "Assault3_6",
-                "Assault3_7",
-                "Highcant"
+                "Assault3_7"
               ]
             },
             "action": {
@@ -994,7 +1009,8 @@
                   "instance": "duty",
                   "function": "finish",
                   "args": {
-                    "scene": 2
+                    "scene": 2,
+                    "requireAlive": "Sergeant"
                   }
                 }
               }

@@ -150,6 +150,7 @@ namespace Sapphire::World::Encounter
   {
     std::string m_sourceRef;
     uint32_t m_actionId;
+    uint16_t m_fallbackPotency{ 0 };
     ActionTargetType m_targetType;
     std::string m_selectorRef;
     int32_t m_selectorIndex;

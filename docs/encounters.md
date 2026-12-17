@@ -45,6 +45,16 @@ with `QuestBattle::setTimeline` during initialization. The quest battle director
 starts it once the player is ready. The territory ticks it alongside other
 encounters. Player defeat or expiry of the QuestBattle sheet time limit fails
 the duty. The quest advances through its completion callback after the final scene.
+The initiating quest supplies the quest ID because the client battle row can
+reference another event handler. Pass zero as the second argument to
+`setTimeline` for battles without an opening scene. Initialization rejects
+scripts with no timeline before registering an instance or transferring a player.
+
+Keep spawns, HP, targeting and phase changes in the version 31 definition.
+The encounter applies each actor's HP after the BNpc calculates its base stats.
+For targeted `castAction` timepoints, `fallbackPotency` supplies damage only
+when the action table has no usable effects. Spirithold Broken uses this for
+True Grit and Plaincracker.
 
 Use a territory timeline with ambient completion and a `director` phase list.
 The `allDefeated` trigger takes an array of BNpc names in `paramData.actors`.
@@ -54,9 +64,28 @@ within a phase, so the protection failure in Leia's Legacy precedes victory.
 The `QuestBattleObjectives` mechanic provides four operations.
 
 - `wave` emits a spawn event, then assigns each actor in `engage` a list of opponents in priority order. The reserved target `player` refers to the duty participant.
-- `heal` casts the configured action on the friendly target with the lowest HP percentage below the threshold and within 30 yalms.
+- `heal` casts the configured action on the friendly target with the lowest HP percentage below the threshold and within 30 yalms. Set `requireSafeCaster` to skip a cast if a living enemy has the caster at the top of its hate list.
 - `intermission` removes the current participants, plays a scene and sets the specified director sequence on scene return. A `directorSeqEquals` trigger can then start the next phase.
-- `finish` ends the duty with a closing scene or signals failure with `failed`. Both outcomes clear combatants and pending casts.
+- `finish` ends the duty with a closing scene or signals failure with `failed`. Use `requireAlive` with an actor name to check a protection objective on the victory tick. Both outcomes clear combatants and pending casts.
+
+### Balance and verification
+
+The [quest tests](../tests/xiv_offline/QuestTests.cpp) check the nine playable
+timelines. They compare spawned HP to each definition, sample enemy attacks
+against an unarmoured character at quest level, and drive the encounter through
+failure and completion. Check movement, sustained damage and actual clear times
+in the client as well.
+
+HP references are community observations matched by BNpc base ID. See
+[Beastkin](https://finalfantasy.fandom.com/wiki/Final_Fantasy_XIV_enemies/Beastkin)
+for the Grotto, [Spoken](https://finalfantasy.fandom.com/wiki/Final_Fantasy_XIV_enemies/Spoken)
+for the Ixal and Amalj'aa, and [Disciples of Magic](https://finalfantasy.fandom.com/wiki/Final_Fantasy_XIV_enemies/Disciples_of_Magic)
+for the masked mage and hedge knight conjurer. The client supplies levels,
+sync caps and cast times. Exact patch 3.3 HP, potency and timings remain
+unverified. In particular, the final wave of Lord of the Inferno uses a
+60-second survival window or an earlier clear of the escort. The
+[quest guide](https://www.thonky.com/final-fantasy-xiv/quests/lord-of-the-inferno)
+indicates that Highcant can be ignored.
 
 ## Object phases and encounter rules
 

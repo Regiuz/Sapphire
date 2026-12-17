@@ -21,7 +21,7 @@ namespace Sapphire
                  uint32_t guId,
                  const std::string& internalName,
                  const std::string& contentName,
-                 uint32_t questBattleId );
+                 uint32_t questBattleId, uint32_t questId );
 
     virtual ~QuestBattle() = default;
 
@@ -69,7 +69,7 @@ namespace Sapphire
     void fail();
     void success( uint16_t scene = 6 );
 
-    void setTimeline( const std::string& path );
+    void setTimeline( const std::string& path, uint16_t introScene = 1 );
     void playTransition( uint16_t scene, uint8_t sequence );
 
     uint32_t getCountEnemyBNpc();
@@ -92,11 +92,13 @@ namespace Sapphire
   private:
     std::shared_ptr< Excel::ExcelStruct< Excel::QuestBattle > > m_pBattleDetails;
     uint32_t m_questBattleId;
+    uint32_t m_questId;
     Event::Director::DirectorState m_state;
 
     void stopTimeline();
 
     std::string m_timelinePath;
+    uint16_t m_introScene{ 1 };
     uint64_t m_instanceExpireTime{ 0 };
     uint64_t m_instanceCommenceTime;
     uint64_t m_instanceFailTime;

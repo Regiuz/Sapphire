@@ -64,6 +64,15 @@ public:
     if( !pBattle || !pCaster || !pCaster->isAlive() || pCaster->getCurrentAction() )
       return;
 
+    if( args.value( "requireSafeCaster", false ) )
+    {
+      for( const auto& [ id, pNpc ] : pBattle->getBNpcs() )
+      {
+        if( pNpc->isAlive() && !pNpc->isFriendly( *pCaster ) && pNpc->hateListGetHighest() == pCaster )
+          return;
+      }
+    }
+
     Entity::CharaPtr pLowest;
     auto threshold = args.at( "belowPercent" ).get< uint32_t >();
     for( const auto& name : args.at( "targets" ) )
@@ -99,6 +108,16 @@ public:
   {
     if( auto pBattle = pEncounter->getTeriPtr()->getAsQuestBattle() )
     {
+      // A scheduled victory can coincide with a protected actor dying on the same tick.
+      if( args.contains( "requireAlive" ) )
+      {
+        auto pActor = pack.getBNpcByRef( args.at( "requireAlive" ).get< std::string >(), pEncounter );
+        if( !pActor || !pActor->isAlive() )
+        {
+          pBattle->fail();
+          return;
+        }
+      }
       if( args.contains( "weather" ) )
         pBattle->setWeatherOverride( static_cast< Common::Weather >( args.at( "weather" ).get< uint8_t >() ) );
       if( args.value( "failed", false ) || !pBattle->getPlayerPtr()->isAlive() )

@@ -38,11 +38,12 @@ using namespace Sapphire::World::Manager;
 Sapphire::QuestBattle::QuestBattle( std::shared_ptr< Excel::ExcelStruct< Excel::QuestBattle > > pBattleDetails,
                                     uint16_t territoryType, uint32_t guId,
                                     const std::string& internalName, const std::string& contentName,
-                                    uint32_t questBattleId ) :
+                                    uint32_t questBattleId, uint32_t questId ) :
   Territory( static_cast< uint16_t >( territoryType ), guId, internalName, contentName ),
   Director( Event::Director::QuestBattle, questBattleId ),
   m_pBattleDetails( std::move( pBattleDetails ) ),
   m_questBattleId( questBattleId ),
+  m_questId( questId ),
   m_state( Created ),
   m_instanceCommenceTime( 0 )
 {
@@ -55,7 +56,11 @@ bool Sapphire::QuestBattle::init()
     return false;
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-  scriptMgr.onInstanceInit( *this );
+  if( !scriptMgr.onInstanceInit( *this ) || m_timelinePath.empty() )
+  {
+    Logger::warn( "Quest battle {} has no encounter timeline", m_questBattleId );
+    return false;
+  }
 
   return true;
 }
@@ -108,8 +113,6 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
   if( !m_pPlayer )
     return;
 
-  auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-
   switch( m_state )
   {
     case Created:
@@ -134,23 +137,18 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
 
       m_state = DutyInProgress;
       m_instanceExpireTime = tickCount + m_pBattleDetails->data().LimitTime * 60000ULL;
-      if( !m_timelinePath.empty() )
+      try
       {
-        try
-        {
-          auto definition = World::Encounter::EncounterDefinition::load( m_timelinePath );
-          auto pEncounter = registerEncounterDefinition( definition, getAsQuestBattle() );
-          pEncounter->init();
-          pEncounter->start();
-        }
-        catch( const std::exception& e )
-        {
-          Logger::error( "Cannot start quest battle {}: {}", m_timelinePath, e.what() );
-          fail();
-          break;
-        }
+        auto definition = World::Encounter::EncounterDefinition::load( m_timelinePath );
+        auto pEncounter = registerEncounterDefinition( definition, getAsQuestBattle() );
+        pEncounter->init();
+        pEncounter->start();
       }
-      scriptMgr.onDutyCommence( *this, *m_pPlayer );
+      catch( const std::exception& e )
+      {
+        Logger::error( "Cannot start quest battle {}: {}", m_timelinePath, e.what() );
+        fail();
+      }
       break;
     }
 
@@ -158,7 +156,7 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
       break;
 
     case DutyInProgress:
-      if( !m_timelinePath.empty() && ( !m_pPlayer->isAlive() || tickCount >= m_instanceExpireTime ) )
+      if( !m_pPlayer->isAlive() || tickCount >= m_instanceExpireTime )
       {
         fail();
         break;
@@ -185,9 +183,6 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
       break;
     }
   }
-
-  scriptMgr.onInstanceUpdate( *this, tickCount );
-
   m_lastUpdate = tickCount;
 }
 
@@ -312,18 +307,17 @@ void Sapphire::QuestBattle::onTalk( Sapphire::Entity::Player& player, uint32_t e
 void
 Sapphire::QuestBattle::onEnterTerritory( Entity::Player& player, uint32_t eventId, uint16_t param1, uint16_t param2 )
 {
-  auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-  if( m_timelinePath.empty() )
-  {
-    scriptMgr.onInstanceEnterTerritory( *this, player, eventId, param1, param2 );
-    return;
-  }
-
   if( eventId != getDirectorId() || m_state != Created )
     return;
 
+  if( !m_introScene )
+  {
+    player.setOnEnterEventDone( true );
+    return;
+  }
+
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
-  eventMgr.playScene( player, eventId, 1, NO_DEFAULT_CAMERA | CONDITION_CUTSCENE | HIDE_HOTBAR |
+  eventMgr.playScene( player, eventId, m_introScene, NO_DEFAULT_CAMERA | CONDITION_CUTSCENE | HIDE_HOTBAR |
                                         SILENT_ENTER_TERRI_ENV | SILENT_ENTER_TERRI_BGM | SILENT_ENTER_TERRI_SE |
                                         DISABLE_STEALTH | LOCK_HUD | LOCK_HOTBAR | DISABLE_CANCEL_EMOTE,
     []( Entity::Player& player, const Event::SceneResult& result )
@@ -340,9 +334,10 @@ void Sapphire::QuestBattle::clearDirector( Entity::Player& player )
   player.removeCondition( PlayerCondition::BoundByDuty );
 }
 
-void Sapphire::QuestBattle::setTimeline( const std::string& path )
+void Sapphire::QuestBattle::setTimeline( const std::string& path, uint16_t introScene )
 {
   m_timelinePath = path;
+  m_introScene = introScene;
 }
 
 void Sapphire::QuestBattle::stopTimeline()
@@ -408,7 +403,8 @@ void Sapphire::QuestBattle::fail()
 
 uint32_t Sapphire::QuestBattle::getQuestId() const
 {
-  return m_pBattleDetails->data().Quest;
+  // Some quest battles reference an event handler instead of the initiating quest.
+  return m_questId;
 }
 
 uint32_t Sapphire::QuestBattle::getCountEnemyBNpc()

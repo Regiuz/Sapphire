@@ -1,0 +1,107 @@
+{
+  "version": 31,
+  "key": "SpiritholdBroken",
+  "name": "Spirithold Broken",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ClayGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Opening"},
+      "layoutId": 3869528,
+      "hp": 900,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Spirithold Broken",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {"event": "Opening", "engage": {"ClayGolem": ["player"]}}
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "hpPctLessThan",
+            "paramData": {"sourceActor": "ClayGolem", "hp": 61},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "castAction",
+                "startTime": 0,
+                "data": {
+                  "sourceActor": "ClayGolem",
+                  "actionId": 445,
+                  "targetType": "self",
+                  "selectorName": "",
+                  "selectorIndex": 0,
+                  "fallbackPotency": 130
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "hpPctLessThan",
+            "paramData": {"sourceActor": "ClayGolem", "hp": 31},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "castAction",
+                "startTime": 0,
+                "data": {
+                  "sourceActor": "ClayGolem",
+                  "actionId": 482,
+                  "targetType": "self",
+                  "selectorName": "",
+                  "selectorIndex": 0,
+                  "fallbackPotency": 160
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["ClayGolem"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 6}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
