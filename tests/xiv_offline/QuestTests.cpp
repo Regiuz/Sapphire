@@ -820,6 +820,59 @@ namespace Sapphire::World::Tests
     if( quest.getSeq() != 255 )
       return false;
 
+    auto pNorth = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 154 );
+    if( !pNorth )
+      return false;
+    pPlayer->setTerritoryId( pNorth->getGuId() );
+    pPlayer->setTerritoryTypeId( pNorth->getTerritoryTypeId() );
+
+    auto ambush = [ & ]( uint16_t id, uint32_t giver, uint32_t object, uint32_t layout, uint8_t nextSeq ) {
+      quest = World::Quest( id, 0, 0 );
+      if( !interact( giver, 0 ) || quest.getSeq() || !interact( giver, 0, 1 ) || quest.getSeq() != 1 )
+        return false;
+
+      const uint32_t eventId = 0x10000 | id;
+      events.eventStart( *pPlayer, object, eventId, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, object, eventId ) || !pPlayer->getCurrentAction() )
+        return false;
+      pPlayer->getCurrentAction()->execute();
+      pPlayer->setCurrentAction( nullptr );
+      events.handleReturnEventScene( *pPlayer, eventId, 100, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( quest.getSeq() != 1 || pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() ) ||
+          !interact( object, 100 ) )
+        return false;
+
+      auto pEnemy = pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+      if( !pEnemy || !pEnemy->isAlive() || !pEnemy->hateListHasActor( pPlayer ) || interact( object, 100 ) )
+        return false;
+
+      pEnemy->setTriggerOwnerId( pPlayer->getId() + 1 );
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+      if( quest.getSeq() != 1 )
+        return false;
+      pEnemy->setTriggerOwnerId( pPlayer->getId() );
+      scripts.onBNpcKill( { *pPlayer, *pEnemy } );
+      pEnemy->hateListClear();
+      pNorth->removeActor( pEnemy );
+      return quest.getSeq() == nextSeq && !pPlayer->getEventCount();
+    };
+
+    if( !ambush( 97, 1146901, 1450085, 1450088, 255 ) || !interact( 1146901, 2 ) || quest.getSeq() != 255 )
+      return false;
+    if( !ambush( 171, 1146890, 2509221, 2653890, 2 ) || quest.getUI8BH() || interact( 1146873, 3 ) ||
+        !interact( 2621358, 98 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 || interact( 2621358, 98 ) ||
+        !interact( 1146873, 3 ) || !pPlayer->getEvent( 65707 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 65707, 95, 0, 0, {} );
+    if( !interact( 1146873, 3, 1 ) || !pPlayer->getEvent( 65707 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 65707, 96, 0, 1, { 0 } );
+    if( pPlayer->getEventCount() || quest.getSeq() != 255 || quest.getUI8BH() != 1 )
+      return false;
+    Logger::info( "Bodwine and Eadbert ambushes, owner credit and Guithrit hand-in passed" );
+
+    pPlayer->setTerritoryId( zone.getGuId() );
+    pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
     quest = World::Quest( 195, 1, 0 );
     if( !interact( 2552655, 1 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 ||
         !interact( 1146933, 2 ) || !pPlayer->getEvent( 65731 ) )
