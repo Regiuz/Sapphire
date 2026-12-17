@@ -9,6 +9,7 @@
 
 struct MapRangeEntry;
 struct ExitRangeEntry;
+class TreasureEntry;
 struct PopRangeEntry;
 struct EventObjectEntry;
 struct EventNPCEntry;
@@ -144,6 +145,7 @@ namespace Sapphire
     std::shared_ptr< PopRangeInfo > getPopRangeInfo( uint32_t popRangeId );
 
 
+    std::shared_ptr< TreasureEntry > getTreasure( uint16_t zoneId, uint32_t layoutId );
     EObjPtr getEObj( uint32_t eObjId );
     EObjPtr getEObjByBaseId( uint16_t zoneId, uint32_t baseId );
     ENpcPtr getENpc( uint32_t eNpcId );
@@ -168,6 +170,7 @@ namespace Sapphire
     ObjectCache< MapRangeEntry > m_mapRangeCache;
     ObjectCache< ExitRangeEntry > m_exitRangeCache;
     ObjectCache< PopRangeEntry > m_popRangeCache;
+    ObjectCache< TreasureEntry > m_treasureCache;
     ObjectCache< EventObjectEntry > m_eobjCache;
     ObjectCache< EventNPCEntry > m_enpcCache;
     ObjectCache< EventRangeEntry > m_eventRangeCache;

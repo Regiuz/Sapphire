@@ -3,18 +3,22 @@
   "treasure": [
     {
       "encounter": "Chopper",
+      "layoutId": 4066091,
       "table": "dungeon_early"
     },
     {
       "encounter": "Madison",
+      "layoutId": 4066092,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Madison2",
+      "layoutId": 4066093,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Denn",
+      "layoutId": 4066088,
       "table": "dungeon_final"
     }
   ]

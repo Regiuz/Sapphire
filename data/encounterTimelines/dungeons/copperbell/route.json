@@ -148,14 +148,17 @@
   "treasure": [
     {
       "encounter": "Kottos",
+      "layoutId": 2790183,
       "table": "dungeon_early"
     },
     {
       "encounter": "Ire",
+      "layoutId": 2790251,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Gyges",
+      "layoutId": 2790310,
       "table": "dungeon_final"
     }
   ]

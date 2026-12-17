@@ -39,6 +39,17 @@ public:
   };
 };
 
+class TreasureEntry : public InstanceObjectEntry
+{
+public:
+  TreasureData header;
+
+  TreasureEntry( char* buf, size_t offset ) : InstanceObjectEntry( buf, offset )
+  {
+    header = *reinterpret_cast< TreasureData* >( buf + offset );
+  }
+};
+
 class ExitRangeEntry : public InstanceObjectEntry
 {
 public:

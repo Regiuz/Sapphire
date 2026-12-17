@@ -54,18 +54,22 @@
   "treasure": [
     {
       "encounter": "RitualOne",
+      "layoutId": 2350010,
       "table": "dungeon_early"
     },
     {
       "encounter": "RitualTwo",
+      "layoutId": 2350073,
       "table": "dungeon_middle"
     },
     {
       "encounter": "RitualThree",
+      "layoutId": 3817473,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Galvanth",
+      "layoutId": 1958527,
       "table": "dungeon_final"
     }
   ]

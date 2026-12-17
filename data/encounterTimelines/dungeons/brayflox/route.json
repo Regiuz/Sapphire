@@ -52,18 +52,22 @@
   "treasure": [
     {
       "encounter": "Pelican",
+      "layoutId": 4002593,
       "table": "dungeon_early"
     },
     {
       "encounter": "InfernoDrake",
+      "layoutId": 4002596,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Hellbender",
+      "layoutId": 4002604,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Aiatar",
+      "layoutId": 4002613,
       "table": "dungeon_final"
     }
   ]

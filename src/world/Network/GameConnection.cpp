@@ -85,6 +85,7 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
 
   setZoneHandler( Move, "Move", &GameConnection::moveHandler );
 
+  setZoneHandler( TreasureCheckCommand, "TreasureCheckCommand", &GameConnection::treasureCheckCommand );
   setZoneHandler( SelectLootAction, "SelectLootAction", &GameConnection::selectLootAction );
   setZoneHandler( ClientItemOperation, "ItemOperation", &GameConnection::itemOperation );
 

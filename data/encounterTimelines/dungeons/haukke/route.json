@@ -60,14 +60,17 @@
   "treasure": [
     {
       "encounter": "Claviger",
+      "layoutId": 3822831,
       "table": "dungeon_early"
     },
     {
       "encounter": "StewardAndJester",
+      "layoutId": 3822843,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Amandine",
+      "layoutId": 3822845,
       "table": "dungeon_final"
     }
   ]

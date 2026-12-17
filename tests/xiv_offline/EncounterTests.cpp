@@ -3,6 +3,8 @@
 #include "Action/Action.h"
 
 #include <Actor/Player.h>
+#include <Database/DatabaseDef.h>
+#include <Inventory/Item.h>
 #include <Actor/BNpc.h>
 #include <Logging/Logger.h>
 #include <Service.h>
@@ -181,6 +183,54 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool openRouteTreasure( Dungeon& dungeon, Entity::Player& player, const nlohmann::json& route, uint64_t now )
+  {
+    using namespace Network::Packets;
+    const auto coffers = dungeon.getCoffers( player );
+    if( coffers.size() != route.at( "treasure" ).size() || !dungeon.getLootRights( player ).empty() ||
+        dungeon.openTreasure( player, 0 ) )
+      return false;
+
+    Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    for( size_t i = 0; i < coffers.size(); ++i )
+    {
+      dungeon.updateLoot( now + i * 5000 );
+      const auto& coffer = coffers[ i ];
+      if( !coffer.TreasureId || !coffer.BaseId || coffer.LayoutId != route.at( "treasure" )[ i ].at( "layoutId" ) ||
+          coffer.Index != i || coffer.Opened || coffer.ItemCount || coffer.TimeLeft )
+        return false;
+
+      // Decode the coordinates as the client does, then interact through the zone handler.
+      auto decode = []( uint16_t value ) { return value * ( 2000.f / 65535.f ) - 1000.f; };
+      Common::Vector3 pos{ decode( coffer.Pos[ 0 ] ), decode( coffer.Pos[ 1 ] ), decode( coffer.Pos[ 2 ] ) };
+      player.setPos( { pos.x + 30.f, pos.y, pos.z }, false );
+      if( dungeon.openTreasure( player, coffer.TreasureId ) )
+        return false;
+      player.setPos( pos, false );
+
+      FFXIVARR_PACKET_RAW request{};
+      const auto header = sizeof( FFXIVARR_IPC_HEADER );
+      request.data.resize( header + 4 );
+      request.data[ 2 ] = 0xB4;
+      request.data[ 3 ] = 1;
+      std::memcpy( request.data.data() + header, &coffer.TreasureId, sizeof( coffer.TreasureId ) );
+      connection.treasureCheckCommand( request, player );
+      if( dungeon.getLootRights( player ).size() != i )
+        return false;
+      request.data.resize( header + 8 );
+      connection.treasureCheckCommand( request, player );
+      connection.treasureCheckCommand( request, player );
+      const auto rights = dungeon.getLootRights( player );
+      const auto opened = dungeon.getCoffers( player );
+      if( rights.size() != i + 1 || rights.back().TreasureId != coffer.TreasureId ||
+          opened.size() != coffers.size() || !opened[ i ].Opened || opened[ i ].ItemCount != 1 ||
+          opened[ i ].Items[ 0 ] != rights.back().ItemId || rights.back().TimeLeft != 300.f ||
+          rights.front().TimeLeft != 300.f - i * 5.f )
+        return false;
+    }
+    return true;
+  }
+
   static bool testSastashaProgression( InstanceContent& instance )
   {
     using namespace Sapphire::World::Encounter;
@@ -191,6 +241,9 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryId( instance.getGuId() );
     pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
     pPlayer->setHp( 100 );
+    pPlayer->initInventory();
+    if( !instance.bindPlayer( pPlayer->getId() ) )
+      return false;
     const auto director = instance.getDirectorId();
     const auto start = Common::Util::getTimeMs();
     auto advance = [ & ]( uint64_t elapsed ) { scripts.onInstanceUpdate( instance, start + elapsed ); };
@@ -373,6 +426,15 @@ namespace Sapphire::World::Tests
     advance( 90200 );
     if( instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
       return false;
+    auto& dungeon = instance.getDungeon();
+    dungeon.update( start + 91000 );
+    std::ifstream input( "data/encounterTimelines/dungeons/sastasha/route.json" );
+    if( !openRouteTreasure( dungeon, *pPlayer, nlohmann::json::parse( input ), start + 92000 ) )
+      return false;
+    instance.unbindPlayer( pPlayer->getId() );
+    dungeon.updateLoot( start + 410000 );
+    if( pPlayer->getFreeSlotsInBags() != 100 )
+      return false;
     Logger::info( "Denn bubbles, interruption, guard spawn, reset and duty completion passed" );
     return true;
   }
@@ -394,6 +456,8 @@ namespace Sapphire::World::Tests
     if( !instance.bindPlayer( pPlayer->getId() ) )
       return failed( __LINE__ );
     instance.setState( InstanceContentState::DutyInProgress );
+    if( !dungeon.getCoffers( *pPlayer ).empty() )
+      return failed( __LINE__ );
     auto now = Common::Util::getTimeMs();
     auto tick = [ & ] { dungeon.update( now += 100 ); };
     auto use = [ & ]( const std::string& key ) {
@@ -544,6 +608,9 @@ namespace Sapphire::World::Tests
       }
     }
     tick();
+    const auto firstOpened = now + 60000;
+    if( !openRouteTreasure( dungeon, *pPlayer, route, firstOpened ) )
+      return failed( __LINE__ );
     const auto rights = dungeon.getLootRights( *pPlayer );
     if( rights.size() != route.at( "treasure" ).size() )
       return failed( __LINE__ );
@@ -619,9 +686,32 @@ namespace Sapphire::World::Tests
             remaining[ i ].ItemId != rights[ i ].ItemId || remaining[ i ].Order != rights[ i ].Order )
           return failed( __LINE__ );
     }
-    for( size_t i = 1; i < rights.size(); ++i )
+    if( rights.size() >= 2 )
+    {
+      pPlayer->setConfigFlags( Common::HideHead );
+      dungeon.updateLoot( firstOpened + 299999 );
+      if( dungeon.getLootRights( *pPlayer ).size() + 1 != rights.size() || pPlayer->getFreeSlotsInBags() != 100 )
+        return failed( __LINE__ );
+      dungeon.updateLoot( firstOpened + 300000 );
+      dungeon.updateLoot( firstOpened + 300001 );
+      auto pAward = pPlayer->getItemAt( Common::Bag0, 0 );
+      if( !pAward || pAward->getId() != rights.front().ItemId || pPlayer->getFreeSlotsInBags() != 99 ||
+          dungeon.getLootRights( *pPlayer ).size() + 2 != rights.size() ||
+          !dungeon.selectLoot( *pPlayer, rights.front().TreasureId, rights.front().Slot, 5 ).empty() ||
+          !pPlayer->removeItem( rights.front().ItemId ) )
+        return failed( __LINE__ );
+
+      // Normal discard keeps a tombstone. Release just this fixture's row before the inventory suite.
+      auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0 AND deleted = 1 AND ItemId = " +
+                        std::to_string( pAward->getUId() ) );
+    }
+    for( size_t i = 2; i < rights.size(); ++i )
       if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
         return failed( __LINE__ );
+    dungeon.updateLoot( firstOpened + 400000 );
+    if( !dungeon.getCoffers( *pPlayer ).empty() || pPlayer->getFreeSlotsInBags() != 100 )
+      return failed( __LINE__ );
     if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." ||
         instance.getState() != InstanceContentState::DutyFinished ||
         ( !guildhest && ( ( name != "navel" && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )

@@ -174,6 +174,11 @@ struct SGData : InstanceObject
   eColorState InitialColorState;
 };
 
+struct TreasureData : InstanceObject
+{
+  uint32_t BaseId;
+};
+
 struct EObjData : InstanceObject
 {
   uint32_t BaseId;

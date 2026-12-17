@@ -138,6 +138,7 @@ namespace Sapphire::Network
     DECLARE_HANDLER( commandHandler );
 
     DECLARE_HANDLER( itemOperation );
+    DECLARE_HANDLER( treasureCheckCommand );
     DECLARE_HANDLER( selectLootAction );
 
     DECLARE_HANDLER( newDiscoveryHandler );

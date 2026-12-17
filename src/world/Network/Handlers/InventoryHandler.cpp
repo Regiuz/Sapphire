@@ -25,6 +25,22 @@ using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::Packets::WorldPackets::Client;
 
+void Sapphire::Network::GameConnection::treasureCheckCommand( const Packets::FFXIVARR_PACKET_RAW& inPacket,
+                                                             Entity::Player& player )
+{
+  if( inPacket.data.size() < sizeof( FFXIVARR_IPC_HEADER ) + sizeof( FFXIVIpcTreasureCheckCommand ) )
+    return;
+
+  auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
+  auto pZone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
+  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+  if( !pInstance )
+    return;
+
+  const auto packet = ZoneChannelPacket< FFXIVIpcTreasureCheckCommand >( inPacket );
+  pInstance->getDungeon().openTreasure( player, packet.data().TreasureId );
+}
+
 void Sapphire::Network::GameConnection::selectLootAction( const Packets::FFXIVARR_PACKET_RAW& inPacket,
                                                           Entity::Player& player )
 {

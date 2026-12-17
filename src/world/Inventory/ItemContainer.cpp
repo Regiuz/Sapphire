@@ -95,11 +95,14 @@ void Sapphire::ItemContainer::setItem( uint16_t slotId, ItemPtr pItem )
 {
   if( slotId >= m_size )
   {
-    Logger::error( "Unable to place item {}, {} exceeds max size of {}", pItem->getId(), slotId, m_size );
+    Logger::error( "Unable to place item {}, {} exceeds max size of {}", pItem ? pItem->getId() : 0, slotId, m_size );
     return;
   }
 
-  m_itemMap[ slotId ] = pItem;
+  if( pItem )
+    m_itemMap[ slotId ] = pItem;
+  else
+    m_itemMap.erase( slotId );
 }
 
 uint16_t Sapphire::ItemContainer::getMaxSize() const

@@ -1,5 +1,8 @@
 #include "Dungeon.h"
 #include "InstanceContent.h"
+#include "InstanceObjectCache.h"
+
+#include <DatCategories/InstanceObjectParser.h>
 
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
@@ -82,12 +85,29 @@ namespace Sapphire::World
         step.sequence = data.at( "sequence" ).get< uint8_t >();
       m_steps.push_back( std::move( step ) );
     }
+    // The 3.3 client reserves forty independent treasure object slots.
+    if( route.at( "treasure" ).size() > 40 )
+      throw std::invalid_argument( name + " exceeds the treasure object limit" );
+    std::set< uint32_t > layouts;
     for( const auto& reward : route.at( "treasure" ) )
     {
-      Treasure treasure{ reward.at( "encounter" ), reward.at( "table" ) };
-      if( !m_instance.getEncounter( treasure.encounter ) ||
+      Treasure treasure{};
+      treasure.encounter = reward.at( "encounter" );
+      treasure.table = reward.at( "table" );
+      treasure.layoutId = reward.at( "layoutId" );
+      auto& cache = Common::Service< InstanceObjectCache >::ref();
+      auto pLayout = cache.getTreasure( m_instance.getTerritoryTypeId(), treasure.layoutId );
+      if( !pLayout || !pLayout->header.BaseId || !layouts.insert( treasure.layoutId ).second ||
+          !m_instance.getEncounter( treasure.encounter ) ||
           !Common::Service< Manager::LootTableMgr >::ref().getLootTableByName( treasure.table ) )
         throw std::invalid_argument( name + " invalid treasure " + treasure.encounter );
+
+      const auto& transform = pLayout->header.Transformation;
+      const auto& pos = transform.Translation;
+      const auto& rot = transform.Rotation;
+      treasure.baseId = pLayout->header.BaseId;
+      treasure.position = { pos.x, pos.y, pos.z };
+      treasure.rotation = Common::Util::eulerToDirection( { rot.x, rot.y, rot.z } );
       m_treasure.push_back( std::move( treasure ) );
     }
     if( !m_steps.empty() )
@@ -142,7 +162,7 @@ namespace Sapphire::World
 
   void Dungeon::update( uint64_t tickCount )
   {
-    m_tickCount = tickCount;
+    updateLoot( tickCount );
     if( m_step < m_steps.size() && !m_steps[ m_step ].encounters.empty() )
     {
       bool complete = true;
@@ -156,7 +176,7 @@ namespace Sapphire::World
       if( complete )
         finishStep();
     }
-    awardTreasure();
+    unlockTreasure();
   }
 
   void Dungeon::interact( Entity::Player& player, Entity::EventObject& object )

@@ -366,6 +366,8 @@ void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
     scriptMgr.onInstanceUpdate( *this, tickCount );
   if( m_pDungeon && ( m_state == InstanceContentState::DutyInProgress || m_state == InstanceContentState::DutyFinished ) )
     m_pDungeon->update( tickCount );
+  else if( m_pDungeon && m_state != InstanceContentState::Terminate )
+    m_pDungeon->updateLoot( tickCount );
 
   // A scripted victory can enable the exit immediately. Apply credit before the next player request.
   if( m_state == InstanceContentState::DutyFinished && !m_completionSent )
@@ -753,7 +755,10 @@ Sapphire::InstanceContent::onEnterTerritory( Entity::Player& player, uint32_t ev
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   scriptMgr.onInstanceEnterTerritory( *this, player, eventId, param1, param2 );
   if( m_pDungeon )
+  {
+    m_pDungeon->sendCoffers( player );
     m_pDungeon->sendLootRights( player );
+  }
 
   if( !hasPlayerPreviouslySpawned( player ) )
   {

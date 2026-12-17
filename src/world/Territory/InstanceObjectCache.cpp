@@ -31,6 +31,7 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
     switch( type )
     {
       case eAssetType::SharedGroup:
+      case eAssetType::Treasure:
       case eAssetType::MapRange:
       case eAssetType::ExitRange:
       case eAssetType::PopRange:
@@ -161,6 +162,11 @@ Sapphire::InstanceObjectCache::InstanceObjectCache()
         {
           switch( pEntry->getType() )
           {
+            case eAssetType::Treasure:
+            {
+              m_treasureCache.insert( id, std::static_pointer_cast< TreasureEntry >( pEntry ) );
+              break;
+            }
             case eAssetType::MapRange:
             {
               auto pMapRange = std::reinterpret_pointer_cast< MapRangeEntry >( pEntry );
@@ -234,6 +240,17 @@ Sapphire::InstanceObjectCache::PopRangePtr
   Sapphire::InstanceObjectCache::getPopRange( uint32_t popRangeId )
 {
   return m_popRangeCache.get( 0, popRangeId );
+}
+
+std::shared_ptr< TreasureEntry >
+  Sapphire::InstanceObjectCache::getTreasure( uint16_t zoneId, uint32_t layoutId )
+{
+  // A coffer must belong to this territory, even if another zone has a matching layout.
+  auto pEntries = m_treasureCache.getAll( zoneId );
+  if( !pEntries )
+    return nullptr;
+  auto it = pEntries->find( layoutId );
+  return it == pEntries->end() ? nullptr : it->second;
 }
 
 Sapphire::InstanceObjectCache::EObjPtr

@@ -19,6 +19,11 @@ namespace Sapphire::World
     void load( const std::string& name );
     void update( uint64_t tickCount );
     void interact( Entity::Player& player, Entity::EventObject& object );
+    using Coffer = Network::Packets::WorldPackets::Server::FFXIVIpcCreateTreasure;
+    std::vector< Coffer > getCoffers( const Entity::Player& player ) const;
+    void sendCoffers( Entity::Player& player, uint32_t treasureId = 0 ) const;
+    bool openTreasure( Entity::Player& player, uint32_t treasureId );
+    void updateLoot( uint64_t tickCount );
     using LootRight = Network::Packets::WorldPackets::Server::FFXIVIpcLootRight;
     std::vector< LootRight > getLootRights( Entity::Player& player ) const;
     void sendLootRights( Entity::Player& player ) const;
@@ -39,12 +44,21 @@ namespace Sapphire::World
     struct Treasure {
       std::string encounter;
       std::string table;
-      bool awarded{ false };
+      uint32_t layoutId;
+      uint32_t baseId;
+      Common::Vector3 position;
+      float rotation;
+      uint32_t id{ 0 };
+      bool opened{ false };
     };
 
     void beginStep();
     void finishStep();
-    void awardTreasure();
+    void unlockTreasure();
+    void fadeTreasure( uint32_t treasureId );
+    void finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId );
+    using LootAction = Network::Packets::WorldPackets::Client::LootAction;
+    std::string resolveLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, std::optional< LootAction > choice );
     bool canRoll( const Entity::Player& player ) const;
     void sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId ) const;
 
@@ -60,6 +74,7 @@ namespace Sapphire::World
       uint32_t item;
       uint32_t order;
       uint64_t expiresAt;
+      std::weak_ptr< Entity::Player > owner;
       int playerRoll{ 0 };
       int companionRoll{ 0 };
       std::weak_ptr< Entity::Player > winner;

@@ -57,14 +57,17 @@
   "treasure": [
     {
       "encounter": "FirstCoeurl",
+      "layoutId": 3800408,
       "table": "dungeon_early"
     },
     {
       "encounter": "SecondCoeurl",
+      "layoutId": 3800457,
       "table": "dungeon_middle"
     },
     {
       "encounter": "Graffias",
+      "layoutId": 2320629,
       "table": "dungeon_final"
     }
   ]

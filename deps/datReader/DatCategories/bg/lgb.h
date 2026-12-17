@@ -136,6 +136,11 @@ struct LGB_GROUP
             entries.emplace_back( std::make_shared< EventNPCEntry >( buf, entryOffset ) );
             break;
           }
+          case eAssetType::Treasure:
+          {
+            entries.emplace_back( std::make_shared< TreasureEntry >( buf, entryOffset ) );
+            break;
+          }
           case eAssetType::EventObject:
           {
             entries.emplace_back( std::make_shared< EventObjectEntry >( buf, entryOffset ) );
