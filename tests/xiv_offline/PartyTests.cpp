@@ -127,6 +127,10 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( OfflineRules::scale( 100, rules.questExp ) != 175 || OfflineRules::scale( 12, rules.explorationExp ) != 15 ||
       OfflineRules::scale( 100, rules.huntingLogExp ) != 300 || rules.companionExperience( 100 ) != 75 ||
       rules.craftingExp != 200 || rules.gatheringExp != 50 ||
+      rules.fateExp != 50 || rules.fateGil != 125 || rules.fateSeals != 150 ||
+      rules.leveExp != 80 || rules.leveGil != 120 || rules.visitors.townLimit != 6 || rules.visitors.fieldLimit != 2 ||
+      rules.visitors.quests || !rules.visitors.duties || rules.visitors.combat || rules.visitors.pairedHunts ||
+      rules.visitors.fates || rules.visitors.growth || !rules.visitors.greetings || rules.visitors.greetingSeconds != 180 ||
       OfflineRules::scale( 80, rules.questGil ) != 180 || rules.monsterGil != 23 || rules.lootRolls != 2 )
     return false;
   rules.partyExp.reset();
@@ -193,17 +197,36 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   playerMgr.m_playerMapById[ pOwner->getId() ] = pOwner;
   if( !testPlayerConditions( *pOwner ) )
     return false;
-  const auto local = AdventurerTasks::load( 148 );
+  const auto local = AdventurerTasks::load( 148, {} );
   Logger::info( "Central Shroud visitor tasks: {} stops and {} local quests", local.stops.size(), local.quests.size() );
   if( local.stops.empty() || local.quests.empty() )
     return false;
 
-  LivingWorld::simulate( *pOwner, 1000, 0, false );
+  auto peaceful = rules.visitors;
+  peaceful.quests = true;
+  peaceful.duties = false;
+  const auto routes = AdventurerTasks::load( 148, peaceful );
+  if( routes.stops.size() != local.stops.size() || routes.quests.empty() || !routes.duties.empty() )
+    return false;
+  for( const auto& route : routes.quests )
+  {
+    for( const auto& step : route.steps )
+    {
+      if( step.activity == AdventurerTasks::Activity::Hunt )
+        return false;
+    }
+  }
+  if( !AdventurerTasks::load( 148, rules.visitors ).quests.empty() )
+    return false;
+  Logger::info( "Visitor activity filters passed with {} non-combat quest routes", routes.quests.size() );
+
+  LivingWorld::simulate( *pOwner, 1000, { 7, 0, false } );
   if( LivingWorld::visitor( *pOwner, 0 ) )
     return false;
 
+  LivingWorld::logout( *pOwner );
   persist( partyFolder + "123.journeys", "11" );
-  LivingWorld::simulate( *pOwner, 1000, 3, true );
+  LivingWorld::simulate( *pOwner, 1000, { 0, 3, true } );
   auto pScout = LivingWorld::visitor( *pOwner, 0 );
   auto pOther = LivingWorld::visitor( *pOwner, 2 );
   if( !pScout || !pOther || LivingWorld::visitor( *pOwner, 3 ) || pScout->getName() == pOther->getName() ||
@@ -240,13 +263,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   float travelled = 0.f;
   for( uint64_t tick = 1100; tick <= 31000; tick += 100 )
   {
-    LivingWorld::simulate( *pOwner, tick, 3, true );
+    LivingWorld::simulate( *pOwner, tick, { 0, 3, true } );
     travelled = std::max( travelled, Common::Util::distance( initial, pScout->getPos() ) );
   }
   LivingWorld::logout( *pOwner );
   if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) )
     return false;
-  LivingWorld::simulate( *pOwner, 32000, 1, false );
+  LivingWorld::simulate( *pOwner, 32000, { 0, 1, false } );
   auto pHunter = LivingWorld::visitor( *pOwner, 0 );
   if( !pHunter || pHunter->getName() == pScout->getName() || pHunter->getName() == pOther->getName() )
     return false;
@@ -266,7 +289,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto ownerExp = pOwner->getCurrentExp();
   for( uint64_t tick = 32100; tick <= 46000 && pPrey->getHp() == preyHp; tick += 100 )
   {
-    LivingWorld::simulate( *pOwner, tick, 1, false );
+    LivingWorld::simulate( *pOwner, tick, { 0, 1, false } );
     if( auto pCast = pHunter->getCurrentAction() )
     {
       pCast->execute();
@@ -284,7 +307,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   }
   pOwner->setTargetId( pPrey->getId() );
-  LivingWorld::simulate( *pOwner, 46100, 1, false );
+  LivingWorld::simulate( *pOwner, 46100, { 0, 1, false } );
   if( pPrey->hateListHasActor( pHunter ) || pHunter->canResolveAction( *pPrey ) || pOwner->getCurrentExp() != ownerExp )
     return false;
   pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
@@ -517,14 +540,19 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   const auto plaza = roster.waitingPoint;
   pOwner->setPos( plaza, false );
+  LivingWorld::logout( *pOwner );
+  LivingWorld::simulate( *pOwner, 900, { 0, 7, false } );
+  if( LivingWorld::visitor( *pOwner, 0 ) )
+    return false;
+  LivingWorld::logout( *pOwner );
   for( uint64_t tick = 1000; tick <= 10000; tick += 100 )
-    LivingWorld::simulate( *pOwner, tick, 7, false );
+    LivingWorld::simulate( *pOwner, tick, { 7, 0, false } );
   if( !LivingWorld::visitor( *pOwner, 0 ) || !LivingWorld::visitor( *pOwner, 6 ) )
     return false;
   std::set< std::string > residents;
   for( uint64_t tick = 10100; tick <= 220000; tick += 100 )
   {
-    LivingWorld::simulate( *pOwner, tick, 7, false );
+    LivingWorld::simulate( *pOwner, tick, { 7, 0, false } );
     for( size_t i = 0; i < 7; ++i )
     {
       if( auto pVisitor = LivingWorld::visitor( *pOwner, i ) )
@@ -565,7 +593,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
 
   pOwner->setTerritoryId( pInn->getGuId() );
   pOwner->setTerritoryTypeId( pInn->getTerritoryTypeId() );
-  LivingWorld::simulate( *pOwner, 10100, 7, true );
+  LivingWorld::simulate( *pOwner, 10100, { 7, 7, true } );
   if( LivingWorld::visitor( *pOwner, 0 ) || LivingWorld::visitor( *pOwner, 6 ) )
     return false;
   LivingWorld::logout( *pOwner );

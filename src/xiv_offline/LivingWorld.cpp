@@ -1,6 +1,7 @@
 #include "LivingWorld.h"
 #include "AdventurerTasks.h"
 #include "OfflineMode.h"
+#include "OfflineRules.h"
 #include <Action/Action.h>
 #include <Manager/ActionMgr.h>
 #include <Inventory/Item.h>
@@ -26,7 +27,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdlib>
 #include <fstream>
 #include <random>
 #include <sstream>
@@ -106,6 +106,7 @@ namespace
   struct Population {
     uint32_t territory = 0;
     bool town = false;
+    VisitorRules rules;
     std::weak_ptr< Entity::Player > observer;
     std::unique_ptr< CompanionNavigation > pNavigation;
     std::array< Traveller, maxVisitors > travellers{};
@@ -163,6 +164,9 @@ namespace
     if( !state.town && pInfo->data().IntendedUse != Use::OpenWorld )
       return;
 
+    if( !( state.town ? state.rules.townLimit : state.rules.fieldLimit ) )
+      return;
+
     state.pNavigation = std::make_unique< CompanionNavigation >( pZone->getNaviProvider() );
     state.random.seed( static_cast< uint32_t >( owner.getCharacterId() ^ tick ^ type ) );
     state.nextGreeting = tick + 5000;
@@ -185,7 +189,7 @@ namespace
         state.recent.push_back( index );
     }
     state.observer = owner.getAsPlayer();
-    state.area = AdventurerTasks::load( type );
+    state.area = AdventurerTasks::load( type, state.rules );
     for( const auto& stop : state.area.stops )
       state.entrances.push_back( stop.position );
     if( !state.town )
@@ -287,7 +291,7 @@ namespace
 
     // A public event may only attract visitors while the observer participates.
     // Leave bosses, personal objectives and the last hits on claimed enemies alone.
-    if( pMob->getFateId() && ( pMob->getLevel() + 2 < visitor.getEffectiveLevel() ||
+    if( pMob->getFateId() && ( !state.rules.fates || pMob->getLevel() + 2 < visitor.getEffectiveLevel() ||
                               visitor.getEffectiveLevel() + 1 < pMob->getLevel() ) )
       return false;
 
@@ -310,7 +314,7 @@ namespace
   bool seekEnemy( Population& state, Traveller& traveller, Entity::Player& owner,
                   const std::vector< Entity::BNpcPtr >& enemies, uint32_t base, uint64_t tick, float radius = 46.f )
   {
-    if( state.town || traveller.pActor->getHp() < traveller.pActor->getMaxHp() / 2 )
+    if( !state.rules.combat || state.town || traveller.pActor->getHp() < traveller.pActor->getMaxHp() / 2 )
       return false;
 
     float nearest = radius;
@@ -340,7 +344,7 @@ namespace
 
     // Invite a nearby adventurer on difficult hunts. A visitor already
     // running an errand keeps that objective and its saved progress.
-    if( pTarget->getLevel() >= traveller.pActor->getLevel() )
+    if( state.rules.pairedHunts && pTarget->getLevel() >= traveller.pActor->getLevel() )
     {
       for( size_t slot = 0; slot < state.travellers.size(); ++slot )
       {
@@ -646,16 +650,9 @@ void LivingWorld::credit( Entity::Player& visitor, Entity::BNpc& mob )
 
 void LivingWorld::update( Entity::Player& owner, uint64_t tickCount )
 {
-  static const size_t population = []() -> size_t {
-    const auto* value = std::getenv( "XIV_OFFLINE_POPULATION" );
-    return value && value[ 0 ] >= '0' && value[ 0 ] <= '7' && !value[ 1 ] ? value[ 0 ] - '0' : 0;
-  }();
-  static const bool greetings = [] {
-    const auto* value = std::getenv( "XIV_OFFLINE_GREETINGS" );
-    return value && std::string( value ) == "true";
-  }();
-  if( population )
-    simulate( owner, tickCount, population, greetings );
+  const auto& rules = OfflineRules::get().visitors;
+  if( rules.townLimit || rules.fieldLimit )
+    simulate( owner, tickCount, rules );
 }
 
 void LivingWorld::logout( Entity::Player& owner )
@@ -679,17 +676,22 @@ Entity::PlayerPtr LivingWorld::visitor( const Entity::Player& owner, size_t slot
   return it == populations.end() || slot >= maxVisitors ? nullptr : it->second.travellers[ slot ].pActor;
 }
 
-void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t population, bool greetings )
+void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, const VisitorRules& rules )
 {
+  const bool enabled = rules.townLimit || rules.fieldLimit;
   auto it = populations.find( owner.getCharacterId() );
-  if( it != populations.end() && ( !population || it->second.territory != owner.getTerritoryId() ) )
+  if( it != populations.end() && ( !enabled || it->second.territory != owner.getTerritoryId() ) )
     logout( owner );
-  if( !population || !owner.isConnected() || !owner.isLoadingComplete() )
+  if( !enabled || !owner.isConnected() || !owner.isLoadingComplete() )
     return;
 
   auto& state = populations[ owner.getCharacterId() ];
   if( !state.territory )
+  {
+    state.rules = rules;
     enter( owner, state, tickCount );
+  }
+  const auto population = state.town ? rules.townLimit : rules.fieldLimit;
   if( !state.pNavigation )
     return;
 
@@ -843,12 +845,13 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
       const auto quest = t.assignment.questId;
       if( quest )
         state.completed[ t.profile ].insert( quest );
-      if( quest || t.assignment.steps.back().activity == Activity::Hunt )
+      if( quest || ( rules.growth && t.assignment.steps.back().activity == Activity::Hunt ) )
       {
         auto& journeys = state.journeys[ t.profile ];
-        ++journeys;
+        if( rules.growth )
+          ++journeys;
         state.dirty = true;
-        if( journeys % journeysPerLevel == 0 && pActor->getLevel() < Common::MAX_PLAYER_LEVEL )
+        if( rules.growth && journeys % journeysPerLevel == 0 && pActor->getLevel() < Common::MAX_PLAYER_LEVEL )
         {
           const auto previous = pActor->getLevel();
           pActor->setLevel( previous + 1 );
@@ -865,12 +868,12 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, size_t po
     if( !t.deadline && tickCount >= t.nextPlan )
       plan( state, i, owner, enemies, tickCount );
 
-    if( !t.deadline && !t.huntUntil && greetings && !profile.greeting.empty() && !t.greeted && tickCount >= state.nextGreeting &&
-        !owner.isInCombat() && !owner.isInCutscene() && owner.isAlive() &&
+    if( !t.deadline && !t.huntUntil && rules.greetings && !profile.greeting.empty() && !t.greeted &&
+        tickCount >= state.nextGreeting && !owner.isInCombat() && !owner.isInCutscene() && owner.isAlive() &&
         Common::Util::distance( position, origin ) < 9.f && navigation.hasLineOfSight( position, origin ) )
     {
       t.greeted = true;
-      state.nextGreeting = tickCount + 90000;
+      state.nextGreeting = tickCount + rules.greetingSeconds * 1000;
       t.nextPlan = tickCount + 3000;
       Network::Util::Packet::sendActorControlTarget( owner, pActor->getId(), Network::ActorControl::Emote, 9, 0, 1, 0, owner.getId() );
       server.queueForPlayer( owner.getCharacterId(), std::make_shared< ChatPacket >( *pActor, Common::ChatType::Say, profile.greeting ) );

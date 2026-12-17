@@ -17,7 +17,7 @@ namespace Sapphire::World::AdventurerTasks
 {
   // Use the client's local talk and hunt objectives. Visitors keep their own journal
   // and never start player scenes, instantiate private monsters or run duty scripts.
-  Area load( uint16_t territoryType )
+  Area load( uint16_t territoryType, const VisitorRules& rules )
   {
     Area area;
     auto& cache = Common::Service< InstanceObjectCache >::ref();
@@ -41,13 +41,16 @@ namespace Sapphire::World::AdventurerTasks
       }
       return result;
     }();
-    for( const auto& [ marker, level ] : meetings )
+    if( rules.duties )
     {
-      auto pMarker = exd.getRow< Excel::Level >( marker );
-      if( pMarker && pMarker->data().TerritoryType == territoryType )
+      for( const auto& [ marker, level ] : meetings )
       {
-        const auto& point = pMarker->data();
-        area.duties.push_back( { 0, level, { { Activity::Duty, { point.TransX, point.TransY, point.TransZ } } } } );
+        auto pMarker = exd.getRow< Excel::Level >( marker );
+        if( pMarker && pMarker->data().TerritoryType == territoryType )
+        {
+          const auto& point = pMarker->data();
+          area.duties.push_back( { 0, level, { { Activity::Duty, { point.TransX, point.TransY, point.TransZ } } } } );
+        }
       }
     }
 
@@ -72,7 +75,7 @@ namespace Sapphire::World::AdventurerTasks
       {
         const auto event = handler.EventHandler;
         using Type = Event::EventHandler::EventHandlerType;
-        if( ( event >> 16 ) == Type::Quest )
+        if( rules.quests && ( event >> 16 ) == Type::Quest )
           offers.insert( event );
         else if( ( event >> 16 ) == Type::Shop )
           merchant = true;
@@ -123,7 +126,8 @@ namespace Sapphire::World::AdventurerTasks
             break;
           }
         }
-        else if( listener.Event == Event::EventHandler::BattleReward && listener.Todo < std::size( quest.QuestTodo ) )
+        else if( rules.combat && listener.Event == Event::EventHandler::BattleReward &&
+                 listener.Todo < std::size( quest.QuestTodo ) )
         {
           const auto& todo = quest.QuestTodo[ listener.Todo ];
           auto pMarker = exd.getRow< Excel::Level >( todo.Marker[ 0 ] );

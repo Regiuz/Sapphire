@@ -10,6 +10,7 @@
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <xiv_offline/OfflineParty.h>
+#include <xiv_offline/OfflineRules.h>
 
 using namespace Sapphire;
 using namespace Sapphire::Network::Util::Packet;
@@ -159,11 +160,12 @@ namespace Sapphire::World
     // The client indexes its results as gold, silver and bronze, starting at zero.
     const uint8_t rank = credit * 2 >= config().goal ? 0 : credit * 4 >= config().goal ? 1
                                                                                        : 2;
-    const auto scale = [ rank ]( uint32_t amount ) {
+    const auto& rules = OfflineRules::get();
+    const auto scale = [ rank ]( uint32_t amount, uint32_t rate ) {
       constexpr uint32_t percentages[] = { 100, 60, 30 };
-      return static_cast< uint32_t >( static_cast< uint64_t >( amount ) * percentages[ rank ] / 100 );
+      return OfflineRules::scale( OfflineRules::scale( amount, percentages[ rank ] ), rate );
     };
-    const auto exp = scale( config().exp );
+    const auto exp = scale( config().exp, rules.fateExp );
     const auto gained = Manager::playerMgr().onGainExp( player, exp );
     OfflineParty::creditFate( player, exp );
     auto award = [ & ]( Common::CurrencyType type, uint32_t amount ) -> uint32_t {
@@ -173,12 +175,12 @@ namespace Sapphire::World
       player.addCurrency( type, amount );
       return player.getCurrency( type ) - before;
     };
-    const auto gil = award( Common::CurrencyType::Gil, scale( config().gil ) );
+    const auto gil = award( Common::CurrencyType::Gil, scale( config().gil, rules.fateGil ) );
     uint32_t seals = 0;
     constexpr Common::CurrencyType currencies[] = { Common::CurrencyType::StormSeal, Common::CurrencyType::SerpentSeal, Common::CurrencyType::FlameSeal };
     const auto gc = player.getGc();
     if( gc && gc <= std::size( currencies ) )
-      seals = award( currencies[ gc - 1 ], scale( config().seals ) );
+      seals = award( currencies[ gc - 1 ], scale( config().seals, rules.fateSeals ) );
     sendFateReward( player, config().id, rank, gained, gil, seals );
   }
 }// namespace Sapphire::World

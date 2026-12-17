@@ -5,6 +5,8 @@
 
 namespace Sapphire::World
 {
+  struct VisitorRules;
+
   class LivingWorld
   {
   public:
@@ -19,7 +21,7 @@ namespace Sapphire::World
   private:
     friend class OfflinePartyTest;
 
-    static void simulate( Entity::Player& owner, uint64_t tickCount, size_t population, bool greetings );
+    static void simulate( Entity::Player& owner, uint64_t tickCount, const VisitorRules& rules );
     static Entity::PlayerPtr visitor( const Entity::Player& owner, size_t slot );
   };
 }// namespace Sapphire::World

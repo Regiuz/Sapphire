@@ -251,9 +251,9 @@ namespace Sapphire::World::BattleLeve
         {
           const auto& rules = OfflineRules::get();
           auto& mgr = Common::Service< Manager::PlayerMgr >::ref();
-          const auto exp = mgr.onGainExp( player, OfflineRules::scale( trial.exp, rules.questExp ) );
+          const auto exp = mgr.onGainExp( player, OfflineRules::scale( trial.exp, rules.leveExp ) );
           OfflineParty::creditQuest( player, exp );
-          const auto gil = OfflineRules::scale( trial.gil, rules.questGil );
+          const auto gil = OfflineRules::scale( trial.gil, rules.leveGil );
           if( gil )
             player.addCurrency( Common::CurrencyType::Gil, gil );
         }

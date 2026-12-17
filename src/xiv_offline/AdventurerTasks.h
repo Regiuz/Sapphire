@@ -1,5 +1,6 @@
 #pragma once
 
+#include "OfflineRules.h"
 #include <Common.h>
 #include <vector>
 
@@ -36,5 +37,5 @@ namespace Sapphire::World::AdventurerTasks
     std::vector< Assignment > quests;
   };
 
-  Area load( uint16_t territoryType );
+  Area load( uint16_t territoryType, const VisitorRules& rules );
 }// namespace Sapphire::World::AdventurerTasks

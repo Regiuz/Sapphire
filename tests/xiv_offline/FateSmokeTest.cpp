@@ -315,7 +315,8 @@ namespace Sapphire::World::Manager
     pMgr->onDeath( *pBoss );
     pMgr->update( now + 1000 );
     pMgr->update( now + 1500 );
-    if( pPlayer->getFateId() || pPlayer->getLevelSync() || pPlayer->getCurrentExp() != boss.config().exp )
+    // The launcher test fixture gives half EXP for FATEs, independent of kill and quest rates.
+    if( pPlayer->getFateId() || pPlayer->getLevelSync() || pPlayer->getCurrentExp() != boss.config().exp / 2 )
       return false;
     pMgr->update( now + 7000 );
     boss.definition.fate.gil = gil;
@@ -494,7 +495,7 @@ namespace Sapphire::World::Manager
       }
       pMgr->update( deadline );
       pMgr->update( deadline + 500 );
-      if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.config().exp || participant.itemCount || participant.recent.back() ||
+      if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.config().exp / 2 || participant.itemCount || participant.recent.back() ||
           !fate.objects.empty() || territory.getEObj( pNode->getId() ) )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
@@ -553,7 +554,7 @@ namespace Sapphire::World::Manager
     hogs.definition.fate.seals = 0;
     pPlayer->setCurrentExp( 0 );
     pMgr->update( now + 96000 );
-    if( hogs.status != Common::FateStatus::Completed || pPlayer->getCurrentExp() != hogs.config().exp || pPlayer->getFateId() )
+    if( hogs.status != Common::FateStatus::Completed || pPlayer->getCurrentExp() != hogs.config().exp / 2 || pPlayer->getFateId() )
       return false;
     hogs.definition.fate.gil = hogGil;
     hogs.definition.fate.seals = hogSeals;

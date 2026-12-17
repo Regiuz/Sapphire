@@ -11,13 +11,32 @@
 
 namespace Sapphire::World
 {
+  struct VisitorRules {
+    uint32_t townLimit = 0;
+    uint32_t fieldLimit = 0;
+    bool greetings = false;
+    bool quests = true;
+    bool duties = true;
+    bool combat = true;
+    bool pairedHunts = true;
+    bool fates = true;
+    bool growth = true;
+    uint32_t greetingSeconds = 90;
+  };
+
   struct OfflineRules {
+    VisitorRules visitors;
     // Multipliers are integer percentages. An absent party rate follows monster EXP.
     uint32_t questExp = 100;
     uint32_t monsterExp = 100;
     uint32_t explorationExp = 100;
     uint32_t huntingLogExp = 100;
-    // Reserved for rewards from the activities themselves, independent of the equipped job.
+    uint32_t fateExp = 100;
+    uint32_t fateGil = 100;
+    uint32_t fateSeals = 100;
+    uint32_t leveExp = 100;
+    uint32_t leveGil = 100;
+    // Activity rewards are independent of the equipped job.
     uint32_t craftingExp = 100;
     uint32_t gatheringExp = 100;
     std::optional< uint32_t > partyExp;
@@ -54,6 +73,34 @@ namespace Sapphire::World
         result.questGil = read( "XIV_OFFLINE_QUESTGIL", 100 );
         result.monsterGil = read( "XIV_OFFLINE_KILLGIL", 0, 9999 );
         result.lootRolls = read( "XIV_OFFLINE_LOOTROLLS", 1, 10 );
+        result.fateExp = read( "XIV_OFFLINE_FATEXP", 100 );
+        result.fateGil = read( "XIV_OFFLINE_FATEGIL", 100 );
+        result.fateSeals = read( "XIV_OFFLINE_FATESEALS", 100 );
+        result.leveExp = read( "XIV_OFFLINE_LEVEXP", result.questExp );
+        result.leveGil = read( "XIV_OFFLINE_LEVEGIL", result.questGil );
+
+        const auto enabled = []( const char* name, bool fallback = true ) {
+          const auto* value = std::getenv( name );
+          if( value && std::strcmp( value, "true" ) == 0 )
+            return true;
+          if( value && std::strcmp( value, "false" ) == 0 )
+            return false;
+          return fallback;
+        };
+        auto& visitors = result.visitors;
+        const auto population = read( "XIV_OFFLINE_POPULATION", 0, 7 );
+        visitors.townLimit = read( "XIV_OFFLINE_TOWNCOUNT", population, 7 );
+        visitors.fieldLimit = read( "XIV_OFFLINE_FIELDCOUNT", population, 7 );
+        visitors.greetings = enabled( "XIV_OFFLINE_GREETINGS", false );
+        visitors.quests = enabled( "XIV_OFFLINE_VISITORQUESTS" );
+        visitors.duties = enabled( "XIV_OFFLINE_VISITORDUTIES" );
+        visitors.combat = enabled( "XIV_OFFLINE_VISITORCOMBAT" );
+        visitors.pairedHunts = enabled( "XIV_OFFLINE_VISITORPAIRS" );
+        visitors.fates = enabled( "XIV_OFFLINE_VISITORFATES" );
+        visitors.growth = enabled( "XIV_OFFLINE_VISITORGROWTH" );
+        const auto seconds = read( "XIV_OFFLINE_GREETSECONDS", 90, 300 );
+        if( seconds >= 30 )
+          visitors.greetingSeconds = seconds;
         return result;
       }();
       return rules;
