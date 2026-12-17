@@ -580,6 +580,7 @@ Entity::PlayerPtr OfflineParty::createAdventurer( Entity::Player& owner, uint32_
   CompanionGear gear;
   refreshStats( *pActor, gear );
   pActor->m_tp = 1000;
+  pActor->setConnected( true );
   pActor->setLoadingComplete( true );
   pActor->m_inRangePlayers.insert( owner.getAsPlayer() );
   return pActor;

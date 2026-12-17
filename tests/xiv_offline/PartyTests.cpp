@@ -200,6 +200,30 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     Logger::error( "Visitor population failed at {}, {}, {}", start.x, start.y, start.z );
     return false;
   }
+  // The 3.3 client suppresses Online on nameplates, but displays Offline as an icon.
+  static_assert( offsetof( FFXIVIpcPlayerSpawn, OnlineStatus ) == 0x7C );
+  const auto online = static_cast< uint8_t >( Common::OnlineStatus::Online );
+  if( !pScout->isConnected() || PlayerSpawnPacket( *pScout, *pOwner ).data().OnlineStatus != online ||
+      PlayerSpawnPacket( *pOwner, *pScout ).data().OnlineStatus != online )
+  {
+    Logger::error( "Incorrect non-party player or visitor nameplate status" );
+    return false;
+  }
+  const auto offline = 1ULL << static_cast< uint8_t >( Common::OnlineStatus::Offline );
+  const auto away = static_cast< uint8_t >( Common::OnlineStatus::AwayfromKeyboard );
+  pOwner->setConnected( false );
+  pOwner->setOnlineStatusMask( offline );
+  pOwner->setOnlineStatusCustomMask( offline | ( 1ULL << away ) );
+  if( pOwner->getOnlineStatus() != Common::OnlineStatus::Offline )
+    return false;
+  pOwner->setConnected( true );
+  if( ( pOwner->getFullOnlineStatusMask() & offline ) || PlayerSpawnPacket( *pOwner, *pScout ).data().OnlineStatus != away )
+    return false;
+  pOwner->setOnlineStatusCustomMask( 0 );
+  if( PlayerSpawnPacket( *pOwner, *pScout ).data().OnlineStatus != online )
+    return false;
+  Logger::info( "Non-party player, visitor, reconnect and AFK nameplate statuses passed" );
+
   const auto initial = pScout->getPos();
   float travelled = 0.f;
   for( uint64_t tick = 1100; tick <= 31000; tick += 100 )

@@ -1842,6 +1842,14 @@ bool Player::isConnected() const
 void Player::setConnected( bool isConnected )
 {
   m_bIsConnected = isConnected;
+
+  // PlayerMgr can reuse the same player after logout. Clear the old status before spawning.
+  if( isConnected )
+  {
+    const auto offline = 1ULL << static_cast< uint8_t >( OnlineStatus::Offline );
+    m_onlineStatus &= ~offline;
+    m_onlineStatusCustom &= ~offline;
+  }
 }
 
 bool Player::setInstanceReturn( uint32_t popRangeId )
