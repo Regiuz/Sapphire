@@ -7,7 +7,6 @@
 #include "FateMgr.h"
 #include "TerritoryMgr.h"
 #include "PlayerMgr.h"
-#include "ShopMgr.h"
 #include "Event/EventHandler.h"
 #include "Event/EventDefs.h"
 
@@ -636,60 +635,6 @@ bool EventMgr::checkHitEobject( Entity::Player& player, Common::Vector3 targetPo
 {
   return player.getTerritoryTypeId() == Eobject.teri && Sapphire::Common::Util::distance( targetPos, Eobject.pos ) <
          2.0f + Eobject.radius;
-}
-
-
-void EventMgr::playGilShop( Entity::Player& player, uint32_t eventId, uint32_t flags, uint32_t param1,
-                            Event::EventHandler::SceneReturnCallback eventCallback )
-{
-  if( param1 == 0 ) //list items
-  {
-    auto& shopMgr = Common::Service< ShopMgr >::ref();
-    std::vector< uint32_t > params = std::vector< uint32_t >();
-
-    params.push_back( 201 ); //unknown
-    params.push_back( 1 ); //command id
-    params.push_back( 40 ); //max items for sell
-    params.push_back( 0 ); //flag
-    uint8_t index;
-    for( index = 0; index < 40; index++ )
-    {
-      if( uint32_t price = shopMgr.getShopItemPrices( eventId, index ) )
-        params.push_back( price );
-      else
-        break;
-    }
-    params[ 2 ] = static_cast< uint32_t >( params.size() - 4 ); //new max item size
-    auto& exdData = Common::Service< Data::ExdData >::ref();
-
-    for( auto it : *player.getSoldItems() )
-    {
-      auto item = exdData.getRow< Excel::Item >( it.first );
-      params.push_back( it.first ); //itemCatalogId
-      params.push_back( it.second ); //stack
-      params.push_back( item->data().Price ); //price
-      params.push_back( 0 ); //flag isHQ
-      params.push_back( 0 ); //numOfMateria
-      params.push_back( eventId ); //shopId
-
-      params.push_back( 0 ); //signatureId
-      params.push_back( 0 ); //signatureId
-
-      params.push_back( ( 1000 << 16 ) + 1000 ); //durability + refine
-      params.push_back( 0 ); //stain
-      params.push_back( 0 ); //pattern
-
-      for( uint8_t slot = 0; slot < 5; slot++ ) //materia
-      {
-        params.push_back( 0 );
-      }
-    }
-
-    playScene( player, eventId, 40, flags, params, std::move( eventCallback ) );
-  }
-  else if( param1 == 2 ) //sell item
-  {
-  }
 }
 
 void EventMgr::playScene( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,

@@ -12,6 +12,7 @@ namespace Sapphire::World::Tests
   bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer );
   bool testQuestBattle( uint32_t questId, uint16_t battleId, bool wipe );
   bool testGridaniaQuests( Sapphire::Territory& territory );
+  bool testGilShops( Sapphire::Territory& territory );
   bool testNavigation( Common::Vector3& start );
   bool testDutyFinder( Entity::Player& player );
   bool testParty( const Common::Vector3& start );

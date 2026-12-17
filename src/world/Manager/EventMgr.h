@@ -55,8 +55,6 @@ namespace Sapphire::World::Manager
 
     bool checkHitEobject( Entity::Player& player, Common::Vector3 targetPos, Common::QuestEobject Eobject );
 
-    void playGilShop( Entity::Player& player, uint32_t eventId, uint32_t flags, uint32_t param1,
-                      Event::EventHandler::SceneReturnCallback eventCallback );
 
     /*! play a subevent */
     void playScene( Entity::Player& player, uint32_t eventId, uint32_t scene, uint32_t flags,

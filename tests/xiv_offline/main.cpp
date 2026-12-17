@@ -31,7 +31,7 @@ namespace
 
     Logger::info( "Testing Central Shroud FATEs and Gridania quests" );
     auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 148 );
-    if( !pZone || !Manager::FateSmokeTest::run( *pZone ) || !testGridaniaQuests( *pZone ) )
+    if( !pZone || !Manager::FateSmokeTest::run( *pZone ) || !testGridaniaQuests( *pZone ) || !testGilShops( *pZone ) )
       return false;
 
     Logger::info( "Testing companion navigation and party behavior" );

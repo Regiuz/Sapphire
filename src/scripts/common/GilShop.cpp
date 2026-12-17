@@ -1,65 +1,66 @@
-#include <ScriptObject.h>
 #include <Actor/Player.h>
-
 #include <Manager/ShopMgr.h>
+#include <ScriptObject.h>
 #include <Service.h>
 
 using namespace Sapphire;
 
-class GilShop :
-  public Sapphire::ScriptAPI::EventScript
+class GilShop : public ScriptAPI::EventScript
 {
 public:
-  GilShop() :
-    Sapphire::ScriptAPI::EventScript( 0x00040000 )
+  GilShop() : EventScript( 0x00040000 )
   {
   }
-
-  constexpr static auto SCENE_FLAGS = HIDE_HOTBAR | NO_DEFAULT_CAMERA;
 
   void onTalk( uint32_t eventId, Entity::Player& player, uint64_t actorId ) override
   {
-    eventMgr().playScene( player, eventId, 0, SCENE_FLAGS, { 2 }, std::bind( &GilShop::shopCallback, this, std::placeholders::_1, std::placeholders::_2 ) );
+    auto count = static_cast< uint32_t >( player.getSoldItems()->size() );
+    eventMgr().playScene( player, eventId, 0, SceneFlags, { count }, [ this ]( Entity::Player& player, const Event::SceneResult& result ) {
+      if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.sceneId == 0 && result.numOfResults && result.getResult( 0 ) == 1 )
+        showShop( player, result.eventId );
+    } );
   }
 
 private:
-  void shopInteractionCallback( Entity::Player& player, const Event::SceneResult& result )
+  static constexpr auto SceneFlags = HIDE_HOTBAR | NO_DEFAULT_CAMERA;
+  static constexpr uint16_t ShopScene = 40;
+
+  void showShop( Entity::Player& player, uint32_t eventId )
   {
-    // item purchase
-    if( result.numOfResults == 255 )
-    {
-      // buy
-      if( result.getResult( 1 ) == 1 )
-      {
-        auto& shopMgr = Common::Service< Sapphire::World::Manager::ShopMgr >::ref();
-        shopMgr.purchaseGilShopItem( player, result.getResult( 4 ), result.getResult( 6 ), result.getResult( 5 ) );
-      }
-
-      // sell
-      // can't sell if the vendor is yourself (eg, housing permit shop)
-      else if( result.getResult( 1 ) == 2 && result.actorId != player.getId() )
-      {
-        auto& shopMgr = Common::Service< Sapphire::World::Manager::ShopMgr >::ref();
-        shopMgr.sellGilShopItem( player, result.getResult( 2 ), result.getResult( 3 ), result.getResult( 6 ), result.getResult( 5 ) );
-      }
-
-      eventMgr().playGilShop( player, result.eventId, SCENE_FLAGS, result.getResult( 0 ), [ & ]( Entity::Player& player, const Event::SceneResult& result )
-      {
-        shopInteractionCallback( player, result );
-      });
+    auto& shopMgr = Common::Service< World::Manager::ShopMgr >::ref();
+    auto params = shopMgr.getGilShopList( player, eventId );
+    if( params.empty() )
       return;
-    }
 
-    // exit
-    eventMgr().eventFinish( player, result.eventId, 1 );
+    eventMgr().playScene( player, eventId, ShopScene, SceneFlags, std::move( params ),
+                          [ this ]( Entity::Player& player, const Event::SceneResult& result ) {
+                            onTransaction( player, result );
+                          } );
   }
 
-  void shopCallback( Entity::Player& player, const Event::SceneResult& result )
+  void onTransaction( Entity::Player& player, const Event::SceneResult& result )
   {
-    eventMgr().playGilShop( player, result.eventId, SCENE_FLAGS, 0, [ & ]( Entity::Player& player, const Event::SceneResult& result )
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || result.sceneId != ShopScene ||
+        result.numOfResults != 255 || result.results.size() < 7 || result.getResult( 0 ) != 0 )
+      return;
+
+    auto& shopMgr = Common::Service< World::Manager::ShopMgr >::ref();
+    const auto quantity = result.getResult( 5 );
+    const auto itemId = result.getResult( 6 );
+    switch( result.getResult( 1 ) )
     {
-      shopInteractionCallback( player, result );
-    });
+      case 1:
+        // The client sends the shop row index in word 3 and the displayed price in word 4.
+        shopMgr.purchaseGilShopItem( player, result.eventId, result.getResult( 3 ), itemId, quantity );
+        break;
+      case 2:
+        if( result.actorId != player.getId() )
+          shopMgr.sellGilShopItem( player, result.getResult( 2 ), result.getResult( 3 ), itemId, quantity );
+        break;
+      default:
+        return;
+    }
+    showShop( player, result.eventId );
   }
 };
 

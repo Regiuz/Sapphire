@@ -1,20 +1,15 @@
 #pragma once
-#include "ForwardsZone.h"
+
+#include <ForwardsZone.h>
+#include <vector>
 
 namespace Sapphire::World::Manager
 {
   class ShopMgr
   {
-  private:
-    std::unordered_map< uint32_t, std::array< uint32_t, 40 > > m_shopItemPrices;
-
-    void cacheShop( uint32_t shopId );
   public:
-    ShopMgr() = default;
-
-    uint32_t getShopItemPrices( uint32_t shopId, uint8_t index );
-
-    bool purchaseGilShopItem( Sapphire::Entity::Player& player, uint32_t shopId, uint16_t itemId, uint32_t quantity );
-    bool sellGilShopItem( Sapphire::Entity::Player & player, uint16_t container, uint8_t fromSlot, uint16_t item, uint32_t quantity );
+    std::vector< uint32_t > getGilShopList( Entity::Player& player, uint32_t shopId ) const;
+    bool purchaseGilShopItem( Entity::Player& player, uint32_t shopId, uint32_t index, uint32_t itemId, uint32_t quantity ) const;
+    bool sellGilShopItem( Entity::Player& player, uint32_t container, uint32_t slot, uint32_t itemId, uint32_t quantity ) const;
   };
-}
+}// namespace Sapphire::World::Manager

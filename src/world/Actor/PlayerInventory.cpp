@@ -1167,7 +1167,7 @@ ItemPtr Player::dropInventoryItem( Sapphire::Common::InventoryType storageId, ui
 
 void Player::addSoldItem( uint32_t itemId, uint8_t stackSize )
 {
-  if( m_soldItems.size() > 10 )
+  if( m_soldItems.size() >= 10 )
     m_soldItems.pop_back();
   m_soldItems.emplace_front( itemId, stackSize );
 }
