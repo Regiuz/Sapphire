@@ -356,7 +356,12 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
       if( blocked( from, floor ) )
         score += 12.f;
       if( combat )
+      {
         score += Common::Util::distance( owner, floor ) * 0.35f;
+        const auto& agent = m_agents[ slot ];
+        if( agent.facing != Action::Facing::Any && Action::facingFrom( center, agent.rotation, floor ) != agent.facing )
+          score += 2.f * radius;
+      }
     }
     for( size_t k = 0; k < m_agents.size(); ++k )
     {
@@ -465,7 +470,8 @@ bool CompanionNavigation::sample( size_t slot, Position& position )
 }
 
 bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus,
-                                float targetDistance, Position& position, int spacing, float targetRadius, bool tanking )
+                                float targetDistance, Position& position, int spacing, float targetRadius, bool tanking,
+                                Action::Facing facing, float rotation )
 {
   auto& agent = m_agents[ slot ];
   agent.spacing = spacing;
@@ -487,7 +493,9 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   const bool supported = followGround( agent, surface, position );
   tanking = tanking && Common::Util::distance( owner, focus ) > 1.f;
   const bool rangeChanged = agent.targetDistance != targetDistance || agent.targetRadius != targetRadius ||
-                            agent.tanking != tanking;
+                            agent.tanking != tanking || agent.facing != facing;
+  agent.facing = facing;
+  agent.rotation = rotation;
   agent.tanking = tanking;
   if( agent.evading )
   {
@@ -552,7 +560,8 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   const bool facingAway = !tanking || ( surface.x - focus.x ) * ( owner.x - focus.x ) +
                                         ( surface.z - focus.z ) * ( owner.z - focus.z ) <
                                           -0.85f * ( distance + targetRadius ) * Common::Util::distance( owner, focus );
-  const bool settled = facingAway && supported && distance >= minimum && distance < stop && !blocked( surface, surface ) &&
+  const bool positioned = facing == Action::Facing::Any || Action::facingFrom( focus, rotation, surface ) == facing;
+  const bool settled = facingAway && positioned && supported && distance >= minimum && distance < stop && !blocked( surface, surface ) &&
                        ( !combat || Common::Util::distance( surface, owner ) <= 29.f ) &&
                        ( !agent.moving || Common::Util::distance( surface, agent.goal ) < 0.65f ) &&
                        hasLineOfSight( surface, focus );

@@ -127,7 +127,20 @@ namespace Sapphire::World::Encounter
       {
         EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
                               action.at( "range" ).get< float >(), action.value( "hpMax", 100u ), action.value( "targetSelf", false ) };
-        require( rule.range > 0 && rule.hpMax <= 100, "Invalid action range or HP threshold" );
+        rule.hpMin = action.value( "hpMin", 0u );
+        rule.once = action.value( "once", false );
+        if( action.contains( "afterWave" ) )
+        {
+          rule.afterWave = positive( action.at( "afterWave" ) );
+          require( data.contains( "waves" ) && rule.afterWave <= data.at( "waves" ).size(), "Invalid action wave" );
+        }
+        if( action.contains( "arenaRadius" ) )
+        {
+          rule.arenaRadius = action.at( "arenaRadius" ).get< float >();
+          require( rule.once && !def.ambient && !def.fate.id && def.shape == EncounterShape::CYLINDER &&
+                   rule.arenaRadius > 0 && rule.arenaRadius < def.position2.x, "Invalid arena transition" );
+        }
+        require( rule.range > 0 && rule.hpMin <= rule.hpMax && rule.hpMax <= 100, "Invalid action range or HP threshold" );
         if( action.contains( "fallbackPotency" ) )
         {
           const auto potency = positive( action.at( "fallbackPotency" ) );
@@ -202,7 +215,8 @@ namespace Sapphire::World::Encounter
       }
       if( actor.contains( "baseId" ) || actor.contains( "nameId" ) )
       {
-        require( def.fate.id && binding.at( "activation" ) == "timeline", "Only FATE wave templates may override a BNpc" );
+        require( ( def.fate.id || data.contains( "waves" ) ) && binding.at( "activation" ) == "timeline",
+                 "Only wave templates may override a BNpc" );
         npc.baseId = positive( actor.at( "baseId" ) );
         npc.nameId = positive( actor.at( "nameId" ) );
       }
@@ -307,6 +321,17 @@ namespace Sapphire::World::Encounter
         wave.hpMax = entry.value( "hpMax", 100u );
         wave.protectors = entry.value( "protectors", std::vector< uint32_t >{} );
         wave.device = entry.value( "device", std::string{} );
+        wave.spawnAtSource = entry.value( "spawnAtSource", false );
+        if( entry.contains( "deadlineMs" ) )
+          wave.deadlineMs = positive( entry.at( "deadlineMs" ) );
+        if( entry.contains( "captiveStatus" ) )
+        {
+          wave.captiveStatus = positive( entry.at( "captiveStatus" ) );
+          require( !wave.spawnAtSource && entry.at( "actors" ).size() == 1 && wave.captiveStatus <= UINT16_MAX,
+                   "A restraint needs one actor at its victim" );
+        }
+        require( !( wave.spawnAtSource || wave.deadlineMs || wave.captiveStatus ) || ( wave.source && wave.device.empty() ),
+                 "Wave mechanics need a source and cannot use a device" );
         require( wave.hpMax > 0 && wave.hpMax <= 100, "Invalid wave threshold" );
         require( wave.source ? initial.count( wave.source ) != 0 : wave.protectors.empty() && wave.device.empty(), "Invalid wave source" );
         require( entry.at( "actors" ).is_array() && !entry.at( "actors" ).empty(), "Empty wave" );
@@ -315,6 +340,9 @@ namespace Sapphire::World::Encounter
         {
           auto id = positive( actor );
           require( unique.insert( id ).second && pending.count( id ) && ( used.insert( id ).second || !wave.device.empty() ), "Invalid wave participant" );
+          for( const auto& npc : def.participants )
+            if( npc.layoutId == id && npc.baseId )
+              require( wave.spawnAtSource, "A wave template must spawn at its source" );
           wave.layouts.push_back( id );
         }
         for( auto id : wave.protectors )

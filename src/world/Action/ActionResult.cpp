@@ -1,5 +1,8 @@
 #include "ActionResult.h"
 #include "Resurrection.h"
+#include <Exd/ExdData.h>
+#include <xiv_offline/OfflineParty.h>
+#include <cmath>
 #include <Math/CalcStats.h>
 
 #include <Service.h>
@@ -187,6 +190,36 @@ void ActionResult::execute()
 
   switch( m_result.Type )
   {
+    case CalcResultType::TypeKnockBack:
+    {
+      // The client moves its own actor from the effect packet and reports the
+      // resulting position. Server-controlled players need a matching move.
+      if( !m_source || !m_target->isPlayer() || !OfflineParty::isCompanion( m_target->getId() ) || !m_target->isAlive() )
+        break;
+      auto& exd = Service< Data::ExdData >::ref();
+      // The packed Knockback struct targets a different sheet revision.
+      auto& sheet = exd.getExdData()->get_category( "Knockback" ).get_data( xiv::exd::Language::en );
+      const auto& rows = sheet.get_rows();
+      const auto it = rows.find( m_result.Value );
+      if( it == rows.end() || it->second.empty() )
+        break;
+      const auto distance = std::visit( []( auto value ) -> float {
+        if constexpr( std::is_arithmetic_v< decltype( value ) > )
+          return static_cast< float >( value );
+        return 0.f;
+      }, it->second.front() ) - m_result.Arg0;
+      auto pos = m_target->getPos();
+      const auto offset = pos - m_source->getPos();
+      const auto length = std::hypot( offset.x, offset.z );
+      if( length > 0.001f && distance > 0.f )
+      {
+        pos.x += offset.x * distance / length;
+        pos.z += offset.z * distance / length;
+        OfflineParty::displace( *m_target->getAsPlayer(), pos );
+      }
+      break;
+    }
+
     case CalcResultType::TypeRevival:
     {
       if( m_source )

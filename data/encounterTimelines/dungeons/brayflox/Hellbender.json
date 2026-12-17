@@ -54,12 +54,15 @@
       "layoutId": 4107077,
       "hp": 425,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
     }
   ],
   "eobjs": [],
@@ -70,9 +73,7 @@
       "actors": [
         4107077
       ],
-      "protectors": [
-        4107077
-      ]
+      "captiveStatus": 292
     }
   ],
   "actions": [

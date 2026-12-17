@@ -45,7 +45,12 @@ namespace Sapphire::Common::OfflineRoster
     PartyCritical,
     PartyWounded,
     PartyLow,
-    PartyHurt
+    PartyHurt,
+    SelfLowMp,
+    EnemyCasting,
+    EnemyGroup,
+    SelfAfflicted,
+    DutyObjective
   };
 
   enum TargetRange
@@ -58,9 +63,10 @@ namespace Sapphire::Common::OfflineRoster
   inline constexpr std::array< const char*, 4 > roles{ "Auto", "Tank", "Damage", "Healer" };
   inline constexpr std::array< const char*, 3 > spacing{ "Natural", "Close", "Spread" };
   inline constexpr std::array< const char*, 3 > ranges{ "Close", "Mid range", "Max range" };
-  inline constexpr std::array< const char*, 11 > conditions{
+  inline constexpr std::array< const char*, 16 > conditions{
           "Off", "Leader HP < 35%", "Leader HP < 60%", "Leader HP < 85%", "Enemy HP < 25%", "Always", "Leader HP < 70%",
-          "Party HP < 35%", "Party HP < 60%", "Party HP < 70%", "Party HP < 85%" };
+          "Party HP < 35%", "Party HP < 60%", "Party HP < 70%", "Party HP < 85%", "Self MP < 30%", "Enemy casting",
+          "3+ engaged enemies", "Self dispellable debuff", "Duty objective" };
   inline constexpr std::array< const char*, 6 > actions{
           "Attack", "Heal leader", "Guard leader", "Wait", "Auto-attack party target", "Heal lowest HP" };
 
@@ -209,11 +215,22 @@ namespace Sapphire::Common::OfflineRoster
     member.targetRange = defaultRange( member );
   }
 
+  struct CombatState
+  {
+    int mpPercent{ 100 };
+    bool enemyCasting{ false };
+    size_t engaged{ 0 };
+    bool afflicted{ false };
+    bool objective{ false };
+  };
+
   inline int decide( const Member& member, int leaderHp, int enemyHp, bool guardReady, bool inCombat, bool hasEnemy,
-                     int partyHp = 100 )
+                     int partyHp = 100, const CombatState& combat = {} )
   {
     const bool match[]{ false, leaderHp < 35, leaderHp < 60, leaderHp < 85, hasEnemy && enemyHp < 25, true, leaderHp < 70,
-                        partyHp < 35, partyHp < 60, partyHp < 70, partyHp < 85 };
+                        partyHp < 35, partyHp < 60, partyHp < 70, partyHp < 85, combat.mpPercent < 30,
+                        hasEnemy && combat.enemyCasting, combat.engaged >= 3, combat.afflicted, hasEnemy && combat.objective };
+    static_assert( std::size( match ) == conditions.size() );
     for( const auto& rule : member.rules )
     {
       if( ( !inCombat && !rule.outsideCombat ) || !match[ rule.condition ] ||
@@ -315,7 +332,7 @@ namespace Sapphire::Common::OfflineRoster
         for( auto& rule : member.rules )
         {
           if( !( row >> rule.condition >> rule.action ) || ( extended && !( row >> rule.outsideCombat ) ) ||
-              rule.condition < Disabled || rule.condition > ( partyHealing ? PartyHurt : LeaderLow ) ||
+              rule.condition < Disabled || rule.condition > ( partyHealing ? DutyObjective : LeaderLow ) ||
               rule.action < Attack || rule.action > ( partyHealing ? HealParty : autoAttack ? AutoAttackPartyTarget
                                                                                             : Wait ) )
             valid = false;

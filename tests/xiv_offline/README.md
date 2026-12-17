@@ -36,7 +36,7 @@ report compares the configured encounter rewards with named chest listings from
 FFXIV Info, intersected with equipment names present in the 3.3 client. Each
 dungeon's source URL is in [chestReferences.json](chestReferences.json).
 
-An unconfirmed ID needs investigation. An absent ID is a candidate for research.
+The audit exits with a failure if an item is missing or unconfirmed.
 The listings mix versions, omit some obsolete items and group repeated encounters.
 They cannot establish chest counts, guaranteed rewards, probabilities, HQ rates or
 the exact 3.3 contents. The world never reads this fixture.

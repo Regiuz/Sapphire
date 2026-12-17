@@ -8,7 +8,11 @@
         "Cultistorb"
       ],
       "sequence": 1,
-      "checkpoint": [ -6, 30, -17 ]
+      "checkpoint": [
+        -6,
+        30,
+        -17
+      ]
     },
     {
       "encounter": "RitualTwo"
@@ -18,7 +22,11 @@
         "Cultistorb_1"
       ],
       "sequence": 2,
-      "checkpoint": [ -22, 24, 22 ]
+      "checkpoint": [
+        -22,
+        24,
+        22
+      ]
     },
     {
       "encounter": "Rosary"
@@ -45,7 +53,11 @@
         "Cultistorb_3"
       ],
       "sequence": 3,
-      "checkpoint": [ -91, 14, 9 ]
+      "checkpoint": [
+        -91,
+        14,
+        9
+      ]
     },
     {
       "encounter": "Galvanth"
@@ -55,22 +67,22 @@
     {
       "encounter": "RitualOne",
       "layoutId": 2350010,
-      "table": "dungeon_early"
+      "table": "tamtara_void_soulcounter"
     },
     {
       "encounter": "RitualTwo",
       "layoutId": 2350073,
-      "table": "dungeon_middle"
+      "table": "tamtara_void_soulcounter"
     },
     {
       "encounter": "RitualThree",
       "layoutId": 3817473,
-      "table": "dungeon_middle"
+      "table": "tamtara_void_soulcounter"
     },
     {
       "encounter": "Galvanth",
       "layoutId": 1958527,
-      "table": "dungeon_final"
+      "table": "tamtara_galvanth_the_dominator"
     }
   ]
 }

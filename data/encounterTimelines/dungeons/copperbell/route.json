@@ -24,8 +24,16 @@
         "unknown_8",
         "unknown_12"
       ],
-      "destination": [ -178, -7, -208 ],
-      "checkpoint": [ -178, -7, -208 ]
+      "destination": [
+        -178,
+        -7,
+        -208
+      ],
+      "checkpoint": [
+        -178,
+        -7,
+        -208
+      ]
     },
     {
       "encounter": "Stonehauler",
@@ -78,8 +86,16 @@
         "unknown_13",
         "unknown_16"
       ],
-      "destination": [ 58, -38, 13 ],
-      "checkpoint": [ 58, -38, 13 ]
+      "destination": [
+        58,
+        -38,
+        13
+      ],
+      "checkpoint": [
+        58,
+        -38,
+        13
+      ]
     },
     {
       "encounters": [
@@ -133,7 +149,11 @@
         "unknown_15"
       ],
       "sequence": 3,
-      "checkpoint": [ 28, -38, 107 ]
+      "checkpoint": [
+        28,
+        -38,
+        107
+      ]
     },
     {
       "encounter": "Stonebreaker",
@@ -149,17 +169,17 @@
     {
       "encounter": "Kottos",
       "layoutId": 2790183,
-      "table": "dungeon_early"
+      "table": "copperbell_kottos"
     },
     {
       "encounter": "Ire",
       "layoutId": 2790251,
-      "table": "dungeon_middle"
+      "table": "copperbell_ichorous_ire"
     },
     {
       "encounter": "Gyges",
       "layoutId": 2790310,
-      "table": "dungeon_final"
+      "table": "copperbell_gyges_the_great"
     }
   ]
 }

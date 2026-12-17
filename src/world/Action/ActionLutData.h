@@ -83,6 +83,7 @@ namespace Sapphire::World::Action
     j.at( "restorePercentage" ).get_to( action.restoreMPPercentage );
     action.cleanse = j.value( "cleanse", false );
     action.interruptCast = j.value( "interruptCast", false );
+    action.knockback = j.value( "knockback", 0u );
     j.at( "nextCombo" ).get_to( action.nextCombo );
     j.at( "targetFilter" ).get_to( action.targetFilter );
     j.at( "aggroModifier" ).get_to( action.aggroModifier );

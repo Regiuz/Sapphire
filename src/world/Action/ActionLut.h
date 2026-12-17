@@ -59,6 +59,7 @@ namespace Sapphire::World::Action
     uint16_t enhancedPotency{};
     bool cleanse{};
     bool interruptCast{};
+    uint16_t knockback{};
 
     bool isValid() const;
   };

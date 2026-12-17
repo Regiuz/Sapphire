@@ -3,6 +3,7 @@
 #include "TimelinePack.h"
 #include "Timepoint.h"
 #include "Manager/ActionMgr.h"
+#include "StatusEffect/StatusEffect.h"
 #include "Action/Action.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
@@ -62,6 +63,12 @@ namespace Sapphire::World::Encounter
       throw std::runtime_error( "Missing timeline " + m_definition.timeline );
     m_pTimeline->setEncounter( shared_from_this() );
     m_nextWave = 0;
+    m_completedWaves = 0;
+    m_pendingRadius = 0.f;
+    m_arenaRadius = 0.f;
+    m_shrinkAt = 0;
+    m_waveDeadline = 0;
+    m_nextActionUpdate = 0;
     m_detonationTime = 0;
     m_deviceActive = false;
     m_status = EncounterStatus::IDLE;
@@ -244,7 +251,16 @@ namespace Sapphire::World::Encounter
       return nullptr;
     }
     const bool create = !pBNpc;
-    if( create )
+    if( create && defined && it->baseId && !m_definition.fate.id )
+    {
+      if( !pPos || m_nextWave >= m_definition.waves.size() )
+        return nullptr;
+      auto pSource = getBNpc( m_definition.waves[ m_nextWave ].source );
+      if( !pSource )
+        return nullptr;
+      pBNpc = m_pTeri->createEncounterBNpc( *it, layoutId, pSource->getLevel(), *pPos );
+    }
+    else if( create )
       pBNpc = m_pTeri->createBNpcFromLayoutIdNoPush( layoutId, hp, type );
     if( !pBNpc )
       return nullptr;
@@ -447,16 +463,30 @@ namespace Sapphire::World::Encounter
     return true;
   }
 
+  void Encounter::releaseCaptive()
+  {
+    auto pTarget = m_pCaptive.lock();
+    auto pEffect = m_pRestraint.lock();
+    m_pCaptive.reset();
+    m_pRestraint.reset();
+    if( pTarget && pEffect && pTarget->getStatusEffectById( pEffect->getId() ) == pEffect )
+      pTarget->removeSingleStatusEffectById( pEffect->getId() );
+  }
+
   void Encounter::updateWaves( uint64_t time )
   {
     if( m_definition.waves.empty() || m_status == EncounterStatus::FAIL )
       return;
 
+    if( auto pTarget = m_pCaptive.lock(); pTarget && ( !pTarget->isAlive() || pTarget->getTerritoryId() != m_pTeri->getGuId() ) )
+      releaseCaptive();
+
     auto alive = [ this ]( uint32_t layout ) {
       auto pNpc = getBNpc( layout );
       return pNpc && pNpc->isAlive();
     };
-    auto spawn = [ this ]( const std::vector< uint32_t >& layouts, Entity::CharaPtr pTarget ) {
+    auto spawn = [ this ]( const std::vector< uint32_t >& layouts, Entity::CharaPtr pTarget,
+                           const Common::Vector3* pPosition = nullptr ) {
       if( !pTarget )
       {
         float nearest = m_definition.position2.x;
@@ -472,7 +502,7 @@ namespace Sapphire::World::Encounter
       }
       for( auto layout : layouts )
       {
-        auto pNpc = spawnParticipant( layout );
+        auto pNpc = spawnParticipant( layout, 0, 0, 0, pPosition );
         if( !pNpc )
         {
           Logger::error( "Encounter {} failed to spawn wave layout {}", m_definition.key, layout );
@@ -485,13 +515,28 @@ namespace Sapphire::World::Encounter
       return true;
     };
 
-    if( m_nextWave && !m_deviceActive )
+    if( m_nextWave > m_completedWaves && !m_deviceActive )
     {
       const auto& previous = m_definition.waves[ m_nextWave - 1 ];
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
       if( std::any_of( blocking.begin(), blocking.end(), alive ) )
+      {
+        if( m_waveDeadline && time >= m_waveDeadline )
+        {
+          // Damage can change the hate list. Iterate a snapshot of the party.
+          auto pSource = getBNpc( previous.source );
+          if( pSource )
+            for( const auto& pTarget : pSource->getHateList() )
+              if( pTarget && pTarget->isPlayer() && pTarget->isAlive() && pTarget->getTerritoryId() == m_pTeri->getGuId() )
+                pTarget->die();
+          setStatus( EncounterStatus::FAIL );
+        }
         return;
+      }
+      m_completedWaves = m_nextWave;
+      m_waveDeadline = 0;
+      releaseCaptive();
       if( !previous.protectors.empty() )
         if( auto pBoss = getBNpc( previous.source ) )
           pBoss->setInvincibilityType( Common::InvincibilityNone );
@@ -511,7 +556,13 @@ namespace Sapphire::World::Encounter
       return;
     }
     if( !pSource || !pSource->isAlive() )
+    {
+      // A lethal hit can cross an entire threshold between two updates.
+      // Never strand a defeated source waiting to summon an unspawned add.
+      while( m_nextWave < m_definition.waves.size() && m_definition.waves[ m_nextWave ].source == wave.source )
+        ++m_nextWave;
       return;
+    }
 
     if( !wave.device.empty() )
     {
@@ -561,8 +612,32 @@ namespace Sapphire::World::Encounter
     pSource->setInvincibilityType( Common::InvincibilityStayAlive );
     if( pSource->getHpPercent() > wave.hpMax )
       return;
-    if( spawn( wave.layouts, pSource->hateListGetHighest() ) )
+    auto pTarget = pSource->hateListGetHighest();
+    auto position = pSource->getPos();
+    Entity::CharaPtr pCaptive;
+    if( wave.captiveStatus )
     {
+      for( const auto& pCandidate : pSource->getHateList() )
+      {
+        if( !pCandidate || !pCandidate->isPlayer() || !pCandidate->isAlive() || pCandidate == pTarget ||
+            pCandidate->getTerritoryId() != m_pTeri->getGuId() || pCandidate->hasStatusEffect( wave.captiveStatus ) )
+          continue;
+        pCaptive = pCandidate;
+        position = pCaptive->getPos();
+        break;
+      }
+    }
+    if( spawn( wave.layouts, pTarget, wave.spawnAtSource || pCaptive ? &position : nullptr ) )
+    {
+      if( pCaptive && Common::Service< Data::ExdData >::ref().getRow< Excel::Status >( wave.captiveStatus ) )
+      {
+        auto pPrison = getBNpc( wave.layouts.front() );
+        auto pEffect = StatusEffect::make_StatusEffect( wave.captiveStatus, pPrison, pCaptive, 0, 3000 );
+        pCaptive->addStatusEffect( pEffect );
+        m_pCaptive = pCaptive;
+        m_pRestraint = pEffect;
+      }
+      m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
       pSource->setInvincibilityType( !wave.protectors.empty() ? Common::InvincibilityIgnoreDamage : Common::InvincibilityNone );
       ++m_nextWave;
     }
@@ -610,6 +685,35 @@ namespace Sapphire::World::Encounter
     return pSource && pSource->isAlive() && pSource->getInvincibilityType() == Common::InvincibilityIgnoreDamage;
   }
 
+  void Encounter::updateBoundary( uint64_t time )
+  {
+    if( m_status != EncounterStatus::ACTIVE )
+      return;
+
+    if( m_shrinkAt && time >= m_shrinkAt )
+    {
+      m_arenaRadius = m_pendingRadius;
+      m_shrinkAt = 0;
+    }
+    if( !m_arenaRadius )
+      return;
+
+    // Include party actors without a territory cell. Damage may clear enmity.
+    for( const auto& [ id, pBoss ] : m_bossBnpcs )
+    {
+      if( !pBoss->isAlive() )
+        continue;
+      for( const auto& pTarget : pBoss->getHateList() )
+      {
+        if( !pTarget || !pTarget->isPlayer() || !pTarget->isAlive() || pTarget->getTerritoryId() != m_pTeri->getGuId() )
+          continue;
+        const auto offset = pTarget->getPos() - m_position;
+        if( offset.x * offset.x + offset.z * offset.z > m_arenaRadius * m_arenaRadius )
+          pTarget->die();
+      }
+    }
+  }
+
   void Encounter::updateActions( uint64_t time )
   {
     if( m_definition.actions.empty() || time < m_nextActionUpdate )
@@ -634,26 +738,34 @@ namespace Sapphire::World::Encounter
         if( !pTarget || !pTarget->isAlive() )
           continue;
 
-        for( const auto& rule : rules->second )
+        for( size_t index = 0; index < rules->second.size(); ++index )
         {
-          if( pEnemy->getHpPercent() > rule.hpMax )
+          const auto& rule = rules->second[ index ];
+          if( m_completedWaves < rule.afterWave || ( rule.arenaRadius && m_shrinkAt ) )
             continue;
-          auto& due = m_actionCooldowns[ ( static_cast< uint64_t >( pEnemy->getId() ) << 32 ) | rule.actionId ];
+          if( pEnemy->getHpPercent() < rule.hpMin || pEnemy->getHpPercent() > rule.hpMax )
+            continue;
+          auto& due = m_actionCooldowns[ ( static_cast< uint64_t >( pEnemy->getId() ) << 32 ) | index ];
           if( !due )
-            due = time + rule.cooldownMs / 2;
+            due = rule.once ? time : time + rule.cooldownMs / 2;
           if( time < due )
             continue;
           if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) <= rule.range + pEnemy->getRadius() + pTarget->getRadius() &&
-              pEnemy->isFacingTarget( *pTarget, 0.9f ) )
+              ( rule.targetSelf || pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
           {
             auto pAction = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( rule.actionId );
             if( !pAction )
               continue;
 
             const uint32_t recastMs = pAction->data().RecastTime * 100;
-            due = time + std::max( rule.cooldownMs, recastMs );
+            due = rule.once ? UINT64_MAX : time + std::max( rule.cooldownMs, recastMs );
             actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(),
                                             0, rule.fallbackPotency );
+            if( rule.arenaRadius )
+            {
+              m_pendingRadius = rule.arenaRadius;
+              m_shrinkAt = time + pAction->data().CastTime * 100;
+            }
             break;
           }
         }
@@ -688,6 +800,7 @@ namespace Sapphire::World::Encounter
       updateActions( currTime );
       return;
     }
+    updateBoundary( currTime );
     updateWaves( currTime );
     updateActions( currTime );
     if( m_definition.linkParticipants )
@@ -816,6 +929,7 @@ namespace Sapphire::World::Encounter
     if( !m_pTimeline || m_definition.ambient )
       return;
     m_retreatEnd = 0;
+    releaseCaptive();
     unbindActors();
     removeBNpcs( true );
     removeEObjs();
@@ -937,6 +1051,8 @@ namespace Sapphire::World::Encounter
 
   void Encounter::removePlayer( Entity::PlayerPtr pPlayer )
   {
+    if( m_pCaptive.lock() == pPlayer )
+      releaseCaptive();
     m_playerList.erase( pPlayer );
     m_playersInside.erase( pPlayer );
     unbindActor( pPlayer );
@@ -1061,6 +1177,7 @@ namespace Sapphire::World::Encounter
     }
     else if( newStatus == EncounterStatus::SUCCESS )
     {
+      releaseCaptive();
       unbindActors();
 
       // send no longer sealed message

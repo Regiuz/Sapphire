@@ -8,6 +8,7 @@
 #include <Manager/ItemMgr.h>
 #include <Service.h>
 #include <xiv_offline/Workshop.h>
+#include <Util/Util.h>
 
 using namespace Sapphire;
 using namespace Sapphire::Common;
@@ -153,7 +154,30 @@ namespace Sapphire::World::Tests
       if( !player.getSlotsOfItemsInInventory( 5361 ).empty() )
         return false;
       Workshop::startCraft( player, 0, 1008, 0 );
+      if( player.getCrystal( WindShard ) || !player.addItem( 5380, 6 ) )
+        return false;
+      player.addCrystal( WindShard, 2 );
+      player.setLevel( 10 );
+      const auto now = Common::Util::getTimeMs();
+      Workshop::update( player, now + 5000 );
+      // A repeated request during a single synthesis recast must not queue a batch.
+      Workshop::startCraft( player, 1, 1008, 2 );
+      Workshop::update( player, now + 6000 );
+      if( player.getCrystal( WindShard ) != 2 )
+        return false;
+      Workshop::startCraft( player, 1, 1008, 2, now + 7000 );
+      Workshop::update( player, now + 9999 );
+      if( player.getCrystal( WindShard ) != 2 )
+        return false;
+      Workshop::update( player, now + 10000 );
+      Workshop::cancelCraft( player );
+      Workshop::update( player, now + 15000 );
+      if( player.getCrystal( WindShard ) != 1 )
+        return false;
+      Workshop::startCraft( player, 1, 1008, 1, now + 16000 );
+      Workshop::update( player, now + 19000 );
       Workshop::logout( player );
+      Logger::info( "Quick synthesis recast, partial cancellation and completion passed" );
       Logger::info( "After synthesis: logs {} lumber {} shards {}",
                     player.getSlotsOfItemsInInventory( 5380 ).size(), player.getSlotsOfItemsInInventory( 5361 ).size(),
                     player.getCrystal( WindShard ) );
@@ -187,13 +211,26 @@ namespace Sapphire::World::Tests
         return false;
       Workshop::handleCommand( player, "!repair all" );
       Logger::info( "After repair {} gil and {} condition", player.getCurrency( CurrencyType::Gil ), pPiece->getDurability() );
-      if( pPiece->getDurability() != 30000 || player.getCurrency( CurrencyType::Gil ) >= 5000 )
+      if( pPiece->getDurability() != 30000 || player.getCurrency( CurrencyType::Gil ) != 4970 )
+        return false;
+      pPiece->setDurability( 15000 );
+      Workshop::repairEquipment( player, false, GearSet0, Head, 2672 );
+      if( pPiece->getDurability() != 15000 || !player.addItem( 5595 ) )
+        return false;
+      player.setClassJob( ClassJob::Leatherworker );
+      player.setLevel( 5 );
+      Workshop::repairEquipment( player, true, GearSet0, Head, 2673 );
+      if( pPiece->getDurability() != 15000 )
+        return false;
+      Workshop::repairEquipment( player, true, GearSet0, Head, 2672 );
+      if( pPiece->getDurability() != 45000 || !player.getSlotsOfItemsInInventory( 5595 ).empty() ||
+          player.getCurrency( CurrencyType::Gil ) != 4970 )
         return false;
       Workshop::handleCommand( player, "!meld " + std::to_string( Head ) + " 5604" );
       auto pReloaded = Service< Manager::ItemMgr >::ref().loadItem( pPiece->getUId() );
       Logger::info( "Meld type {} loaded as {} on item level {}", pPiece->materia.front().type,
                     pReloaded ? pReloaded->materia.front().type : 0, pPiece->getItemLevel() );
-      if( !pReloaded || pReloaded->getDurability() != 30000 || pReloaded->materia.front().type != 2 ||
+      if( !pReloaded || pReloaded->getDurability() != 45000 || pReloaded->materia.front().type != 2 ||
           !player.getSlotsOfItemsInInventory( 5604 ).empty() )
         return false;
       Logger::info( "Repair quote, gil charge, materia consumption and reload passed" );

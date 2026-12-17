@@ -75,9 +75,14 @@ The recruitment, Sylph, Laurentius, Little Ala Mhigo and boulder encounters use 
 
 | Duty | Content ID | Route | Progress |
 | --- | --- | --- | --- |
-| The Thousand Maws of Toto-Rak | 1 | totorak | Two photocell groups, terminals, Coeurls and Graffias |
-| Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine and adds |
-| Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Hellbender and Aiatar |
-| The Navel | 20002 | navel | Titan, Landslide, Tumult, Weight of the Land and a protective gaol wave |
+| The Thousand Maws of Toto-Rak | 1 | totorak | Photocells, terminals, Warden's Whip, Graffias and its tail |
+| Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine, candles, handmaidens and sentry |
+| Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Tempest Biast, Hellbender, Queer Bubble and Aiatar |
+| The Navel | 20002 | navel | Landslide, Geocrush, heart deadline, Earthen Fury and gaol rescue |
 
-These are initial encounter routes. Boss health and action timing are estimates. The gaol wave does not implement the heart or arena transitions. Tests force defeats, exercise objective order, reset encounters and check completion. A client run is still needed to check door collision, pacing, cutscenes and the full quest sequence.
+These are initial encounter routes. Boss health and action timing are estimates. Titan uses estimated 25 and 20 yalm server boundaries after Geocrush. The client floor animation, fall presentation and exact phase timings need verification. The heart and tail use the normal-mode BNpcParts references from 3.3 (246 to parts row 3 to base 1507, 259 to row 1 to base 266). They use separate targetable actors and do not animate as attached model parts. The gaol and bubble select a living non-primary target on the enmity list. With no eligible target the object spawns without trapping anyone. Tests force defeats, exercise objective order, reset encounters and check completion. A client run is still needed to check door collision, pacing, cutscenes and the full quest sequence.
+
+
+A side coffer can use `availableOnEntry` instead of an encounter key. It still requires a valid territory layout, a loot table and a nearby player. No unverified side rewards are enabled.
+
+The six dungeon routes reference equipment by named encounter. See [the reference fixture](../tests/xiv_offline/chestReferences.json) for the item lists and their sources. Repeated encounters may share a list. This preserves the existing single equal-weight equipment draw. The references do not establish original 3.3 item weights, multiple simultaneous drops or side coffer contents.

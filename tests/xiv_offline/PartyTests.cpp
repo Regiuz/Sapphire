@@ -439,6 +439,24 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       OfflineRoster::decide( restoredHealers[ 0 ], 100, 100, false, false, false, 70 ) != OfflineRoster::Wait ||
       OfflineRoster::decide( restoredHealers[ 1 ], 30, 100, false, false, false, 10 ) != OfflineRoster::Heal )
     return false;
+  for( const auto condition : { OfflineRoster::SelfLowMp, OfflineRoster::EnemyCasting, OfflineRoster::EnemyGroup,
+                                OfflineRoster::SelfAfflicted, OfflineRoster::DutyObjective } )
+  {
+    auto configured = healers;
+    configured[ 0 ].rules[ 0 ] = { condition, OfflineRoster::Wait, false };
+    std::istringstream settings( OfflineRoster::write( configured ) );
+    const auto restored = OfflineRoster::read( settings );
+    if( restored[ 0 ].rules[ 0 ].condition != condition ||
+        OfflineRoster::decide( restored[ 0 ], 100, 100, true, true, true, 100, { 29, true, 3, true, true } ) != OfflineRoster::Wait ||
+        OfflineRoster::decide( restored[ 0 ], 100, 100, true, true, true, 100, { 30, false, 2, false, false } ) == OfflineRoster::Wait )
+      return false;
+  }
+  if( Action::facingFrom( {}, 0.f, { 0.f, 0.f, 1.f } ) != Action::Facing::Front ||
+      Action::facingFrom( {}, 0.f, { -1.f, 0.f, 0.f } ) != Action::Facing::Flank ||
+      Action::facingFrom( {}, 0.f, { 0.f, 0.f, -1.f } ) != Action::Facing::Rear ||
+      Action::facingFrom( {}, 1.5707963f, { -1.f, 1.f, 0.f } ) != Action::Facing::Rear ||
+      Action::facingFrom( {}, 0.f, {} ) != Action::Facing::Any )
+    return false;
   Logger::info( "Role and gambit priority tests passed" );
 
   auto pFullParty = partyMgr.getParty( pOwner->getPartyId() );
@@ -1128,6 +1146,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   }
   Logger::info( "Companion area attack hit the engaged pack and spared the neutral enemy" );
 
+  const auto tankPosition = pDefender->getPos();
+  const auto medicPosition = pMedic->getPos();
   const auto tankHp = pDefender->getHp();
   const auto medicHp = pMedic->getHp();
   auto& actionMgr = Common::Service< Manager::ActionMgr >::ref();
@@ -1144,7 +1164,16 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
                    pDefender->getHp(), tankHp, pMedic->getHp(), medicHp );
     return false;
   }
-  Logger::info( "BNpc area damage to the leader, tank and healer passed" );
+  if( Common::Util::distance( tankPosition, pDefender->getPos() ) < 0.1f &&
+      Common::Util::distance( medicPosition, pMedic->getPos() ) < 0.1f )
+  {
+    Logger::error( "Vulcan Burst failed to displace the party" );
+    return false;
+  }
+  Logger::info( "BNpc area damage and companion knockback passed" );
+  // Regroup after the knockback so the Medica fixture is within its actual radius.
+  displace( *pDefender, tankPosition );
+  displace( *pMedic, medicPosition );
   pOwner->resetHp();
   pMedic->resetHp();
 
@@ -1165,7 +1194,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   update( *pOwner, 16000 );
   auto pMedica = pMedic->getCurrentAction();
   if( !pMedica || pMedica->getId() != 124 )
+  {
+    Logger::error( "Expected Medica, got {} at distance {}", pMedica ? pMedica->getId() : 0,
+                   Common::Util::distance( pMedic->getPos(), pDefender->getPos() ) );
     return false;
+  }
   std::this_thread::sleep_for( std::chrono::milliseconds( pMedica->getCastTime() + 100 ) );
   update( *pOwner, 19000 );
   resolveHits();

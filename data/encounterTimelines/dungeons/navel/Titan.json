@@ -7,7 +7,7 @@
     "center": [
       0,
       0,
-      -16
+      0
     ],
     "radius": 32,
     "height": 14
@@ -55,12 +55,37 @@
       "layoutId": 4249552,
       "hp": 1100,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "TitansHeart",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4145900,
+      "hp": 2650,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true,
+      "baseId": 1507,
+      "nameId": 1802
     }
   ],
   "eobjs": [],
@@ -69,11 +94,56 @@
       "source": 4039257,
       "hpMax": 50,
       "actors": [
+        4145900
+      ],
+      "protectors": [
+        4145900
+      ],
+      "spawnAtSource": true,
+      "deadlineMs": 60000
+    },
+    {
+      "source": 4039257,
+      "hpMax": 50,
+      "actors": [
         4249552
-      ]
+      ],
+      "captiveStatus": 292
     }
   ],
   "actions": [
+    {
+      "nameId": 1801,
+      "actionId": 651,
+      "cooldownMs": 15000,
+      "range": 30,
+      "targetSelf": true,
+      "once": true,
+      "hpMax": 75,
+      "fallbackPotency": 140,
+      "arenaRadius": 25
+    },
+    {
+      "nameId": 1801,
+      "actionId": 651,
+      "cooldownMs": 15000,
+      "range": 30,
+      "targetSelf": true,
+      "once": true,
+      "hpMax": 50,
+      "fallbackPotency": 140,
+      "arenaRadius": 20
+    },
+    {
+      "nameId": 1801,
+      "actionId": 652,
+      "afterWave": 1,
+      "once": true,
+      "targetSelf": true,
+      "range": 32,
+      "cooldownMs": 15000,
+      "fallbackPotency": 185
+    },
     {
       "nameId": 1801,
       "actionId": 650,
@@ -96,7 +166,16 @@
       "cooldownMs": 14500,
       "range": 25,
       "fallbackPotency": 165,
-      "targetSelf": false
+      "targetSelf": false,
+      "hpMax": 50
+    },
+    {
+      "nameId": 1801,
+      "actionId": 641,
+      "cooldownMs": 10000,
+      "range": 6,
+      "targetSelf": false,
+      "fallbackPotency": 140
     }
   ],
   "selectors": [],

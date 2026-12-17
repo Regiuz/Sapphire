@@ -82,6 +82,10 @@ namespace Sapphire::World::Encounter
     uint32_t hpMax;
     bool targetSelf;
     uint16_t fallbackPotency{ 0 };
+    uint32_t hpMin{ 0 };
+    bool once{ false };
+    uint32_t afterWave{ 0 };
+    float arenaRadius{ 0.f };
   };
 
   enum class FateStart
@@ -162,6 +166,9 @@ namespace Sapphire::World::Encounter
     uint32_t source{ 0 };
     uint32_t hpMax{ 100 };
     std::vector< uint32_t > protectors;
+    uint32_t deadlineMs{ 0 };
+    uint32_t captiveStatus{ 0 };
+    bool spawnAtSource{ false };
     uint32_t fuseMs{ 0 };
     float radius{ 0 };
     uint32_t fragmentLayout{ 0 };
@@ -347,6 +354,15 @@ namespace Sapphire::World::Encounter
   protected:
     void runLifecycle( const std::string& event );
     size_t m_nextWave{ 0 };
+    uint64_t m_waveDeadline{ 0 };
+    size_t m_completedWaves{ 0 };
+    float m_arenaRadius{ 0.f };
+    float m_pendingRadius{ 0.f };
+    uint64_t m_shrinkAt{ 0 };
+    void updateBoundary( uint64_t time );
+    std::weak_ptr< Entity::Chara > m_pCaptive;
+    std::weak_ptr< StatusEffect::StatusEffect > m_pRestraint;
+    void releaseCaptive();
     bool m_deviceActive{ false };
     uint64_t m_detonationTime{ 0 };
     void updateWaves( uint64_t time );

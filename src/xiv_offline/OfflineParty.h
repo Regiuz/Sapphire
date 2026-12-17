@@ -25,6 +25,7 @@ namespace Sapphire::World
     static void credit( Entity::Player& owner, Entity::BNpc& npc );
     static void creditFate( Entity::Player& owner, uint32_t exp );
     static void creditQuest( Entity::Player& owner, uint32_t gainedExp );
+    static void displace( Entity::Player& player, const Common::Vector3& destination );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );
     static void addActionTargets( Entity::Chara& source, std::set< Entity::GameObjectPtr >& targets, bool includeSelf, bool includeDead );

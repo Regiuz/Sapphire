@@ -1,0 +1,26 @@
+{
+  "lootTable": "copperbell_ichorous_ire",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 1608, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1687, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1755, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1826, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1896, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1962, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2060, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2148, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2234, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2235, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2679, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2682, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 9187, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

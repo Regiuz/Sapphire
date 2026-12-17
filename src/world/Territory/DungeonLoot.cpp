@@ -182,7 +182,8 @@ namespace Sapphire::World
   {
     for( auto& treasure : m_treasure )
     {
-      if( treasure.id || m_instance.getEncounter( treasure.encounter )->getStatus() != Encounter::EncounterStatus::SUCCESS )
+      if( treasure.id || ( !treasure.encounter.empty() &&
+                           m_instance.getEncounter( treasure.encounter )->getStatus() != Encounter::EncounterStatus::SUCCESS ) )
         continue;
 
       // Keep selection keys unique when a player enters the same dungeon again.

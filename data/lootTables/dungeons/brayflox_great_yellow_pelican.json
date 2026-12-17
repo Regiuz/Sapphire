@@ -1,0 +1,22 @@
+{
+  "lootTable": "brayflox_great_yellow_pelican",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 1634, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1707, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1777, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1846, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1916, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2022, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2077, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2161, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 9202, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

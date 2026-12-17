@@ -59,7 +59,8 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
     },
     {
       "id": 3,
@@ -77,26 +78,91 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "ManorSentry",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3632945,
+      "hp": 520,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "LadysCandle",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3632946,
+      "hp": 300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "LadysCandle2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3632947,
+      "hp": 300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
     }
   ],
   "eobjs": [],
   "waves": [
     {
       "source": 3632938,
-      "hpMax": 65,
+      "hpMax": 75,
       "actors": [
-        3632940
-      ],
-      "protectors": []
+        3632946
+      ]
     },
     {
       "source": 3632938,
-      "hpMax": 35,
+      "hpMax": 50,
       "actors": [
-        3632944
-      ],
-      "protectors": []
+        3632947
+      ]
+    },
+    {
+      "source": 3632938,
+      "hpMax": 25,
+      "actors": [
+        3632940,
+        3632944,
+        3632945
+      ]
     }
   ],
   "actions": [

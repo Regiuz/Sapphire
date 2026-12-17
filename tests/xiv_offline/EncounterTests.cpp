@@ -518,6 +518,26 @@ namespace Sapphire::World::Tests
         for( const auto& npc : def.participants )
           if( npc.timelineOnly == static_cast< bool >( pFight->getBNpc( npc.layoutId ) ) )
             return failed( __LINE__ );
+        if( !def.waves.empty() && def.waves.front().deadlineMs )
+        {
+          const auto& wave = def.waves.front();
+          auto pSource = pFight->getBNpc( wave.source );
+          pPlayer->setPos( pSource->getPos(), false );
+          pSource->aggro( pPlayer );
+          pSource->setHp( pSource->getMaxHp() * wave.hpMax / 100 );
+          tick();
+          now += wave.deadlineMs - 101;
+          tick();
+          if( !pFight->getBNpc( wave.layouts.front() ) )
+            return failed( __LINE__ );
+          tick();
+          if( pFight->getBNpc( wave.layouts.front() ) || pFight->getBNpc( wave.source ) == pSource ||
+              pFight->getStatus() != EncounterStatus::IDLE )
+            return failed( __LINE__ );
+          pPlayer->setHp( 100 );
+          pPlayer->setStatus( Common::ActorStatus::Idle );
+          Logger::info( "Timed objective failure and retry passed" );
+        }
         if( !def.waves.empty() && !def.waves.front().source )
         {
           for( const auto& npc : def.participants )
@@ -525,6 +545,15 @@ namespace Sapphire::World::Tests
               defeat( npc.layoutId );
           tick();
         }
+        auto pAlly = Entity::make_Player();
+        pAlly->initInventory();
+        pAlly->setLookAt( Common::CharaLook::Tribe, 1 );
+        pAlly->setClassJob( Common::ClassJob::Conjurer );
+        pAlly->setLevel( 34 );
+        pAlly->setId( 0x10000004 );
+        pAlly->setTerritoryId( instance.getGuId() );
+        pAlly->setTerritoryTypeId( instance.getTerritoryTypeId() );
+        pAlly->setHp( 100 );
         for( const auto& wave : def.waves )
         {
           if( wave.source )
@@ -533,8 +562,20 @@ namespace Sapphire::World::Tests
             pPlayer->setPos( pBoss->getPos(), false );
             if( !pBoss->hateListHasActor( pPlayer ) )
               pBoss->aggro( pPlayer );
+            if( !pBoss->hateListHasActor( pAlly ) )
+            {
+              pAlly->setPos( pBoss->getPos() + Common::Vector3{ 2.f, 0.f, 0.f }, false );
+              pBoss->hateListAdd( pAlly, 1 );
+            }
             pBoss->setHp( pBoss->getMaxHp() * wave.hpMax / 100 );
             tick();
+            if( wave.captiveStatus )
+            {
+              auto pPrison = pFight->getBNpc( wave.layouts.front() );
+              if( !pPrison || !pAlly->hasStatusEffect( wave.captiveStatus ) || pPlayer->hasStatusEffect( wave.captiveStatus ) ||
+                  Common::Util::distance( pAlly->getPos(), pPrison->getPos() ) > 0.1f )
+                return failed( __LINE__ );
+            }
             if( !wave.device.empty() )
             {
               use( wave.device );
@@ -592,6 +633,8 @@ namespace Sapphire::World::Tests
             if( wave.device.empty() || layout != wave.layouts.front() )
               defeat( layout );
           tick();
+          if( wave.captiveStatus && pAlly->hasStatusEffect( wave.captiveStatus ) )
+            return failed( __LINE__ );
           for( auto layout : wave.split )
             if( !pFight->getBNpc( layout ) )
               return failed( __LINE__ );

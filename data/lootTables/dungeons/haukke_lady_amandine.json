@@ -1,0 +1,22 @@
+{
+  "lootTable": "haukke_lady_amandine",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 1632, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1705, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1775, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1844, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1914, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2120, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2165, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2256, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 9198, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

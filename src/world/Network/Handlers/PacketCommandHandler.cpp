@@ -415,8 +415,21 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
   switch( data.Id )
   {
+    // 3.3 uses the 0x1B6 pair for self repair and 0x640 for the mender.
+    case 0x1B6:
+    case PacketCommand::REPAIR_ITEM:
+      if( data.Arg1 < Common::SoulCrystal )
+        World::Workshop::repairEquipment( player, data.Id == 0x1B6, data.Arg0, data.Arg1, data.Arg2 );
+      break;
+    case 0x1B7:
+    case PacketCommand::REPAIR_STORAGE_GROUP:
+      World::Workshop::repairEquipment( player, data.Id == 0x1B7, data.Arg0, UINT32_MAX, 0 );
+      break;
     case PacketCommand::START_CRAFT:
       World::Workshop::startCraft( player, data.Arg0, data.Arg1, data.Arg2 );
+      break;
+    case PacketCommand::END_AUTO_CRAFT:
+      World::Workshop::cancelCraft( player );
       break;
     case PacketCommand::GATHERING_NOTEBOOK_START:
     case PacketCommand::GATHERING_NOTEBOOK_DIVISION:

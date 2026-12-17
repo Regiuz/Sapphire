@@ -17,6 +17,14 @@ The examples in [Sastasha](../data/encounterTimelines/dungeons/sastasha) and [If
 | `lifecycle` | `onReset` establishes the initial state and runs again on reset. `onActivate` runs on combat activation. `onSuccess` runs after unlocking. Steps execute in declaration order. Supported immediate steps are `setEObjTimeline` with a target and mask, and `setEObjState` with a target and state. Use phase schedules for delayed steps. |
 | `phases`, `triggers`, `selectors`, `mechanics` | Existing controller timeline syntax. Actor-level triggers are included in every phase. Trigger IDs must be unique within the resulting phase. Empty phase lists are valid for passive participants. |
 
+## Encounter objectives and action phases
+
+A version 31 wave can specify a positive deadlineMs. The encounter fails if the blocking actors are alive at the deadline. The protectors list determines which actors block progress and shield the source. Without protectors, all actors in that wave block the next wave. A template with baseId and nameId can use spawnAtSource to create a target on the source's current position.
+
+A single-actor wave can specify captiveStatus to restrain an eligible player other than the main enmity target. The wave spawns at the player's position and removes only its own effect on defeat or reset. A solo player can still defeat the object.
+
+Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per spawn or afterWave for a one-based wave completion requirement. On a cylindrical arena, arenaRadius on a one-time action sets the lethal outer boundary after the cast time. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
+
 ## Territory timelines and waves
 
 Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first matching `ambientActions` rule for a BNpc name ID and HP threshold controls its action, range and cooldown. Cooldowns are per entity.

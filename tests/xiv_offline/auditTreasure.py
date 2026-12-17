@@ -23,7 +23,14 @@ def audit():
 
     for duty, reference in load(HERE / "chestReferences.json").items():
         route = load(DATA / "encounterTimelines" / "dungeons" / duty / "route.json")
+        actual = {chest.get("encounter") for chest in route["treasure"] if not chest.get("availableOnEntry")}
+        if actual != set(reference["encounters"]):
+            raise ValueError(f"Encounter coffer coverage changed for {duty}")
         for chest in route["treasure"]:
+            if chest.get("availableOnEntry"):
+                if "encounter" in chest or not tables[chest["table"]]:
+                    raise ValueError(f"Invalid side coffer in {duty}")
+                continue
             encounter = chest["encounter"]
             source = reference["encounters"][encounter]
             reported = set(reference["reportedItems"][source])
@@ -34,4 +41,9 @@ def audit():
 
 
 if __name__ == "__main__":
-    print(json.dumps(list(audit()), indent=2))
+    results = list(audit())
+    differences = [row for row in results if row["unconfirmed"] or row["absent"]]
+    if differences:
+        print(json.dumps(differences, indent=2))
+        raise SystemExit(1)
+    print(f"Checked {len(results)} encounter coffers against the item references.")

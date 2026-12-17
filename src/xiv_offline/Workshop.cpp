@@ -14,6 +14,8 @@
 
 #include <algorithm>
 #include <fstream>
+#include <filesystem>
+#include <set>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <sstream>
@@ -33,8 +35,15 @@ namespace Sapphire::World::Workshop
     {
       uint64_t ready = 0;
       uint64_t nextHint = 0;
-      std::map< uint32_t, uint64_t > depleted;
-      std::map< uint32_t, uint8_t > strikes;
+      // Node templates are shared by multiple distinct positions.
+      std::map< const Node*, uint64_t > depleted;
+      std::map< const Node*, uint8_t > strikes;
+      std::set< uint32_t > completed;
+      bool loaded{ false };
+      uint32_t recipe{ 0 };
+      uint32_t remaining{ 0 };
+      uint64_t territory{ 0 };
+      Common::Vector3 origin{};
     };
 
     std::unordered_map< uint32_t, Activity > activities;
@@ -155,7 +164,7 @@ namespace Sapphire::World::Workshop
           ( delta.x > 0 ? " yalms east, " : " yalms west, " ) +
           std::to_string( static_cast< int >( std::abs( delta.z ) ) ) + ( delta.z > 0 ? " south." : " north." ) );
       }
-      if( state.depleted[ nearest->base ] > now )
+      if( state.depleted[ nearest ] > now )
         return reply( player, "This point is depleted. Try again in a minute." );
 
       auto pBase = exd().getRow< Excel::GatheringPointBase >( nearest->base );
@@ -176,10 +185,10 @@ namespace Sapphire::World::Workshop
           return reply( player, "Your gathering level is too low." );
         if( !player.addItem( id, 1 ) )
           return reply( player, "No room for this item." );
-        if( ++state.strikes[ nearest->base ] >= 4 )
+        if( ++state.strikes[ nearest ] >= 4 )
         {
-          state.strikes[ nearest->base ] = 0;
-          state.depleted[ nearest->base ] = now + 60000;
+          state.strikes[ nearest ] = 0;
+          state.depleted[ nearest ] = now + 60000;
         }
         state.ready = now + 2500;
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
@@ -206,6 +215,7 @@ namespace Sapphire::World::Workshop
       int level;
       uint32_t product;
       uint32_t quantity;
+      bool quick;
       std::map< uint32_t, uint32_t > materials;
     };
 
@@ -221,12 +231,15 @@ namespace Sapphire::World::Workshop
           const auto level = column( row, 2 );
           const auto product = column( row, 3 );
           const auto quantity = column( row, 4 );
-          if( level < 1 || level > 30 || product <= 0 || quantity <= 0 ||
-              column( row, 25 ) || column( row, 26 ) || column( row, 32 ) || column( row, 33 ) || column( row, 34 ) )
+          // Normal levelling recipes only. The 3.3 sheet has no ExpRewarded column.
+          if( level < 1 || level > 50 || product <= 0 || quantity <= 0 ||
+              column( row, 25 ) || column( row, 26 ) || column( row, 32 ) || column( row, 33 ) ||
+              column( row, 36 ) || column( row, 39 ) || column( row, 40 ) || column( row, 41 ) )
             continue;
 
           Recipe recipe{ column( row, 1 ) + static_cast< int >( Common::ClassJob::Carpenter ), level,
-                         static_cast< uint32_t >( product ), static_cast< uint32_t >( quantity ), {} };
+                         static_cast< uint32_t >( product ), static_cast< uint32_t >( quantity ),
+                         column( row, 37 ) && !column( row, 34 ) && !column( row, 35 ), {} };
           for( size_t i = 5; i < 21; i += 2 )
             if( column( row, i ) > 0 && column( row, i + 1 ) > 0 )
               recipe.materials[ column( row, i ) ] += column( row, i + 1 );
@@ -242,12 +255,48 @@ namespace Sapphire::World::Workshop
       return list;
     }
 
+    std::string recipeLog( const Entity::Player& player )
+    {
+      return "../../../local/workshop/" + std::to_string( player.getCharacterId() ) + ".recipes";
+    }
+
+    void loadRecipes( const Entity::Player& player, Activity& state )
+    {
+      if( state.loaded || !player.getCharacterId() )
+        return;
+      std::ifstream input( recipeLog( player ) );
+      uint32_t id;
+      while( input >> id )
+        state.completed.insert( id );
+      state.loaded = true;
+    }
+
+    void recordRecipe( const Entity::Player& player, Activity& state, uint32_t id )
+    {
+      loadRecipes( player, state );
+      if( !state.completed.insert( id ).second || !player.getCharacterId() )
+        return;
+      std::error_code ec;
+      std::filesystem::create_directories( std::filesystem::path( recipeLog( player ) ).parent_path(), ec );
+      std::ofstream output( recipeLog( player ), std::ios::app );
+      if( ec || !( output << id << '\n' ).flush() )
+        Logger::error( "Could not save synthesis record for {}", player.getCharacterId() );
+    }
+
+    bool quickSynthesisUnlocked( const Entity::Player& player )
+    {
+      for( int job = static_cast< int >( Common::ClassJob::Carpenter ); job <= static_cast< int >( Common::ClassJob::Culinarian ); ++job )
+        if( player.getLevelForClass( static_cast< Common::ClassJob >( job ) ) >= 10 )
+          return true;
+      return false;
+    }
+
     void craft( Entity::Player& player, Activity& state, uint32_t id, uint64_t now, uint32_t page )
     {
       std::map< uint32_t, uint32_t > recipes;
       for( const auto& [ key, recipe ] : catalogue() )
       {
-        const auto& [ job, level, product, quantity, materials ] = recipe;
+        const auto& [ job, level, product, quantity, quick, materials ] = recipe;
         if( ( id && id != key ) || static_cast< int >( player.getClass() ) != job || level > player.getLevel() )
           continue;
         if( !id )
@@ -277,6 +326,7 @@ namespace Sapphire::World::Workshop
             player.addItem( material, count );
           return reply( player, "Synthesis cancelled." );
         }
+        recordRecipe( player, state, id );
         state.ready = now + 3000;
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
           OfflineRules::scale( level * 45, OfflineRules::get().craftingExp ) );
@@ -304,28 +354,63 @@ namespace Sapphire::World::Workshop
       Network::Util::Packet::sendHudParam( player );
     }
 
-    void repair( Entity::Player& player, bool confirm )
+    constexpr uint32_t fullCondition = 30000;
+
+    uint32_t menderPrice( const Excel::Item& item, uint16_t durability )
+    {
+      // The 3.3 client rounds each piece up before summing the quote.
+      constexpr uint32_t prices[]{ 10, 30, 60, 120, 200, 300 };
+      const auto band = std::min< size_t >( item.EquipLevel ? ( item.EquipLevel - 1 ) / 10 : 0, std::size( prices ) - 1 );
+      return ( prices[ band ] * ( fullCondition - durability ) + fullCondition - 1 ) / fullCondition;
+    }
+
+    bool useDarkMatter( Entity::Player& player, const Excel::Item& item )
+    {
+      if( item.Repair < static_cast< uint8_t >( Common::ClassJob::Carpenter ) ||
+          item.Repair > static_cast< uint8_t >( Common::ClassJob::Culinarian ) )
+        return false;
+      const auto level = player.getLevelForClass( static_cast< Common::ClassJob >( item.Repair ) );
+      if( !level || level + 10 < item.EquipLevel )
+        return false;
+      constexpr int32_t grades[]{ 5594, 5595, 5596, 5597, 5598, 10386 };
+      auto it = std::find( std::begin( grades ), std::end( grades ), item.RepairItem );
+      for( ; it != std::end( grades ); ++it )
+        if( stock( player, *it ) && player.removeItem( *it, 1 ) )
+          return true;
+      return false;
+    }
+
+    void repair( Entity::Player& player, bool confirm, bool self = false, uint32_t selected = Common::SoulCrystal )
     {
       uint32_t cost = 0;
       std::vector< ItemPtr > pieces;
       for( uint16_t slot = 0; slot < Common::SoulCrystal; ++slot )
       {
         auto pPiece = player.getItemAt( Common::GearSet0, slot );
-        if( !pPiece || pPiece->getDurability() >= 30000 )
+        if( ( selected != Common::SoulCrystal && selected != slot ) || !pPiece || pPiece->getDurability() >= fullCondition )
+          continue;
+        const auto pItem = exd().getRow< Excel::Item >( pPiece->getId() );
+        if( !pItem || !pItem->data().RepairItem || !pItem->data().Repair || !pItem->data().Slot )
+          continue;
+        if( self && ( !confirm || !useDarkMatter( player, pItem->data() ) ) )
           continue;
         pieces.push_back( pPiece );
-        cost += 1 + ( 30000 - pPiece->getDurability() ) * pPiece->getItemLevel() / 15000;
+        cost += menderPrice( pItem->data(), pPiece->getDurability() );
       }
       if( !cost )
-        return reply( player, "All equipped gear is in good condition." );
+        return reply( player, self ? "No damaged equipment can be repaired with your skills and dark matter." :
+                                     "All equipped gear is in good condition." );
       if( !confirm )
         return reply( player, "Repair all equipped gear for " + std::to_string( cost ) + " gil with !repair all." );
-      if( player.getCurrency( Common::CurrencyType::Gil ) < cost )
-        return reply( player, "Insufficient gil for repairs." );
-      player.removeCurrency( Common::CurrencyType::Gil, cost );
+      if( !self )
+      {
+        if( player.getCurrency( Common::CurrencyType::Gil ) < cost )
+          return reply( player, "Insufficient gil for repairs." );
+        player.removeCurrency( Common::CurrencyType::Gil, cost );
+      }
       for( auto& pPiece : pieces )
       {
-        pPiece->setDurability( 30000 );
+        pPiece->setDurability( static_cast< uint16_t >( fullCondition + ( self ? pPiece->getDurability() : 0 ) ) );
         player.writeItem( pPiece );
       }
       refresh( player );
@@ -373,10 +458,11 @@ namespace Sapphire::World::Workshop
 
   namespace
   {
-    bool canWork( Entity::Player& player, const Activity& state, uint64_t now )
+    bool canWork( Entity::Player& player )
     {
       return player.isLoadingComplete() && player.isAlive() && !player.isInCombat() && !player.isOccupiedByEvent() &&
-             !player.hasAction() && !player.hasCondition( Common::PlayerCondition::BoundByDuty ) && now >= state.ready;
+             !player.hasAction() && !player.hasCondition( Common::PlayerCondition::BoundByDuty ) &&
+             !player.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions );
     }
 
     bool hasTool( Entity::Player& player )
@@ -386,21 +472,90 @@ namespace Sapphire::World::Workshop
     }
   }
 
-  void startCraft( Entity::Player& player, uint32_t mode, uint32_t recipe, uint32_t count )
+  void startCraft( Entity::Player& player, uint32_t mode, uint32_t recipe, uint32_t count, uint64_t now )
   {
     if( !Common::isOfflineSession() || mode == 4 )
       return;
 
-    // 3.3 sends mode, recipe and batch count. Only single synthesis supplies no batch count.
-    if( mode || count || !recipe || recipe > UINT16_MAX )
-      return reply( player, "Only single synthesis is available." );
+    // Command 700 uses 0/1 for manual/batch synthesis and 2/3 for the
+    // corresponding special modes. Do not treat a special order as a normal recipe.
+    if( mode > 1 || !recipe || recipe > UINT16_MAX || ( mode ? !count || count > 99 : count != 0 ) )
+      return reply( player, "Invalid or unsupported synthesis request." );
 
-    const auto now = Common::Util::getTimeMs();
+    if( !now )
+      now = Common::Util::getTimeMs();
     auto& state = activities[ player.getId() ];
-    if( !canWork( player, state, now ) || !hasTool( player ) )
+    if( state.remaining || now < state.ready || !canWork( player ) || !hasTool( player ) )
       return reply( player, "You cannot synthesize right now." );
+    if( !mode )
+      return craft( player, state, recipe, now, 1 );
 
-    craft( player, state, recipe, now, 1 );
+    loadRecipes( player, state );
+    auto it = catalogue().find( recipe );
+    if( it == catalogue().end() || !it->second.quick || !quickSynthesisUnlocked( player ) ||
+        !state.completed.count( recipe ) || static_cast< int >( player.getClass() ) != it->second.job ||
+        player.getLevel() < it->second.level )
+      return reply( player, "Quick synthesis requires a level 10 crafter and a previously completed eligible recipe." );
+
+    state.recipe = recipe;
+    state.remaining = count;
+    state.territory = player.getTerritoryId();
+    state.origin = player.getPos();
+    state.ready = now + 3000;
+  }
+
+  void cancelCraft( Entity::Player& player )
+  {
+    auto it = activities.find( player.getId() );
+    if( it != activities.end() && it->second.remaining )
+    {
+      it->second.remaining = 0;
+      it->second.ready = 0;
+    }
+  }
+
+  void update( Entity::Player& player, uint64_t now )
+  {
+    auto it = activities.find( player.getId() );
+    if( it == activities.end() || !it->second.remaining )
+      return;
+
+    auto& state = it->second;
+    if( state.territory != player.getTerritoryId() || Common::Util::distance( state.origin, player.getPos() ) > 0.1f ||
+        !canWork( player ) || !hasTool( player ) ||
+        static_cast< int >( player.getClass() ) != catalogue().at( state.recipe ).job )
+      return cancelCraft( player );
+
+    if( now < state.ready )
+      return;
+
+    // Consume only one set of materials per tick. Recheck room and stock even
+    // when the client sent a valid batch count before an inventory change.
+    craft( player, state, state.recipe, now, 1 );
+    if( state.ready <= now )
+      return cancelCraft( player );
+    if( !--state.remaining )
+      reply( player, "Quick synthesis complete." );
+  }
+
+  void repairEquipment( Entity::Player& player, bool self, uint32_t storage, uint32_t slot, uint32_t item )
+  {
+    if( !Common::isOfflineSession() || storage != Common::GearSet0 || !player.isLoadingComplete() ||
+        !player.isAlive() || player.isInCombat() || player.hasAction() )
+      return;
+
+    constexpr uint32_t menderEvent = 0xB0013;
+    if( self ? player.isOccupiedByEvent() : !player.getEvent( menderEvent ) )
+      return;
+    if( slot != UINT32_MAX )
+    {
+      if( slot >= Common::SoulCrystal )
+        return;
+      auto pItem = player.getItemAt( Common::GearSet0, static_cast< uint16_t >( slot ) );
+      if( !pItem || pItem->getId() + ( pItem->isHq() ? 1000000u : 0u ) != item )
+        return;
+    }
+    repair( player, true, self, slot == UINT32_MAX ? static_cast< uint32_t >( Common::SoulCrystal ) : slot );
   }
 
   void openGatheringLog( Entity::Player& player )
@@ -411,7 +566,7 @@ namespace Sapphire::World::Workshop
 
     const auto now = Common::Util::getTimeMs();
     auto& state = activities[ player.getId() ];
-    if( now < state.nextHint || !canWork( player, state, now ) || !hasTool( player ) )
+    if( state.remaining || now < state.nextHint || now < state.ready || !canWork( player ) || !hasTool( player ) )
       return;
 
     state.nextHint = now + 10000;
@@ -425,12 +580,17 @@ namespace Sapphire::World::Workshop
     std::istringstream input( message );
     std::string command;
     input >> command;
+    if( command == "!cancelcraft" )
+    {
+      cancelCraft( player );
+      return true;
+    }
     if( command != "!gather" && command != "!craft" && command != "!recipes" &&
         command != "!repair" && command != "!meld" && command != "!company" )
       return false;
     const auto now = Common::Util::getTimeMs();
     auto& state = activities[ player.getId() ];
-    if( !canWork( player, state, now ) )
+    if( state.remaining || now < state.ready || !canWork( player ) )
     {
       reply( player, "You cannot do that right now." );
       return true;
@@ -446,7 +606,7 @@ namespace Sapphire::World::Workshop
     {
       std::string mode;
       input >> mode;
-      repair( player, mode == "all" );
+      repair( player, mode == "all" || mode == "self", mode == "self" );
       return true;
     }
     uint32_t id = 0;
@@ -462,7 +622,13 @@ namespace Sapphire::World::Workshop
     else if( command == "!gather" )
       gather( player, state, id, now );
     else if( player.getClass() >= Common::ClassJob::Carpenter && player.getClass() <= Common::ClassJob::Culinarian )
-      craft( player, state, command == "!recipes" ? 0 : id, now, command == "!recipes" ? id : 1 );
+    {
+      uint32_t count;
+      if( command == "!craft" && input >> count )
+        startCraft( player, 1, id, count, now );
+      else
+        craft( player, state, command == "!recipes" ? 0 : id, now, command == "!recipes" ? id : 1 );
+    }
     else
       reply( player, "Switch to a crafting class first." );
     return true;

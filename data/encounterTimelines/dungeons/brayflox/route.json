@@ -53,22 +53,22 @@
     {
       "encounter": "Pelican",
       "layoutId": 4002593,
-      "table": "dungeon_early"
+      "table": "brayflox_great_yellow_pelican"
     },
     {
       "encounter": "InfernoDrake",
       "layoutId": 4002596,
-      "table": "dungeon_middle"
+      "table": "brayflox_inferno_drake"
     },
     {
       "encounter": "Hellbender",
       "layoutId": 4002604,
-      "table": "dungeon_middle"
+      "table": "brayflox_hellbender"
     },
     {
       "encounter": "Aiatar",
       "layoutId": 4002613,
-      "table": "dungeon_final"
+      "table": "brayflox_aiatar"
     }
   ]
 }

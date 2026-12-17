@@ -1,4 +1,5 @@
 #include "Action.h"
+#include "Positionals.h"
 
 #include <Inventory/Item.h>
 #include <Random/RNGMgr.h>
@@ -540,8 +541,19 @@ void Action::Action::buildActionResults()
   {
     if( m_lutEntry.potency )
     {
-      const auto damage = calcDamage( potency );
+      auto hitPotency = potency;
+      if( m_lutEntry.frontPotency || m_lutEntry.flankPotency || m_lutEntry.rearPotency )
+      {
+        const auto facing = facingFrom( pTarget->getPos(), pTarget->getRot(), m_pSource->getPos() );
+        const auto positional = positionalPotency( m_lutEntry, facing );
+        // The table gives absolute potency outside a combo. Preserve the combo bonus.
+        if( positional > m_lutEntry.potency )
+          hitPotency += positional - m_lutEntry.potency;
+      }
+      const auto damage = calcDamage( hitPotency );
       m_actionResultBuilder->damage( m_pSource, pTarget, damage.first, damage.second );
+      if( m_lutEntry.knockback && damage.first && pTarget->isPlayer() )
+        m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
       if( !applyAdditionalEffects )
         continue;
 

@@ -58,17 +58,17 @@
     {
       "encounter": "FirstCoeurl",
       "layoutId": 3800408,
-      "table": "dungeon_early"
+      "table": "totorak_coeurl_o_nine_tails"
     },
     {
       "encounter": "SecondCoeurl",
       "layoutId": 3800457,
-      "table": "dungeon_middle"
+      "table": "totorak_coeurl_o_nine_tails"
     },
     {
       "encounter": "Graffias",
       "layoutId": 2320629,
-      "table": "dungeon_final"
+      "table": "totorak_graffias"
     }
   ]
 }

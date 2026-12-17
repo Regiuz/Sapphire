@@ -42,6 +42,25 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "TempestBiast",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4102303,
+      "hp": 780,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
     }
   ],
   "eobjs": [],
@@ -56,5 +75,14 @@
     }
   ],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "waves": [
+    {
+      "source": 4102301,
+      "hpMax": 50,
+      "actors": [
+        4102303
+      ]
+    }
+  ]
 }

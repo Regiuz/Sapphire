@@ -1,0 +1,23 @@
+{
+  "lootTable": "haukke_manor_claviger",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 1628, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1700, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1770, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1839, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1909, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 1968, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2070, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2161, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2251, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 9197, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "lootTable": "haukke_manor_jester",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 2736, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2738, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2740, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2742, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2744, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2746, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2754, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2756, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3101, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3103, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3366, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3368, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3371, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3598, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3600, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3826, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3828, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

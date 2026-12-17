@@ -92,13 +92,16 @@ namespace Sapphire::World
     for( const auto& reward : route.at( "treasure" ) )
     {
       Treasure treasure{};
-      treasure.encounter = reward.at( "encounter" );
+      const bool onEntry = reward.value( "availableOnEntry", false );
+      if( onEntry == reward.contains( "encounter" ) )
+        throw std::invalid_argument( name + " requires exactly one treasure unlock condition" );
+      treasure.encounter = reward.value( "encounter", std::string{} );
       treasure.table = reward.at( "table" );
       treasure.layoutId = reward.at( "layoutId" );
       auto& cache = Common::Service< InstanceObjectCache >::ref();
       auto pLayout = cache.getTreasure( m_instance.getTerritoryTypeId(), treasure.layoutId );
       if( !pLayout || !pLayout->header.BaseId || !layouts.insert( treasure.layoutId ).second ||
-          !m_instance.getEncounter( treasure.encounter ) ||
+          ( !onEntry && ( treasure.encounter.empty() || !m_instance.getEncounter( treasure.encounter ) ) ) ||
           !Common::Service< Manager::LootTableMgr >::ref().getLootTableByName( treasure.table ) )
         throw std::invalid_argument( name + " invalid treasure " + treasure.encounter );
 

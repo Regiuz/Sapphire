@@ -8,6 +8,7 @@
 #include "GroundMesh.h"
 #include <Navi/NaviProvider.h>
 #include "OfflineRoster.h"
+#include "Action/Positionals.h"
 
 namespace Sapphire::World
 {
@@ -42,6 +43,8 @@ namespace Sapphire::World
       bool hasPosition = false;
       bool moving = false;
       bool tanking = false;
+      Action::Facing facing = Action::Facing::Any;
+      float rotation = 0.f;
       bool evading = false;
       Position escape{};
       float pace = 7.5f;
@@ -88,7 +91,8 @@ namespace Sapphire::World
                  std::vector< std::weak_ptr< Action::Action > > hazards = {} );
     bool planEscape( size_t slot, const Position& position );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
-               Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false );
+               Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false,
+               Action::Facing facing = Action::Facing::Any, float rotation = 0.f );
     bool hasLineOfSight( const Position& start, const Position& end ) const;
   };
 }// namespace Sapphire::World

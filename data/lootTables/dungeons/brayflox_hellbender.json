@@ -1,0 +1,19 @@
+{
+  "lootTable": "brayflox_hellbender",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 2770, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2771, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2772, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3608, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3609, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3610, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

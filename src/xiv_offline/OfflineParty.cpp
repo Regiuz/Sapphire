@@ -241,7 +241,8 @@ namespace Sapphire::World::OfflinePartyDetail
     const auto& companion = state.companions[ index ];
     const auto& pMember = companion.pActor;
     if( state.travel != TravelMode::Follow || std::none_of( member.rules.begin(), member.rules.end(), []( const auto& rule ) {
-          return rule.condition >= OfflineRoster::PartyCritical || rule.action == OfflineRoster::HealParty;
+          return ( rule.condition >= OfflineRoster::PartyCritical && rule.condition <= OfflineRoster::PartyHurt ) ||
+                 rule.action == OfflineRoster::HealParty;
         } ) )
       return result;
 
@@ -531,6 +532,28 @@ bool OfflineParty::isCompanion( uint32_t id )
   return enabled && id >= FIRST_COMPANION_ID && id < FIRST_COMPANION_ID + OfflineRoster::suggestions.size();
 }
 
+void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination )
+{
+  for( auto& [ id, state ] : rosters )
+  {
+    if( !state.pNavigation )
+      continue;
+    for( size_t slot = 0; slot < state.companions.size(); ++slot )
+    {
+      auto& companion = state.companions[ slot ];
+      if( companion.pActor.get() != &player || !companion.visible )
+        continue;
+      Common::Vector3 grounded{};
+      const auto from = player.getPos();
+      if( state.pNavigation->place( slot, from, destination, grounded ) )
+        player.Chara::setPos( grounded, false );
+      else
+        player.Chara::setPos( destination, false );
+      return;
+    }
+  }
+}
+
 Entity::PlayerPtr OfflineParty::find( uint32_t id )
 {
   if( !isCompanion( id ) )
@@ -567,7 +590,8 @@ void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::Ga
       targets.insert( pOwner );
       for( const auto& pMob : pOwner->m_inRangeBNpc )
       {
-        if( !pMob->hasFlag( Entity::Untargetable ) && pMob->hateListHasActor( pOwner->getAsChara() ) &&
+        if( !pMob->hasFlag( Entity::Untargetable ) &&
+            ( engagedWithParty( state, *pOwner, *pMob ) || isDutyObjective( state, *pMob ) ) &&
             isCombatActor( state, *pOwner, *pMob ) && source.canInteractWithFate( *pMob ) )
           targets.insert( pMob );
       }
@@ -1368,7 +1392,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
     if( !waiting && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
-      if( !pMob->hasFlag( Entity::Untargetable ) && pMob->hateListHasActor( owner.getAsChara() ) )
+      if( !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() == Common::InvincibilityNone &&
+          engagedWithParty( state, owner, *pMob ) )
         ++engaged;
       if( state.inDuty && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
           pMob->getInvincibilityType() == Common::InvincibilityNone &&
@@ -1411,6 +1436,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       state.pNavigation->stop( i );
       companion.leaveCombat();
+      continue;
+    }
+    if( pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
+        ( pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) &&
+          pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ) )
+    {
+      state.pNavigation->stop( i );
+      companion.cancelCast();
       continue;
     }
     if( pMember->getBoundEncounterId() != owner.getBoundEncounterId() )
@@ -1500,8 +1533,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       }
     }
     const auto heal = selectHealTarget( state, owner, i );
+    const auto pEnemyCast = hasEnemy ? pEnemy->getCurrentAction() : nullptr;
+    const OfflineRoster::CombatState combat{
+      pMember->getMaxMp() ? static_cast< int >( pMember->getMp() * 100 / pMember->getMaxMp() ) : 100,
+      pEnemyCast && !pEnemyCast->isInterrupted() && pEnemyCast->getCastTimeRest() > 0, engaged,
+      pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::CanDispel ), hasEnemy && pEnemy == pObjective
+    };
     auto action = OfflineRoster::decide( member, getHpPercent( owner ), hasEnemy ? getHpPercent( *pEnemy ) : 100,
-                                         tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy, heal.hp );
+                                         tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy, heal.hp, combat );
     if( action == OfflineRoster::Heal || action == OfflineRoster::HealParty )
     {
       const auto pSpell = getExdData().getRow< Excel::Action >( getHealAction( job ) );
@@ -1546,9 +1585,25 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                          pEnemy->hateListGetHighest() == pMember && !pEnemy->hasAction();
     const auto focus = trackEnemy ? pEnemy->getPos() : anchor;
     const auto range = trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
+    auto facing = Action::Facing::Any;
+    if( attacking && !evading && !OfflineRoster::isRanged( member.job ) && !pObjective &&
+        OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage && pEnemy->hateListGetHighest() != pMember )
+    {
+      // Plan during the recast, without delaying a usable skill if the flank is blocked.
+      const auto next = CompanionCombat::selectAttack( *pMember, *pEnemy, companion.recasts, tickCount + 2500 );
+      if( Action::ActionLut::validEntryExists( next ) )
+      {
+        const auto& entry = Action::ActionLut::getEntry( next );
+        if( entry.rearPotency > entry.potency )
+          facing = Action::Facing::Rear;
+        else if( entry.flankPotency > entry.potency )
+          facing = Action::Facing::Flank;
+      }
+    }
     Common::Vector3 dest{};
     if( !state.pNavigation->step( i, tickCount, anchor, focus, range, dest, member.distance,
-                                  trackEnemy ? pEnemy->getRadius() : 0.f, tanking ) )
+                                  trackEnemy ? pEnemy->getRadius() : 0.f, tanking, facing,
+                                  trackEnemy ? pEnemy->getRot() : 0.f ) )
     {
       if( companion.visible )
       {

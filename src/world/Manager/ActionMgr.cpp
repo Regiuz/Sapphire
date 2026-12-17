@@ -171,7 +171,9 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
     return;
 
   // re-enable this call but disable most of the old unfixed checks as scripts can override it with special checks.
-  if( !currentAction->preCheck() )
+  if( ( src.isPlayer() && ( src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+                            src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ) ) ||
+      !currentAction->preCheck() )
   {
     currentAction->interrupt();
     return;

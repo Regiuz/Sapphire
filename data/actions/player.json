@@ -9243,7 +9243,8 @@
   },
   "650": {
     "name": "Landslide",
-    "potency": 0,
+    "potency": 185,
+    "knockback": 3,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,

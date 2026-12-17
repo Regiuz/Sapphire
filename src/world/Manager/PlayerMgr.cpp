@@ -368,6 +368,7 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
   }
 
   BattleLeve::update( player, tickCount );
+  Workshop::update( player, tickCount );
   OfflineParty::update( player, tickCount );
   if( !player.isAlive() )
     return;

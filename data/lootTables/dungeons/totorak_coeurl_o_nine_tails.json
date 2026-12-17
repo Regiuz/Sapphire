@@ -1,0 +1,35 @@
+{
+  "lootTable": "totorak_coeurl_o_nine_tails",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 2724, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2726, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2747, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2748, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2749, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3058, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3061, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3063, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3093, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3094, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3095, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3344, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3346, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3364, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3571, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3573, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3584, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3585, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3801, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3803, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3807, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3824, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

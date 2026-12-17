@@ -42,6 +42,25 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "WardensWhip",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3656529,
+      "hp": 440,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
     }
   ],
   "eobjs": [],
@@ -56,5 +75,14 @@
     }
   ],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "waves": [
+    {
+      "source": 3642543,
+      "hpMax": 50,
+      "actors": [
+        3656529
+      ]
+    }
+  ]
 }

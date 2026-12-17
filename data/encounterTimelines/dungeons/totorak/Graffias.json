@@ -59,7 +59,31 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "GraffiasTail",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3877515,
+      "hp": 550,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true,
+      "baseId": 266,
+      "nameId": 440
     }
   ],
   "eobjs": [],
@@ -71,6 +95,14 @@
         3862492
       ],
       "protectors": []
+    },
+    {
+      "source": 3446839,
+      "hpMax": 50,
+      "actors": [
+        3877515
+      ],
+      "spawnAtSource": true
     }
   ],
   "actions": [

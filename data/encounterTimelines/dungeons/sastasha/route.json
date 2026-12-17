@@ -4,22 +4,22 @@
     {
       "encounter": "Chopper",
       "layoutId": 4066091,
-      "table": "dungeon_early"
+      "table": "sastasha_chopper"
     },
     {
       "encounter": "Madison",
       "layoutId": 4066092,
-      "table": "dungeon_middle"
+      "table": "sastasha_captain_madison"
     },
     {
       "encounter": "Madison2",
       "layoutId": 4066093,
-      "table": "dungeon_middle"
+      "table": "sastasha_captain_madison"
     },
     {
       "encounter": "Denn",
       "layoutId": 4066088,
-      "table": "dungeon_final"
+      "table": "sastasha_denn_the_orcatoothed"
     }
   ]
 }
