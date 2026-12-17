@@ -83,6 +83,8 @@ namespace Sapphire::World::Manager
     /// <param name="teleportType"></param>
     void requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType );
 
+    void requestPopRange( Entity::Player& player, Common::WarpType warpType, uint32_t popRangeId );
+
   private:
     std::unordered_map< uint32_t, WarpInfo > m_entityIdToWarpInfoMap;
 

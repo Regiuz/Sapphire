@@ -257,10 +257,19 @@ public:
       }
       case Eobject0:
       {
+        if( quest.getSeq() != Seq2 )
+          break;
+
         eventMgr().eventActionStart(
                 player, getId(), EventActionWaitingShor,
-                [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                  Scene00008( quest, player );
+                [ this ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
+                  const auto index = player.getQuestIndex( eventId );
+                  if( index < 0 )
+                    return;
+
+                  auto& current = player.getQuestByIndex( index );
+                  if( current.getSeq() == Seq2 )
+                    Scene00008( current, player );
                 },
                 nullptr, 0 );
         break;
@@ -376,13 +385,11 @@ private:
 
   void Scene00008Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
-    {
-      auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
+    if( quest.getSeq() != Seq2 || result.getResult( 0 ) != 1 )
+      return;
 
-      eventMgr().eventFinish( player, result.eventId, 0 );
-      pTeriMgr.createAndJoinQuestBattle( player, m_id, Questbattle0 );
-    }
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -886,8 +893,8 @@ private:
 
   void Scene00052Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Should I warp the player into The Solar here?
     player.finishQuest( getId() );
+    warpMgr().requestPopRange( player, Common::WarpType::WARP_TYPE_NORMAL, Poprange2 );
   }
 
   //////////////////////////////////////////////////////////////////////

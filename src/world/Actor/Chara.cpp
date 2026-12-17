@@ -49,6 +49,7 @@ Chara::Chara( ObjKind type ) : GameObject( type ),
                                m_directorId( 0 ),
                                m_radius( 2.f )
 {
+  m_class = Common::ClassJob::Adventurer;
   m_lastTickTime = 0;
   m_lastUpdate = 0;
   m_lastAttack = Common::Util::getTimeMs();

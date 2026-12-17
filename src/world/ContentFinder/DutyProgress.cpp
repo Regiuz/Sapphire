@@ -18,6 +18,7 @@ namespace
     uint32_t contentId;
     uint8_t unlockSeq;
     uint8_t clearSeq;
+    uint32_t exitPopRange;
   };
 
   const std::vector< DutyQuest >& dutyQuests()
@@ -36,7 +37,8 @@ namespace
         {
           const auto questId = row.at( "questId" ).get< uint32_t >();
           entries.push_back( { static_cast< uint16_t >( questId ), row.at( "instanceContentId" ).get< uint32_t >(),
-                               row.at( "unlockSeq" ).get< uint8_t >(), row.at( "clearSeq" ).get< uint8_t >() } );
+                               row.at( "unlockSeq" ).get< uint8_t >(), row.at( "clearSeq" ).get< uint8_t >(),
+                               row.value( "exitPopRange", 0u ) } );
         }
       } catch( const nlohmann::json::exception& e )
       {
@@ -160,6 +162,9 @@ bool DutyProgress::complete( Entity::Player& player, uint32_t contentId )
       continue;
     if( auto quest = player.getQuest( entry.questId ); quest && quest->getSeq() == entry.unlockSeq )
     {
+      // Only a clear that advances the quest changes this player's destination.
+      if( entry.exitPopRange && !player.setInstanceReturn( entry.exitPopRange ) )
+        Logger::warn( "Duty {} has no return point for range {}", contentId, entry.exitPopRange );
       quest->setSeq( entry.clearSeq );
       player.updateQuest( *quest );
     }

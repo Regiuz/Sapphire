@@ -3,6 +3,7 @@
 // In order for this script to be loaded, move it to the correct folder in <root>/scripts/
 
 #include "Manager/EventMgr.h"
+#include "Manager/TerritoryMgr.h"
 #include <Actor/Player.h>
 #include <Actor/BNpc.h>
 #include <ScriptObject.h>
@@ -257,10 +258,11 @@ private:
 
   void Scene00010Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
-    {
-      
-    }
+    if( quest.getSeq() != Seq4 || result.getResult( 0 ) != 1 )
+      return;
+
+    eventMgr().eventFinish( player, result.eventId, 0 );
+    teriMgr().createAndJoinQuestBattle( player, getId(), Questbattle0 );
   }
 
   //////////////////////////////////////////////////////////////////////

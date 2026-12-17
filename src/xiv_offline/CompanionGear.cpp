@@ -413,7 +413,7 @@ bool CompanionGear::load( const std::string& path, uint64_t ownerId, size_t slot
 
 void CompanionGear::save()
 {
-  if( !m_dirty )
+  if( m_path.empty() || !m_dirty )
     return;
 
   std::ostringstream choices;
@@ -519,7 +519,7 @@ void CompanionGear::equip( Entity::Player& member )
   if( !m_pEquipped || job != m_job )
   {
     m_lastChoices.clear();
-    if( reloadChoices( job ) )
+    if( !m_path.empty() && reloadChoices( job ) )
       outfit = OfflineGear::resolve( kits, m_choices[ job ], allowed, oneHanded, grant );
   }
   if( m_job != job || m_level != member.getLevel() )

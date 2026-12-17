@@ -543,7 +543,7 @@ TerritoryPtr TerritoryMgr::getTerritoryByGuId( uint32_t guId ) const
 TerritoryPtr TerritoryMgr::getTerritoryByTypeId( uint32_t territoryTypeId ) const
 {
   auto zoneMap = m_territoryTypeIdToInstanceGuidMap.find( territoryTypeId );
-  if( zoneMap == m_territoryTypeIdToInstanceGuidMap.end() )
+  if( zoneMap == m_territoryTypeIdToInstanceGuidMap.end() || zoneMap->second.empty() )
     return nullptr;
 
   // TODO: actually select the proper one

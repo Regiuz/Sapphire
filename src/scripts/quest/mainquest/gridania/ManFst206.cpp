@@ -150,6 +150,7 @@ private:
     //TODO:Unlock Retainers
 
     player.finishQuest( getId(), result.getResult( 1 ) );
+    warpMgr().requestPopRange( player, Common::WarpType::WARP_TYPE_NORMAL, Poprange0 );
   }
 
   //////////////////////////////////////////////////////////////////////

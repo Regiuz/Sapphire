@@ -396,34 +396,34 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
 
-  if( quest.GrandCompany || quest.GrandCompanyRank )
+  if( quest.GrandCompany && quest.GrandCompany != player.getGc() )
+    return false;
+  if( quest.GrandCompanyRank )
   {
-    if( quest.GrandCompany != player.getGc() && quest.GrandCompanyRank > player.getGcRankArray()[ player.getGc() - 1 ] )
+    const auto company = player.getGc();
+    const auto& ranks = player.getGcRankArray();
+    if( !company || company > ranks.size() || ranks[ company - 1 ] < quest.GrandCompanyRank )
       return false;
-  }  
-
-  if( quest.InstanceContentOperator == 1 )
-  {
-    for( int32_t i = 0; i < 3; ++i )
-    {
-      if( quest.InstanceContent[ i ] == 0 )
-        continue;
-
-      return false;
-    }
-
-    return true;
   }
-  else if( quest.InstanceContentOperator == 2 )
+
+  if( quest.InstanceContentOperator == 1 || quest.InstanceContentOperator == 2 )
   {
-    for( int32_t i = 0; i < 3; ++i )
+    bool required = false;
+    bool cleared = false;
+    for( auto contentId : quest.InstanceContent )
     {
-      if( quest.InstanceContent[ i ] == 0 )
+      if( !contentId )
         continue;
 
-      return false;
+      required = true;
+      if( player.getDutyProgress().isCleared( contentId ) )
+        cleared = true;
+      else if( quest.InstanceContentOperator == 1 )
+        return false;
     }
-  }  
+    if( required && !cleared )
+      return false;
+  }
 
   if( quest.TimeBegin || quest.TimeEnd )
   {
@@ -440,20 +440,14 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
       if( convTime < quest.TimeBegin && convTime >= quest.TimeEnd )
         return false;
     }
-  }  
-
-  auto classJobCategory = exdData.getRow< Excel::ClassJobCategory >( quest.ClassJob );
-  if( !classJobCategory->data().ClassJob[ static_cast< uint8_t >( player.getClass() ) ] )
-    return false;
-
-  if( quest.ClassJob2 > 1 )
-  {
-    classJobCategory = exdData.getRow< Excel::ClassJobCategory >( quest.ClassJob2 );
-    if( !classJobCategory->data().ClassJob[ static_cast< uint8_t >( player.getClass() ) ] )
-      return false;
   }
 
-  return true;
+  const auto job = static_cast< uint8_t >( player.getClass() );
+  auto matches = [ & ]( uint32_t category ) {
+    auto pCategory = exdData.getRow< Excel::ClassJobCategory >( category );
+    return pCategory && job < std::size( pCategory->data().ClassJob ) && pCategory->data().ClassJob[ job ];
+  };
+  return matches( quest.ClassJob ) && ( quest.ClassJob2 <= 1 || matches( quest.ClassJob2 ) );
 }
 
 bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
@@ -465,7 +459,10 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
 
   if( quest.ClassJobUnlock && quest.ClassJob != 1 )
   {
-    uint8_t classJobIndex = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) )->data().WorkIndex;
+    auto pClass = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) );
+    if( !pClass )
+      return false;
+    const auto classJobIndex = pClass->data().WorkIndex;
     if( quest.ClassJobUnlockFlag == 3 )
     {
       if( classJobIndex != quest.ClassJobUnlock )

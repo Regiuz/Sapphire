@@ -372,6 +372,85 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   return m_ground.empty() || m_ground.getHeight( center.x, center.y, center.z, height );
 }
 
+bool CompanionNavigation::addAgent( size_t slot, const Position& start )
+{
+  auto& agent = m_agents[ slot ];
+  dtCrowdAgentParams params{};
+  params.height = 3.f;
+  params.radius = companionRadius;
+  params.maxAcceleration = 40.f;
+  params.maxSpeed = agent.pace;
+  params.collisionQueryRange = agent.pace * 0.5f;
+  params.pathOptimizationRange = agent.pace * 3.f;
+  params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO |
+                       DT_CROWD_OBSTACLE_AVOIDANCE | DT_CROWD_SEPARATION;
+  params.separationWeight = 2.f;
+  params.obstacleAvoidanceType = 3;
+  const float point[]{ start.x, start.y, start.z };
+  agent.id = m_pCrowd->addAgent( point, &params );
+  if( agent.id < 0 )
+    return false;
+  if( Common::Util::distance( start, getPosition( agent.id ) ) > 0.5f )
+  {
+    remove( slot );
+    return false;
+  }
+  return true;
+}
+
+bool CompanionNavigation::place( size_t slot, const Position& origin, const Position& point, Position& position )
+{
+  Position start{};
+  if( !project( point, start ) || blocked( start, start ) || !hasLineOfSight( origin, start ) )
+    return false;
+
+  remove( slot );
+  if( !addAgent( slot, start ) )
+    return false;
+
+  auto& agent = m_agents[ slot ];
+  if( followGround( agent, getPosition( agent.id ), position ) )
+    return true;
+
+  remove( slot );
+  return false;
+}
+
+bool CompanionNavigation::walkTo( size_t slot, const Position& point, float speed, Position& destination )
+{
+  auto& agent = m_agents[ slot ];
+  const auto ref = project( point, destination );
+  if( agent.id < 0 || !ref || blocked( destination, destination ) )
+    return false;
+
+  auto* pAgent = m_pCrowd->getEditableAgent( agent.id );
+  const float target[]{ destination.x, destination.y, destination.z };
+  const auto start = pAgent->corridor.getFirstPoly();
+  dtPolyRef path[ 96 ];
+  int count = 0;
+  if( dtStatusFailed( m_query.findPath( start, ref, pAgent->npos, target, &m_filter, path, &count, 96 ) ) ||
+      !count || path[ count - 1 ] != ref )
+    return false;
+
+  pAgent->params.maxSpeed = speed;
+  pAgent->params.maxAcceleration = speed * 2.f;
+  agent.moving = m_pCrowd->requestMoveTarget( agent.id, ref, target );
+  return agent.moving;
+}
+
+bool CompanionNavigation::sample( size_t slot, Position& position )
+{
+  auto& agent = m_agents[ slot ];
+  if( agent.id < 0 )
+    return false;
+  const auto* pAgent = m_pCrowd->getAgent( agent.id );
+  if( !pAgent->active || pAgent->state == DT_CROWDAGENT_STATE_INVALID )
+    return false;
+
+  followGround( agent, getPosition( agent.id ), position );
+  return true;
+}
+
 bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus,
                                 float targetDistance, Position& position, int spacing, float targetRadius, bool tanking )
 {
@@ -380,28 +459,8 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   if( agent.id < 0 )
   {
     Position start{};
-    if( !chooseGoal( slot, owner, owner, owner, 0.f, start ) )
+    if( !chooseGoal( slot, owner, owner, owner, 0.f, start ) || !addAgent( slot, start ) )
       return false;
-    dtCrowdAgentParams params{};
-    params.height = 3.f;
-    params.radius = companionRadius;
-    params.maxAcceleration = 40.f;
-    params.maxSpeed = agent.pace;
-    params.collisionQueryRange = agent.pace * 0.5f;
-    params.pathOptimizationRange = agent.pace * 3.f;
-    params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO |
-                         DT_CROWD_OBSTACLE_AVOIDANCE | DT_CROWD_SEPARATION;
-    params.separationWeight = 2.f;
-    params.obstacleAvoidanceType = 3;
-    const float point[]{ start.x, start.y, start.z };
-    agent.id = m_pCrowd->addAgent( point, &params );
-    if( agent.id < 0 )
-      return false;
-    if( Common::Util::distance( start, getPosition( agent.id ) ) > 0.5f )
-    {
-      remove( slot );
-      return false;
-    }
   }
   auto* pAgent = m_pCrowd->getEditableAgent( agent.id );
   if( !pAgent->active || pAgent->state == DT_CROWDAGENT_STATE_INVALID )

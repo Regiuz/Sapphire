@@ -1,0 +1,1007 @@
+{
+  "version": 31,
+  "key": "LordoftheInferno",
+  "name": "Lord of the Inferno",
+  "arena": {
+    "type": "territory"
+  },
+  "completion": {
+    "type": "ambient"
+  },
+  "lockout": {
+    "enabled": false,
+    "delayMs": 0,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sergeant",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098749,
+      "hp": 1900,
+      "friendly": true,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "GladiatorA",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098743,
+      "hp": 1250,
+      "friendly": true,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "GladiatorB",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098744,
+      "hp": 1250,
+      "friendly": true,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Thaumaturge",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098745,
+      "hp": 1250,
+      "friendly": true,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Assault1_1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098775,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Assault1_2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098776,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Assault1_3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098777,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Assault1_4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098783,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Assault1_5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098784,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Assault1_6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098791,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Assault1_7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098792,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Assault1_8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098866,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Assault1_9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4098871,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Assault2_1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4098806,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Assault2_2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4098810,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Assault2_3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4098819,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Assault2_4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4098821,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "Assault2_5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4098823,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "Assault3_1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098839,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "Assault3_2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098840,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 21,
+      "name": "Assault3_3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098842,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 22,
+      "name": "Assault3_4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098886,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 23,
+      "name": "Assault3_5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098887,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 24,
+      "name": "Assault3_6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098888,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 25,
+      "name": "Assault3_7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098889,
+      "hp": 220,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 26,
+      "name": "Highcant",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4098741,
+      "hp": 1200,
+      "flags": [
+        "NoRoam",
+        "NoDeaggro"
+      ],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {
+    "duty": "QuestBattleObjectives"
+  },
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Protect the Flame Sergeant",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "Assault1_1": [
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player"
+                  ],
+                  "Assault1_2": [
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant"
+                  ],
+                  "Assault1_3": [
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA"
+                  ],
+                  "Assault1_4": [
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB"
+                  ],
+                  "Assault1_5": [
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge"
+                  ],
+                  "Assault1_6": [
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player"
+                  ],
+                  "Assault1_7": [
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant"
+                  ],
+                  "Assault1_8": [
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA"
+                  ],
+                  "Assault1_9": [
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB"
+                  ],
+                  "Sergeant": [
+                    "Assault1_1",
+                    "Assault1_2",
+                    "Assault1_3",
+                    "Assault1_4",
+                    "Assault1_5",
+                    "Assault1_6",
+                    "Assault1_7",
+                    "Assault1_8",
+                    "Assault1_9"
+                  ],
+                  "GladiatorA": [
+                    "Assault1_2",
+                    "Assault1_3",
+                    "Assault1_4",
+                    "Assault1_5",
+                    "Assault1_6",
+                    "Assault1_7",
+                    "Assault1_8",
+                    "Assault1_9",
+                    "Assault1_1"
+                  ],
+                  "GladiatorB": [
+                    "Assault1_3",
+                    "Assault1_4",
+                    "Assault1_5",
+                    "Assault1_6",
+                    "Assault1_7",
+                    "Assault1_8",
+                    "Assault1_9",
+                    "Assault1_1",
+                    "Assault1_2"
+                  ],
+                  "Thaumaturge": [
+                    "Assault1_4",
+                    "Assault1_5",
+                    "Assault1_6",
+                    "Assault1_7",
+                    "Assault1_8",
+                    "Assault1_9",
+                    "Assault1_1",
+                    "Assault1_2",
+                    "Assault1_3"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Sergeant"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "failed": true
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Assault1_1",
+                "Assault1_2",
+                "Assault1_3",
+                "Assault1_4",
+                "Assault1_5",
+                "Assault1_6",
+                "Assault1_7",
+                "Assault1_8",
+                "Assault1_9"
+              ]
+            },
+            "action": {
+              "type": "transitionPhase",
+              "phaseId": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Repel the reinforcements",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave2",
+                "engage": {
+                  "Assault2_1": [
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player"
+                  ],
+                  "Assault2_2": [
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant"
+                  ],
+                  "Assault2_3": [
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA"
+                  ],
+                  "Assault2_4": [
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB"
+                  ],
+                  "Assault2_5": [
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge"
+                  ],
+                  "Sergeant": [
+                    "Assault2_1",
+                    "Assault2_2",
+                    "Assault2_3",
+                    "Assault2_4",
+                    "Assault2_5"
+                  ],
+                  "GladiatorA": [
+                    "Assault2_2",
+                    "Assault2_3",
+                    "Assault2_4",
+                    "Assault2_5",
+                    "Assault2_1"
+                  ],
+                  "GladiatorB": [
+                    "Assault2_3",
+                    "Assault2_4",
+                    "Assault2_5",
+                    "Assault2_1",
+                    "Assault2_2"
+                  ],
+                  "Thaumaturge": [
+                    "Assault2_4",
+                    "Assault2_5",
+                    "Assault2_1",
+                    "Assault2_2",
+                    "Assault2_3"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Sergeant"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "failed": true
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Assault2_1",
+                "Assault2_2",
+                "Assault2_3",
+                "Assault2_4",
+                "Assault2_5"
+              ]
+            },
+            "action": {
+              "type": "transitionPhase",
+              "phaseId": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "Defeat Highcant and his escort",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave3",
+                "engage": {
+                  "Assault3_1": [
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player"
+                  ],
+                  "Assault3_2": [
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant"
+                  ],
+                  "Assault3_3": [
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA"
+                  ],
+                  "Assault3_4": [
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB"
+                  ],
+                  "Assault3_5": [
+                    "player",
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge"
+                  ],
+                  "Assault3_6": [
+                    "Sergeant",
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player"
+                  ],
+                  "Assault3_7": [
+                    "GladiatorA",
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant"
+                  ],
+                  "Highcant": [
+                    "GladiatorB",
+                    "Thaumaturge",
+                    "player",
+                    "Sergeant",
+                    "GladiatorA"
+                  ],
+                  "Sergeant": [
+                    "Assault3_1",
+                    "Assault3_2",
+                    "Assault3_3",
+                    "Assault3_4",
+                    "Assault3_5",
+                    "Assault3_6",
+                    "Assault3_7",
+                    "Highcant"
+                  ],
+                  "GladiatorA": [
+                    "Assault3_2",
+                    "Assault3_3",
+                    "Assault3_4",
+                    "Assault3_5",
+                    "Assault3_6",
+                    "Assault3_7",
+                    "Highcant",
+                    "Assault3_1"
+                  ],
+                  "GladiatorB": [
+                    "Assault3_3",
+                    "Assault3_4",
+                    "Assault3_5",
+                    "Assault3_6",
+                    "Assault3_7",
+                    "Highcant",
+                    "Assault3_1",
+                    "Assault3_2"
+                  ],
+                  "Thaumaturge": [
+                    "Assault3_4",
+                    "Assault3_5",
+                    "Assault3_6",
+                    "Assault3_7",
+                    "Highcant",
+                    "Assault3_1",
+                    "Assault3_2",
+                    "Assault3_3"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Sergeant"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "failed": true
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "Assault3_1",
+                "Assault3_2",
+                "Assault3_3",
+                "Assault3_4",
+                "Assault3_5",
+                "Assault3_6",
+                "Assault3_7",
+                "Highcant"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "scene": 2
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

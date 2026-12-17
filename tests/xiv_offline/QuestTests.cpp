@@ -7,6 +7,7 @@
 #include <Logging/Logger.h>
 #include <Service.h>
 #include <Util/Util.h>
+#include <Util/UtilMath.h>
 #include <Actor/EventObject.h>
 #include <Encounter/Encounter.h>
 #include <Event/EventDefs.h>
@@ -14,7 +15,10 @@
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Script/ScriptMgr.h>
+#include <Script/NativeScriptMgr.h>
+#include <Exd/ExdData.h>
 #include <Territory/QuestBattle.h>
+#include <Territory/InstanceObjectCache.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -44,12 +48,17 @@ namespace Sapphire::World::Tests
     };
     auto pPlayer = std::make_shared< TestPlayer >();
     pPlayer->setId( 0x10000001 );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 20 );
     pPlayer->setTerritoryId( pBattle->getGuId() );
     pPlayer->setTerritoryTypeId( pBattle->getTerritoryTypeId() );
     pPlayer->setHp( 100 );
     pPlayer->setLoadingComplete( true );
     const bool leia = battleId == 14;
-    const uint8_t entry = leia ? 3 : 2;
+    const bool copper = battleId == 44;
+    const bool inferno = battleId == 45;
+    const uint8_t entry = copper ? 4 : leia ? 3
+                                            : 2;
     auto& quest = pPlayer->getQuestByIndex( 0 );
     quest = World::Quest( static_cast< uint16_t >( questId ), entry, 0 );
 
@@ -68,7 +77,10 @@ namespace Sapphire::World::Tests
     now += pBattle->instanceStartDelay;
     pBattle->onUpdate( now );
     scene( 60000 );
-    auto pEncounter = pBattle->getEncounter( leia ? "LeiasLegacy" : "ToGuardaGuardian" );
+    const auto key = copper ? "IntoaCopperHell" : inferno ? "LordoftheInferno"
+                                          : leia          ? "LeiasLegacy"
+                                                          : "ToGuardaGuardian";
+    auto pEncounter = pBattle->getEncounter( key );
     if( !pEncounter || pBattle->getState() != Event::Director::DutyInProgress )
       return failed( __LINE__ );
     auto advance = [ & ]( uint64_t delta = 100 ) {
@@ -87,7 +99,44 @@ namespace Sapphire::World::Tests
       return true;
     };
     advance();
-    if( leia )
+    if( copper || inferno )
+    {
+      if( wipe && copper )
+      {
+        pPlayer->setHp( 0 );
+        pBattle->onUpdate( now );
+      }
+      else if( wipe )
+      {
+        if( !defeat( { 4098749 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+      else if( copper )
+      {
+        if( !defeat( { 4094987, 4094990, 4094992 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+      else
+      {
+        if( !actor( 4098749 ) || actor( 4098741 ) )
+          return failed( __LINE__ );
+        if( !defeat( { 4098775, 4098776, 4098777, 4098783, 4098784, 4098791, 4098792, 4098866, 4098871 } ) )
+          return failed( __LINE__ );
+        advance();
+        advance();
+        if( !defeat( { 4098806, 4098810, 4098819, 4098821, 4098823 } ) )
+          return failed( __LINE__ );
+        advance();
+        advance();
+        if( !defeat( { 4098839, 4098840, 4098842, 4098886, 4098887, 4098888, 4098889, 4098741 } ) )
+          return failed( __LINE__ );
+        advance();
+        advance();
+      }
+    }
+    else if( leia )
     {
       auto pAlly = actor( 4097283 );
       if( !pAlly || pAlly->getBNpcNameId() != 752 || !actor( 2319770 ) ||
@@ -185,12 +234,64 @@ namespace Sapphire::World::Tests
     pBattle->onLeaveTerritory( *pPlayer );
     if( !wipe )
     {
-      auto pShroud = mgr.getTerritoryByTypeId( 148 );
-      if( !pShroud )
+      const uint16_t territory = copper ? 130 : inferno ? 146
+                                                        : 148;
+      auto pReturn = mgr.getTerritoryByTypeId( territory );
+      if( !pReturn )
         return failed( __LINE__ );
-      pPlayer->setTerritoryId( pShroud->getGuId() );
-      pPlayer->setTerritoryTypeId( pShroud->getTerritoryTypeId() );
-      if( leia )
+      pPlayer->setTerritoryId( pReturn->getGuId() );
+      pPlayer->setTerritoryTypeId( territory );
+      if( inferno )
+      {
+        auto& cache = Common::Service< InstanceObjectCache >::ref();
+        auto talk = [ & ]( uint16_t type, uint32_t npcId, uint16_t scene ) {
+          auto pZone = mgr.getTerritoryByTypeId( type );
+          auto pNpcs = cache.getAllENpc( type );
+          if( !pNpcs || !pZone )
+            return failed( __LINE__ );
+          auto npc = std::find_if( pNpcs->begin(), pNpcs->end(), [ & ]( const auto& entry ) {
+            return events.getActorBaseId( entry.first ) == npcId;
+          } );
+          if( npc == pNpcs->end() )
+            return failed( __LINE__ );
+          pPlayer->setTerritoryId( pZone->getGuId() );
+          pPlayer->setTerritoryTypeId( type );
+          events.eventStart( *pPlayer, npc->first, questId, Event::EventHandler::Talk, 0, 0 );
+          if( !scripts.onTalk( *pPlayer, npc->first, questId ) )
+            return failed( __LINE__ );
+          auto pEvent = pPlayer->getEvent( questId );
+          if( !pEvent || !pEvent->hasPlayedScene() )
+            return failed( __LINE__ );
+          events.handleReturnEventScene( *pPlayer, questId, scene, 0, 1, { 0 } );
+          return true;
+        };
+        if( pPlayer->getPrevTerritoryId() != pReturn->getGuId() || !talk( 146, 1005017, 14 ) )
+          return failed( __LINE__ );
+        auto& progress = pPlayer->getDutyProgress();
+        if( quest.getSeq() != 4 || !progress.isUnlocked( 20001 ) || !progress.complete( *pPlayer, 20001 ) ||
+            quest.getSeq() != 5 || !progress.isCleared( 20001 ) )
+          return failed( __LINE__ );
+        if( pPlayer->getPrevTerritoryTypeId() != 145 || !talk( 145, 1005156, 40 ) || quest.getSeq() != 255 )
+          return failed( __LINE__ );
+        pPlayer->updatePrevTerritory();
+        const auto previous = pPlayer->getPrevPos();
+        if( progress.complete( *pPlayer, 20001 ) || Common::Util::distance( previous, pPlayer->getPrevPos() ) > 0.f )
+          return failed( __LINE__ );
+        auto pWesternThanalan = mgr.getTerritoryByTypeId( 140 );
+        if( !pWesternThanalan )
+          return failed( __LINE__ );
+        pPlayer->setTerritoryId( pWesternThanalan->getGuId() );
+        pPlayer->setTerritoryTypeId( 140 );
+        constexpr uint32_t entrance = 4148333;
+        constexpr uint32_t warp = 131088;
+        events.eventStart( *pPlayer, entrance, warp, Event::EventHandler::Talk, 0, 0 );
+        if( !scripts.onTalk( *pPlayer, entrance, warp ) )
+          return failed( __LINE__ );
+        events.handleReturnEventScene( *pPlayer, warp, 0, 0, 1, { 1 } );
+        if( !talk( 212, 1005012, 51 ) || quest.getSeq() != 255 )
+          return failed( __LINE__ );
+      }
+      else if( leia )
       {
         events.eventStart( *pPlayer, 3857282, questId, Event::EventHandler::Talk, 0, 0 );
         scripts.onTalk( *pPlayer, 3857282, questId );
@@ -200,9 +301,9 @@ namespace Sapphire::World::Tests
       }
       else
       {
-        events.eventStart( *pPlayer, pPlayer->getId(), questId, Event::EventHandler::EnterTerritory, 0, 148 );
+        events.eventStart( *pPlayer, pPlayer->getId(), questId, Event::EventHandler::EnterTerritory, 0, territory );
         scripts.onEnterTerritory( *pPlayer, questId, 0, 0 );
-        events.handleReturnEventScene( *pPlayer, questId, 20, 0, 0, {} );
+        events.handleReturnEventScene( *pPlayer, questId, copper ? 12 : 20, 0, 0, {} );
         if( quest.getSeq() != 255 )
           return failed( __LINE__ );
       }
@@ -215,6 +316,38 @@ namespace Sapphire::World::Tests
   {
     auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
     auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& exd = Common::Service< Data::ExdData >::ref();
+
+    // Include all three starting classes and both branches required for Leia's Legacy.
+    const uint32_t route[] = { 65575, 65621, 65659, 65660, 65564, 65737, 65981, 65732, 65664, 65711, 65734, 65661,
+                               65665, 65712, 65910, 65912, 65913, 65915, 65916, 65692, 65917, 65918, 65920, 65695,
+                               65923, 65697, 65982, 65983, 65984, 65985, 66043, 66210, 66211, 66212, 66213, 66214,
+                               66196, 66045, 66046, 66154, 66155, 66156, 66157, 66158, 66110, 65808, 65879 };
+    std::set< uint32_t > reachable;
+    for( auto id : route )
+    {
+      auto pQuest = exd.getRow< Excel::Quest >( id );
+      if( !pQuest || !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
+      {
+        Logger::error( "Missing Gridania route quest {}", id );
+        return false;
+      }
+      const auto& quest = pQuest->data();
+      bool any = false;
+      for( auto required : quest.PrevQuest )
+      {
+        if( !required )
+          continue;
+        if( reachable.count( required ) )
+          any = true;
+        else if( quest.PrevQuestOperator == 1 )
+          return false;
+      }
+      if( id != route[ 0 ] && !any )
+        return false;
+      reachable.insert( id );
+    }
+    Logger::info( "Gridania to Ifrit quest scripts and prerequisites passed" );
     auto pPlayer = Entity::make_Player();
     pPlayer->setId( 0x10000001 );
     pPlayer->setTerritoryId( zone.getGuId() );

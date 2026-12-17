@@ -59,16 +59,7 @@ void WarpMgr::requestMoveTerritory( Entity::Player& player, Common::WarpType war
 
 void WarpMgr::requestMoveTerritoryType( Entity::Player& player, Common::WarpType warpType, uint32_t targetTerritoryTypeId )
 {
-  auto& teriMgr = Common::Service< TerritoryMgr >::ref();
-
-  auto pTeri = teriMgr.getTerritoryByTypeId( targetTerritoryTypeId );
-  if( !pTeri )
-  {
-    Logger::error( "Unable to find target territory instance for type {}", targetTerritoryTypeId );
-    return;
-  }
-
-  requestMoveTerritory( player, warpType, pTeri->getGuId() );
+  requestMoveTerritoryType( player, warpType, targetTerritoryTypeId, player.getPos(), player.getRot() );
 }
 
 void WarpMgr::requestMoveTerritoryType( Entity::Player& player, Common::WarpType warpType, uint32_t targetTerritoryTypeId,
@@ -77,13 +68,30 @@ void WarpMgr::requestMoveTerritoryType( Entity::Player& player, Common::WarpType
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
 
   auto pTeri = teriMgr.getTerritoryByTypeId( targetTerritoryTypeId );
+  if( !pTeri && teriMgr.isPrivateTerritory( targetTerritoryTypeId ) )
+    pTeri = teriMgr.createTerritoryInstance( targetTerritoryTypeId );
   if( !pTeri )
   {
     Logger::error( "Unable to find target territory instance for type {}", targetTerritoryTypeId );
     return;
   }
 
-  requestMoveTerritory( player, warpType, pTeri->getGuId(), player.getPos(), player.getRot() );
+  requestMoveTerritory( player, warpType, pTeri->getGuId(), targetPos, targetRot );
+}
+
+void WarpMgr::requestPopRange( Entity::Player& player, Common::WarpType warpType, uint32_t popRangeId )
+{
+  auto pRange = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( popRangeId );
+  if( !pRange )
+  {
+    Logger::error( "Unable to find warp destination range {}", popRangeId );
+    return;
+  }
+
+  if( player.getTerritoryTypeId() == pRange->m_territoryTypeId )
+    requestWarp( player, warpType, pRange->m_pos, pRange->m_rotation );
+  else
+    requestMoveTerritoryType( player, warpType, pRange->m_territoryTypeId, pRange->m_pos, pRange->m_rotation );
 }
 
 void WarpMgr::requestWarp( Entity::Player& player, Common::WarpType warpType, Common::Vector3 targetPos, float targetRot )

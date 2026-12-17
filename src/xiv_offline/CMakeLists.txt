@@ -23,6 +23,8 @@ target_sources( world PRIVATE
   CompanionNavigation.cpp
   CompanionNavigation.h
   GroundMesh.h
+  LivingWorld.cpp
+  LivingWorld.h
   OfflineGear.h
   OfflineMode.h
   OfflineDuty.cpp

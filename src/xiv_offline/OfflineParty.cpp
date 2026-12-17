@@ -1,5 +1,6 @@
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
+#include "LivingWorld.h"
 #include "OfflineMode.h"
 #include "OfflineRules.h"
 
@@ -558,6 +559,44 @@ bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& targe
   return false;
 }
 
+Entity::PlayerPtr OfflineParty::createAdventurer( uint32_t id, const std::string& name, uint8_t race, uint8_t job, uint8_t level )
+{
+  auto pActor = Entity::make_Player();
+  pActor->setId( id );
+  pActor->m_characterId = 0x7ffe000000000000ULL | id;
+  setAppearance( *pActor, name, race, id % 8 );
+  pActor->setClassJob( static_cast< Common::ClassJob >( job ) );
+  pActor->setLevel( level );
+  CompanionGear gear;
+  refreshStats( *pActor, gear );
+  return pActor;
+}
+
+std::vector< Entity::BNpcPtr > OfflineParty::nearbyEnemies( const Entity::Player& owner )
+{
+  return { owner.m_inRangeBNpc.begin(), owner.m_inRangeBNpc.end() };
+}
+
+void OfflineParty::setAppearance( Entity::Player& member, const std::string& name, uint8_t race, size_t variant )
+{
+  std::strcpy( member.m_name, name.c_str() );
+
+  // Use the first clan and basic face, hair and tail for each 3.3 race.
+  auto& look = member.m_customize;
+  std::memset( look, 0, sizeof( look ) );
+  look[ Common::CharaLook::Race ] = race;
+  look[ Common::CharaLook::Tribe ] = 2 * race - 1;
+  look[ Common::CharaLook::Gender ] = variant % 2;
+  look[ Common::CharaLook::ModelType ] = 1;
+  look[ Common::CharaLook::Height ] = 50;
+  look[ Common::CharaLook::FaceType ] = 1;
+  look[ Common::CharaLook::HairStyle ] = 1;
+  look[ Common::CharaLook::SkinColor ] = ( variant + 1 ) * 9;
+  look[ Common::CharaLook::HairColor ] = 12 + variant * 7;
+  look[ Common::CharaLook::RaceFeatureSize ] = 50;
+  look[ Common::CharaLook::RaceFeatureType ] = 1;
+}
+
 void OfflineParty::refreshStats( Entity::Player& member, CompanionGear& gear, bool restore )
 {
   gear.equip( member );
@@ -710,22 +749,7 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
     companion.earnedLevel = static_cast< uint8_t >( level );
     pMember->setCurrentExp( exp );
   }
-  std::strcpy( pMember->m_name, member.name.c_str() );
-
-  // Use the first clan and basic face, hair and tail for each 3.3 race.
-  auto& look = pMember->m_customize;
-  std::memset( look, 0, sizeof( look ) );
-  look[ Common::CharaLook::Race ] = member.race;
-  look[ Common::CharaLook::Tribe ] = 2 * member.race - 1;
-  look[ Common::CharaLook::Gender ] = slotIndex % 2;
-  look[ Common::CharaLook::ModelType ] = 1;
-  look[ Common::CharaLook::Height ] = 50;
-  look[ Common::CharaLook::FaceType ] = 1;
-  look[ Common::CharaLook::HairStyle ] = 1;
-  look[ Common::CharaLook::SkinColor ] = ( slotIndex + 1 ) * 9;
-  look[ Common::CharaLook::HairColor ] = 12 + slotIndex * 7;
-  look[ Common::CharaLook::RaceFeatureSize ] = 50;
-  look[ Common::CharaLook::RaceFeatureType ] = 1;
+  setAppearance( *pMember, member.name, member.race, slotIndex );
 
   pMember->setLevel( std::min( companion.earnedLevel, owner.getEffectiveLevel() ) );
   refreshStats( *pMember, companion.gear );
@@ -1089,6 +1113,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   state.nextUpdate = tickCount + 100;
+  LivingWorld::update( owner, tickCount );
   const bool pending = !owner.isAlive() && owner.hasStatusEffect( Action::Resurrection::PendingRaise );
   if( pending && !state.raiseOffered )
     Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage,
@@ -1642,6 +1667,7 @@ void OfflineParty::endDuty( Entity::Player& owner )
 
 void OfflineParty::logout( Entity::Player& owner )
 {
+  LivingWorld::logout( owner );
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() )
     return;

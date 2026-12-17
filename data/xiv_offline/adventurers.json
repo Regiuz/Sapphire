@@ -1,0 +1,9 @@
+[
+  {"slot": 1, "name": "Corin Vale", "race": 1, "job": 1, "level": 8, "greeting": "Safe travels, friend!"},
+  {"slot": 2, "name": "Lali Pali", "race": 3, "job": 6, "level": 6, "greeting": "Have you seen the rest of my party?"},
+  {"slot": 3, "name": "Haurent Bell", "race": 2, "job": 4, "level": 9, "greeting": "Fair winds to you."},
+  {"slot": 4, "name": "Rhea Dawn", "race": 5, "job": 3, "level": 14, "greeting": "Another day, another hunt!"},
+  {"slot": 5, "name": "Toren Reed", "race": 1, "job": 2, "level": 12, "greeting": "May the Twelve watch over you."},
+  {"slot": 6, "name": "M'iri Tia", "race": 4, "job": 5, "level": 11, "greeting": "Good luck out there!"},
+  {"slot": 7, "name": "Nari Kaze", "race": 6, "job": 7, "level": 17, "greeting": "Well met, adventurer."}
+]

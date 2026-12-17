@@ -297,6 +297,7 @@ namespace Sapphire::Entity
     uint32_t getPrevTerritoryTypeId() const;
 
     void updatePrevTerritory();
+    bool setInstanceReturn( uint32_t popRangeId );
 
     /*! return the characterId */
     uint64_t getCharacterId() const;

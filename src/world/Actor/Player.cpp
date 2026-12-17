@@ -23,6 +23,7 @@
 #include "Manager/ActionMgr.h"
 
 #include "Territory/InstanceContent.h"
+#include "Territory/InstanceObjectCache.h"
 
 #include "Network/GameConnection.h"
 #include "Network/PacketContainer.h"
@@ -1820,6 +1821,24 @@ bool Player::isConnected() const
 void Player::setConnected( bool isConnected )
 {
   m_bIsConnected = isConnected;
+}
+
+bool Player::setInstanceReturn( uint32_t popRangeId )
+{
+  auto pRange = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( popRangeId );
+  if( !pRange )
+    return false;
+
+  auto& mgr = Common::Service< World::Manager::TerritoryMgr >::ref();
+  auto pDestination = mgr.getTerritoryByTypeId( pRange->m_territoryTypeId );
+  if( !pDestination )
+    return false;
+
+  m_prevTerritoryTypeId = pRange->m_territoryTypeId;
+  m_prevTerritoryId = pDestination->getGuId();
+  m_prevPos = pRange->m_pos;
+  m_prevRot = pRange->m_rotation;
+  return true;
 }
 
 void Player::updatePrevTerritory()

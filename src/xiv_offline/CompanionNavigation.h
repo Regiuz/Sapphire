@@ -61,6 +61,7 @@ namespace Sapphire::World
     dtQueryFilter m_filter;
     bool m_ready = false;
 
+    bool addAgent( size_t slot, const Position& start );
     dtPolyRef project( const Position& point, Position& result ) const;
     Position getPosition( int id ) const;
     bool blocked( const Position& from, const Position& to ) const;
@@ -74,6 +75,9 @@ namespace Sapphire::World
     CompanionNavigation( const CompanionNavigation& ) = delete;
     CompanionNavigation& operator=( const CompanionNavigation& ) = delete;
 
+    bool place( size_t slot, const Position& origin, const Position& point, Position& position );
+    bool walkTo( size_t slot, const Position& point, float speed, Position& destination );
+    bool sample( size_t slot, Position& position );
     void remove( size_t slot );
     void stop( size_t slot );
     float getSpeed( size_t slot ) const;

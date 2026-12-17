@@ -33,6 +33,7 @@
 #include "CompanionGear.h"
 #include <Manager/LootTableMgr.h>
 #include "CompanionNavigation.h"
+#include "LivingWorld.h"
 #include "Event/EventDefs.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
@@ -179,6 +180,34 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   playerMgr.m_playerMapById[ pOwner->getId() ] = pOwner;
   if( !testPlayerConditions( *pOwner ) )
     return false;
+  // Exercise an independent patrol before the player calls any companions.
+  LivingWorld::simulate( *pOwner, 1000, 0, false );
+  if( LivingWorld::visitor( *pOwner, 0 ) )
+    return false;
+  persist( partyFolder + "123.journeys", "11" );
+  LivingWorld::simulate( *pOwner, 1000, 3, true );
+  auto pScout = LivingWorld::visitor( *pOwner, 0 );
+  if( !pScout || !LivingWorld::visitor( *pOwner, 2 ) || LivingWorld::visitor( *pOwner, 3 ) ||
+      pScout->getPartyId() || playerMgr.findPlayer( pScout->getId() ) || pOwner->getPartyId() )
+    return false;
+  const auto initial = pScout->getPos();
+  const auto initialLevel = pScout->getLevel();
+  float travelled = 0.f;
+  for( uint64_t tick = 1100; tick <= 31000; tick += 100 )
+  {
+    LivingWorld::simulate( *pOwner, tick, 3, true );
+    travelled = std::max( travelled, Common::Util::distance( initial, pScout->getPos() ) );
+  }
+  LivingWorld::logout( *pOwner );
+  if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) || pScout->getLevel() != initialLevel + 1 )
+    return false;
+  LivingWorld::simulate( *pOwner, 32000, 3, false );
+  auto pReturning = LivingWorld::visitor( *pOwner, 0 );
+  if( !pReturning || pReturning->getLevel() != pScout->getLevel() )
+    return false;
+  LivingWorld::logout( *pOwner );
+  Logger::info( "Independent field patrol, level gain, persistence and logout passed" );
+
   persist( partyFolder + "123.party", "1 19 1" );
   update( *pOwner, 1000 );
   auto& companions = rosters.at( 123 ).companions;
@@ -396,6 +425,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       Common::Util::distance( pWaiting->getPos(), roster.waitingPoint ) > 7.f )
     return false;
   const auto plaza = roster.waitingPoint;
+  pOwner->setPos( plaza, false );
+  for( uint64_t tick = 1000; tick <= 10000; tick += 100 )
+    LivingWorld::simulate( *pOwner, tick, 7, false );
+  if( !LivingWorld::visitor( *pOwner, 0 ) || !LivingWorld::visitor( *pOwner, 6 ) )
+    return false;
   pOwner->setPos( plaza.x + 60.f, plaza.y, plaza.z, false );
   for( int i = 0; i < 20; ++i )
   {
@@ -408,6 +442,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
 
   pOwner->setTerritoryId( pInn->getGuId() );
   pOwner->setTerritoryTypeId( pInn->getTerritoryTypeId() );
+  LivingWorld::simulate( *pOwner, 10100, 7, true );
+  if( LivingWorld::visitor( *pOwner, 0 ) || LivingWorld::visitor( *pOwner, 6 ) )
+    return false;
+  LivingWorld::logout( *pOwner );
+  Logger::info( "Town population and private area cleanup passed" );
   update( *pOwner, roster.nextUpdate );
   if( roster.travel != TravelMode::StayOutside || roster.pNavigation || roster.companions[ 0 ].visible ||
       pWaiting->getTerritoryId() != pCity->getGuId() || !pOwner->getPartyId() )
