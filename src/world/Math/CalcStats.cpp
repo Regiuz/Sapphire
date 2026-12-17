@@ -487,7 +487,8 @@ Sapphire::Common::CalcResultType CalcStats::resolvePhysicalHit( const Entity::Ch
     const auto base = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
     const auto divisor = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
     const auto rating = target.getStatValueFloat( Common::BaseParam::Parry );
-    const float chance = divisor > 0 && rating > 0 ? 10.f + 20.f * ( rating - base ) / divisor : 0.f;
+    const float baseChance = divisor > 0 && rating > 0 ? 10.f + 20.f * ( rating - base ) / divisor : 0.f;
+    const float chance = baseChance + ( target.getModifier( Common::ParamModifier::ParryPercent ) - 1.f ) * 100.f;
     if( parryRoll < std::clamp( chance, 0.f, 100.f ) )
     {
       damage = static_cast< uint32_t >( damage * 0.8f );

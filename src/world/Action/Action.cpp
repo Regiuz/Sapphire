@@ -24,6 +24,7 @@
 #include "Session.h"
 #include "Network/GameConnection.h"
 #include <Network/CommonActorControl.h>
+#include "Network/PacketWrappers/ActorCastPacket.h"
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlSelfPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
@@ -319,20 +320,7 @@ void Action::Action::start()
   
   if( hasCastTime() )
   {
-    auto castPacket = makeZonePacket< Server::FFXIVIpcActorCast >( m_pSource->getId() );
-    auto& data = castPacket->data();
-
-    data.Action = static_cast< uint16_t >( m_id );
-    data.ActionKey = m_id;
-    data.ActionKind = m_actionKind;
-    data.CastTime = static_cast< float >( m_castTimeMs ) / 1000.f;
-    data.Target = static_cast< uint32_t >( m_targetId );
-
-    data.TargetPos[ 0 ] = Common::Util::floatToUInt16( m_pos.x );
-    data.TargetPos[ 1 ] = Common::Util::floatToUInt16( m_pos.y );
-    data.TargetPos[ 2 ] = Common::Util::floatToUInt16( m_pos.z );
-    data.Dir = Common::Util::floatToUInt16Rot( m_rot );
-
+    auto castPacket = std::make_shared< ActorCastPacket >( *this );
     server().queueForPlayers( m_pSource->getInRangePlayerIds( m_pSource->isPlayer() ), castPacket );
 
     if( player )

@@ -11,6 +11,7 @@
 #include "Actor/BNpc.h"
 #include "Actor/Player.h"
 #include "Manager/TaskMgr.h"
+#include "Math/CalcStats.h"
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -65,6 +66,43 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
       return false;
     }
   }
+
+  changeJob( Common::ClassJob::Lancer );
+  const auto sync = player.getLevelSync();
+  const auto rotation = player.getRot();
+  player.face( target.getPos() );
+  player.setLevel( 20 );
+  for( const auto cap : { 13, 20 } )
+  {
+    player.setLevelSync( cap );
+    player.calculateStats();
+    TestAction flurry( player.getAsChara(), 77, 0 );
+    flurry.setTargetId( player.getId() );
+    if( !flurry.init() )
+      return false;
+    flurry.buildActionResults();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    const auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    tasks.update( now + 301 );
+    auto pEffect = player.getStatusEffectById( 114 );
+    uint32_t damage = 100;
+    const auto parry = Math::CalcStats::resolvePhysicalHit( target, player, damage, 100, 30 );
+    const auto enhanced = Math::CalcStats::resolvePhysicalHit( target, player, damage, 100, 70 );
+    if( !pEffect || pEffect->getDuration() != 20000 || parry != Common::TypeParry ||
+        ( enhanced == Common::TypeParry ) != ( cap == 20 ) )
+    {
+      Logger::error( "Keen Flurry parry failed at level sync {}", cap );
+      return false;
+    }
+    player.removeSingleStatusEffectById( 114 );
+    if( Math::CalcStats::resolvePhysicalHit( target, player, damage, 100, 30 ) == Common::TypeParry )
+      return false;
+  }
+  player.setLevelSync( sync );
+  player.setRot( rotation );
+  player.setLevel( level );
+  Logger::info( "Keen Flurry parry and enhanced trait level sync passed" );
 
   changeJob( Common::ClassJob::Monk );
   if( !use( 53 ) || !player.hasStatusEffect( 108 ) || !use( 54, false ) ||

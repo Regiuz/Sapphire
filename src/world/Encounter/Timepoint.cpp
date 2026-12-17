@@ -28,6 +28,7 @@
 
 #include <Territory/QuestBattle.h>
 #include <Territory/InstanceContent.h>
+#include <Util/Util.h>
 #include <Util/UtilMath.h>
 
 #include <Network/CommonActorControl.h>
@@ -210,6 +211,7 @@ namespace Sapphire::World::Encounter
         auto pAction = std::make_shared< TimepointDataAction >( sourceRef, targetRef, actionId, targetType,
                                                                selectorRef, selectorIndex, pos[ 0 ], pos[ 1 ], pos[ 2 ] );
         pAction->m_fallbackPotency = dataJ.value( "fallbackPotency", uint16_t{ 0 } );
+        pAction->m_faceHighestEnmity = dataJ.value( "faceHighestEnmity", false );
         m_pData = pAction;
       }
       break;
@@ -765,6 +767,16 @@ namespace Sapphire::World::Encounter
 
         if( pAction )
           return false;
+        // A self-targeted cleave needs its facing locked before the cast
+        // packet and the action filters snapshot the caster's rotation.
+        if( pActionData->m_faceHighestEnmity )
+        {
+          auto pTarget = pBNpc->hateListGetHighest();
+          if( !pTarget || !pTarget->isAlive() )
+            return false;
+          pBNpc->face( pTarget->getPos() );
+          pBNpc->sendPositionUpdate( Common::Util::getTimeMs() );
+        }
         if( pActionData->m_targetType == ActionTargetType::SelectorPos || pActionData->m_targetType == ActionTargetType::FixedPos )
           actionMgr.handlePlacedAction( *pBNpc, pActionData->m_actionId, pos, 0, targetId );
         else

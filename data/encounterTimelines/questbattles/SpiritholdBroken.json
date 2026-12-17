@@ -14,7 +14,7 @@
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Opening"},
       "layoutId": 3869528,
-      "hp": 900,
+      "hp": 360,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -58,6 +58,7 @@
                   "sourceActor": "ClayGolem",
                   "actionId": 445,
                   "targetType": "self",
+                  "faceHighestEnmity": true,
                   "selectorName": "",
                   "selectorIndex": 0,
                   "fallbackPotency": 130

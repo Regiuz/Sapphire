@@ -19,6 +19,7 @@
 #include <Manager/PlayerMgr.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
 #include <Exd/ExdData.h>
@@ -234,7 +235,7 @@ namespace Sapphire::World::Tests
     else if( spirithold )
     {
       auto pGolem = actor( 3869528 );
-      if( !pGolem || pGolem->getMaxHp() != 900 || pGolem->hateListGetHighest() != pPlayer )
+      if( !pGolem || pGolem->getMaxHp() != 360 || pGolem->hateListGetHighest() != pPlayer )
         return failed( __LINE__ );
       if( wipe )
       {
@@ -242,15 +243,35 @@ namespace Sapphire::World::Tests
       }
       else
       {
-        pGolem->setHp( 540 );
+        // Start facing away. True Grit must aim at the player, then stay
+        // locked when they dodge behind the golem during its wind-up.
+        const auto origin = pGolem->getPos();
+        const Common::Vector3 front{ origin.x + 3.f, origin.y, origin.z };
+        const Common::Vector3 back{ origin.x - 3.f, origin.y, origin.z };
+        pGolem->face( back );
+        pPlayer->Chara::setPos( front, false );
+        pGolem->setHp( pGolem->getMaxHp() * 60 / 100 );
         advance();
-        if( !pGolem->getCurrentAction() || pGolem->getCurrentAction()->getId() != 445 )
+        auto pCone = pGolem->getCurrentAction();
+        if( !pCone || pCone->getId() != 445 || pCone->getTargetId() != pGolem->getId() ||
+            !pGolem->isFacingTarget( *pPlayer ) || pCone->getRot() != pGolem->getRot() ||
+            !pCone->coversPosition( front ) || pCone->coversPosition( back ) )
+          return failed( __LINE__ );
+        Network::Packets::WorldPackets::Server::ActorCastPacket cast( *pCone );
+        if( std::abs( cast.data().Dir - PI / 2.f ) > 0.001f || cast.data().Target != pGolem->getId() ||
+            cast.data().CastTime != 4.f )
+          return failed( __LINE__ );
+        pPlayer->Chara::setPos( back, false );
+        advance( 1000 );
+        if( pCone->coversPosition( pPlayer->getPos() ) || !pCone->coversPosition( front ) )
           return failed( __LINE__ );
         pGolem->setCurrentAction( nullptr );
-        pGolem->setHp( 270 );
+        pGolem->setHp( pGolem->getMaxHp() * 30 / 100 );
         advance();
-        if( !pGolem->getCurrentAction() || pGolem->getCurrentAction()->getId() != 482 )
+        auto pCircle = pGolem->getCurrentAction();
+        if( !pCircle || pCircle->getId() != 482 || !pCircle->coversPosition( front ) || !pCircle->coversPosition( back ) )
           return failed( __LINE__ );
+        Logger::info( "Spirithold True Grit facing, dodge and Plaincracker coverage passed" );
         pGolem->setHp( 0 );
         advance();
       }
