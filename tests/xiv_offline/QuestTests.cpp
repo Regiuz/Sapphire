@@ -23,6 +23,7 @@
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Manager/TaskMgr.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
@@ -410,9 +411,49 @@ namespace Sapphire::World::Tests
       }
       else
       {
+        // Keep both targets in range and alternate who needs the next Cure.
+        // A cast starting does not guarantee that it lands or that the caster can sustain it.
+        pPlayer->setPos( pAlly->getPos(), false );
+        pAlly->addInRangeActor( pPlayer );
+        pPlayer->addInRangeActor( pAlly );
+        auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+        uint32_t minHeal = pAlly->getMaxHp();
+        for( uint32_t i = 0; i < 32; ++i )
+        {
+          pAlly->setHp( 320 );
+          pPlayer->setHp( i % 2 ? 20 : 100 );
+          Entity::Chara& target = i % 2 ? static_cast< Entity::Chara& >( *pPlayer ) : *pAlly;
+          const auto before = target.getHp();
+          advance( i ? 4500 : 1200 );
+          auto pAction = pAlly->getCurrentAction();
+          if( !pAction || pAction->getId() != 120 || pAction->getTargetId() != target.getId() )
+            return failed( __LINE__ );
+
+          const auto mp = pAlly->getMp();
+          pAction->execute();
+          pAlly->setCurrentAction( nullptr );
+          tasks.update( Common::Util::getTimeMs() );
+          tasks.update( Common::Util::getTimeMs() + 301 );
+          if( pAction->isInterrupted() || pAlly->getMp() >= mp || target.getHp() <= before )
+            return failed( __LINE__ );
+          minHeal = std::min( minHeal, target.getHp() - before );
+
+          // Three resource ticks per two 4.5 second Cure intervals.
+          pAlly->onTick();
+          if( i % 2 )
+            pAlly->onTick();
+        }
+        Logger::info( "Kuplu sustained 32 Cures, minimum {} HP, {} MP remaining", minHeal, pAlly->getMp() );
+        if( minHeal < targetHp / 5 )
+          return failed( __LINE__ );
+        pAlly->removeInRangeActor( *pPlayer );
+        pPlayer->removeInRangeActor( *pAlly );
+
+        // Finishing the duty must still cancel an in-flight cast.
+        pPlayer->resetHp();
         pAlly->setHp( 320 );
-        advance( 1200 );
-        if( !pAlly->getCurrentAction() || pAlly->getCurrentAction()->getId() != 120 )
+        advance( 4500 );
+        if( !pAlly->getCurrentAction() )
           return failed( __LINE__ );
         if( !defeat( { 2319770, 2319771, 2319772 } ) )
           return failed( __LINE__ );

@@ -143,9 +143,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_targetId = Common::INVALID_GAME_OBJECT_ID64;
 
   m_maxHp = 500;
-  m_maxMp = 200;
   m_hp = m_maxHp;
-  m_mp = 200;
 
   if( m_level <= BnpcBaseHp.size() )
     m_maxHp = BnpcBaseHp[ m_level - 1 ];
@@ -197,6 +195,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_naviTargetReachedDistance = m_radius;
 
   calculateStats();
+  resetMp();
 
   //if( m_bnpcType == BNpcType::Friendly )
   //  m_maxHp *= 5;
@@ -260,9 +259,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_targetId = Common::INVALID_GAME_OBJECT_ID64;
 
   m_maxHp = hp;
-  m_maxMp = 200;
   m_hp = m_maxHp;
-  m_mp = 200;
 
   m_state = BNpcState::Idle;
   m_status = ActorStatus::Idle;
@@ -311,6 +308,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_naviTargetReachedDistance = m_radius;
 
   calculateStats();
+  resetMp();
 }
 
 BNpc::~BNpc()
@@ -869,6 +867,11 @@ void BNpc::notifyPlayerDeaggro( const CharaPtr& pChara )
 void BNpc::onTick()
 {
   Chara::onTick();
+
+  // A scripted healer can be under attack without having its own hate list.
+  if( isAlive() && getMp() < getMaxMp() && !hasModifier( ParamModifier::MpRestRegenSuppressed ) )
+    restoreMP( getMaxMp() / 50 + 1 );
+
   if( m_state == BNpcState::Retreat )
   {
     restHp();
@@ -1366,6 +1369,11 @@ void BNpc::calculateStats()
 
   auto classInfo = exdData.getRow< Excel::ClassJob >( job );
   auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( level );
+
+  // Spell costs scale with ParamGrow.Mp, even for actors without a player job.
+  m_maxMp = paramGrowthInfo->data().Mp;
+  if( m_mp > m_maxMp )
+    m_mp = m_maxMp;
 
   float base = Math::CalcStats::calculateBaseStat( *this );
 

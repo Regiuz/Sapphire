@@ -581,6 +581,16 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcAutoAttackDa
   return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
+// BNpcs have no equipped weapon. Use the same level-based potency scale for damage and healing.
+// Estimate a normal swing from the threat curve, calibrated to unarmoured hits of 111 at Lv46 and 151 at Lv48.
+// https://jp.finalfantasyxiv.com/lodestone/character/3228464/blog/998907/
+// https://jp.finalfantasyxiv.com/lodestone/character/3744274/blog/733490/
+static float calcBNpcPotency( const Chara& chara, uint32_t potency )
+{
+  const auto base = levelTable[ chara.getLevel() ][ Sapphire::Common::LevelTableEntry::THREAT ];
+  return base * 2.25f * potency / CalcStats::AUTO_ATTACK_POTENCY;
+}
+
 std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage( const Sapphire::Entity::Chara& chara, uint32_t ptc, Common::BaseParam calcStat, float wepDmg, uint8_t actionAspect )
 {
   // D = ⌊ f(pot) × f(wd) × f(ap) × f(det) × f(tnc) × traits ⌋
@@ -595,12 +605,7 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   float factor;
   if( chara.isBattleNpc() )
   {
-    // BNpcs have no equipped weapon. Estimate a normal swing from the level table's
-    // threat curve, calibrated to unarmoured hits of 111 at Lv46 and 151 at Lv48.
-    // https://jp.finalfantasyxiv.com/lodestone/character/3228464/blog/998907/
-    // https://jp.finalfantasyxiv.com/lodestone/character/3744274/blog/733490/
-    const auto base = levelTable[ chara.getLevel() ][ Common::LevelTableEntry::THREAT ];
-    factor = base * 2.25f * ptc / AUTO_ATTACK_POTENCY;
+    factor = calcBNpcPotency( chara, ptc );
   }
   else
   {
@@ -633,11 +638,19 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
 
 std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealing( const Sapphire::Entity::Chara& chara, uint32_t ptc, float wepDmg )
 {
-  // Preserve fractional potency through the weapon and healing power stages.
-  const float power = healingMagicPower( chara );
-  const float weapon = weaponDamage( chara, Common::BaseParam::Mind, wepDmg );
-  const float adjusted = std::floor( ptc * power * determination( chara ) / 100000.f );
-  auto factor = std::floor( adjusted * weapon / 100.f );
+  float factor;
+  if( chara.isBattleNpc() )
+  {
+    factor = calcBNpcPotency( chara, ptc );
+  }
+  else
+  {
+    // Preserve fractional potency through the weapon and healing power stages.
+    const float power = healingMagicPower( chara );
+    const float weapon = weaponDamage( chara, Common::BaseParam::Mind, wepDmg );
+    const float adjusted = std::floor( ptc * power * determination( chara ) / 100000.f );
+    factor = std::floor( adjusted * weapon / 100.f );
+  }
 
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeRecoverHp;
 
