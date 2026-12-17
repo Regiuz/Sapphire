@@ -32,7 +32,12 @@ namespace Sapphire::ScriptAPI
       if( quest.getSeq() == Seq0 && actorId == ( m_startingClass ? Jillian : Ywain ) )
         eventMgr().playQuestScene( player, getId(), 0, HIDE_HOTBAR, bindSceneReturn( &LancerTraining::onOffer ) );
       else if( actorId == Ywain && m_startingClass && quest.getSeq() == Seq1 )
-        eventMgr().playQuestScene( player, getId(), 1, SET_EOBJ_BASE | HIDE_HOTBAR | INVIS_EOBJ, bindSceneReturn( &LancerTraining::onJoin ) );
+      {
+        // The guild oath is a Yes/No choice inside the cutscene. Skipping
+        // the scene before the prompt returns a cancellation with no answer.
+        eventMgr().playQuestScene( player, getId(), 1, SET_BASE | HIDE_HOTBAR | DISABLE_SKIP,
+                                   bindSceneReturn( &LancerTraining::onJoin ) );
+      }
       else if( actorId == Ywain && quest.getSeq() == SeqFinish )
         eventMgr().playQuestScene( player, getId(), m_startingClass ? 2 : 1, HIDE_HOTBAR, bindSceneReturn( &LancerTraining::onReward ) );
     }
@@ -82,7 +87,8 @@ namespace Sapphire::ScriptAPI
 
     void onJoin( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
     {
-      if( quest.getSeq() == Seq1 && result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )
+      if( quest.getSeq() == Seq1 && result.errorCode == Common::EVENT_SCENE_SUCCESS &&
+          result.numOfResults && result.getResult( 0 ) == 1 )
       {
         eventMgr().sendEventNotice( player, getId(), 0, 0, 0, 0 );
         quest.setSeq( Seq2 );

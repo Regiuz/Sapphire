@@ -744,6 +744,16 @@ namespace Sapphire::World::Tests
         return false;
       if( starter )
       {
+        // The 3.3 client sends no result on cancellation. Unused packet
+        // slots can still contain data, including an apparent Yes.
+        const uint32_t eventId = 0x10000 | questId;
+        events.eventStart( *pPlayer, ywain, eventId, Event::EventHandler::Talk, 0, 0 );
+        if( !scripts.onTalk( *pPlayer, ywain, eventId ) || !pPlayer->getEvent( eventId ) ||
+            !pPlayer->getEvent( eventId )->isCutscene() )
+          return false;
+        events.handleReturnEventScene( *pPlayer, eventId, 1, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, { 1, 0 } );
+        if( quest.getSeq() != 1 || pPlayer->getEvent( eventId ) || !interact( ywain, 1, 0 ) || quest.getSeq() != 1 )
+          return false;
         kill( 37, 37, 1 );
         if( quest.getUI8AL() || !interact( ywain, 1, 1 ) || quest.getSeq() != 2 )
           return false;
