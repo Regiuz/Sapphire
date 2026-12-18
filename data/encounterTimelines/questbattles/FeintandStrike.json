@@ -1,0 +1,522 @@
+{
+  "version": 31,
+  "key": "FeintandStrike",
+  "name": "Feint and Strike",
+  "arena": {
+    "type": "territory"
+  },
+  "completion": {
+    "type": "ambient"
+  },
+  "lockout": {
+    "enabled": false,
+    "delayMs": 0,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ally1St01",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102995,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Ally1St02",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102998,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Ally1St03",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4103009,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "Ally1St04",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4103010,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 5,
+      "name": "Enemy1StBoss",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4102991,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Enemy1StArc0101",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102992,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Enemy1StArc0102",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102993,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Enemy1StArc0103",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102994,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Enemy1StPgl0104",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4102999,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Enemy1StPgl0105",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4103000,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Enemy1StPgl0106",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4103001,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Enemy1StCnj0201",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103170,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Enemy1StThm0202",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103171,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Enemy1StArc0203",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103160,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Enemy1StArc0204",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103161,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Enemy1StPgl0205",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103168,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Enemy1StPgl0206",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4103169,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "Enemy1StMon0301",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4103180,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "Enemy2Nd01",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave4"
+      },
+      "layoutId": 4103186,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "Enemy2Nd02",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave4"
+      },
+      "layoutId": 4103187,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 21,
+      "name": "Ally2Nd01",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave4"
+      },
+      "layoutId": 4103188,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {
+    "duty": "QuestBattleObjectives"
+  },
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Feint and Strike",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "Enemy1StArc0101": ["Ally1St01", "player"],
+                  "Enemy1StArc0102": ["Ally1St02", "player"],
+                  "Enemy1StArc0103": ["Ally1St03", "player"],
+                  "Enemy1StPgl0104": ["Ally1St04", "player"],
+                  "Enemy1StPgl0105": ["player"],
+                  "Enemy1StPgl0106": ["player"],
+                  "Ally1St01": ["Enemy1StArc0101", "Enemy1StArc0102", "Enemy1StArc0103", "Enemy1StPgl0104", "Enemy1StPgl0105", "Enemy1StPgl0106"],
+                  "Ally1St02": ["Enemy1StArc0102", "Enemy1StArc0103", "Enemy1StPgl0104", "Enemy1StPgl0105", "Enemy1StPgl0106", "Enemy1StArc0101"],
+                  "Ally1St03": ["Enemy1StArc0103", "Enemy1StPgl0104", "Enemy1StPgl0105", "Enemy1StPgl0106", "Enemy1StArc0101", "Enemy1StArc0102"],
+                  "Ally1St04": ["Enemy1StPgl0104", "Enemy1StPgl0105", "Enemy1StPgl0106", "Enemy1StArc0101", "Enemy1StArc0102", "Enemy1StArc0103"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["Enemy1StArc0101", "Enemy1StArc0102", "Enemy1StArc0103", "Enemy1StPgl0104", "Enemy1StPgl0105", "Enemy1StPgl0106"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "Enemy1StCnj0201": ["Ally1St01", "player"],
+                      "Enemy1StThm0202": ["Ally1St02", "player"],
+                      "Enemy1StArc0203": ["Ally1St03", "player"],
+                      "Enemy1StArc0204": ["Ally1St04", "player"],
+                      "Enemy1StPgl0205": ["player"],
+                      "Enemy1StPgl0206": ["player"],
+                      "Ally1St01": ["Enemy1StCnj0201", "Enemy1StThm0202", "Enemy1StArc0203", "Enemy1StArc0204", "Enemy1StPgl0205", "Enemy1StPgl0206"],
+                      "Ally1St02": ["Enemy1StThm0202", "Enemy1StArc0203", "Enemy1StArc0204", "Enemy1StPgl0205", "Enemy1StPgl0206", "Enemy1StCnj0201"],
+                      "Ally1St03": ["Enemy1StArc0203", "Enemy1StArc0204", "Enemy1StPgl0205", "Enemy1StPgl0206", "Enemy1StCnj0201", "Enemy1StThm0202"],
+                      "Ally1St04": ["Enemy1StArc0204", "Enemy1StPgl0205", "Enemy1StPgl0206", "Enemy1StCnj0201", "Enemy1StThm0202", "Enemy1StArc0203"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["Enemy1StCnj0201", "Enemy1StThm0202", "Enemy1StArc0203", "Enemy1StArc0204", "Enemy1StPgl0205", "Enemy1StPgl0206"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "Enemy1StBoss": ["Ally1St01", "player"],
+                      "Enemy1StMon0301": ["Ally1St02", "player"],
+                      "Ally1St01": ["Enemy1StBoss", "Enemy1StMon0301"],
+                      "Ally1St02": ["Enemy1StMon0301", "Enemy1StBoss"],
+                      "Ally1St03": ["Enemy1StBoss", "Enemy1StMon0301"],
+                      "Ally1St04": ["Enemy1StMon0301", "Enemy1StBoss"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["Enemy1StBoss", "Enemy1StMon0301"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave4",
+                    "engage": {
+                      "Enemy2Nd01": ["Ally1St01", "player"],
+                      "Enemy2Nd02": ["Ally1St02", "player"],
+                      "Ally1St01": ["Enemy2Nd01", "Enemy2Nd02"],
+                      "Ally1St02": ["Enemy2Nd02", "Enemy2Nd01"],
+                      "Ally1St03": ["Enemy2Nd01", "Enemy2Nd02"],
+                      "Ally1St04": ["Enemy2Nd02", "Enemy2Nd01"],
+                      "Ally2Nd01": ["Enemy2Nd01", "Enemy2Nd02"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["Enemy2Nd01", "Enemy2Nd02"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "scene": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

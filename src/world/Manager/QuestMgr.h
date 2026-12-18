@@ -23,6 +23,9 @@ namespace Sapphire::World::Manager
 
     void sendQuestsInfo( Entity::Player& player );
 
+    bool prepareQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice,
+                              std::map< uint32_t, uint32_t >& items );
+
     bool giveQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice );
 
     uint16_t getItemIcon( uint32_t itemId );

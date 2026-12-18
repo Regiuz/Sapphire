@@ -2988,7 +2988,18 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 168,
+          "duration": 20000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 0,
+          "modifiers": [
+            { "modifier": "MagicBarrier", "value": 30 }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -8716,7 +8727,7 @@
   },
   "619": {
     "name": "Corrupted Tail",
-    "potency": 0,
+    "potency": 100,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -8728,7 +8739,18 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 18,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 0,
+          "modifiers": [
+            { "modifier": "TickDamage", "value": 40 }
+          ]
+        }
+      ]
     }
   },
   "620": {
@@ -12100,7 +12122,7 @@
   },
   "870": {
     "name": "attack",
-    "potency": 0,
+    "potency": 110,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -12117,7 +12139,7 @@
   },
   "871": {
     "name": "attack",
-    "potency": 0,
+    "potency": 110,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -12134,7 +12156,7 @@
   },
   "872": {
     "name": "attack",
-    "potency": 0,
+    "potency": 110,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -12151,7 +12173,7 @@
   },
   "873": {
     "name": "attack",
-    "potency": 0,
+    "potency": 110,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,

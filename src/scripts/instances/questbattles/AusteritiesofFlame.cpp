@@ -1,31 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class AusteritiesofFlame : public Sapphire::ScriptAPI::QuestBattleScript
+class AusteritiesofFlame : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_MITRA_01 = 4300437;
-  static constexpr auto INIT_POP_1_BOSS_IFRIT_EGI_01 = 4300450;
-  static constexpr auto INIT_POP_2_FIRE_ELE_01 = 4300454;
-  static constexpr auto INIT_POP_2_FIRE_ELE_02 = 4300455;
-  static constexpr auto INIT_POP_2_FIRE_ELE_03 = 4300456;
-  static constexpr auto INIT_POP_3_ANCHOR_01 = 4300459;
-  static constexpr auto INIT_POP_3_ANCHOR_02 = 4300461;
-  static constexpr auto INIT_POP_3_ANCHOR_03 = 4300462;
-  static constexpr auto LOGMESSAGE_QIB_01 = 3222;
-  static constexpr auto BNPC_BASE_TYPE_SPRIT = 1515;
-  static constexpr auto BNPC_BASE_TYPE_BOSS = 1513;
-  static constexpr auto CUT_START_NCUT = 350;
-  static constexpr auto QIB_CHANNELING_FIRE = 5;
-
 public:
-  AusteritiesofFlame() : Sapphire::ScriptAPI::QuestBattleScript( 79 )
+  AusteritiesofFlame() : TimelineQuestBattle( 79, "AusteritiesofFlame", { -345.630f, 0.950f, 741.420f }, 2, 3 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Golemsoulstone", 2001220, 0, 4164203, 4, { 149.040100f, 10.371680f, -425.419403f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_1", 2001220, 0, 4164204, 4, { 132.823395f, 10.101450f, -446.693207f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_2", 2001220, 0, 4164205, 4, { 152.404602f, 11.089990f, -464.588409f }, 1.000000f, 0.000000f, 0); 
@@ -291,17 +277,6 @@ public:
     instance.addEObj( "Tradervetch_3", 2004882, 0, 5101993, 4, { -69.066719f, -2.176041f, -32.906898f }, 2.000000f, 0.000000f, 0); 
     instance.addEObj( "Tradervetch_4", 2004883, 0, 5101994, 4, { -53.631111f, -1.355626f, -53.342541f }, 2.000000f, 0.000000f, 0); 
     instance.addEObj( "Tradervetch_5", 2004884, 0, 5101995, 4, { -64.837624f, -1.523772f, -69.487083f }, 2.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

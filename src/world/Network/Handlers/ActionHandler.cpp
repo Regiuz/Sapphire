@@ -58,19 +58,7 @@ void Sapphire::Network::GameConnection::actionRequest( const Packets::FFXIVARR_P
 
     case Common::ActionKind::ACTION_KIND_ITEM:
     {
-      auto item = exdData.getRow< Excel::Item >( actionId );
-      if( !item )
-        return;
-
-      if( item->data().Action == 0 )
-        return;
-
-      auto itemAction = exdData.getRow< Excel::ItemAction >( item->data().Action );
-      if( !itemAction )
-        return;
-
-      actionMgr.handleItemAction( player, actionId, itemAction, itemSourceSlot, itemSourceContainer );
-
+      actionMgr.handleItemAction( player, actionId, itemSourceSlot, itemSourceContainer, requestId );
       break;
     }
 

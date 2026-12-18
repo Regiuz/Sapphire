@@ -67,9 +67,7 @@ void WarpMgr::requestMoveTerritoryType( Entity::Player& player, Common::WarpType
 {
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
 
-  auto pTeri = teriMgr.getTerritoryByTypeId( targetTerritoryTypeId );
-  if( !pTeri && teriMgr.isPrivateTerritory( targetTerritoryTypeId ) )
-    pTeri = teriMgr.createTerritoryInstance( targetTerritoryTypeId );
+  auto pTeri = teriMgr.findOrCreateTerritoryByTypeId( targetTerritoryTypeId );
   if( !pTeri )
   {
     Logger::error( "Unable to find target territory instance for type {}", targetTerritoryTypeId );

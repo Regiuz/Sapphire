@@ -12,6 +12,7 @@ namespace Sapphire::World::Action
   {
   public:
     ActionResultBuilder( Entity::CharaPtr source, uint32_t actionId, float aggroModifier, uint32_t resultId, uint16_t requestId );
+    void setItemKey( uint32_t key ) { m_itemKey = key; }
     void setCastPosition( const Common::Vector3& pos, uint16_t rotation )
     {
       m_castPosition = pos;
@@ -57,6 +58,7 @@ namespace Sapphire::World::Action
 
   private:
     uint32_t m_actionId;
+    uint32_t m_itemKey{};
     float m_aggroModifier;
     uint16_t m_requestId;
     uint32_t m_resultId;

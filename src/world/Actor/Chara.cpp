@@ -49,6 +49,7 @@ Chara::Chara( ObjKind type ) : GameObject( type ),
                                m_directorId( 0 ),
                                m_radius( 2.f )
 {
+  std::fill( std::begin( m_customize ), std::end( m_customize ), 0 );
   m_class = Common::ClassJob::Adventurer;
   m_lastTickTime = 0;
   m_lastUpdate = 0;
@@ -1023,15 +1024,21 @@ uint32_t Chara::getStatValue( Common::BaseParam baseParam ) const
   auto index = static_cast< uint32_t >( baseParam );
   assert( index < m_baseStats.size() );
 
-  return m_baseStats[ index ] + m_bonusStats[ index ];
+  const auto value = m_baseStats[ index ] + m_bonusStats[ index ];
+  switch( baseParam )
+  {
+    case Common::BaseParam::Defense:
+      return static_cast< uint32_t >( value * std::max( 0.f, getModifier( Common::ParamModifier::DefensePercent ) ) );
+    case Common::BaseParam::MagicDefense:
+      return static_cast< uint32_t >( value * std::max( 0.f, getModifier( Common::ParamModifier::MagicDefensePercent ) ) );
+    default:
+      return value;
+  }
 }
 
 float Chara::getStatValueFloat( Common::BaseParam baseParam ) const
 {
-  auto index = static_cast< uint32_t >( baseParam );
-  assert( index < m_baseStats.size() );
-
-  return static_cast< float >( m_baseStats[ index ] + m_bonusStats[ index ] );
+  return static_cast< float >( getStatValue( baseParam ) );
 }
 
 uint32_t Chara::getBonusStat( Common::BaseParam baseParam ) const

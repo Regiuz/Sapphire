@@ -708,7 +708,11 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     }
     case PacketCommand::CANCEL_QUEST:
     {
-      player.removeQuest( static_cast< uint16_t >( data.Arg0 ) );
+      const auto questId = static_cast< uint16_t >( data.Arg0 );
+      // Do not free a slot still owned by an active scene or solo duty.
+      if( player.hasQuest( questId ) && !player.getEvent( 0x10000u | questId ) &&
+          !( pZone && pZone->getAsQuestBattle() ) )
+        player.removeQuest( questId );
       break;
     }
     case PacketCommand::HOUSING_LOCK_LAND_BY_BUILD:

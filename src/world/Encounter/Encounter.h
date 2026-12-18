@@ -75,8 +75,29 @@ namespace Sapphire::World::Encounter
 
   struct TimepointDataBNpcSpawner;
 
-  struct EncounterAction {
-    uint32_t actionId;
+  enum class PartyResponse
+  {
+    None,
+    Stack,
+    Spread,
+    Cover
+  };
+
+  struct PartyInstruction
+  {
+    PartyResponse response{ PartyResponse::None };
+    float radius{ 0.f };
+  };
+
+  struct CombatProfile
+  {
+    uint32_t autoAttackId;
+    float range;
+  };
+
+  struct EncounterAction
+  {
+    std::vector< uint32_t > rotation;
     uint32_t cooldownMs;
     float range;
     uint32_t hpMax;
@@ -86,6 +107,14 @@ namespace Sapphire::World::Encounter
     bool once{ false };
     uint32_t afterWave{ 0 };
     float arenaRadius{ 0.f };
+    PartyInstruction party;
+    std::optional< uint32_t > initialDelayMs;
+  };
+
+  struct EncounterActionState
+  {
+    uint64_t due{ 0 };
+    size_t index{ 0 };
   };
 
   enum class FateStart
@@ -149,6 +178,7 @@ namespace Sapphire::World::Encounter
     Common::BNpcType type;
     uint32_t flags;
     EncounterBNpcCompletionRole completionRole;
+    bool remainOnSuccess{ false };
     bool timelineOnly{ false };
     std::string spawnEvent;
     std::string despawnEvent;
@@ -177,6 +207,14 @@ namespace Sapphire::World::Encounter
     std::vector< uint32_t > split;
   };
 
+  struct DutySupport
+  {
+    uint32_t statusId;
+    int32_t damageDealt;
+    int32_t damageTaken;
+    int32_t missingHpRegen;
+  };
+
   struct EncounterDefinition
   {
     static EncounterDefinition load( const std::string& path );
@@ -194,7 +232,9 @@ namespace Sapphire::World::Encounter
     bool ambient{ false };
     FateDefinition fate;
     bool linkParticipants{ false };
+    std::map< uint32_t, CombatProfile > combatProfiles;
     std::map< uint32_t, std::vector< EncounterAction > > actions;
+    std::map< Common::Role, DutySupport > dutySupport;
     std::map< std::string, std::string > objectBindings;
     std::map< std::string, std::vector< std::string > > lockoutObjects;
     nlohmann::json lifecycle;
@@ -277,6 +317,7 @@ namespace Sapphire::World::Encounter
 
     void setStartTime( uint64_t startTime );
 
+    Entity::EventObjectPtr getAvailableDevice() const;
     bool activateDevice( const std::string& name );
     EncounterStatus getStatus() const;
 
@@ -284,8 +325,13 @@ namespace Sapphire::World::Encounter
 
     void addBNpc( Entity::BNpcPtr pBNpc, bool bind = false );
 
+    void applyCombatProfile( Entity::BNpc& actor ) const;
     Entity::BNpcPtr getBNpc( uint32_t layoutId ) const;
     bool isPriorityTarget( const Entity::BNpc& actor ) const;
+    bool isCaptive( const Entity::Chara& actor ) const;
+    float getSafeRadius() const;
+    const Common::Vector3& getArenaCenter() const;
+    PartyInstruction getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const;
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
@@ -382,7 +428,7 @@ namespace Sapphire::World::Encounter
     uint64_t m_finishTime{ 0 };
     uint64_t m_retreatEnd{ 0 };
     uint64_t m_nextActionUpdate{ 0 };
-    std::unordered_map< uint64_t, uint64_t > m_actionCooldowns;
+    std::unordered_map< uint64_t, EncounterActionState > m_actionStates;
     std::map< std::pair< uint32_t, uint32_t >, std::vector< uint32_t > > m_spawnSlots;
     uint32_t m_placeName{ 0 };
 

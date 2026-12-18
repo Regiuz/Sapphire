@@ -362,7 +362,8 @@
                     "selectorIndex": 0,
                     "selectorName": "",
                     "sourceActor": "Denn The Orcatoothed",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "",
                   "id": 2,
@@ -382,7 +383,8 @@
                   "startTime": 26000,
                   "type": "castAction"
                 }
-              ]
+              ],
+              "loopIntervalMs": 40000
             }
           ],
           "triggers": [

@@ -2,6 +2,12 @@
 
 Players and virtual party members use the same action pipeline. Start with the client Action sheet for targeting, cast time, category, cost and recast. Use [the action table](../data/actions/player.json) for damage, healing, resource recovery and status effects. Keep individual action IDs and job rules out of `Action.cpp`.
 
+## Consumable items
+
+The zone request carries an item key, a request ID and a packed bag and slot. Resolve the matching inventory stack before using the Item and ItemAction rows. An HQ key adds 1,000,000 to the catalog ID. Keep the original key on the action result and use the underlying Action row for the animation. In the 3.3 client, `0x8AA410` resolves the item key, `0xDED120` resolves the action, `0xDEE740` picks the zero-based recast slot and `0xDF1040` computes the delay in milliseconds. HQ items take 90% of the Item sheet recast time.
+
+Potions, ethers and elixirs share recast group 59. Each recovery component uses its own percentage of maximum HP or MP and its own cap. The action result applies through the regular integrity task. Food, drinks and attribute medicines use the ItemFood row referenced by the status parameter. Their bonuses are recalculated with equipment and removed with the status.
+
 ## Status effects
 
 The following optional fields work on both caster and target statuses.
@@ -38,3 +44,46 @@ Use an [action script](../src/scripts/action) for mechanics that need additional
 For server-side actor selection use `Chara::getActionTargets` or `lookupTargetById`. This includes eligible companions. Request dead targets explicitly where appropriate. Delayed results check eligibility again because a party slot may have changed.
 
 Run `test.cmd` from the launcher checkout to exercise [action rules](../tests/xiv_offline/ActionTests.cpp) and [party combat](../tests/xiv_offline/PartyTests.cpp).
+
+## Heavensward combat checks
+
+- The [3.4 patch notes](https://na.finalfantasyxiv.com/lodestone/topics/detail/3e346198c51cd42590ae680297f30908c0bd0c4d)
+  date the melee facing change. The 3.3 implementation approximates the permitted
+  arc with the forward half-plane.
+- The [4.0 patch notes](https://na.finalfantasyxiv.com/lodestone/topics/detail/8937c86379b2124393409732025dac57f23839bc)
+  date the Skill Speed change. Auto-attacks use weapon delay independently of
+  weaponskill recast and receive no Skill Speed damage multiplier.
+- [Dervy's contemporary analysis](https://dervyxiv.wordpress.com/damage-formulae-other-mechanics/)
+  gives a level 60 parry divisor of 565. The existing curve remains an estimate
+  below 60. Block and critical hits already exclude parry.
+- The [Gladiator trait list](https://www.ffxivinfo.com/class/gladiator) places
+  Enhanced Convalescence at 32. The recipient's modifier applies to direct
+  healing spells. The tests compare Cure with Second Wind across the sync boundary.
+
+- Protect (123) reads the spell radius from the Action sheet. The
+  [patch history](https://ffxiv.consolegameswiki.com/wiki/Protect) and
+  patch 3.3 status 146 both include physical and magic defence. The
+  [reported defence increase](https://forum.square-enix.com/ffxiv/threads/141469)
+  informs the estimated 15% bonus. The modifier acts on defence before
+  damage mitigation. Equipped item values remain unchanged.
+- The 3.3 Status sheet describes Manaward (168) as a magic barrier. The
+  [action history](https://ffxiv.consolegameswiki.com/wiki/Manaward) dates
+  absorption of physical hits to 4.0. `MagicBarrier` on an action specifies
+  a percentage of maximum HP. The active status tracks remaining shield HP.
+  Confirmed magical hits deplete it, with overflow reaching the target.
+
+The 3.3 client data cannot establish server-side damage formulas or NPC balance.
+
+## Zoning with active cooldowns
+
+For the 3.3 DX9 build identified in [the quest notes](gridania-quests.md),
+`0xDEE740` resolves standard action groups from the sheet to zero-based slots.
+Return uses group 57 (slot 56) and True Thrust uses group 58 (slot 57).
+The action-start control (0x11) takes an action kind and an ID. The client
+uses these to resolve the slot. The group snapshot (0x14A, handler 0xE4BF80)
+uses two arrays of 80 floats. The first is elapsed seconds and the second is
+duration. The client subtracts elapsed from duration when displaying time left.
+
+In the party regression, a zone change 529 seconds into Return leaves 371
+seconds on Return and zero on the global cooldown. Expired slots send two
+zeroes so old cooldowns cannot restart on the next zone change.

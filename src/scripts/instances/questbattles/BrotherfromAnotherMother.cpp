@@ -1,38 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class BrotherfromAnotherMother : public Sapphire::ScriptAPI::QuestBattleScript
+class BrotherfromAnotherMother : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_ENPC_POP_1_ERIC_01 = 4306244;
-  static constexpr auto INIT_EOBJ_POP_1_MACHIN_01 = 4306245;
-  static constexpr auto INIT_POP_1_IMP_01 = 4306246;
-  static constexpr auto INIT_POP_1_IMP_02 = 4306247;
-  static constexpr auto INIT_POP_1_IMP_03 = 4306248;
-  static constexpr auto INIT_POP_1_IMP_04 = 4306249;
-  static constexpr auto INIT_POP_1_IMP_05 = 4306250;
-  static constexpr auto INIT_POP_1_IMP_06 = 4306251;
-  static constexpr auto INIT_POP_2_IMP_BOSS_01 = 4306253;
-  static constexpr auto INIT_POP_3_MASEKIKUN_01 = 4306259;
-  static constexpr auto INIT_POP_3_MASEKIKUN_02 = 4306260;
-  static constexpr auto INIT_POP_3_MASEKIKUN_03 = 4306261;
-  static constexpr auto CUT_END_NCUT = 338;
-  static constexpr auto LOC_POS_ACTOR0 = 4324013;
-  static constexpr auto LOC_ACTOR0 = 1006749;
-  static constexpr auto LOC_ACTOR1 = 1007892;
-  static constexpr auto LOC_ACTOR2 = 1007893;
-  static constexpr auto LOC_ACTOR3 = 1007894;
-  static constexpr auto LOC_POS_ACTOR1 = 4325065;
-  static constexpr auto LOC_POS_ACTOR2 = 4325150;
-
 public:
-  BrotherfromAnotherMother() : Sapphire::ScriptAPI::QuestBattleScript( 70 )
+  BrotherfromAnotherMother() : TimelineQuestBattle( 70, "BrotherfromAnotherMother", { -221.515f, -31.754f, 114.925f }, 3, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Herbpatch", 2000269, 0, 3538830, 4, { -168.030701f, -29.340919f, 84.545708f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3747939, 4, { -212.848099f, -33.035831f, 113.542397f }, 0.930786f, 0.000048f, 0); 
     instance.addEObj( "unknown_1", 2000409, 0, 3748525, 4, { -162.298599f, -31.120291f, 110.046402f }, 0.779493f, 0.000048f, 0); 
@@ -113,17 +92,6 @@ public:
     instance.addEObj( "RawNashachite_2", 2001380, 0, 3955842, 4, { 122.105797f, 28.727579f, -13.419090f }, 0.991789f, 0.472838f, 0); 
     instance.addEObj( "unknown_19", 2001740, 0, 4164999, 4, { 127.962799f, 28.633619f, -20.062349f }, 1.200000f, 0.000000f, 0); 
     instance.addEObj( "unknown_20", 2005030, 0, 5448851, 4, { -79.052963f, -11.720520f, -70.536484f }, 1.000000f, -0.464448f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

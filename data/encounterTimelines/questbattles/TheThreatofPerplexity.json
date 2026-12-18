@@ -1,0 +1,145 @@
+{
+  "version": 31,
+  "key": "TheThreatofPerplexity",
+  "name": "The Threat of Perplexity",
+  "arena": {
+    "type": "territory"
+  },
+  "completion": {
+    "type": "ambient"
+  },
+  "lockout": {
+    "enabled": false,
+    "delayMs": 0,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AllyFriend",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4031433,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "EnemyBoss",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4031432,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "EnemyEnemyA01",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4031434,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "EnemyEnemyA02",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4031747,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {
+    "duty": "QuestBattleObjectives"
+  },
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "The Threat of Perplexity",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "EnemyBoss": ["AllyFriend", "player"],
+                  "EnemyEnemyA01": ["player"],
+                  "EnemyEnemyA02": ["player"],
+                  "AllyFriend": ["EnemyBoss", "EnemyEnemyA01", "EnemyEnemyA02"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["EnemyBoss", "EnemyEnemyA01", "EnemyEnemyA02"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "finish",
+                  "args": {
+                    "scene": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -140,6 +140,9 @@ namespace Sapphire::World::Manager
         TODO: Mind multiple instances?! */
     TerritoryPtr getTerritoryByTypeId( uint32_t territoryTypeId ) const;
 
+    /*! resolves a destination by type, starting private areas on demand */
+    TerritoryPtr findOrCreateTerritoryByTypeId( uint32_t territoryTypeId );
+
     bool movePlayer( Sapphire::Territory& teri, Entity::Player& player );
 
     /*! returns an instancePtr if the player is still bound to an isntance */

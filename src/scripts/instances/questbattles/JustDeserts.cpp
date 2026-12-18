@@ -1,27 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class JustDeserts : public Sapphire::ScriptAPI::QuestBattleScript
+class JustDeserts : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_POP_01 = 4082418;
-  static constexpr auto BNPC_NAME_01 = 750;
-  static constexpr auto DEF_ACTION_SAND_BREATH = 445;
-  static constexpr auto LOC_ACTOR1 = 1003064;
-  static constexpr auto LOC_POS_ACTOR0 = 4126749;
-  static constexpr auto LOC_POS_ACTOR1 = 4126755;
-  static constexpr auto DEF_BLIND = 15;
-  static constexpr auto CUT_SCENE_01 = 203;
-  static constexpr auto LOC_TALKSHAPE1 = 8;
-
 public:
-  JustDeserts() : Sapphire::ScriptAPI::QuestBattleScript( 29 )
+  JustDeserts() : TimelineQuestBattle( 29, "JustDeserts", { -15.077f, 12.844f, -450.069f }, 4, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Exit", 2000605, 0, 4263086, 4, { -715.942383f, 69.420113f, -830.370300f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_0", 2000606, 3861081, 4263087, 4, { -670.462280f, 63.293751f, -801.510986f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2000604, 4262798, 4263088, 5, { -677.634888f, 64.116386f, -803.174927f }, 1.000000f, 0.000000f, 0); 
@@ -149,17 +139,6 @@ public:
     instance.addEObj( "Sharpenedpickaxe", 2001371, 0, 3952079, 4, { 315.281891f, 62.935490f, -202.934906f }, 0.961304f, 1.229137f, 0); 
     instance.addEObj( "Oldhammer", 2001372, 0, 3952084, 4, { 324.421997f, 64.036842f, -247.028397f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Heavysledgehammer", 2001373, 0, 3952087, 4, { 291.432007f, 62.563419f, -228.564896f }, 0.991760f, 0.000048f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

@@ -245,6 +245,10 @@ namespace Sapphire::ScriptAPI
   {
   }
 
+  void QuestScript::onFateCredited( World::Quest& quest, Sapphire::Entity::Player& player, uint32_t fateId )
+  {
+  }
+
   void QuestScript::onEObjHit( World::Quest& quest, Sapphire::Entity::Player& player, uint64_t actorId, uint32_t actionId )
   {
   }

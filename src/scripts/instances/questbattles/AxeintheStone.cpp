@@ -1,47 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class AxeintheStone : public Sapphire::ScriptAPI::QuestBattleScript
+class AxeintheStone : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_1ST_01 = 4107368;
-  static constexpr auto INIT_P_POP_2ST_01 = 4107369;
-  static constexpr auto INIT_POP_1ST_01 = 4107370;
-  static constexpr auto INIT_POP_1ST_02 = 4107372;
-  static constexpr auto INIT_POP_1ST_03 = 4107432;
-  static constexpr auto INIT_POP_2ST_01 = 4107418;
-  static constexpr auto INIT_POP_2ST_02 = 4107419;
-  static constexpr auto INIT_POP_2ST_03 = 4107420;
-  static constexpr auto INIT_POP_2ST_04 = 4107433;
-  static constexpr auto INIT_POP_3ST_01 = 4107421;
-  static constexpr auto INIT_POP_3ST_02 = 4107422;
-  static constexpr auto INIT_POP_3ST_03 = 4107423;
-  static constexpr auto INIT_POP_3ST_04 = 4107434;
-  static constexpr auto INIT_POP_3ST_05 = 4107435;
-  static constexpr auto INIT_POP_4ST_01 = 4107424;
-  static constexpr auto INIT_POP_4ST_02 = 4107425;
-  static constexpr auto INIT_POP_4ST_03 = 4107426;
-  static constexpr auto INIT_POP_4ST_04 = 4107427;
-  static constexpr auto INIT_POP_4ST_05 = 4107428;
-  static constexpr auto INIT_POP_4ST_06 = 4107436;
-  static constexpr auto INIT_POP_4ST_07 = 4107437;
-  static constexpr auto CUT_SCENE_01 = 37;
-  static constexpr auto LOC_ACTOR0 = 1002674;
-  static constexpr auto LOC_ACTOR1 = 1002696;
-  static constexpr auto LOC_ACTOR2 = 1002112;
-  static constexpr auto LOC_ACTOR3 = 1002680;
-  static constexpr auto LOC_FACE0 = 604;
-  static constexpr auto LOC_FACE1 = 617;
-  static constexpr auto LOC_POS_ACTOR0 = 4244349;
-
 public:
-  AxeintheStone() : Sapphire::ScriptAPI::QuestBattleScript( 25 )
+  AxeintheStone() : TimelineQuestBattle( 25, "AxeintheStone", { 158.427f, 33.901f, 89.503f }, 10, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Golemsoulstone", 2001220, 0, 4164203, 4, { 149.040100f, 10.371680f, -425.419403f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_1", 2001220, 0, 4164204, 4, { 132.823395f, 10.101450f, -446.693207f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_2", 2001220, 0, 4164205, 4, { 152.404602f, 11.089990f, -464.588409f }, 1.000000f, 0.000000f, 0); 
@@ -307,17 +277,6 @@ public:
     instance.addEObj( "Tradervetch_3", 2004882, 0, 5101993, 4, { -69.066719f, -2.176041f, -32.906898f }, 2.000000f, 0.000000f, 0); 
     instance.addEObj( "Tradervetch_4", 2004883, 0, 5101994, 4, { -53.631111f, -1.355626f, -53.342541f }, 2.000000f, 0.000000f, 0); 
     instance.addEObj( "Tradervetch_5", 2004884, 0, 5101995, 4, { -64.837624f, -1.523772f, -69.487083f }, 2.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

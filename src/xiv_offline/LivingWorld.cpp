@@ -569,7 +569,7 @@ namespace
     {
       if( auto pWeapon = actor.getEquippedWeapon() )
       {
-        actions.handleTargetedAction( actor, Common::OfflineRoster::isRanged( job ) ? 8 : 7, enemy.getId(), 0 );
+        actor.autoAttack( enemy.getAsChara() );
         t.nextSwing = tick + pWeapon->getDelay();
       }
     }

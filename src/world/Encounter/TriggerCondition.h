@@ -27,6 +27,7 @@ namespace Sapphire::World::Encounter
   {
     HpPctLessThan,
     HpPctBetween,
+    PlayerHasStatus,
 
     DirectorVarEquals,
     DirectorVarGreaterThan,
@@ -96,6 +97,16 @@ namespace Sapphire::World::Encounter
 
   private:
     std::vector< uint32_t > m_layouts;
+  };
+
+  class ConditionPlayerStatus : public TriggerCondition
+  {
+  public:
+    void from_json( nlohmann::json& json, ConditionType condition, const std::unordered_map< std::string, TimelineActor >& actors ) override;
+    bool isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const override;
+
+  private:
+    uint32_t m_statusId{ 0 };
   };
 
   class ConditionHp : public TriggerCondition

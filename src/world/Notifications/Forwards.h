@@ -11,6 +11,7 @@ namespace Sapphire::World::Notifications
   struct InstancePlayerRemoved;
   struct InstanceReset;
   struct InstanceStateChanged;
+  struct FateCredited;
   struct NpcKillCredited;
   struct NpcTriggerOwnerDeaggro;
   struct PlayerAddedToBlacklist;

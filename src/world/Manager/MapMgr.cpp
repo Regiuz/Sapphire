@@ -329,7 +329,8 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
     auto pCategory = exdData.getRow< Excel::ClassJobCategory >( category );
     return pCategory && job < std::size( pCategory->data().ClassJob ) && pCategory->data().ClassJob[ job ];
   };
-  return matches( quest.ClassJob ) && ( quest.ClassJob2 <= 1 || matches( quest.ClassJob2 ) );
+  return player.getLevel() >= quest.ClassLevel && matches( quest.ClassJob ) &&
+         ( quest.ClassJob2 <= 1 || matches( quest.ClassJob2 ) );
 }
 
 bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )

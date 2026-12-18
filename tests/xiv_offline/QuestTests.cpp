@@ -24,6 +24,7 @@
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Manager/TaskMgr.h>
+#include <Manager/WarpMgr.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
@@ -82,10 +83,10 @@ namespace Sapphire::World::Tests
 
     const auto director = pBattle->getDirectorId();
     pBattle->onBeforePlayerZoneIn( *pPlayer );
+    pPlayer->initInventory();
+    pPlayer->setLookAt( Common::CharaLook::Tribe, 1 );
     if( shadows )
     {
-      pPlayer->initInventory();
-      pPlayer->setLookAt( Common::CharaLook::Tribe, 1 );
       if( wipe )
         pPlayer->setLevel( 5 );
       Common::Service< Manager::PlayerMgr >::ref().sendZoneInSetup( *pPlayer );
@@ -114,6 +115,15 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     const auto definition = Encounter::EncounterDefinition::load( std::string( "questbattles/" ) + key );
     if( definition.version != 31 || definition.participants.empty() )
+      return failed( __LINE__ );
+    const auto support = definition.dutySupport.find( pPlayer->getRole() );
+    if( battleId == 12 && ( support == definition.dutySupport.end() || support->second.statusId != 1041 ) )
+      return failed( __LINE__ );
+    if( support != definition.dutySupport.end() &&
+        ( !pPlayer->hasStatusEffect( support->second.statusId ) ||
+          pPlayer->getModifier( Common::ParamModifier::MissingHpRegen ) != support->second.missingHpRegen ||
+          std::abs( pPlayer->getModifier( Common::ParamModifier::DamageTakenPercent ) -
+                    ( 1.f + support->second.damageTaken / 100.f ) ) > 0.001f ) )
       return failed( __LINE__ );
     // Sample the real attack and mitigation calculations against a character at quest level.
     // Keep this separate from the actor whose HP is manipulated to test the duty triggers.
@@ -169,15 +179,20 @@ namespace Sapphire::World::Tests
     if( !waves.empty() )
     {
       size_t seen = 0;
+      size_t allies = 0;
       for( const auto& wave : waves )
       {
         seen += wave.size();
-        if( checked.size() != seen || pBattle->getState() != Event::Director::DutyInProgress )
+        allies = std::count_if( definition.participants.begin(), definition.participants.end(), [&]( const auto& npc ) {
+          return npc.type != Common::BNpcType::Enemy && checked.count( npc.layoutId );
+        } );
+        if( checked.size() != seen + allies || pBattle->getState() != Event::Director::DutyInProgress )
           return failed( __LINE__ );
         for( auto layout : wave )
         {
           auto pEnemy = actor( layout );
-          if( !pEnemy || !pEnemy->isAlive() || pEnemy->hateListGetHighest() != pPlayer )
+          if( !pEnemy || !pEnemy->isAlive() ||
+              ( allies ? !pEnemy->hateListHasActor( pPlayer ) : pEnemy->hateListGetHighest() != pPlayer ) )
             return failed( __LINE__ );
           if( !wipe )
             pEnemy->setHp( 0 );
@@ -285,7 +300,8 @@ namespace Sapphire::World::Tests
         pGolem->setHp( pGolem->getMaxHp() * 60 / 100 );
         advance();
         auto pCone = pGolem->getCurrentAction();
-        if( !pCone || pCone->getId() != 445 || pCone->getTargetId() != pGolem->getId() ||
+        if( !pCone || !pCone->getCastTimeRest() || pCone->getCastTimeRest() > pCone->getCastTime() ||
+            pCone->getId() != 445 || pCone->getTargetId() != pGolem->getId() ||
             !pGolem->isFacingTarget( *pPlayer ) || pCone->getRot() != pGolem->getRot() ||
             !pCone->coversPosition( front ) || pCone->coversPosition( back ) )
           return failed( __LINE__ );
@@ -495,8 +511,43 @@ namespace Sapphire::World::Tests
       if( !pPlayer->getEvent( director ) || !pBattle->getBNpcs().empty() || pBattle->getSequence() == 7 )
         return failed( __LINE__ );
       scene( 6 );
+      advance( 30000 );
+      pBattle->onUpdate( now );
+      if( !pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) || pPlayer->getEvent( director ) ||
+          pBattle->getSequence() == 7 || !pBattle->getBNpcs().empty() )
+        return failed( __LINE__ );
+
+      auto pWarp = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( 3803262 );
+      if( !pWarp )
+        return failed( __LINE__ );
+      Logger::info( "Quest transition to ({}, {}, {}) in territory {}", pWarp->m_pos.x, pWarp->m_pos.y,
+                    pWarp->m_pos.z, pWarp->m_territoryTypeId );
+      pPlayer->setPos( pWarp->m_pos, false );
+      Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+      pBattle->onUpdate( now + 100 );
       advance();
       if( pBattle->getSequence() != 7 || !actor( 4089338 ) || !actor( 3854784 ) || actor( 4018837 ) )
+        return failed( __LINE__ );
+      auto pGargoyle = actor( 4089338 );
+      auto pMage = actor( 3854784 );
+      if( pGargoyle->hateListGetHighest() != pPlayer || pMage->hateListGetHighest() )
+        return failed( __LINE__ );
+
+      // Either target can summon aid. Crossing the other threshold must
+      // retain the same pair and must not complete the encounter early.
+      auto pFirst = wipe ? pMage : pGargoyle;
+      constexpr uint32_t threshold = 20;
+      pFirst->setHp( pFirst->getMaxHp() * ( threshold + 2 ) / 100 );
+      advance();
+      advance();
+      if( actor( 4018837 ) || actor( 4018839 ) )
+        return failed( __LINE__ );
+      pFirst->setHp( pFirst->getMaxHp() * threshold / 100 );
+      advance();
+      auto pYda = actor( 4018837 );
+      auto pPapalymo = actor( 4018839 );
+      if( !pYda || !pPapalymo || pYda->hateListGetHighest() != pMage || pPapalymo->hateListGetHighest() != pMage ||
+          pMage->hateListGetHighest() != pYda )
         return failed( __LINE__ );
       if( wipe )
       {
@@ -505,11 +556,14 @@ namespace Sapphire::World::Tests
       }
       else
       {
-        actor( 4089338 )->setHp( 0 );
+        pGargoyle->setHp( 0 );
+        pMage->setHp( pMage->getMaxHp() / 5 );
         advance();
-        if( !actor( 4018837 ) || !actor( 4018839 ) || actor( 4018837 )->hateListGetHighest() != actor( 3854784 ) )
+        advance();
+        if( actor( 4018837 ) != pYda || actor( 4018839 ) != pPapalymo ||
+            pBattle->getState() != Event::Director::DutyInProgress )
           return failed( __LINE__ );
-        actor( 3854784 )->setHp( 0 );
+        pMage->setHp( 0 );
         advance();
       }
     }
@@ -521,6 +575,8 @@ namespace Sapphire::World::Tests
       if( checked.size() != definition.participants.size() )
         return failed( __LINE__ );
     }
+    if( support != definition.dutySupport.end() && pPlayer->hasStatusEffect( support->second.statusId ) )
+      return failed( __LINE__ );
     if( !validStats || quest.getSeq() != entry || !pBattle->getBNpcs().empty() )
       return failed( __LINE__ );
     if( wipe )
@@ -624,7 +680,11 @@ namespace Sapphire::World::Tests
       }
     }
     Logger::info( "Quest battle {} timeline {} passed", battleId, wipe ? "failure" : "retry and completion" );
-    return pBattle->getEncounters().empty() && !pBattle->getPlayerPtr();
+    if( !pBattle->getEncounters().empty() || pBattle->getPlayerPtr() )
+      return false;
+    if( !wipe )
+      recordCoverage( questId, Coverage::Timeline );
+    return true;
   }
 
   bool testQuestBattles()
@@ -665,6 +725,38 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 65856, 18, "WayDownintheHole", 4, 6, { { 3872242 } } },
+      { 65798, 20, "ThatOldFamiliarFeeling", 4, 255, { { 3993614, 3993615, 3993616, 3993617, 3993618 }, { 3993218, 3993219, 3993220, 3993221, 3993222, 3993250, 3993251 }, { 3993388, 3993389, 3993390, 3993391, 3993392, 3993399, 3993528, 3993529, 3993544 } } },
+      { 65799, 21, "TheFaceofThal", 6, 255, { { 4001017, 4001018, 4001019, 4001020, 4001025, 4001026, 4001073, 4001028, 4001029 }, { 4001081, 4001082, 4001083, 4001084, 4001089, 4001091, 4001229, 4001094, 4001095 }, { 4001104, 4001105, 4001106, 4001107, 4001113, 4001116, 4001118, 4001144 } } },
+      { 65800, 22, "OnHolyGround", 5, 255, { { 4004494, 4004495, 4004491 } } },
+      { 65801, 23, "TheRematch", 4, 255, { { 4011007, 4011008 }, { 4011009, 4011010 }, { 4011011, 4011012 }, { 4011014, 4011015 }, { 4011122 }, { 4011419, 4011422, 4011426, 4011434, 4011442 } } },
+      { 65950, 24, "VictoryinPeril", 4, 255, { { 3970651, 3970655, 3970671, 3970673 }, { 3970684, 3970685, 3970686, 3970675, 4103658 } } },
+      { 65849, 25, "AxeintheStone", 10, 255, { { 4107370, 4107372, 4107432 }, { 4107418, 4107419, 4107420, 4107433 }, { 4107421, 4107422, 4107423, 4107434, 4107435 }, { 4107424, 4107425, 4107426, 4107427, 4107428, 4107436, 4107437 } } },
+      { 65853, 26, "TheMountainthatStrides", 6, 7, { { 4125273, 4125274, 4125275, 4125276, 4125277, 4125280 }, { 4125319, 4125320, 4125312, 4125316, 4125321, 4125317 }, { 4125338, 4125340, 4125342, 4125343, 4125345 } } },
+      { 65854, 27, "BleederofthePack", 2, 255, { { 4126546, 4126547, 4126548, 4126549, 4126550, 4126551 }, { 4126569, 4126570, 4126571, 4126573, 4126574, 4126575 }, { 4126627, 4126628, 4126629, 4126631, 4126632, 4126633 }, { 4126649, 4126655, 4126656, 4126657, 4126658 }, { 4126659 } } },
+      { 65855, 28, "BringingDowntheMountain", 7, 255, { { 4127477, 4127478, 4127479, 4127480, 4127481, 4127482 }, { 4127485, 4127486, 4127487, 4127488, 4127489, 4127490 }, { 4127491, 4127492, 4127493, 4127494, 4127495, 4127496 }, { 4127476 } } },
+      { 66005, 29, "JustDeserts", 4, 6, { { 4082418 } } },
+      { 66094, 30, "TheSpiritIsWilling", 5, 6, { { 4081077, 4081078, 4081080, 4081081 }, { 4081099, 4081100, 4081102, 4081103, 4081104, 4081105 }, { 4081113, 4081114, 4081115, 4081116, 4081117 } } },
+      { 66098, 31, "KeepingtheSpiritAlive", 4, 255, { { 4074121, 4074122, 4074123 } } },
+      { 66102, 32, "StarcrossedRivals", 4, 255, { { 4082315, 4082316, 4082317 }, { 4082311, 4082312, 4082314 }, { 4082323 }, { 4082299 } } },
+      { 66103, 33, "ReturnoftheHolyfistTrial", 3, 4, { { 4075236, 4075238, 4075239 } } },
+      { 66103, 34, "ReturnoftheHolyfist", 4, 255, { { 4082379, 4082380, 4082383, 4082384, 4082385, 4082392, 4082393, 4082394 }, { 4082402, 4082403, 4082399, 4082400, 4082401, 4082404 }, { 4163992, 4163993 }, { 4082372 } } },
+      { 66080, 36, "FeintandStrike", 2, 255, { { 4102992, 4102993, 4102994, 4102999, 4103000, 4103001 }, { 4103170, 4103171, 4103160, 4103161, 4103168, 4103169 }, { 4102991, 4103180 }, { 4103186, 4103187 } } },
+      { 66087, 38, "DutyHonorCountry", 2, 255, { { 4087440, 4087443, 4087445, 4087449, 4087451, 4087452 }, { 4087493, 4087494, 4087498, 4087499, 4087502, 4087504 }, { 4087437, 4087563 }, { 4087572, 4087573 } } },
+      { 65872, 39, "OhCaptainMyCaptain", 1, 255, { { 4093955, 4093957, 4093961, 4093962 } } },
+      { 65886, 40, "TheThreatofSuperiority", 4, 255, { { 4033627, 4033629, 4033631 }, { 4033691, 4033692 }, { 4089803, 4089804, 4089805 }, { 4169221 } } },
+      { 65887, 41, "TheThreatofPerplexity", 7, 8, { { 4031432, 4031434, 4031747 } } },
+      { 65888, 42, "TheHiddenChapter", 5, 255, { { 4035753, 4035757, 4035758 }, { 4035762, 4035763, 4035764 }, { 4035765 } } },
+      { 65889, 43, "FacingYourDemons", 5, 255, { { 4031416, 4031423, 4031424 }, { 4031425 } } },
+      { 65992, 50, "TacticalPlanning", 4, 5, { { 4255772, 4255773, 4255774 }, { 4255781, 4255782, 4255783 }, { 4255787, 4255785, 4255786 } } },
+      { 65993, 50, "TacticalPlanning", 4, 5, { { 4255772, 4255773, 4255774 }, { 4255781, 4255782, 4255783 }, { 4255787, 4255785, 4255786 } } },
+      { 65994, 51, "OvertheRails", 4, 255, { { 4256144, 4256145, 4256146 }, { 4256162, 4256163, 4256164, 4256167, 4256170, 4256171, 4256187, 4256188 }, { 4256182, 4256183, 4256184 }, { 4256194, 4256195 }, { 4256168 } } },
+      { 65995, 52, "PincerManeuver", 6, 255, { { 4256750, 4256751, 4256758, 4256759, 4256760, 4256776, 4256777 }, { 4256753, 4256754, 4256755, 4256761, 4256762, 4256763, 4256782, 4256783 }, { 4256766, 4256772 }, { 4256788, 4304848 }, { 4256789 } } },
+      { 65997, 53, "SinkingDoesmaga", 7, 8, { { 4256381, 4256382, 4256711, 4256712, 4256718 }, { 4256383 }, { 4256530, 4256531, 4256707, 4256708 }, { 4256706, 4256717 }, { 4256719 }, { 4256387, 4256540, 4256716, 4263912 } } },
+      { 66585, 66, "PrideandDutyWillTakeYoufromtheMountain", 2, 3, { { 4299990, 4299991, 4299992 }, { 4299995, 4299997, 4299999, 4300001, 4300006, 4300007 }, { 4300009, 4300010, 4300011, 4300012, 4300013 }, { 4300014, 4300015, 4300016, 4300017, 4300018, 4300121, 4300122, 4300123 } } },
+      { 66597, 70, "BrotherfromAnotherMother", 3, 255, { { 4306246, 4306247, 4306248, 4306249, 4306250, 4306251 }, { 4306253 }, { 4306259, 4306260, 4306261 } } },
+      { 66627, 79, "AusteritiesofFlame", 2, 3, { { 4300454, 4300455, 4300456 }, { 4300459, 4300461, 4300462 }, { 4300450 } } },
+      { 66633, 83, "ForgottenbutNotGone", 2, 3, { { 4304111, 4304112, 4304113 }, { 4304114, 4304115, 4304116 }, { 4304117, 4304118, 4304119 } } },
       { 66276, 13, "NouveauRiche", 6, 255, { { 4293092, 4293093 }, { 4293097, 4293098 }, { 4293099, 4293096 } } },
       { 66216, 46, "TheCompanyYouKeepTwinAdder", 2, 255, { { 4103779, 4103793 }, { 4103781, 4103782 }, { 4103777, 4103775 }, { 4103788 } } },
       { 66218, 47, "TheCompanyYouKeepImmortalFlames", 2, 255, { { 4105373, 4105375 }, { 4105371, 4105372 }, { 4105370, 4105369 }, { 4105368 } } },
@@ -758,16 +850,159 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testSastashaQuest( uint32_t id )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    auto pPlayer = Entity::make_Player();
+    pPlayer->setId( 0x1000000a );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 15 );
+    pPlayer->updateQuestsCompleted( 66210 );
+    auto& progress = pPlayer->getDutyProgress();
+    const bool current = id == 65781;
+    const auto baderon = 1673081u;
+    auto failed = [ & ]( int line ) {
+      Logger::error( "Sastasha quest {} failed at line {}", id, line );
+      return false;
+    };
+    auto enter = [ & ]( uint16_t type ) {
+      auto pArea = territories.getTerritoryByTypeId( type );
+      if( !pArea )
+        return failed( __LINE__ );
+      pPlayer->setTerritoryTypeId( type );
+      pPlayer->setTerritoryId( pArea->getGuId() );
+      return true;
+    };
+    auto offered = [ & ]( uint32_t eventId ) {
+      auto markers = maps.getMarkers( *pPlayer, Manager::MapMgr::Quest );
+      return std::any_of( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+        return marker.handlerId == eventId && marker.layoutId == baderon;
+      } );
+    };
+    auto talk = [ & ]( uint32_t layout, uint16_t scene, uint32_t answer = 0, uint8_t error = 0 ) {
+      events.eventStart( *pPlayer, layout, id, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, layout, id ) )
+        return failed( __LINE__ );
+      const auto pEvent = pPlayer->getEvent( id );
+      if( !pEvent || !pEvent->acceptsReturn( scene ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, id, scene, error, 1, { answer } );
+      return true;
+    };
+
+    // Both Pirates rows hide the offer on the map. The follow-up has a visible offer.
+    if( !enter( 128 ) || offered( 66212 ) )
+      return failed( __LINE__ );
+    if( !talk( baderon, 0 ) || pPlayer->hasQuest( id ) ||
+        !talk( baderon, 0, 1 ) || !pPlayer->getEvent( id ) || !pPlayer->getEvent( id )->acceptsReturn( 1 ) )
+      return failed( __LINE__ );
+
+    // Keep the quest in memory so the acceptance callback does not insert a test character's quest.
+    auto& quest = pPlayer->getQuestByIndex( 0 );
+    quest = Quest( static_cast< uint16_t >( id ), 0, 0 );
+    events.handleReturnEventScene( *pPlayer, id, 1, 0, 0, {} );
+    if( quest.getSeq() != 1 || !enter( 129 ) || !talk( 4203677, 2 ) || quest.getSeq() != 2 || !enter( 138 ) )
+      return failed( __LINE__ );
+    if( current && ( !talk( 6238941, 3, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getSeq() != 2 ||
+                     !talk( 6238941, 3 ) || quest.getSeq() != 3 || !talk( 6238941, 6 ) ) )
+      return failed( __LINE__ );
+
+    DutyProgress restored;
+    restored.restore( *pPlayer );
+    if( restored.isUnlocked( 4 ) || progress.isUnlocked( 4 ) || !talk( 4082876, current ? 7 : 4 ) ||
+        !talk( 4082815, current ? 5 : 3 ) || quest.getSeq() != ( current ? 4 : 3 ) || !progress.isUnlocked( 4 ) ||
+        !talk( 4082815, current ? 20 : 17 ) || !talk( 4082876, current ? 14 : 11 ) )
+      return failed( __LINE__ );
+    restored.restore( *pPlayer );
+    if( !restored.isUnlocked( 4 ) || !progress.complete( *pPlayer, 4 ) || quest.getSeq() != 255 ||
+        !enter( 128 ) || !talk( baderon, current ? 21 : 18 ) || quest.getSeq() != 255 || offered( 66212 ) )
+      return failed( __LINE__ );
+
+    quest = Quest();
+    pPlayer->updateQuestsCompleted( id );
+    if( !offered( 66212 ) )
+      return failed( __LINE__ );
+
+    const uint32_t alternate = current ? 66211 : 65781;
+    events.eventStart( *pPlayer, baderon, alternate, Event::EventHandler::Talk, 0, 0 );
+    if( !scripts.onTalk( *pPlayer, baderon, alternate ) )
+      return failed( __LINE__ );
+    if( auto pEvent = pPlayer->getEvent( alternate ); pEvent && pEvent->hasPlayedScene() )
+      return failed( __LINE__ );
+    events.checkEvent( *pPlayer, alternate );
+    recordCoverage( id, Coverage::Interaction );
+    return true;
+  }
+
+  static bool testPrivateTerritoryLogin()
+  {
+    constexpr uint32_t lotusStand = 205;
+    auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+    auto pCity = mgr.getTerritoryByTypeId( 133 );
+    if( !pCity || !mgr.isPrivateTerritory( lotusStand ) || mgr.getTerritoryByTypeId( lotusStand ) )
+      return false;
+
+    auto pPlayer = Entity::make_Player();
+    pPlayer->setId( 0x10000009 );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 15 );
+    pPlayer->setLookAt( Common::CharaLook::Tribe, 1 );
+    pPlayer->initInventory();
+    pPlayer->setTerritoryTypeId( pCity->getTerritoryTypeId() );
+    pPlayer->setTerritoryId( pCity->getGuId() );
+    pPlayer->updatePrevTerritory();
+
+    // After a restart the saved runtime ID can belong to a different area.
+    const Common::Vector3 position{ 4.1f, -1.86f, 1.65f };
+    pPlayer->setTerritoryTypeId( lotusStand );
+    pPlayer->setPos( position, false );
+    pPlayer->setRot( 2.73f );
+    pPlayer->setIsLogin( true );
+    pPlayer->setConnected( true );
+    if( !mgr.joinWorld( *pPlayer ) )
+      return false;
+
+    auto pZone = mgr.getLinkedInstance( pPlayer->getId() );
+    if( !pZone || pZone->getTerritoryTypeId() != lotusStand || pZone->getPlayer( pPlayer->getId() ) != pPlayer ||
+        pPlayer->getTerritoryId() != pZone->getGuId() || pPlayer->getPrevTerritoryId() != pCity->getGuId() ||
+        Common::Util::distance( position, pPlayer->getPos() ) > 0.f || pPlayer->getRot() != 2.73f ||
+        mgr.findOrCreateTerritoryByTypeId( lotusStand ) != pZone )
+      return false;
+
+    pZone->removeActor( pPlayer );
+    return mgr.removeTerritoryInstance( pZone->getGuId() );
+  }
+
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testPrivateTerritoryLogin() )
+    {
+      Logger::error( "Private territory login failed" );
+      return false;
+    }
+    Logger::info( "Private territory login and saved position passed" );
+
     auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
     auto& events = Common::Service< Manager::EventMgr >::ref();
     auto& exd = Common::Service< Data::ExdData >::ref();
 
+    if( !testRegionalQuests() )
+      return false;
+
+    for( auto id : { 65781u, 66211u } )
+    {
+      if( !testSastashaQuest( id ) )
+        return false;
+    }
+    Logger::info( "Both Sastasha quest routes, unlock timing and Call of the Forest offer passed" );
+
     // Include all three starting classes and both branches required for Leia's Legacy.
     const uint32_t route[] = { 65575, 65621, 65659, 65660, 65564, 65737, 65981, 65732, 65664, 65711, 65734, 65661,
                                65665, 65712, 65910, 65912, 65913, 65915, 65916, 65692, 65917, 65918, 65920, 65695,
-                               65923, 65697, 65982, 65983, 65984, 65985, 66043, 66210, 66211, 66212, 66213, 66214,
+                               65923, 65697, 65982, 65983, 65984, 65985, 66043, 66210, 65781, 66212, 66213, 66214,
                                66196, 66045, 66046, 66154, 66155, 66156, 66157, 66158, 66110, 65808, 65879 };
     std::set< uint32_t > reachable;
     for( auto id : route )
@@ -840,6 +1075,9 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
     pPlayer->setHp( 100 );
 
+    if( pPlayer->hasQuest( 0 ) || pPlayer->getQuestTracking( 0 ) != -1 )
+      return false;
+
     // Seed the slot in memory and decline the reward to avoid inserting or deleting a saved quest.
     auto& quest = pPlayer->getQuestByIndex( 0 );
     auto interact = [ & ]( uint32_t actor, uint16_t scene, uint32_t result = 0, uint8_t error = 0 ) {
@@ -855,7 +1093,16 @@ namespace Sapphire::World::Tests
       const auto pEvent = pPlayer->getEvent( eventId );
       const bool played = pEvent && pEvent->hasPlayedScene();
       if( played )
+      {
+        if( !pEvent->acceptsReturn( scene ) )
+        {
+          Logger::error( "Unexpected scene for quest {} (expected {})", eventId, scene );
+          return false;
+        }
         events.handleReturnEventScene( *pPlayer, eventId, scene, error, 1, { result } );
+        if( !error )
+          recordCoverage( eventId, Coverage::Interaction );
+      }
       else
         events.checkEvent( *pPlayer, eventId );
       return played;

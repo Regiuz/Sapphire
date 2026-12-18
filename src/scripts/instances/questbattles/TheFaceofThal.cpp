@@ -1,50 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheFaceofThal : public Sapphire::ScriptAPI::QuestBattleScript
+class TheFaceofThal : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4000991;
-  static constexpr auto INIT_P_POP_02 = 4001010;
-  static constexpr auto INIT_P_POP_03 = 4001011;
-  static constexpr auto INIT_P_POP_04 = 4001012;
-  static constexpr auto INIT_P_POP_05 = 4001013;
-  static constexpr auto INIT_POP_01A_01 = 4001017;
-  static constexpr auto INIT_POP_01A_02 = 4001018;
-  static constexpr auto INIT_POP_01A_03 = 4001019;
-  static constexpr auto INIT_POP_01A_04 = 4001020;
-  static constexpr auto INIT_POP_01B_01 = 4001025;
-  static constexpr auto INIT_POP_01B_02 = 4001026;
-  static constexpr auto INIT_POP_01B_03 = 4001073;
-  static constexpr auto INIT_POP_01C_01 = 4001028;
-  static constexpr auto INIT_POP_01C_02 = 4001029;
-  static constexpr auto INIT_POP_02A_01 = 4001081;
-  static constexpr auto INIT_POP_02A_02 = 4001082;
-  static constexpr auto INIT_POP_02A_03 = 4001083;
-  static constexpr auto INIT_POP_02A_04 = 4001084;
-  static constexpr auto INIT_POP_02B_01 = 4001089;
-  static constexpr auto INIT_POP_02B_02 = 4001091;
-  static constexpr auto INIT_POP_02B_03 = 4001229;
-  static constexpr auto INIT_POP_02D_01 = 4001094;
-  static constexpr auto INIT_POP_02D_02 = 4001095;
-  static constexpr auto INIT_POP_03A_01 = 4001104;
-  static constexpr auto INIT_POP_03A_02 = 4001105;
-  static constexpr auto INIT_POP_03A_03 = 4001106;
-  static constexpr auto INIT_POP_03A_04 = 4001107;
-  static constexpr auto INIT_POP_03E_01 = 4001113;
-  static constexpr auto INIT_POP_03E_02 = 4001116;
-  static constexpr auto INIT_POP_03E_03 = 4001118;
-  static constexpr auto INIT_POP_03BOSS_01 = 4001144;
-  static constexpr auto CUT_SCENE_01 = 36;
-
 public:
-  TheFaceofThal() : Sapphire::ScriptAPI::QuestBattleScript( 21 )
+  TheFaceofThal() : TimelineQuestBattle( 21, "TheFaceofThal", { -235.630f, 32.432f, 396.993f }, 6, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 3909641, 4324057, 4, { 25.295130f, -5.799999f, -3.123501f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2000608, 3909640, 4324063, 4, { 27.000000f, -5.799999f, -28.538910f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Mormosurn", 2001471, 0, 4033684, 4, { 100.938400f, -24.093990f, 257.007599f }, 0.991760f, 0.000048f, 0); 
@@ -187,17 +154,6 @@ public:
     instance.addEObj( "Oldoffering_3", 2001441, 0, 3985732, 4, { -493.727692f, -17.368690f, 27.128519f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_4", 2001444, 0, 3985735, 4, { -518.370483f, -18.480459f, 53.367840f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_5", 2001445, 0, 3985736, 4, { -526.778076f, -16.480370f, 28.685230f }, 1.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

@@ -119,14 +119,77 @@ namespace Sapphire::World::Encounter
       def.retreatDurationMs = positive( completion.at( "durationMs" ) );
     }
     def.linkParticipants = data.value( "linkParticipants", false );
+    if( data.contains( "dutySupport" ) )
+    {
+      const auto& support = data.at( "dutySupport" );
+      require( def.ambient && !def.fate.id && support.is_object() && !support.empty(), "Invalid duty support" );
+      for( const auto& [ role, entry ] : support.items() )
+      {
+        const auto percent = [ & ]( const char* key, int min ) {
+          if( !entry.contains( key ) )
+            return 0;
+          const auto& value = entry.at( key );
+          require( value.is_number_integer() && value >= min && value <= 100, "Invalid duty support percentage" );
+          return value.get< int32_t >();
+        };
+        DutySupport effect{ positive( entry.at( "statusId" ) ), percent( "damageDealt", 0 ),
+                            percent( "damageTaken", -100 ), percent( "missingHpRegen", 0 ) };
+        require( effect.statusId <= UINT16_MAX, "Invalid duty support status" );
+        if( role == "tank" )
+          def.dutySupport.emplace( Common::Role::Tank, effect );
+        else if( role == "healer" )
+          def.dutySupport.emplace( Common::Role::Healer, effect );
+        else if( role == "damage" )
+        {
+          for( auto jobRole : { Common::Role::Melee, Common::Role::RangedPhysical, Common::Role::RangedMagical } )
+            def.dutySupport.emplace( jobRole, effect );
+        }
+        else
+          throw std::invalid_argument( path + " - Unknown duty support role " + role );
+      }
+    }
+
+    if( data.contains( "combatProfiles" ) )
+    {
+      const auto& profiles = data.at( "combatProfiles" );
+      require( def.ambient && !def.fate.id && profiles.is_array(), "Combat profiles require a territory timeline" );
+      for( const auto& profile : profiles )
+      {
+        const auto nameId = positive( profile.at( "nameId" ) );
+        const auto& attack = profile.at( "autoAttackId" );
+        CombatProfile rule{ attack.is_null() ? 0u : positive( attack ), profile.value( "range", 3.f ) };
+        require( rule.range > 0.f && rule.range <= 50.f, "Invalid combat range" );
+        require( def.combatProfiles.emplace( nameId, rule ).second, "Duplicate combat profile" );
+      }
+    }
+
     const auto actionKey = def.ambient || def.fate.id ? "ambientActions" : "actions";
     if( data.contains( actionKey ) )
     {
       require( data.at( actionKey ).is_array(), "Expected an action list" );
       for( const auto& action : data.at( actionKey ) )
       {
-        EncounterAction rule{ positive( action.at( "actionId" ) ), positive( action.at( "cooldownMs" ) ),
-                              action.at( "range" ).get< float >(), action.value( "hpMax", 100u ), action.value( "targetSelf", false ) };
+        EncounterAction rule{};
+        rule.cooldownMs = positive( action.at( "cooldownMs" ) );
+        rule.range = action.at( "range" ).get< float >();
+        rule.hpMax = action.value( "hpMax", 100u );
+        rule.targetSelf = action.value( "targetSelf", false );
+        if( action.contains( "initialDelayMs" ) )
+        {
+          const auto& delay = action.at( "initialDelayMs" );
+          require( delay.is_number_integer() && delay >= 0 && delay <= UINT32_MAX, "Invalid action delay" );
+          rule.initialDelayMs = delay.get< uint32_t >();
+        }
+        if( action.contains( "rotation" ) )
+        {
+          const auto& rotation = action.at( "rotation" );
+          require( rotation.is_array() && !rotation.empty() && !action.contains( "actionId" ) &&
+                   !action.value( "once", false ), "Expected a repeating list of actions" );
+          for( const auto& id : rotation )
+            rule.rotation.push_back( positive( id ) );
+        }
+        else
+          rule.rotation.push_back( positive( action.at( "actionId" ) ) );
         rule.hpMin = action.value( "hpMin", 0u );
         rule.once = action.value( "once", false );
         if( action.contains( "afterWave" ) )
@@ -147,7 +210,31 @@ namespace Sapphire::World::Encounter
           require( potency <= UINT16_MAX, "Invalid action potency" );
           rule.fallbackPotency = static_cast< uint16_t >( potency );
         }
-        def.actions[ positive( action.at( "nameId" ) ) ].push_back( rule );
+        if( action.contains( "party" ) )
+        {
+          const auto& party = action.at( "party" );
+          const auto response = party.at( "response" ).get< std::string >();
+          require( response == "stack" || response == "spread" || response == "cover", "Unknown party response" );
+          if( response == "cover" )
+            rule.party.response = PartyResponse::Cover;
+          else
+          {
+            rule.party.response = response == "stack" ? PartyResponse::Stack : PartyResponse::Spread;
+            rule.party.radius = party.at( "radius" ).get< float >();
+            require( !rule.targetSelf && rule.party.radius > 0 && rule.party.radius <= 50.f,
+                     "Party movement requires a target and a positive radius up to 50 yalms" );
+          }
+        }
+        auto& rules = def.actions[ positive( action.at( "nameId" ) ) ];
+        for( const auto& previous : rules )
+        {
+          if( previous.party.response == rule.party.response && previous.party.radius == rule.party.radius )
+            continue;
+          for( auto id : rule.rotation )
+            require( std::find( previous.rotation.begin(), previous.rotation.end(), id ) == previous.rotation.end(),
+                     "Ambiguous party response for action" );
+        }
+        rules.push_back( rule );
       }
     }
 
@@ -229,6 +316,9 @@ namespace Sapphire::World::Encounter
       npc.despawnEvent = binding.value( "despawnEvent", std::string{} );
       npc.targetInstigator = binding.value( "targetInstigator", false );
       npc.timelineOnly = binding.at( "activation" ) == "timeline";
+      npc.remainOnSuccess = binding.value( "remainOnSuccess", false );
+      require( !npc.remainOnSuccess || ( !def.retreatPhase.empty() && actor.at( "completionRole" ) == "supporting" ),
+               "Only supporting actors can remain after a retreat" );
       npc.priorityTarget = actor.value( "priorityTarget", false );
       require( !npc.priorityTarget || ( npc.timelineOnly && npc.type == Common::BNpcType::Enemy ),
                "A priority target must be an enemy activated by the timeline" );

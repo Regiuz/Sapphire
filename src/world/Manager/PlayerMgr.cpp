@@ -390,37 +390,17 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
 
 void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) const
 {
-  auto mainWeap = player.getItemAt( Common::GearSet0, Common::MainHand );
-  if( !mainWeap || player.hasAction() || !player.isAutoattackOn() || player.getTargetId() == Common::INVALID_GAME_OBJECT_ID || player.getStance() != Common::Active )
+  if( !player.isAutoattackOn() || player.hasAction() || player.getStance() != Common::Active ||
+      player.getTargetId() == Common::INVALID_GAME_OBJECT_ID )
     return;
 
-  for( const auto& actor : player.getInRangeActors() )
-  {
-    auto chara = actor->getAsChara();
+  auto pWeapon = player.getEquippedWeapon();
+  const auto last = player.getLastAttack();
+  if( !pWeapon || tickCount < last || tickCount - last < pWeapon->getDelay() )
+    return;
 
-    if( chara == nullptr )
-      continue;
-
-    if( actor->getId() != player.getTargetId() || !chara->isAlive() )
-      continue;
-
-    // default autoattack range
-    float range = 3.f + chara->getRadius() + player.getRadius() * 0.5f;
-
-    // default autoattack range for ranged classes
-    auto classJob = player.getClass();
-
-    if( classJob == Common::ClassJob::Machinist || classJob == Common::ClassJob::Bard || classJob == Common::ClassJob::Archer )
-      range = 25.f + chara->getRadius() + player.getRadius() * 0.5f;
-
-    if( ( Common::Util::distance( player.getPos(), actor->getPos() ) <= range ) &&
-        ( ( tickCount - player.getLastAttack() ) > mainWeap->getDelay() ) )
-    {
-      player.setLastAttack( tickCount );
-      player.autoAttack( actor->getAsChara() );
-    }
-  }
-
+  if( auto pTarget = player.lookupTargetById( player.getTargetId() ) )
+    player.autoAttack( pTarget->getAsChara() );
 }
 
 uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
@@ -560,13 +540,11 @@ void PlayerMgr::sendLogMessage( Entity::Player& player, uint32_t messageId, uint
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), LogMsg, messageId, param2, param3, param4, param5, param6 );
 }
 
-void PlayerMgr::sendBattleTalk( Sapphire::Entity::Player& player, uint32_t battleTalkId, uint32_t handlerId,
-                                uint32_t kind, uint32_t nameId, uint32_t talkerId, uint32_t time,
-                                uint32_t param1, uint32_t param2, uint32_t param3, uint32_t param4,
-                                uint32_t param5, uint32_t param6, uint32_t param7, uint32_t param8 )
+void PlayerMgr::sendBattleTalk( Entity::Player& player, uint32_t battleTalkId, uint32_t handlerId,
+                                uint8_t kind, uint32_t nameId, uint32_t talkerId, uint32_t time,
+                                const std::vector< uint32_t >& params )
 {
-  Network::Util::Packet::sendBattleTalk( player, battleTalkId, handlerId, kind, nameId, talkerId, time,
-                                         param1, param2, param3, param4, param5, param6, param7, param8 );
+  Network::Util::Packet::sendBattleTalk( player, battleTalkId, handlerId, kind, nameId, talkerId, time, params );
 }
 
 void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )

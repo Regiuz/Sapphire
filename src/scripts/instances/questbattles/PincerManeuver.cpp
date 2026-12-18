@@ -1,75 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class PincerManeuver : public Sapphire::ScriptAPI::QuestBattleScript
+class PincerManeuver : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4256744;
-  static constexpr auto INIT_P_POP_02 = 4256746;
-  static constexpr auto INIT_P_POP_03 = 4256747;
-  static constexpr auto INIT_P_POP_PET = 4256749;
-  static constexpr auto INIT_POP_A_01 = 4256750;
-  static constexpr auto INIT_POP_A_02 = 4256751;
-  static constexpr auto INIT_POP_B_01 = 4256753;
-  static constexpr auto INIT_POP_B_02 = 4256754;
-  static constexpr auto INIT_POP_B_03 = 4256755;
-  static constexpr auto INIT_POP_A_03 = 4256758;
-  static constexpr auto INIT_POP_A_04 = 4256759;
-  static constexpr auto INIT_POP_A_05 = 4256760;
-  static constexpr auto INIT_POP_B_04 = 4256761;
-  static constexpr auto INIT_POP_B_05 = 4256762;
-  static constexpr auto INIT_POP_B_06 = 4256763;
-  static constexpr auto INIT_POP_C_01 = 4256766;
-  static constexpr auto INIT_POP_C_02 = 4256772;
-  static constexpr auto INIT_POP_A_06 = 4256776;
-  static constexpr auto INIT_POP_A_07 = 4256777;
-  static constexpr auto INIT_POP_B_07 = 4256782;
-  static constexpr auto INIT_POP_B_08 = 4256783;
-  static constexpr auto INIT_POP_D_01 = 4256788;
-  static constexpr auto INIT_POP_D_02 = 4304848;
-  static constexpr auto INIT_POP_E_01 = 4256789;
-  static constexpr auto INIT_POP_ENPC_01 = 4257118;
-  static constexpr auto LOC_FACE0 = 612;
-  static constexpr auto LOC_FACE1 = 620;
-  static constexpr auto LOC_ACTOR1 = 1005192;
-  static constexpr auto LOC_ACTOR2 = 1005193;
-  static constexpr auto LOC_ACTOR3 = 1005194;
-  static constexpr auto LOC_ACTOR4 = 1005190;
-  static constexpr auto LOC_ACTOR0 = 1005250;
-  static constexpr auto LOC_POS_ACTOR0 = 4273868;
-  static constexpr auto LOC_POS_ACTOR1 = 4273880;
-  static constexpr auto LOC_POS_ACTOR2 = 4273891;
-  static constexpr auto LOC_POS_ACTOR3 = 4277041;
-  static constexpr auto LOC_POS_ACTOR10 = 4278520;
-  static constexpr auto LOC_POS_ACTOR11 = 4278527;
-  static constexpr auto LOC_POS_ACTOR12 = 4278563;
-  static constexpr auto LOC_ACTOR10 = 1008051;
-  static constexpr auto LOC_ACTOR11 = 1008052;
-  static constexpr auto LOC_ACTOR12 = 1008053;
-  static constexpr auto LOC_ACTOR13 = 1008049;
-  static constexpr auto LOC_ACTOR14 = 1008050;
-  static constexpr auto LOC_ACTION0 = 937;
-  static constexpr auto DEF_ACTION_SUMMON_PET_BNPC = 1307;
-  static constexpr auto BGM_BOSSBATTLE = 39;
-  static constexpr auto INIT_EOBJ_LUGGAGE = 4322719;
-  static constexpr auto INIT_EOBJ_BOOK_CHARA = 4322716;
-  static constexpr auto INIT_EOBJ_BOOK_TARGET = 4322717;
-  static constexpr auto EVENT_QIB_CLSACN200_01 = 3223;
-  static constexpr auto EVENT_ACTION_01 = 31;
-  static constexpr auto POP_RANGE_MOVE_AERSTHOTA = 4323244;
-  static constexpr auto POP_RANGE_MOVE_THUBYRGEIM = 4323248;
-  static constexpr auto POP_RANGE_MOVE_GEISSFRYN = 4323251;
-  static constexpr auto LOC_ACTION1 = 1006;
-  static constexpr auto LOC_ACTOR20 = 1005267;
-
 public:
-  PincerManeuver() : Sapphire::ScriptAPI::QuestBattleScript( 52 )
+  PincerManeuver() : TimelineQuestBattle( 52, "PincerManeuver", { 63.608f, 71.277f, 368.250f }, 6, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000409, 0, 4103367, 4, { -133.093994f, 45.826611f, -209.826797f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2001710, 4133115, 4133114, 5, { -161.384903f, 44.219810f, -218.712402f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -145,17 +87,6 @@ public:
     instance.addEObj( "unknown_22", 2001258, 0, 3927159, 4, { -316.673187f, 24.716949f, -533.379211f }, 0.991760f, -0.990636f, 0); 
     instance.addEObj( "unknown_23", 2001259, 0, 3927160, 4, { -306.996307f, 23.603291f, -520.500488f }, 0.991760f, -0.713484f, 0); 
     instance.addEObj( "Millioncornseedling", 2001255, 0, 3927161, 4, { -320.576813f, 25.833500f, -527.550171f }, 0.961304f, -0.384837f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

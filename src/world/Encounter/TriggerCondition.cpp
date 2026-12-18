@@ -18,6 +18,23 @@
 
 namespace Sapphire::World::Encounter
 {
+  void ConditionPlayerStatus::from_json( nlohmann::json& json, ConditionType condition,
+                                          const std::unordered_map< std::string, TimelineActor >& actors )
+  {
+    TriggerCondition::from_json( json, condition, actors );
+    const auto& status = json.at( "paramData" ).at( "statusId" );
+    if( !status.is_number_integer() || status <= 0 || status > UINT16_MAX )
+      throw std::invalid_argument( "Invalid player status" );
+    m_statusId = status.get< uint32_t >();
+  }
+
+  bool ConditionPlayerStatus::isConditionMet( PhaseState&, TimelinePack&, EncounterPtr pEncounter, uint64_t ) const
+  {
+    auto pBattle = pEncounter->getTeriPtr()->getAsQuestBattle();
+    auto pPlayer = pBattle ? pBattle->getPlayerPtr() : nullptr;
+    return pPlayer && pPlayer->hasStatusEffect( m_statusId );
+  }
+
   void ConditionAllDefeated::from_json( nlohmann::json& json, ConditionType condition,
                                          const std::unordered_map< std::string, TimelineActor >& actors )
   {

@@ -571,6 +571,25 @@ void Sapphire::Scripting::ScriptMgr::onNpcTriggerOwnerDeaggro( const World::Noti
   }
 }
 
+void Sapphire::Scripting::ScriptMgr::onFateCredited( const World::Notifications::FateCredited& event )
+{
+  for( auto& quest : event.player.getQuestArrayRef() )
+  {
+    if( !quest.getId() )
+      continue;
+
+    const uint32_t id = quest.getId() | Event::EventHandler::EventHandlerType::Quest << 16;
+    auto script = m_nativeScriptMgr->getScript< ScriptAPI::QuestScript >( id );
+    if( !script )
+      continue;
+
+    const auto previous = quest;
+    script->onFateCredited( quest, event.player, event.fateId );
+    if( quest != previous )
+      event.player.updateQuest( quest );
+  }
+}
+
 void Sapphire::Scripting::ScriptMgr::onBNpcKill( const World::Notifications::NpcKillCredited& event )
 {
   auto& player = event.player;
@@ -684,11 +703,55 @@ bool Sapphire::Scripting::ScriptMgr::onAfterBuildEffect( World::Action::Action& 
   auto script = m_nativeScriptMgr->getScript< Sapphire::ScriptAPI::ActionScript >( action.getId() );
 
   if( script )
-  {
     script->onAfterBuildEffect( action );
-    return true;
+
+  // The client reports event object hits. Battle NPCs use the targets resolved
+  // by the server, so a selected target or interrupted cast cannot give credit.
+  auto pSource = action.getSourceChara();
+  auto pPlayer = pSource ? pSource->getAsPlayer() : nullptr;
+  const auto& targets = action.getHitCharas();
+  if( !pPlayer || std::none_of( targets.begin(), targets.end(), []( const auto& pTarget ) {
+        return pTarget && pTarget->isBattleNpc();
+      } ) )
+    return script != nullptr;
+
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  for( auto& quest : pPlayer->getQuestArrayRef() )
+  {
+    if( !quest.getId() )
+      continue;
+
+    const uint32_t id = quest.getId() | Event::EventHandler::EventHandlerType::Quest << 16;
+    auto row = exd.getRow< Excel::Quest >( id );
+    if( !row )
+      continue;
+
+    for( const auto& listener : row->data().EventListener )
+    {
+      if( listener.Sequence != quest.getSeq() || listener.Event != Event::EventHandler::ActionResult )
+        continue;
+
+      auto questScript = m_nativeScriptMgr->getScript< ScriptAPI::QuestScript >( id );
+      if( !questScript )
+        break;
+
+      for( const auto& pTarget : targets )
+      {
+        auto pNpc = pTarget ? pTarget->getAsBNpc() : nullptr;
+        if( !pNpc || pNpc->getBNpcBaseId() != listener.Listener ||
+            ( pNpc->getTriggerOwnerId() && pNpc->getTriggerOwnerId() != pPlayer->getId() ) )
+          continue;
+
+        const auto previous = quest;
+        questScript->onEObjHit( quest, *pPlayer, listener.Listener, action.getId() );
+        if( quest != previous )
+          pPlayer->updateQuest( quest );
+        if( quest.getSeq() != previous.getSeq() )
+          break;
+      }
+    }
   }
-  return false;
+  return script != nullptr;
 }
 
 bool Sapphire::Scripting::ScriptMgr::onInterrupt( World::Action::Action& action )

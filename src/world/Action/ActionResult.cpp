@@ -239,7 +239,29 @@ void ActionResult::execute()
         scriptMgr.onPlayerHit( m_target, *status.second );
       }
 
-      m_target->takeDamage( m_result.Value, false );
+      // Resolve barriers at impact. A cancelled action must not spend a shield.
+      auto damage = static_cast< uint32_t >( m_result.Value );
+      if( m_result.Arg0 == static_cast< uint8_t >( Common::ActionType::Magical ) )
+      {
+        for( const auto& [ slot, pEffect ] : statusEffects )
+        {
+          const auto& modifiers = pEffect->getModifiers();
+          const auto it = modifiers.find( Common::ParamModifier::MagicBarrier );
+          if( it == modifiers.end() || it->second <= 0 || m_target->getStatusEffectById( pEffect->getId() ) != pEffect )
+            continue;
+
+          const auto remaining = static_cast< uint32_t >( it->second );
+          const auto absorbed = std::min( damage, remaining );
+          damage -= absorbed;
+          if( absorbed == remaining )
+            m_target->removeStatusEffect( slot );
+          else
+            pEffect->setModifier( Common::ParamModifier::MagicBarrier, remaining - absorbed );
+          if( !damage )
+            break;
+        }
+      }
+      m_target->takeDamage( damage, false );
       int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *m_source, m_result.Value, m_aggroModifier );
       m_target->onActionHostile( m_source, aggro );
       break;

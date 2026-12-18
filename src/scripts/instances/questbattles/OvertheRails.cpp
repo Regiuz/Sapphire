@@ -1,47 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class OvertheRails : public Sapphire::ScriptAPI::QuestBattleScript
+class OvertheRails : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4256134;
-  static constexpr auto INIT_P_POP_02 = 4256136;
-  static constexpr auto INIT_P_POP_03 = 4256137;
-  static constexpr auto INIT_P_POP_PET = 4256201;
-  static constexpr auto INIT_POP_A_01 = 4256144;
-  static constexpr auto INIT_POP_A_02 = 4256145;
-  static constexpr auto INIT_POP_A_03 = 4256146;
-  static constexpr auto INIT_POP_B_01 = 4256162;
-  static constexpr auto INIT_POP_B_02 = 4256163;
-  static constexpr auto INIT_POP_B_03 = 4256164;
-  static constexpr auto INIT_POP_B_04 = 4256167;
-  static constexpr auto INIT_POP_BOSS = 4256168;
-  static constexpr auto INIT_POP_B_05 = 4256170;
-  static constexpr auto INIT_POP_B_06 = 4256171;
-  static constexpr auto INIT_POP_C_01 = 4256182;
-  static constexpr auto INIT_POP_C_02 = 4256183;
-  static constexpr auto INIT_POP_C_03 = 4256184;
-  static constexpr auto INIT_POP_B_07 = 4256187;
-  static constexpr auto INIT_POP_B_08 = 4256188;
-  static constexpr auto INIT_POP_D_01 = 4256194;
-  static constexpr auto INIT_POP_D_02 = 4256195;
-  static constexpr auto DEF_ACTION_SUMMON_PET_BNPC = 1307;
-  static constexpr auto YELL_QIB_01 = 1170;
-  static constexpr auto YELL_QIB_02 = 1171;
-  static constexpr auto YELL_QIB_03 = 1172;
-  static constexpr auto CUT_START_NCUT = 45;
-  static constexpr auto CUT_END_NCUT = 46;
-  static constexpr auto PR_MEMBER_MOVE_01 = 4334919;
-  static constexpr auto PR_MEMBER_MOVE_02 = 4334920;
-
 public:
-  OvertheRails() : Sapphire::ScriptAPI::QuestBattleScript( 51 )
+  OvertheRails() : TimelineQuestBattle( 51, "OvertheRails", { 8.275f, 16.347f, 2.936f }, 4, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Exit", 2000139, 0, 4600303, 4, { 556.049377f, 348.102509f, -752.435730f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2000182, 4600289, 4600304, 5, { 523.532471f, 348.223389f, -736.685730f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -302,17 +272,6 @@ public:
     instance.addEObj( "unknown_100", 2004695, 0, 5018509, 4, { 195.945602f, 307.884003f, 421.363312f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_101", 2004689, 0, 5021146, 4, { -420.229309f, 281.777802f, 104.652802f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_102", 2004870, 0, 5072794, 4, { 268.394897f, 360.122101f, -567.969421f }, 1.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

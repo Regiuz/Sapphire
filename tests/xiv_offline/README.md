@@ -6,6 +6,8 @@ The executable links the production `world` library. Its [main function](main.cp
 
 | File | Coverage |
 | --- | --- |
+| [BattleSimulation.cpp](BattleSimulation.cpp) | Seeded combat attempts with an equipped Lancer in three solo duties |
+| [QuestAudit.cpp](QuestAudit.cpp) | Named client quest rows, script registrations, prerequisites and exercised paths |
 | [ActionTests.cpp](ActionTests.cpp) | Hit requirements, exclusive forms, status consumption and revival targets |
 | [ConditionTests.cpp](ConditionTests.cpp) | Player conditions and packets |
 | [EncounterTests.cpp](EncounterTests.cpp) | Version 31 definitions, six dungeon routes, Basic Training, Ifrit, Titan, target priorities and subactors |
@@ -40,3 +42,40 @@ The audit exits with a failure if an item is missing or unconfirmed.
 The listings mix versions, omit some obsolete items and group repeated encounters.
 They cannot establish chest counts, guaranteed rewards, probabilities, HQ rates or
 the exact 3.3 contents. The world never reads this fixture.
+
+## Reports
+
+After the world tests pass, look under `bin/log` in the Sapphire build.
+
+- `battle-simulation.csv` records five seeds per scenario. The simulation runs
+  the encounter, action execution, recasts, queued effects and quest completion
+  with 100 ms clock steps. It places the player at melee distance when switching
+  targets. NPCs approach their hate targets in a straight line at run speed.
+  The territory player list enables encounter actions as well as basic attacks.
+  The report samples net HP changes over task and character updates, including
+  regeneration. It distinguishes requested actions from accepted actions.
+  The incoming hit probes measure physical and magical damage per 100 before
+  block or parry, using the initial enemy before Protect is cast.
+  Stage damage measures the first target's HP loss after 30 seconds of attacks
+  in the measured stage. For Guardian this is the gargoyle.
+  - The isolated Guardian Tree runs start after the scene 6 warp. The level 14
+    Lancer in quest gear waits five seconds and alternates True Thrust and
+    Vorpal Thrust. The level 18 Archer uses generated equipment and the
+    automatic rotation after two seconds.
+  - Full runs start at the initial defence and preserve resources across the
+    warp. Both classes can target Quzal immediately. Another Lancer run
+    clears both waves and requires Blanga to appear. Each of these routes
+    must clear five seeds. The tests check Poison, rescue before the gargoyle
+    falls, the mage's three spells, Yda's forms and Papalymo's Cure and
+    Manaward. The Lancer waits for Protect. The test checks both defence
+    ratings and incoming hits, and excludes the hostile target.
+  - Rows with `expect_defeat=1` stop attacking after the vanguard. The player
+    must die to incoming damage after the reserves appear. A timeout, leaked
+    actors, quest advancement or a scene transition fails the test.
+  - Target changes and movement are simplified. Use timings to compare
+    server builds. Actual player results can vary.
+- `quest-coverage.tsv` joins named client quests with native script registration
+  and checks that ran for each ID. Interaction, timeline and combat are separate
+  observations. An empty check means no coverage recorded. A registered script
+  can still have untested steps. Missing prerequisites are listed individually
+  without interpreting the quest's prerequisite operator.

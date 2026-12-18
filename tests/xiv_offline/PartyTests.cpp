@@ -1,4 +1,6 @@
 #include "TestSuites.h"
+#include "SimulationClock.h"
+#include <Network/PacketWrappers/RecastGroupPacket.h>
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
 #include "OfflineRules.h"
@@ -107,13 +109,94 @@ namespace Sapphire::World
   class OfflinePartyTest : private OfflineParty
   {
   public:
+    using OfflineParty::refreshStats;
+    static bool testAdventurerGear();
     static bool run( const Common::Vector3& start );
   };
 }// namespace Sapphire::World
 
+void Tests::equipAdventurer( Entity::Player& player, const Equipment& items )
+{
+  CompanionGear gear;
+  OfflinePartyTest::refreshStats( player, gear, true );
+  if( !items[ Common::MainHand ] )
+    return;
+
+  auto& equipped = gear.getEquipped()->getItemMap();
+  equipped.clear();
+  for( uint16_t slot = 0; slot < items.size(); ++slot )
+  {
+    if( items[ slot ] )
+      equipped[ slot ] = make_Item( slot + 1, items[ slot ] );
+  }
+  player.calculateStats();
+  player.calculateItemLevel();
+  player.resetHp();
+  player.resetMp();
+}
+
 bool Tests::testParty( const Common::Vector3& start )
 {
   return OfflinePartyTest::run( start );
+}
+
+bool OfflinePartyTest::testAdventurerGear()
+{
+  using namespace Sapphire::Common;
+  auto& exd = Service< Data::ExdData >::ref();
+  auto pOwner = Entity::make_Player();
+  pOwner->setId( FIRST_COMPANION_ID - 1 );
+  pOwner->initSpawnIdQueue();
+
+  // The Guardian Corps and Bohemian coats use opposite models. The sixth
+  // race flag immediately precedes the packed item flags in the 3.3 sheet.
+  const auto coat = exd.getRow< Excel::Item >( 6041 )->data();
+  const auto jacket = exd.getRow< Excel::Item >( 6045 )->data();
+  if( !coat.ConditionRace[ 5 ] || coat.ConditionMale || !coat.ConditionFemale || !coat.OnlyOne ||
+      !jacket.ConditionMale || jacket.ConditionFemale || exd.getRow< Excel::Item >( 3015 )->data().OnlyOne )
+    return false;
+
+  constexpr uint32_t visitorId = 0x1ffe0020;
+  constexpr auto job = static_cast< uint8_t >( ClassJob::Thaumaturge );
+  for( uint8_t race = 1; race <= OfflineRoster::races.size(); ++race )
+  {
+    for( uint8_t gender = 0; gender < 2; ++gender )
+    {
+      for( uint8_t level : { 1, 16, 60 } )
+      {
+        auto pActor = createAdventurer( *pOwner, visitorId + gender, "Test Visitor", race, job, level );
+        PlayerSpawnPacket spawn( *pActor, *pOwner );
+        const auto& data = spawn.data();
+        if( data.Customize[ CharaLook::Race ] != race || data.Customize[ CharaLook::Gender ] != gender )
+          return false;
+        for( auto slot : { Head, Body, Hands, Legs, Feet } )
+        {
+          auto pItem = pActor->getItemAt( GearSet0, slot );
+          if( !pItem )
+            return false;
+          const auto item = exd.getRow< Excel::Item >( pItem->getId() )->data();
+          if( !item.ConditionRace[ race - 1 ] || !( gender ? item.ConditionFemale : item.ConditionMale ) ||
+              !item.ModelId || data.Equipment[ pActor->equipSlotToModelSlot( slot ) ] != item.ModelId )
+            return false;
+        }
+      }
+    }
+  }
+
+  // A previously pinned, incompatible coat stays in the bag after reloading.
+  const auto path = partyFolder + "legacy-visitor.gear";
+  persist( path, "XIVGEAR2 1 1 7 16\n6041\n7 3 1\n" );
+  CompanionGear gear;
+  if( !gear.load( path, 123, 0 ) )
+    return false;
+  auto pActor = createAdventurer( *pOwner, visitorId, "Test Visitor", 1, job, 16 );
+  refreshStats( *pActor, gear );
+  auto pBody = gear.getEquipped()->getItem( Body );
+  auto pSaved = gear.getBag()->getItem( 0 );
+  if( !pSaved || pSaved->getId() != 6041 || !pBody || pBody->getId() == 6041 || gear.select( *pActor, 1, false ) )
+    return false;
+  Logger::info( "Visitor gear, spawn models and saved outfits passed for all races and genders" );
+  return true;
 }
 
 bool OfflinePartyTest::run( const Common::Vector3& start )
@@ -159,6 +242,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto original = partyFolder;
   partyFolder = "../../../build/party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
   fs::create_directories( partyFolder );
+  if( !testAdventurerGear() )
+  {
+    Logger::error( "Visitor gear validation failed" );
+    return false;
+  }
 
   auto pOwner = Entity::make_Player();
   auto& playerMgr = Common::Service< Manager::PlayerMgr >::ref();
@@ -1589,14 +1677,44 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       Math::CalcStats::actionTimeMs( *pCaster, Common::ActionCategory::Ability, 30000 ) != 30000 )
     return false;
 
-  pCaster->setRecastGroup( 58, 2.5f );
-  pCaster->setRecastGroup( 58, 2.47f );
-  pCaster->setRecastGroup( 80, 1.f );
-  if( !pCaster->getRecastGroups()[ 58 ] || pCaster->getRecastGroupsMax()[ 58 ] != 2.47f || pCaster->getRecastGroup( 80 ) )
-    return false;
-  pCaster->resetRecastGroups();
-  if( pCaster->getRecastGroup( 58 ) || pCaster->getRecastGroupsMax()[ 58 ] )
-    return false;
+  {
+    using Network::Packets::WorldPackets::Server::RecastGroupPacket;
+    Tests::SimulationClock::Scope clock( Common::Util::getTimeMs() );
+    auto pReturn = exd.getRow< Excel::Action >( 6 );
+    auto pThrust = exd.getRow< Excel::Action >( 75 );
+    if( !pReturn || !pThrust )
+      return false;
+    const auto slot = pThrust->data().RecastGroup - 1;
+    const auto returnSlot = pReturn->data().RecastGroup - 1;
+    pCaster->setTerritoryId( pZone->getGuId() );
+    pCaster->setId( 0x10000009 );
+    Action::Action recall( pCaster, 6, 0 );
+    recall.setTargetId( pCaster->getId() );
+    if( !recall.init() || !recall.hasCastTime() || slot != 57 || returnSlot != 56 )
+      return false;
+    recall.start();
+    clock.advance( 529000 );
+    RecastGroupPacket zoneIn( *pCaster );
+    if( zoneIn.data().Recast[ returnSlot ] != 529.f || zoneIn.data().RecastMax[ returnSlot ] != 900.f ||
+        zoneIn.data().Recast[ slot ] || zoneIn.data().RecastMax[ slot ] )
+      return false;
+    Logger::info( "Return retained 371 seconds after zoning without locking weaponskills" );
+
+    pCaster->setRecastGroup( slot, 2.47f );
+    pCaster->setRecastGroup( 80, 1.f );
+    clock.advance( 1000 );
+    RecastGroupPacket running( *pCaster );
+    if( std::abs( running.data().Recast[ slot ] - 1.f ) > 0.001f || running.data().RecastMax[ slot ] != 2.47f ||
+        pCaster->getRecastGroup( 80 ) )
+      return false;
+    clock.advance( 1470 );
+    RecastGroupPacket expired( *pCaster );
+    if( expired.data().Recast[ slot ] || expired.data().RecastMax[ slot ] )
+      return false;
+    pCaster->resetRecastGroups();
+    if( pCaster->getRecastGroup( slot ) || pCaster->getRecastGroupsMax()[ slot ] )
+      return false;
+  }
 
   auto pUnarmoured = Entity::make_Player();
   pUnarmoured->setClassJob( Common::ClassJob::Gladiator );

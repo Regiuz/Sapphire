@@ -16,12 +16,28 @@
       {"id": 6, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 21}}
     ]
   },
+  "combatProfiles": [
+    {"nameId": 38, "autoAttackId": 872},
+    {"nameId": 342, "autoAttackId": 870},
+    {"nameId": 344, "autoAttackId": 872},
+    {"nameId": 346, "autoAttackId": 870},
+    {"nameId": 348, "autoAttackId": 873, "range": 20},
+    {"nameId": 1204, "autoAttackId": 870},
+    {"nameId": 1205, "autoAttackId": 870},
+    {"nameId": 1206, "autoAttackId": 871},
+    {"nameId": 1209, "autoAttackId": null, "range": 20},
+    {"nameId": 1210, "autoAttackId": 870},
+    {"nameId": 1211, "autoAttackId": 870},
+    {"nameId": 1212, "autoAttackId": 870},
+    {"nameId": 1382, "autoAttackId": 870}
+  ],
   "ambientActions": [
     {"nameId": 342, "actionId": 31, "cooldownMs": 8000, "range": 3},
-    {"nameId": 346, "actionId": 9, "cooldownMs": 8000, "range": 3},
-    {"nameId": 348, "actionId": 97, "cooldownMs": 8000, "range": 20},
-    {"nameId": 1209, "actionId": 966, "cooldownMs": 4000, "range": 15},
-    {"nameId": 1210, "actionId": 588, "cooldownMs": 15000, "range": 3},
+    {"nameId": 346, "actionId": 9, "cooldownMs": 12000, "range": 3},
+    {"nameId": 348, "actionId": 101, "cooldownMs": 180000, "range": 25, "hpMax": 25, "targetSelf": true, "once": true},
+    {"nameId": 348, "actionId": 97, "cooldownMs": 8000, "range": 25},
+    {"nameId": 1209, "actionId": 966, "cooldownMs": 4000, "range": 25},
+    {"nameId": 1210, "actionId": 588, "cooldownMs": 15000, "range": 3, "targetSelf": true},
     {"nameId": 1211, "actionId": 907, "cooldownMs": 8000, "range": 3},
     {"nameId": 1212, "actionId": 544, "cooldownMs": 8000, "range": 3, "hpMax": 50, "targetSelf": true},
     {"nameId": 1212, "actionId": 541, "cooldownMs": 8000, "range": 3}

@@ -41,6 +41,13 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       std::memcpy( &m_data.CalcResult.CalcResultCt[ m_sourceEffectCount++ ], &effect, sizeof( Common::CalcResultParam ) );
     }
 
+    void setItemKey( uint32_t itemKey )
+    {
+      m_data.ActionKey = itemKey;
+      m_data.ActionKind = Common::ActionKind::ACTION_KIND_ITEM;
+      setDisplayType( Common::ActionEffectDisplayType::ShowItemName );
+    }
+
     void setActionId( uint16_t actionId )
     {
       m_data.Action = actionId;

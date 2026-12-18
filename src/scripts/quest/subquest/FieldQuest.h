@@ -29,13 +29,16 @@ namespace Sapphire::ScriptAPI
     };
 
     FieldQuest( uint32_t questId, uint32_t giver, uint32_t recipient, uint16_t rewardScene,
-                TurnIn turnIn = TurnIn::Talk, Offer offer = Offer::Separate ) :
+                TurnIn turnIn = TurnIn::Talk, Offer offer = Offer::Separate,
+                uint32_t acceptFlags = HIDE_HOTBAR, uint32_t rewardFlags = HIDE_HOTBAR ) :
       QuestScript( questId ),
       m_giver( giver ),
       m_recipient( recipient ),
       m_rewardScene( rewardScene ),
       m_turnIn( turnIn ),
-      m_offer( offer )
+      m_offer( offer ),
+      m_acceptFlags( acceptFlags ),
+      m_rewardFlags( rewardFlags )
     {
     }
 
@@ -113,7 +116,7 @@ namespace Sapphire::ScriptAPI
       if( m_offer == Offer::Combined )
         accept( quest );
       else
-        eventMgr().playQuestScene( player, getId(), 1, HIDE_HOTBAR, bindSceneReturn( &FieldQuest::onAccept ) );
+        eventMgr().playQuestScene( player, getId(), 1, m_acceptFlags, bindSceneReturn( &FieldQuest::onAccept ) );
     }
 
     void onAccept( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
@@ -130,7 +133,7 @@ namespace Sapphire::ScriptAPI
 
     void showReward( Entity::Player& player )
     {
-      eventMgr().playQuestScene( player, getId(), m_rewardScene, HIDE_HOTBAR, bindSceneReturn( &FieldQuest::onReward ) );
+      eventMgr().playQuestScene( player, getId(), m_rewardScene, m_rewardFlags, bindSceneReturn( &FieldQuest::onReward ) );
     }
 
     void onReward( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
@@ -144,5 +147,7 @@ namespace Sapphire::ScriptAPI
     const uint16_t m_rewardScene;
     const TurnIn m_turnIn;
     const Offer m_offer;
+    const uint32_t m_acceptFlags;
+    const uint32_t m_rewardFlags;
   };
 }

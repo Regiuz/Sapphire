@@ -1,49 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class PrideandDutyWillTakeYoufromtheMountain : public Sapphire::ScriptAPI::QuestBattleScript
+class PrideandDutyWillTakeYoufromtheMountain : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_SOLUKU_01 = 4299987;
-  static constexpr auto INIT_POP_1_ADAMANT_01 = 4299990;
-  static constexpr auto INIT_POP_1_ADAMANT_02 = 4299991;
-  static constexpr auto INIT_POP_1_ADAMANT_03 = 4299992;
-  static constexpr auto INIT_POP_2_ADAMANT_01 = 4299995;
-  static constexpr auto INIT_POP_2_ADAMANT_02 = 4299997;
-  static constexpr auto INIT_POP_2_JLYFISH_01 = 4299999;
-  static constexpr auto INIT_POP_2_JLYFISH_02 = 4300001;
-  static constexpr auto INIT_POP_2_JLYFISH_03 = 4300006;
-  static constexpr auto INIT_POP_2_JLYFISH_04 = 4300007;
-  static constexpr auto INIT_P_POP_KYURIOUS_01 = 4300008;
-  static constexpr auto INIT_POP_3_ADAMANT_BOSS = 4300009;
-  static constexpr auto INIT_POP_3_ADAMANT_01 = 4300010;
-  static constexpr auto INIT_POP_3_ADAMANT_02 = 4300011;
-  static constexpr auto INIT_POP_3_ADAMANT_03 = 4300012;
-  static constexpr auto INIT_POP_3_ADAMANT_04 = 4300013;
-  static constexpr auto INIT_POP_4_JLYFISH_01 = 4300014;
-  static constexpr auto INIT_POP_4_JLYFISH_02 = 4300015;
-  static constexpr auto INIT_POP_4_JLYFISH_03 = 4300016;
-  static constexpr auto INIT_POP_4_JLYFISH_04 = 4300017;
-  static constexpr auto INIT_POP_4_ELEMENT_01 = 4300018;
-  static constexpr auto INIT_POP_4_ADAMANT_01 = 4300121;
-  static constexpr auto INIT_POP_4_ADAMANT_02 = 4300122;
-  static constexpr auto INIT_POP_4_ADAMANT_03 = 4300123;
-  static constexpr auto LOC_ACTOR0 = 1007128;
-  static constexpr auto LOC_ACTOR1 = 1002696;
-  static constexpr auto LOC_POS_ACTOR0 = 4309208;
-  static constexpr auto CUT_START_NCUT = 320;
-  static constexpr auto CUT_INSART_NCUT = 321;
-  static constexpr auto WARP_01 = 4332431;
-  static constexpr auto INIT_P_POP_SOLUKU_02 = 4333234;
-
 public:
-  PrideandDutyWillTakeYoufromtheMountain() : Sapphire::ScriptAPI::QuestBattleScript( 66 )
+  PrideandDutyWillTakeYoufromtheMountain() : TimelineQuestBattle( 66, "PrideandDutyWillTakeYoufromtheMountain", { 486.847f, 11.536f, 332.331f }, 2, 3 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 
@@ -180,17 +148,6 @@ public:
     instance.addEObj( "Destination_23", 2004284, 0, 4757306, 4, { 517.332581f, 12.572820f, 78.961166f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Destination_24", 2004858, 0, 5071850, 4, { -252.745895f, 49.679340f, 460.716797f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_49", 2005155, 0, 5650640, 4, { 534.387085f, 44.182201f, 540.224609f }, 0.991760f, -1.545450f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

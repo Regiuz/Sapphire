@@ -98,6 +98,7 @@ WorldServer::WorldServer( const std::string& configName ) : m_configName( config
 
   subscribeEvent( m_playerEvents.eventObjectHit, &Sapphire::Scripting::ScriptMgr::onPlayerEventObjectHit );
 
+  subscribeEvent( m_playerEvents.fateCredited, &Sapphire::Scripting::ScriptMgr::onFateCredited );
   subscribeEvent( m_playerEvents.npcKillCredited, &Sapphire::Scripting::ScriptMgr::onBNpcKill );
   subscribeEvent( m_playerEvents.npcKillCredited, &PlayerMgr::onNpcKillCredited );
 

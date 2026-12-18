@@ -2,6 +2,8 @@ add_executable( xiv_offline_tests
   main.cpp
   TestSuites.h
   ActionTests.cpp
+  BattleSimulation.cpp
+  QuestAudit.cpp
   ConditionTests.cpp
   DutyFinderTests.cpp
   EncounterTests.cpp
@@ -12,6 +14,7 @@ add_executable( xiv_offline_tests
   NavigationTests.cpp
   PartyTests.cpp
   QuestTests.cpp
+  RegionalQuestTests.cpp
 )
 
 target_include_directories( xiv_offline_tests PRIVATE

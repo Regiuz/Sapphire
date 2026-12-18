@@ -506,7 +506,9 @@ Sapphire::Common::CalcResultType CalcStats::resolvePhysicalHit( const Entity::Ch
     }
     auto level = target.getEffectiveLevel();
     const auto base = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::SUB ] );
-    const auto divisor = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
+    // Heavensward level 60 parry tests give 565, distinct from the critical hit divisor.
+    // Keep the existing level curve where no measurements are available.
+    const auto divisor = level == 60 ? 565.f : static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::DIV ] );
     const auto rating = target.getStatValueFloat( Common::BaseParam::Parry );
     const float baseChance = divisor > 0 && rating > 0 ? 10.f + 20.f * ( rating - base ) / divisor : 0.f;
     const float chance = baseChance + ( target.getModifier( Common::ParamModifier::ParryPercent ) - 1.f ) * 100.f;
@@ -521,28 +523,12 @@ Sapphire::Common::CalcResultType CalcStats::resolvePhysicalHit( const Entity::Ch
 
 float CalcStats::autoAttack( const Sapphire::Entity::Chara& chara, Common::BaseParam calcStat, float wepDmg )
 {
-  // todo: default values for NPCs, not sure what we should have here
-  float autoAttackDelay = 2.f;
+  const auto pPlayer = const_cast< Entity::Chara& >( chara ).getAsPlayer();
+  const auto pWeapon = pPlayer ? pPlayer->getEquippedWeapon() : nullptr;
+  if( !pWeapon )
+    return 0.f;
 
-  // fetch actual auto attack delay if its a player
-  if( chara.isPlayer() )
-  {
-    // todo: ew
-    auto pPlayer = const_cast< Entity::Chara& >( chara ).getAsPlayer();
-    assert( pPlayer );
-
-    auto pItem = pPlayer->getEquippedWeapon();
-    assert( pItem );
-
-    autoAttackDelay = pItem->getDelay() / 1000.f;
-  }
-
-  auto level = chara.getEffectiveLevel();
-  auto mainVal = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::MAIN ] );
-
-  auto innerCalc = weaponDamage( chara, calcStat, wepDmg );
-
-  return std::floor( innerCalc * ( autoAttackDelay / 3.f ) );
+  return std::floor( weaponDamage( chara, calcStat, wepDmg ) * pWeapon->getDelay() / 3000.f );
 }
 
 float CalcStats::healingMagicPotency( const Sapphire::Entity::Chara& chara )
@@ -552,19 +538,11 @@ float CalcStats::healingMagicPotency( const Sapphire::Entity::Chara& chara )
 
 std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcAutoAttackDamage( const Sapphire::Entity::Chara& chara, Common::BaseParam calcStat, float wepDmg )
 {
-  // D = ⌊ f(ptc) × f(aa) × f(ap) × f(det) × f(tnc) × traits ⌋ × f(ss) ⌋ ×
-  // f(chr) ⌋ × f(dhr) ⌋ × rand[ 0.95, 1.05 ] ⌋ × buff_1 ⌋ × buff... ⌋
-
-  auto pot = autoAttackPotency( chara );
-  auto ap = attackPower( chara );
-  auto det = determination( chara );
-  auto spd = speed( chara );
-  auto aa = autoAttack( chara, calcStat, wepDmg );
-
-
-  // todo: everything after tenacity
-  auto factor = std::floor( std::floor( pot * ap * det ) / 1000 );
-  factor = std::floor( std::floor( std::floor( std::floor( factor * spd ) / 1000 ) * aa ) / 100 );
+  // Skill Speed started affecting auto-attacks in 4.0.
+  const auto power = getPrimaryPower( chara, calcStat );
+  const auto weapon = autoAttack( chara, calcStat, wepDmg );
+  const auto adjusted = std::floor( autoAttackPotency( chara ) * power * determination( chara ) / 1000.f );
+  auto factor = std::floor( adjusted * weapon / 100.f );
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeDamageHp;
 
   // todo: traits

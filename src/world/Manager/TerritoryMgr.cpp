@@ -521,13 +521,12 @@ bool TerritoryMgr::removeTerritoryInstance( uint32_t guId )
   m_instanceZoneSet.erase( pZone );
   m_territorySet.erase( pZone );
 
-  if( isInstanceContentTerritory( pZone->getTerritoryTypeId() ) )
-  {
-    auto instance = std::dynamic_pointer_cast< InstanceContent >( pZone );
-    m_instanceContentIdToInstanceMap[ instance->getInstanceContentId() ].erase( pZone->getGuId() );
-  }
+  if( auto pBattle = pZone->getAsQuestBattle() )
+    m_questBattleIdToInstanceMap[ pBattle->getQuestBattleId() ].erase( guId );
+  else if( auto pInstance = pZone->getAsInstanceContent() )
+    m_instanceContentIdToInstanceMap[ pInstance->getInstanceContentId() ].erase( guId );
   else
-    m_territoryTypeIdToInstanceGuidMap[ pZone->getTerritoryTypeId() ].erase( pZone->getGuId() );
+    m_territoryTypeIdToInstanceGuidMap[ pZone->getTerritoryTypeId() ].erase( guId );
 
   return true;
 }
@@ -551,6 +550,15 @@ TerritoryPtr TerritoryMgr::getTerritoryByTypeId( uint32_t territoryTypeId ) cons
   return zoneMap->second.begin()->second;
 }
 
+
+TerritoryPtr TerritoryMgr::findOrCreateTerritoryByTypeId( uint32_t territoryTypeId )
+{
+  auto pTerritory = getTerritoryByTypeId( territoryTypeId );
+  if( !pTerritory && isPrivateTerritory( territoryTypeId ) )
+    return createTerritoryInstance( territoryTypeId );
+
+  return pTerritory;
+}
 
 void TerritoryMgr::updateTerritoryInstances( uint64_t tickCount )
 {
@@ -734,63 +742,38 @@ void TerritoryMgr::createAndJoinQuestBattle( Entity::Player& player, uint32_t qu
 
 bool TerritoryMgr::joinWorld( Entity::Player& player )
 {
-
-  TerritoryPtr pCurrZone;
-
-  auto territoryTypeId = player.getTerritoryTypeId();
-
-  // if the zone is an instanceContent zone, we need to actually find the instance
-  if( isInstanceContentTerritory( territoryTypeId ) )
+  const auto territoryTypeId = player.getTerritoryTypeId();
+  const bool inInstance = isInstanceContentTerritory( territoryTypeId );
+  if( inInstance )
   {
-    // try to find an instance actually linked to this player
-    pCurrZone = getLinkedInstance( player.getId() );
-    auto pInstance = pCurrZone ? pCurrZone->getAsInstanceContent() : nullptr;
-    if( !pInstance || pInstance->getTerritoryTypeId() != territoryTypeId || !pInstance->isPlayerBound( player.getId() ) ||
-        pInstance->getState() == InstanceContentState::Terminate )
-      pCurrZone.reset();
-    // if none found, revert to previous zone and position
-    if( !pCurrZone )
-    {
-      territoryTypeId = player.getPrevTerritoryTypeId();
-      auto prevPos = player.getPrevPos();
-      player.setPos( prevPos, false );
-      player.setRot( player.getPrevRot() );
-      pCurrZone = getTerritoryByTypeId( territoryTypeId );
-    }
+    auto pZone = getLinkedInstance( player.getId() );
+    auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+    if( pInstance && pInstance->getTerritoryTypeId() == territoryTypeId && pInstance->isPlayerBound( player.getId() ) &&
+        pInstance->getState() != InstanceContentState::Terminate )
+      return movePlayer( *pZone, player );
   }
-  else if( isInternalEstateTerritory( territoryTypeId ) )
-  {
-    // todo: this needs to go to the area just outside of the plot door
-    pCurrZone = getTerritoryByGuId( player.getPrevTerritoryId() );
 
-    territoryTypeId = player.getPrevTerritoryTypeId();
-    auto prevPos = player.getPrevPos();
-    player.setPos( prevPos, false );
+  // Expired duties and estate interiors return to the last saved location outside.
+  const bool returnToPrevious = inInstance || isInternalEstateTerritory( territoryTypeId );
+  const auto destinationTypeId = returnToPrevious ? player.getPrevTerritoryTypeId() : territoryTypeId;
+  TerritoryPtr pCurrZone;
+  if( isHousingTerritory( destinationTypeId ) )
+    pCurrZone = getTerritoryByGuId( returnToPrevious ? player.getPrevTerritoryId() : player.getTerritoryId() );
+  else
+    pCurrZone = findOrCreateTerritoryByTypeId( destinationTypeId );
+
+  if( !pCurrZone || pCurrZone->getTerritoryTypeId() != destinationTypeId )
+  {
+    Logger::error( "[{}] Unable to resolve login territory #{} (saved territory #{})",
+                   player.getCharacterId(), destinationTypeId, territoryTypeId );
+    return false;
+  }
+
+  if( returnToPrevious )
+  {
+    player.setPos( player.getPrevPos(), false );
     player.setRot( player.getPrevRot() );
   }
-  else if( isHousingTerritory( territoryTypeId ) )
-  {
-    pCurrZone = getTerritoryByGuId( player.getTerritoryId() );
-  }
-  else
-  {
-    pCurrZone = getTerritoryByTypeId( territoryTypeId );
-  }
 
-  player.setTerritoryTypeId( territoryTypeId );
-
-  // TODO: logic for instances needs to be added here
-  // see if a valid zone could be found for the character
-  if( !pCurrZone )
-  {
-    Logger::error( "[{0}] Territory #{1} not found, manual adjustment of territory required!", player.getCharacterId(), territoryTypeId );
-    return false;
-  }
-
-  if( !movePlayer( *pCurrZone, player ) )
-    return false;
-
-  return true;
+  return movePlayer( *pCurrZone, player );
 }
-
-

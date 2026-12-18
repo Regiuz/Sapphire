@@ -21,6 +21,13 @@ namespace Sapphire::World::BattleLeve
 {
   namespace
   {
+    struct Target
+    {
+      uint32_t base;
+      uint32_t name;
+      uint8_t level;
+    };
+
     struct Trial
     {
       uint32_t quest;
@@ -38,6 +45,7 @@ namespace Sapphire::World::BattleLeve
       uint32_t enemy;
       uint32_t exp;
       uint32_t gil;
+      std::vector< Target > targets;
     };
 
     const std::vector< Trial >& trials()
@@ -56,6 +64,17 @@ namespace Sapphire::World::BattleLeve
                        row.at( "count" ), row.at( "seconds" ), row.at( "leve" ),
                        row.value( "name", std::string{} ), row.value( "base", 0u ), row.value( "enemy", 0u ),
                        row.value( "exp", 0u ), row.value( "gil", 0u ) };
+          if( row.contains( "targets" ) )
+          {
+            for( const auto& group : row.at( "targets" ) )
+            {
+              Target target{ group.at( "base" ), group.at( "enemy" ), group.at( "level" ) };
+              const auto count = group.at( "count" ).get< uint8_t >();
+              trial.targets.insert( trial.targets.end(), count, target );
+            }
+            if( trial.targets.size() != trial.count )
+              continue;
+          }
           if( trial.count && trial.count <= 8 && trial.seconds )
             rows.push_back( trial );
         }
@@ -99,6 +118,14 @@ namespace Sapphire::World::BattleLeve
           attempt.enemies.emplace_back();
           continue;
         }
+        if( !trial.targets.empty() )
+        {
+          const auto& target = trial.targets[ i ];
+          actor.baseId = target.base;
+          actor.nameId = target.name;
+          actor.level = target.level;
+        }
+
         auto point = trial.center;
         point.x += ( i % 3 - 1 ) * 2.f;
         point.z += 3.f + ( i / 3 ) * 2.f;

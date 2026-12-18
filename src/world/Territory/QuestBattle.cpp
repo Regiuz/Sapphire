@@ -16,6 +16,7 @@
 #include "Actor/Player.h"
 #include "Actor/EventObject.h"
 #include "Actor/BNpc.h"
+#include "StatusEffect/StatusEffect.h"
 
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlSelfPacket.h"
@@ -23,6 +24,8 @@
 #include "WorldServer.h"
 #include "Manager/PlayerMgr.h"
 #include "Manager/EventMgr.h"
+#include "Manager/WarpMgr.h"
+#include "Territory/InstanceObjectCache.h"
 #include "Event/EventHandler.h"
 
 #include "QuestBattle.h"
@@ -96,6 +99,7 @@ void Sapphire::QuestBattle::onLeaveTerritory( Entity::Player& player )
 
   stopTimeline();
   m_encounters.clear();
+  m_pendingSequence = 0;
   m_pPlayer.reset();
   clearDirector( player );
 }
@@ -142,6 +146,19 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
         auto definition = World::Encounter::EncounterDefinition::load( m_timelinePath );
         auto pEncounter = registerEncounterDefinition( definition, getAsQuestBattle() );
         pEncounter->init();
+        const auto it = definition.dutySupport.find( m_pPlayer->getRole() );
+        if( it != definition.dutySupport.end() && !m_pPlayer->hasStatusEffect( it->second.statusId ) )
+        {
+          const auto& support = it->second;
+          const std::vector< World::Action::StatusModifier > modifiers = {
+            { Common::ParamModifier::DamageDealtPercent, support.damageDealt },
+            { Common::ParamModifier::DamageTakenPercent, support.damageTaken },
+            { Common::ParamModifier::MissingHpRegen, support.missingHpRegen }
+          };
+          auto pEffect = StatusEffect::make_StatusEffect( support.statusId, m_pPlayer, m_pPlayer, 0, modifiers, 0, 3000 );
+          m_pPlayer->addStatusEffect( pEffect );
+          m_pDutySupport = pEffect;
+        }
         pEncounter->start();
       }
       catch( const std::exception& e )
@@ -160,6 +177,14 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
       {
         fail();
         break;
+      }
+      // Wait for FINISH_LOADING and Appear before the timeline can engage the next wave.
+      if( m_pendingSequence )
+      {
+        if( m_pPlayer->hasCondition( PlayerCondition::BetweenAreas ) )
+          break;
+
+        setSequence( std::exchange( m_pendingSequence, 0 ) );
       }
       updateBNpcs( tickCount );
       break;
@@ -342,6 +367,12 @@ void Sapphire::QuestBattle::setTimeline( const std::string& path, uint16_t intro
 
 void Sapphire::QuestBattle::stopTimeline()
 {
+  // Never strip a pre-existing or replacement effect owned by another source.
+  if( auto pEffect = m_pDutySupport.lock(); m_pPlayer && pEffect &&
+      m_pPlayer->getStatusEffectById( pEffect->getId() ) == pEffect )
+    m_pPlayer->removeStatusEffect( pEffect->getSlot() );
+  m_pDutySupport.reset();
+
   if( m_timelinePath.empty() )
     return;
 
@@ -352,7 +383,7 @@ void Sapphire::QuestBattle::stopTimeline()
   }
 }
 
-void Sapphire::QuestBattle::playTransition( uint16_t scene, uint8_t sequence )
+void Sapphire::QuestBattle::playTransition( uint16_t scene, uint8_t sequence, uint32_t warpRange )
 {
   if( !m_pPlayer || m_state != DutyInProgress )
     return;
@@ -360,10 +391,31 @@ void Sapphire::QuestBattle::playTransition( uint16_t scene, uint8_t sequence )
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   eventMgr.eventStart( *m_pPlayer, m_pPlayer->getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
   eventMgr.playScene( *m_pPlayer, getDirectorId(), scene, HIDE_HOTBAR | CONDITION_CUTSCENE | NO_DEFAULT_CAMERA,
-    [ this, sequence ]( Entity::Player& player, const Event::SceneResult& result )
+    [ this, sequence, warpRange ]( Entity::Player& player, const Event::SceneResult& result )
     {
-      if( m_state == DutyInProgress && m_pPlayer.get() == &player )
+      if( m_state != DutyInProgress || m_pPlayer.get() != &player )
+        return;
+
+      if( !warpRange )
+      {
         setSequence( sequence );
+        return;
+      }
+
+      auto pRange = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( warpRange );
+      if( !pRange )
+      {
+        Logger::error( "Quest battle {} has no transition range {}", m_questBattleId, warpRange );
+        fail();
+        return;
+      }
+
+      // An intermission can leave the screen faded out. Keep the existing instance
+      // even when its layout shares a pop range with the overworld.
+      Common::Service< EventMgr >::ref().eventFinish( player, getDirectorId(), 1 );
+      m_pendingSequence = sequence;
+      player.setCondition( PlayerCondition::BetweenAreas );
+      Common::Service< WarpMgr >::ref().requestWarp( player, Common::WARP_TYPE_NORMAL_POS, pRange->m_pos, pRange->m_rotation );
     } );
 }
 

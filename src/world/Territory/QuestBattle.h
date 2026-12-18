@@ -70,7 +70,7 @@ namespace Sapphire
     void success( uint16_t scene = 6 );
 
     void setTimeline( const std::string& path, uint16_t introScene = 1 );
-    void playTransition( uint16_t scene, uint8_t sequence );
+    void playTransition( uint16_t scene, uint8_t sequence, uint32_t warpRange = 0 );
 
     uint32_t getCountEnemyBNpc();
 
@@ -100,6 +100,8 @@ namespace Sapphire
 
     std::string m_timelinePath;
     uint16_t m_introScene{ 1 };
+    uint8_t m_pendingSequence{ 0 };
+    std::weak_ptr< StatusEffect::StatusEffect > m_pDutySupport;
     uint64_t m_instanceExpireTime{ 0 };
     uint64_t m_instanceCommenceTime;
     uint64_t m_instanceFailTime;

@@ -5,7 +5,12 @@
 #include <Exd/ExdData.h>
 #include <Inventory/Item.h>
 #include <Logging/Logger.h>
+#include <Manager/ActionMgr.h>
 #include <Manager/ItemMgr.h>
+#include <Manager/TaskMgr.h>
+#include <Manager/TerritoryMgr.h>
+#include <StatusEffect/StatusEffect.h>
+#include <Territory/Territory.h>
 #include <Service.h>
 #include <xiv_offline/Workshop.h>
 #include <Util/Util.h>
@@ -17,6 +22,117 @@ namespace Sapphire::World::Tests
 {
   namespace
   {
+    bool checkConsumables( Entity::Player& player )
+    {
+      auto pZone = Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 148 );
+      if( !pZone )
+        return false;
+
+      player.setId( 0x10000003 );
+      player.setTerritoryId( pZone->getGuId() );
+      player.setTerritoryTypeId( pZone->getTerritoryTypeId() );
+      player.setLookAt( CharaLook::Race, 1 );
+      player.setLookAt( CharaLook::Tribe, 1 );
+      player.setClassJob( ClassJob::Lancer );
+      player.setLevel( 50 );
+      equipAdventurer( player, { 1821 } );
+      const auto use = [ & ]( uint32_t key, uint16_t slot = UINT16_MAX, uint16_t bag = UINT16_MAX ) {
+        Service< Manager::ActionMgr >::ref().handleItemAction( player, key, slot, bag, 31 );
+        auto& tasks = Service< Manager::TaskMgr >::ref();
+        const auto now = Util::getTimeMs();
+        tasks.update( now );
+        tasks.update( now + 301 );
+      };
+
+      const auto [ bag, slot ] = player.getFreeBagSlot();
+      auto pNormal = player.addItem( 4551, 1, false, true, false );
+      auto pHigh = player.addItem( 4551, 2, true );
+      auto pEther = player.addItem( 4555 );
+      if( !pNormal || player.getItemAt( bag, slot ) != pNormal || !pHigh || !pEther || player.getMaxHp() < 625 )
+        return false;
+
+      player.setHp( 1 );
+      player.setMp( 0 );
+      use( 1004551, slot, bag );
+      use( 4555, slot, bag );
+      if( player.getHp() != 1 || player.getMp() || player.getRecastGroup( 58 ) || pHigh->getStackSize() != 2 )
+        return false;
+
+      use( 1004551 );
+      auto pSaved = Service< Manager::ItemMgr >::ref().loadItem( pHigh->getUId() );
+      if( player.getHp() != 201 || !pSaved || !pSaved->isHq() || pSaved->getStackSize() != 1 ||
+          player.getRecastGroupsMax()[ 58 ] != 22.5f || player.getItemAt( bag, slot ) != pNormal )
+      {
+        Logger::error( "HQ potion recovery, source stack or cooldown failed, HP {}", player.getHp() );
+        return false;
+      }
+      use( 4555 );
+      use( 4551, slot, bag );
+      if( player.getHp() != 201 || player.getMp() || player.getItemAt( bag, slot ) != pNormal )
+        return false;
+
+      player.resetRecastGroups();
+      use( 4551, slot, bag );
+      if( player.getHp() != 361 || player.getRecastGroupsMax()[ 58 ] != 25.f || player.getItemAt( bag, slot ) )
+        return false;
+
+      player.resetRecastGroups();
+      use( 4555 );
+      if( player.getMp() != std::min( player.getMaxMp() * 28 / 100, 90u ) || player.getHp() != 361 )
+        return false;
+
+      player.resetRecastGroups();
+      player.setLevel( 10 );
+      player.calculateStats();
+      player.setHp( 1 );
+      player.setMp( 0 );
+      if( !player.addItem( 4559 ) )
+        return false;
+      use( 4559 );
+      if( player.getHp() != 1 + player.getMaxHp() * 28 / 100 || player.getMp() != player.getMaxMp() * 24 / 100 )
+        return false;
+
+      player.resetRecastGroups();
+      player.setHp( player.getMaxHp() - 1 );
+      use( 1004551 );
+      if( player.getHp() != player.getMaxHp() || Service< Manager::ItemMgr >::ref().loadItem( pHigh->getUId() ) )
+        return false;
+
+      const auto vit = player.getStatValue( BaseParam::Vitality );
+      if( !player.addItem( 4639, 2 ) )
+        return false;
+      use( 4639 );
+      auto pMeal = player.getStatusEffectById( 48 );
+      if( !pMeal || pMeal->getParam() != 146 || pMeal->getDuration() != 1800000 ||
+          player.getStatValue( BaseParam::Vitality ) != vit + 1 )
+      {
+        Logger::error( "Marmot Steak param {}, duration {}, vitality {} -> {}", pMeal ? pMeal->getParam() : 0,
+                       pMeal ? pMeal->getDuration() : 0, vit, player.getStatValue( BaseParam::Vitality ) );
+        return false;
+      }
+      use( 4639 );
+      pMeal = player.getStatusEffectById( 48 );
+      if( !pMeal || pMeal->getDuration() < 3590000 || player.getStatValue( BaseParam::Vitality ) != vit + 1 )
+        return false;
+      player.removeSingleStatusEffectById( 48 );
+      if( player.getStatValue( BaseParam::Vitality ) != vit )
+        return false;
+
+      const auto strength = player.getStatValue( BaseParam::Strength );
+      player.resetRecastGroups();
+      if( !player.addItem( 4594, 1, true ) )
+        return false;
+      use( 1004594 );
+      if( !player.hasStatusEffect( 49 ) || player.getStatValue( BaseParam::Strength ) !=
+          strength + std::min( strength * 20 / 100, 15u ) )
+        return false;
+      player.removeSingleStatusEffectById( 49 );
+      if( player.getStatValue( BaseParam::Strength ) != strength )
+        return false;
+      Logger::info( "Potion quality, recovery caps, recasts, ether, elixir, meals and medicine passed" );
+      return true;
+    }
+
     bool checkAwards( Entity::Player& player )
     {
       auto& exd = Service< Data::ExdData >::ref();
@@ -320,6 +436,11 @@ namespace Sapphire::World::Tests
     if( passed && !checkEquipment( *pPlayer ) )
     {
       Logger::error( "Equipped gear repair or materia melding failed" );
+      passed = false;
+    }
+    if( passed && !checkConsumables( *pPlayer ) )
+    {
+      Logger::error( "Consumable item actions failed" );
       passed = false;
     }
     db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3500)" );

@@ -1,52 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheSpiritIsWilling : public Sapphire::ScriptAPI::QuestBattleScript
+class TheSpiritIsWilling : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4081071;
-  static constexpr auto INIT_POP_01A_01 = 4081077;
-  static constexpr auto INIT_POP_01A_02 = 4081078;
-  static constexpr auto INIT_POP_01A_03 = 4081080;
-  static constexpr auto INIT_POP_01A_04 = 4081081;
-  static constexpr auto INIT_POP_01A_05 = 4081081;
-  static constexpr auto INIT_POP_02A_01 = 4081099;
-  static constexpr auto INIT_POP_02A_02 = 4081100;
-  static constexpr auto INIT_POP_02C_02 = 4081102;
-  static constexpr auto INIT_POP_02C_01 = 4081103;
-  static constexpr auto INIT_POP_02B_02 = 4081104;
-  static constexpr auto INIT_POP_02B_01 = 4081105;
-  static constexpr auto INIT_POP_03C_01 = 4081113;
-  static constexpr auto INIT_POP_03C_02 = 4081114;
-  static constexpr auto INIT_POP_03C_03 = 4081115;
-  static constexpr auto INIT_POP_03C_04 = 4081116;
-  static constexpr auto INIT_POP_03D_01 = 4081117;
-  static constexpr auto BNPC_C_TYPE = 690;
-  static constexpr auto LOC_POS_ACTOR1 = 4087447;
-  static constexpr auto LOC_POS_ACTOR2 = 4087454;
-  static constexpr auto LOC_POS_ACTOR3 = 4087458;
-  static constexpr auto LOC_POS_ACTOR4 = 4087478;
-  static constexpr auto LOC_ACTOR0 = 1003827;
-  static constexpr auto LOC_ACTOR1 = 1003817;
-  static constexpr auto LOC_ACTOR2 = 1006011;
-  static constexpr auto LOC_BNPC1 = 1005971;
-  static constexpr auto LOC_BNPC2 = 1005972;
-  static constexpr auto LOC_BNPC3 = 1005973;
-  static constexpr auto LOC_BNPC4 = 1002997;
-  static constexpr auto LOC_FACE0 = 604;
-  static constexpr auto LOC_FACE1 = 617;
-  static constexpr auto NCUT_15010 = 164;
-  static constexpr auto INIT_ENPC_POP_01 = 4107478;
-  static constexpr auto INIT_ENPC_POP_02 = 4107479;
-
 public:
-  TheSpiritIsWilling() : Sapphire::ScriptAPI::QuestBattleScript( 30 )
+  TheSpiritIsWilling() : TimelineQuestBattle( 30, "TheSpiritIsWilling", { -239.699f, 6.668f, -23.697f }, 5, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 3909641, 4324057, 4, { 25.295130f, -5.799999f, -3.123501f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2000608, 3909640, 4324063, 4, { 27.000000f, -5.799999f, -28.538910f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Mormosurn", 2001471, 0, 4033684, 4, { 100.938400f, -24.093990f, 257.007599f }, 0.991760f, 0.000048f, 0); 
@@ -189,17 +154,6 @@ public:
     instance.addEObj( "Oldoffering_3", 2001441, 0, 3985732, 4, { -493.727692f, -17.368690f, 27.128519f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_4", 2001444, 0, 3985735, 4, { -518.370483f, -18.480459f, 53.367840f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_5", 2001445, 0, 3985736, 4, { -526.778076f, -16.480370f, 28.685230f }, 1.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

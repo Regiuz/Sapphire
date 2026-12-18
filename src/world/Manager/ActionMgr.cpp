@@ -67,7 +67,7 @@ void ActionMgr::handleItemManipulationAction( Entity::Player& player, uint32_t a
   action->start();
 }
 
-void ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uint64_t targetId, uint16_t requestId,
+bool ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uint64_t targetId, uint16_t requestId,
                                       uint16_t fallbackPotency )
 {
   auto action = Action::make_Action( src.getAsChara(), actionId, requestId );
@@ -77,24 +77,18 @@ void ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uin
   action->setRot( src.getRot() );
 
   if( !action->init( fallbackPotency ) )
-    return;
+    return false;
 
   auto actionData = action->getActionData();
 
-  bootstrapAction( src, action, actionData );
+  return bootstrapAction( src, action, actionData );
 }
 
-void ActionMgr::handleItemAction( Sapphire::Entity::Player& player, uint32_t itemId,
-                                  Excel::ExcelStructPtr< Excel::ItemAction > itemActionData,
-                                  uint16_t itemSourceSlot, uint16_t itemSourceContainer )
+void ActionMgr::handleItemAction( Entity::Player& player, uint32_t itemKey, uint16_t itemSourceSlot,
+                                  uint16_t itemSourceContainer, uint16_t requestId )
 {
-  PlayerMgr::sendDebug( player, "got item act: {0}, slot: {1}, container: {2}", itemId, itemSourceSlot, itemSourceContainer );
-
-  auto action = Action::make_ItemAction( player.getAsChara(), itemId, itemActionData,
-                                         itemSourceSlot, itemSourceContainer );
-
-  // todo: item actions don't have cast times? if so we can just start it and we're good
-  action->start();
+  Action::ItemAction action( player.getAsChara(), itemKey, itemSourceSlot, itemSourceContainer, requestId );
+  action.start();
 }
 
 void ActionMgr::handleEventItemAction( Sapphire::Entity::Player& player, uint32_t itemId,
@@ -158,17 +152,16 @@ bool ActionMgr::handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor
   if( !pAction->init() )
     return false;
 
-  bootstrapAction( src, pAction, pAction->getActionData(), &actor.pAction );
-  return !pAction->isInterrupted();
+  return bootstrapAction( src, pAction, pAction->getActionData(), &actor.pAction );
 }
 
-void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction,
+bool ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction,
                                  Excel::ExcelStructPtr< Excel::Action > actionData, Action::ActionPtr* pSlot )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   scriptMgr.onBeforeBootstrap( *currentAction );
   if( currentAction->isInterrupted() )
-    return;
+    return false;
 
   // re-enable this call but disable most of the old unfixed checks as scripts can override it with special checks.
   if( ( src.isPlayer() && ( src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
@@ -176,7 +169,7 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
       !currentAction->preCheck() )
   {
     currentAction->interrupt();
-    return;
+    return false;
   }
 
 
@@ -187,7 +180,9 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
       auto& player = *src.getAsPlayer();
       PlayerMgr::sendDebug( player, "Skill queued: {0}", currentAction->getId() );
       player.setQueuedAction( currentAction );
+      return true;
     }
+    return false;
   }
   else
   {
@@ -201,9 +196,10 @@ void ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
     }
 
     // todo: what do in cases of swiftcast/etc? script callback?
+    // The swing timer belongs to the auto-attack scheduler. Starting a weaponskill
+    // must not postpone the next swing of a slower weapon.
     currentAction->start();
-    if( !pSlot )
-      src.setLastAttack( Common::Util::getTimeMs() );
+    return !currentAction->isInterrupted();
   }
 }
 

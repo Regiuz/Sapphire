@@ -60,7 +60,7 @@ void MountAction::start()
   server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), castPacket );
   player->setCondition( Common::PlayerCondition::Casting );
 
-  auto actionStartPkt = makeActorControlSelf( m_pSource->getId(), ActorControlType::ActionStart, 1, getId(), m_recastTimeMs / 10 );
+  auto actionStartPkt = makeActorControlSelf( m_pSource->getId(), ActorControlType::ActionStart, getActionKind(), getId(), m_recastTimeMs / 10 );
   server().queueForPlayer( m_pSource->getAsPlayer()->getCharacterId(), actionStartPkt );
 }
 

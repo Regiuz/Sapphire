@@ -1,0 +1,288 @@
+#include "TestSuites.h"
+
+#include <Action/Action.h>
+#include <Actor/Player.h>
+#include <Actor/BNpc.h>
+#include <Exd/ExdData.h>
+#include <Logging/Logger.h>
+#include <Manager/EventMgr.h>
+#include <Manager/TerritoryMgr.h>
+#include <Script/NativeScriptMgr.h>
+#include <Script/ScriptMgr.h>
+#include <Service.h>
+#include <WorldServer.h>
+#include <Territory/InstanceObjectCache.h>
+#include <Territory/Territory.h>
+
+using namespace Sapphire;
+using namespace Sapphire::World;
+
+bool Tests::testRegionalQuests()
+{
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref().getNativeScriptHandler();
+  auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+  auto& cache = Common::Service< InstanceObjectCache >::ref();
+
+  auto failed = []( uint32_t id, int line ) {
+    Logger::error( "Regional quest {} failed at line {}", id, line );
+    return false;
+  };
+
+  // These are the new routes, grouped by the last scene of their offer.
+  // Reject each offer, then accept it using a preallocated journal slot.
+  struct Offer
+  {
+    uint16_t accept;
+    std::vector< uint32_t > ids;
+  };
+  const Offer offers[] = {
+    { 0, {
+      65652, 65656, 65758, 65759, 65760, 65761, 65762, 65763, 65765, 65767, 65791, 65793,
+      65794, 65795, 65796, 65798, 65799, 65800, 65801, 65802, 65812, 65813, 65814, 65815,
+      65816, 65830, 65831, 65832, 65833, 65834, 65840, 65844, 65848, 65849, 65852, 65854,
+      65857, 65858, 65862, 65865, 65866, 65867, 65868, 65869, 65870, 65871, 65873, 65878,
+      65885, 65886, 65887, 65888, 65889, 65933, 65934, 65935, 65936, 65937, 65938, 65939,
+      65940, 65941, 65942, 65943, 65944, 65945, 65946, 65947, 65948, 65949, 65950, 65951,
+      65952, 65953, 66002, 66003, 66004, 66006, 66007, 66008, 66009, 66010, 66011, 66012,
+      66013, 66014, 66016, 66017, 66018, 66019, 66020, 66021, 66039, 66040, 66041, 66042,
+      66066, 66067, 66068, 66081, 66090, 66091, 66094, 66098, 66102, 66103, 66109, 66114,
+      66116, 66117, 66118, 66119, 66120, 66123, 66125, 66126, 66127, 66128, 66129, 66147,
+      66149, 66150, 66151, 66152, 66153, 66160, 66161, 66162, 66163, 66164, 66165, 66166,
+      66167, 66168, 66169, 66170, 66171, 66173, 66174, 66175, 66178, 66223, 66225, 66226,
+      66229, 66233, 66315, 66585, 66643
+    } },
+    { 1, {
+      65594, 65595, 65646, 65688, 65748, 65764, 65773, 65774, 65783, 65784, 65785, 65787,
+      65788, 65811, 65823, 65825, 65826, 65829, 65845, 65846, 65847, 65850, 65851, 65853,
+      65855, 65856, 65861, 65872, 65874, 65875, 65876, 65877, 65890, 65924, 65992, 65993,
+      65994, 65995, 65996, 65997, 66005, 66022, 66023, 66064, 66069, 66080, 66088, 66089,
+      66234, 66271, 66272, 66285, 66286, 66287, 66289, 66290, 66291, 66294, 66295, 66296,
+      66316, 66317, 66349, 66591, 66597, 66609, 66627, 66633, 66639, 66644, 66645, 66646,
+      66647, 66648, 66649, 66650, 66678, 66679, 66680, 66681, 66682, 66683, 66684, 66685,
+      66686, 66687, 66688, 66703, 66704, 66705, 66706, 66707, 66708, 66709, 66710, 66746,
+      65772, 65786, 65972, 66101, 66112, 66824, 66828, 66838, 67070,
+      66749, 66750, 66825, 66826, 66827, 66830, 66831, 66833, 66834, 66835, 66836, 66837,
+      66839, 66840, 66951, 66952, 66962, 66963, 66965, 66967, 66969, 66970, 66973, 66999, 67071,
+      67072, 67073, 67074, 67075, 67076, 67077, 67078, 67079, 67082, 67660, 67661, 67662,
+      67663, 67669, 67670, 67671, 67672, 67673, 67674, 67675, 67676, 67677, 67742, 67754,
+      67755, 67756, 67757, 67758, 67759, 67760, 67865, 67866, 67867
+    } },
+    { 2, {
+      66087, 66224, 66228, 66230, 66231, 66232, 66841, 66842, 66843
+    } },
+    { 90, {
+      65766, 66015
+    } },
+    { 255, {
+      65714, 65715, 65973, 66024, 66025, 66082, 66177, 66670
+    } },
+  };
+  size_t tested = 0;
+  for( const auto& offer : offers )
+  {
+    for( auto id : offer.ids )
+    {
+      auto row = exd.getRow< Excel::Quest >( id );
+      auto script = scripts.getScript< ScriptAPI::QuestScript >( id );
+      if( !row || !script || !row->data().ClassLevel || row->data().ClassLevel > 30 )
+        return failed( id, __LINE__ );
+
+      const auto giver = row->data().Client;
+      auto pPlayer = Entity::make_Player();
+      pPlayer->setId( 0x1000000a );
+      auto& quest = pPlayer->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 0, 0 );
+      auto talk = [ & ] {
+        events.eventStart( *pPlayer, giver, id, Event::EventHandler::Talk, 0, 0 );
+        script->onTalk( quest, *pPlayer, giver );
+        return pPlayer->getEvent( id ) && pPlayer->getEvent( id )->acceptsReturn( 0 );
+      };
+      if( !talk() )
+        return failed( id, __LINE__ );
+      events.handleReturnEventScene( *pPlayer, id, 0, 0, 1, { 0 } );
+      if( quest.getSeq() || pPlayer->isQuestCompleted( id ) )
+        return failed( id, __LINE__ );
+
+      // Immediate guild registrations have no journal entry. Transfers are
+      // checked separately so the test never moves a disconnected player.
+      if( offer.accept != 255 )
+      {
+        if( !talk() )
+          return failed( id, __LINE__ );
+        for( uint16_t scene = 0; scene <= offer.accept; ++scene )
+        {
+          if( offer.accept > 2 && scene == 1 )
+            scene = offer.accept;
+          if( !pPlayer->getEvent( id ) || !pPlayer->getEvent( id )->acceptsReturn( scene ) )
+            return failed( id, __LINE__ );
+          events.handleReturnEventScene( *pPlayer, id, scene, 0, 1, { 1 } );
+        }
+        auto first = 255u;
+        for( const auto& todo : row->data().QuestTodo )
+        {
+          if( todo.TodoSequence && todo.TodoSequence < first )
+            first = todo.TodoSequence;
+        }
+        if( quest.getSeq() != first )
+          return failed( id, __LINE__ );
+      }
+      recordCoverage( id, Coverage::Interaction );
+      ++tested;
+    }
+  }
+
+  for( const auto& [ range, zone ] : std::initializer_list< std::pair< uint32_t, uint16_t > >{
+         { 5049372, 137 }, { 4087066, 210 }, { 4107979, 131 }, { 4146949, 198 }, { 4169071, 129 },
+         { 4103402, 128 }, { 4102790, 128 }, { 4103399, 128 }, { 4102803, 132 },
+         { 4103382, 132 }, { 4103392, 132 }, { 4102780, 130 }, { 4103339, 130 }, { 4103351, 130 } } )
+  {
+    auto info = cache.getPopRangeInfo( range );
+    if( !info || info->m_territoryTypeId != zone )
+      return failed( range, __LINE__ );
+  }
+
+  auto pPlayer = Entity::make_Player();
+  pPlayer->setId( 0x1000000a );
+  auto& quest = pPlayer->getQuestByIndex( 0 );
+  auto speak = [ & ]( uint32_t id, uint32_t actor, uint16_t scene, uint32_t answer ) {
+    events.eventStart( *pPlayer, actor, id, Event::EventHandler::Talk, 0, 0 );
+    scripts.getScript< ScriptAPI::QuestScript >( id )->onTalk( quest, *pPlayer, actor );
+    if( !pPlayer->getEvent( id ) || !pPlayer->getEvent( id )->acceptsReturn( scene ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, id, scene, 0, 1, { answer } );
+    return true;
+  };
+
+  // Riddle choices survive repeated clues and only the matching location
+  // and emote for the original Grand Company may advance the journal.
+  pPlayer->updateQuestsCompleted( static_cast< uint16_t >( 66216 ) );
+  quest = Quest( static_cast< uint16_t >( 66973 ), 1, 0 );
+  if( !speak( 66973, 1008962, 2, 0 ) || quest.getSeq() != 2 || !quest.getUI8BH() ||
+      !speak( 66973, 1008961, 8, 0 ) || quest.getSeq() != 3 || !quest.getUI8CL() || quest.getUI8CL() > 3 )
+    return failed( 66973, __LINE__ );
+  const auto clue = quest.getUI8CL();
+  if( !speak( 66973, 2004132, 34, 0 ) || quest.getUI8CL() != clue || quest.getSeq() != 3 )
+    return failed( 66973, __LINE__ );
+  auto riddle = scripts.getScript< ScriptAPI::QuestScript >( 66973 );
+  riddle->onTalk( quest, *pPlayer, 2004109 );
+  if( pPlayer->getEvent( 66973 ) )
+    return failed( 66973, __LINE__ );
+  quest.setUI8CL( 2 );
+  if( !speak( 66973, 2004110, 19, 0 ) || !pPlayer->getEvent( 66973 ) || !pPlayer->getEvent( 66973 )->acceptsReturn( 20 ) )
+    return failed( 66973, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 66973, 20, 0, 0, {} );
+  if( quest.getSeq() != 4 || !speak( 66973, 1008961, 36, 0 ) || quest.getSeq() != 5 )
+    return failed( 66973, __LINE__ );
+  quest.setUI8CL( 1 );
+  riddle->onEmote( quest, 2004120, 11, *pPlayer );
+  if( pPlayer->getEvent( 66973 ) )
+    return failed( 66973, __LINE__ );
+  events.eventStart( *pPlayer, 2004120, 66973, Event::EventHandler::Nest, 0, 0 );
+  riddle->onEmote( quest, 2004120, 34, *pPlayer );
+  events.handleReturnEventScene( *pPlayer, 66973, 39, 0, 0, {} );
+  if( quest.getSeq() != 6 )
+    return failed( 66973, __LINE__ );
+
+  // Only a credited follow-up FATE supplies the brickman. Replaying a
+  // result must not duplicate the event item or close the quest.
+  const auto& playerEvents = Common::Service< WorldServer >::ref().playerEvents();
+  for( uint32_t fate : { 661, 667, 669, 671, 673, 675, 677 } )
+  {
+    quest = Quest( static_cast< uint16_t >( 66824 ), 2, 0 );
+    playerEvents.fateCredited.publish( { *pPlayer, 660 } );
+    if( quest.getSeq() != 2 || quest.getUI8BH() )
+      return failed( 66824, __LINE__ );
+    playerEvents.fateCredited.publish( { *pPlayer, fate } );
+    playerEvents.fateCredited.publish( { *pPlayer, fate } );
+    if( quest.getSeq() != 255 || quest.getUI8BH() != 1 )
+      return failed( 66824, __LINE__ );
+  }
+
+  // Reyner must receive the letter before the duty can be offered.
+  quest = Quest( static_cast< uint16_t >( 66080 ), 1, 0 );
+  quest.setUI8BH( 1 );
+  if( !speak( 66080, 1003282, 2, 0 ) || quest.getSeq() != 1 || !quest.getUI8BH() ||
+      !speak( 66080, 1003282, 2, 1 ) || !pPlayer->getEvent( 66080 ) || !pPlayer->getEvent( 66080 )->acceptsReturn( 3 ) )
+    return failed( 66080, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 66080, 3, 0, 0, {} );
+  if( quest.getSeq() != 2 || quest.getUI8BH() || !speak( 66080, 1003283, 4, 0 ) || quest.getSeq() != 2 )
+    return failed( 66080, __LINE__ );
+
+  // One emote per worker. Repeating an emote must not fill another worker's slot.
+  const uint32_t emoteId = 65762;
+  auto script = scripts.getScript< ScriptAPI::QuestScript >( emoteId );
+  quest = Quest( static_cast< uint16_t >( emoteId ), 1, 0 );
+  script->onEmote( quest, 1003681, 11, *pPlayer );
+  if( pPlayer->getEvent( emoteId ) || quest.getUI8AL() )
+    return failed( emoteId, __LINE__ );
+  for( uint8_t i = 1; i <= 4; ++i )
+  {
+    events.eventStart( *pPlayer, 1003680 + i, emoteId, Event::EventHandler::Nest, 0, 0 );
+    script->onEmote( quest, 1003680 + i, 12, *pPlayer );
+    events.handleReturnEventScene( *pPlayer, emoteId, i, 0, 0, {} );
+    script->onEmote( quest, 1003680 + i, 12, *pPlayer );
+    if( i < 4 && ( !quest.getBitFlag8( i ) || quest.getUI8AL() != i || pPlayer->getEvent( emoteId ) ) )
+      return failed( emoteId, __LINE__ );
+  }
+  if( quest.getSeq() != 255 || quest.getUI8AL() || quest.getBitFlag8( 1 ) )
+    return failed( emoteId, __LINE__ );
+
+  // A Sheepish Request counts four kills. Another player's private spawn is ineligible.
+  auto zone = territories.getTerritoryByTypeId( 134 );
+  if( !zone )
+    return failed( 65652, __LINE__ );
+  auto enemy = zone->createBNpcFromLayoutIdNoPush( 3929379, 0, Common::BNpcType::Enemy );
+  if( !enemy || enemy->getBNpcBaseId() != 338 )
+    return failed( 65652, __LINE__ );
+  quest = Quest( static_cast< uint16_t >( 65652 ), 1, 0 );
+  if( !speak( 65652, 1003603, 2, 0 ) || quest.getSeq() != 2 )
+    return failed( 65652, __LINE__ );
+  auto hunt = scripts.getScript< ScriptAPI::QuestScript >( 65652 );
+  enemy->setTriggerOwnerId( pPlayer->getId() + 1 );
+  hunt->onBNpcKill( quest, *enemy, *pPlayer );
+  if( quest.getUI8AL() )
+    return failed( 65652, __LINE__ );
+  enemy->setTriggerOwnerId( 0 );
+  for( uint8_t i = 0; i < 4; ++i )
+    hunt->onBNpcKill( quest, *enemy, *pPlayer );
+  if( quest.getSeq() != 255 || quest.getUI8BH() != 4 || !speak( 65652, 1000959, 3, 0 ) || quest.getSeq() != 255 )
+    return failed( 65652, __LINE__ );
+
+  // Burning Up the Quarter Malm requires three Snap Punch hits on Qiqirn.
+  zone = territories.getTerritoryByTypeId( 148 );
+  if( !zone )
+    return failed( 66091, __LINE__ );
+  auto pQiqirn = zone->createBNpcFromLayoutIdNoPush( 1411238, 0, Common::BNpcType::Enemy );
+  if( !pQiqirn || pQiqirn->getBNpcBaseId() != 771 )
+    return failed( 66091, __LINE__ );
+
+  auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
+  auto hit = [&]( uint32_t actionId, const Entity::BNpcPtr& pTarget ) {
+    Action::Action action( pPlayer, actionId, 0 );
+    action.getHitCharas().push_back( pTarget );
+    scriptMgr.onAfterBuildEffect( action );
+  };
+  for( uint32_t id : { 66091, 66234 } )
+  {
+    quest = Quest( static_cast< uint16_t >( id ), 3, 0 );
+    hit( 53, pQiqirn );
+    hit( 56, enemy );
+    pQiqirn->setTriggerOwnerId( pPlayer->getId() + 1 );
+    hit( 56, pQiqirn );
+    pQiqirn->setTriggerOwnerId( 0 );
+    if( quest.getSeq() != 3 || quest.getUI8BH() )
+      return failed( id, __LINE__ );
+    hit( 56, pQiqirn );
+    hit( 56, pQiqirn );
+    if( quest.getSeq() != 3 || quest.getUI8BH() != 2 )
+      return failed( id, __LINE__ );
+    hit( 56, pQiqirn );
+    if( quest.getSeq() != 255 )
+      return failed( id, __LINE__ );
+  }
+
+  Logger::info( "{} regional quest offers, travel ranges, emotes, action hits, hunt credit and delivery cancellation passed", tested );
+  return true;
+}

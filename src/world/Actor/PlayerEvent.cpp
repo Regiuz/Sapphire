@@ -115,6 +115,9 @@ bool Player::performResting()
 
   if( m_hp < getMaxHp() )
   {
+    const auto recovery = getModifier( Common::ParamModifier::MissingHpRegen );
+    if( recovery > 0 )
+      addHp += static_cast< uint32_t >( ( getMaxHp() - m_hp ) * recovery / 100.f );
 
     if( m_hp + addHp < getMaxHp() )
       m_hp += addHp;

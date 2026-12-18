@@ -1,4 +1,5 @@
 #include "TestSuites.h"
+#include "SimulationClock.h"
 #include "FateSmokeTest.h"
 
 #include <Logging/Logger.h>
@@ -37,12 +38,13 @@ namespace
 
     Logger::info( "Testing companion navigation and party behavior" );
     Common::Vector3 start{};
-    return testNavigation( start ) && testParty( start );
+    return testNavigation( start ) && testParty( start ) && simulateQuestBattles() && auditQuests();
   }
 }// namespace
 
 int main( int32_t argc, char* argv[] )
 {
+  Common::Service< Common::Util::TimeSource >::set< Tests::SimulationClock >();
   Logger::init( "log/xiv_offline_tests" );
   if( !Common::isOfflineSession() )
   {

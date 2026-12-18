@@ -100,7 +100,8 @@ public:
       pEncounter->removeBNpcs( true );
       if( args.contains( "weather" ) )
         pBattle->setWeatherOverride( static_cast< Common::Weather >( args.at( "weather" ).get< uint8_t >() ) );
-      pBattle->playTransition( args.at( "scene" ).get< uint16_t >(), args.at( "sequence" ).get< uint8_t >() );
+      pBattle->playTransition( args.at( "scene" ).get< uint16_t >(), args.at( "sequence" ).get< uint8_t >(),
+                               args.value( "warpRange", 0u ) );
     }
   }
 

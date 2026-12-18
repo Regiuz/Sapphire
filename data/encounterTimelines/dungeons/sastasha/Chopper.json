@@ -70,7 +70,7 @@
               "id": 1,
               "loopCount": 1,
               "loopType": "infinite",
-              "name": "Schedule 1",
+              "name": "Charged Whisker",
               "timepoints": [
                 {
                   "data": {
@@ -84,10 +84,11 @@
                   },
                   "description": "",
                   "id": 1,
-                  "startTime": 10000,
+                  "startTime": 11000,
                   "type": "castAction"
                 }
-              ]
+              ],
+              "loopIntervalMs": 12000
             }
           ],
           "triggers": []

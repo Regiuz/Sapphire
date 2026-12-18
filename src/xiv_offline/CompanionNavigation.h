@@ -25,6 +25,15 @@ namespace Sapphire::World
     static constexpr float companionRadius = 0.36f;
 
   public:
+    struct Region
+    {
+      enum class Rule { StayInside, StayOutside, BreakSight };
+      Rule rule;
+      Position center;
+      float radius;
+      uint64_t marked{ 0 };
+    };
+
     struct Obstacle {
       Position center;
       float radius;
@@ -60,7 +69,10 @@ namespace Sapphire::World
     std::unique_ptr< dtCrowd > m_pCrowd;
     std::vector< Obstacle > m_obstacles;
     std::vector< std::weak_ptr< Action::Action > > m_hazards;
-    bool unsafe( const Position& position ) const;
+    std::array< uint64_t, Common::OfflineRoster::suggestions.size() > m_actorIds{};
+    std::vector< Region > m_regions;
+    bool hasHazards() const { return !m_hazards.empty() || !m_regions.empty(); }
+    bool unsafe( const Position& position, size_t slot ) const;
     uint64_t m_lastUpdate = 0;
     Common::Navi::GroundMesh m_ground;
     dtNavMeshQuery m_query;
@@ -89,6 +101,8 @@ namespace Sapphire::World
     float getSpeed( size_t slot ) const;
     void update( uint64_t tickCount, std::vector< Obstacle > obstacles,
                  std::vector< std::weak_ptr< Action::Action > > hazards = {} );
+    void setActorId( size_t slot, uint64_t id ) { m_actorIds.at( slot ) = id; }
+    void setRegions( std::vector< Region > regions ) { m_regions = std::move( regions ); }
     bool planEscape( size_t slot, const Position& position );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
                Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false,

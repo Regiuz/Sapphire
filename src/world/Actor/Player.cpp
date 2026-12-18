@@ -21,6 +21,7 @@
 #include "Manager/MapMgr.h"
 #include "Manager/MgrUtil.h"
 #include "Manager/ActionMgr.h"
+#include "Action/ItemAction.h"
 
 #include "Territory/InstanceContent.h"
 #include "Territory/InstanceObjectCache.h"
@@ -127,7 +128,7 @@ Player::Player() :
 
   memset( m_name, 0, sizeof( m_name ) );
   memset( m_searchMessage, 0, sizeof( m_searchMessage ) );
-  std::fill( std::begin( m_questTracking ), std::end( m_questTracking ), 0 );
+  m_questTracking.fill( -1 );
   writeCondition( m_condition, PlayerCondition::OutOfCombat, true );
   std::fill( std::begin( m_classArray ), std::end( m_classArray ), 0 );
   std::fill( std::begin( m_expArray ), std::end( m_expArray ), 0 );
@@ -400,6 +401,8 @@ void Player::calculateStats()
   auto pShield = pOffHand ? exdData.getRow< Excel::Item >( pOffHand->getId() ) : nullptr;
   setStatValue( BaseParam::BlockRate, pShield ? pShield->data().ShieldBlockRate : 0 );
   setStatValue( BaseParam::BlockStrength, pShield ? pShield->data().ShieldRate : 0 );
+
+  World::Action::ItemAction::applyBonuses( *this );
 
   auto mainHand = getItemAt( Common::GearSet0, Common::GearSetSlot::MainHand );
   if( !mainHand )
@@ -1327,23 +1330,23 @@ uint32_t Player::getPersistentEmote() const
 
 void Player::autoAttack( CharaPtr pTarget )
 {
-  auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
+  auto pWeapon = getEquippedWeapon();
+  if( !pWeapon || !pTarget || !isAlive() || !pTarget->isAlive() || hasAction() ||
+      !isHostile( *pTarget ) || !canResolveAction( *pTarget, false ) ||
+      hasStatusEffectByFlag( StatusEffectFlag::LockActions ) || hasStatusEffectByFlag( StatusEffectFlag::LockControl ) )
+    return;
+
+  const auto category = pWeapon->getCategory();
+  const bool ranged = category == ItemUICategory::ArchersArm || category == ItemUICategory::MachinistsArm;
+  const auto range = ( ranged ? 25.f : 3.f ) + pTarget->getRadius() + getRadius() * 0.5f;
+  const auto distance = Common::Util::distance( getPos(), pTarget->getPos() );
+  // Melee auto-attacks required facing the target until patch 3.4.
+  if( distance > range || ( !ranged && distance > 0.01f && !isFacingTarget( *pTarget, 0.f ) ) )
+    return;
+
   auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto pZone = teriMgr.getTerritoryByGuId( getTerritoryId() );
-
-  auto mainWeap = getItemAt( Common::GearSet0, Common::GearSetSlot::MainHand );
-
-  auto weaponType = mainWeap->getCategory();
-  uint32_t attackId = 7;
-  if( weaponType == ItemUICategory::ArchersArm || weaponType == ItemUICategory::MachinistsArm )
-    attackId = 8;
-
-  auto& RNGMgr = Common::Service< Common::Random::RNGMgr >::ref();
-  auto variation = static_cast< uint32_t >( RNGMgr.getRandGenerator< float >( 0, 3 ).next() );
-
-  actionMgr.handleTargetedAction( *this, attackId, pTarget->getId(), 0 );
-
+  actionMgr.handleTargetedAction( *this, ranged ? 8 : 7, pTarget->getId(), 0 );
+  setLastAttack( Common::Util::getTimeMs() );
 }
 
 

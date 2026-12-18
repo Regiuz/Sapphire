@@ -153,6 +153,9 @@ namespace Sapphire::Entity
 
     void onDeath() override;
 
+    void setCombatProfile( uint32_t autoAttackId, float range );
+    uint32_t getAutoAttackId() const { return m_autoAttackId; }
+    float getCombatRange() const { return m_combatRange; }
     void autoAttack( CharaPtr pTarget ) override;
 
     uint32_t getTimeOfDeath() const;
@@ -223,6 +226,8 @@ namespace Sapphire::Entity
   private:
     uint32_t m_bNpcBaseId;
     uint32_t m_bNpcNameId;
+    uint32_t m_autoAttackId{ 7 };
+    float m_combatRange{ 3.f };
     uint64_t m_weaponMain;
     uint64_t m_weaponSub;
     uint8_t m_aggressionMode;

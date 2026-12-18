@@ -27,7 +27,27 @@ Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per 
 
 ## Territory timelines and waves
 
-Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first matching `ambientActions` rule for a BNpc name ID and HP threshold controls its action, range and cooldown. Cooldowns are per entity.
+Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first ready `ambientActions` rule for a BNpc name ID and HP band controls its action.
+
+A territory timeline can also set `combatProfiles` for existing enemies and later spawns. Each entry has a unique `nameId`, an `autoAttackId` (use `null` to suppress weapon swings), and an optional `range` in yalms. The combat controller adds both hitbox radii to this distance. Keep the stopping distance within the reach of the skills in the rotation. Actors without a profile keep the default swing and three-yalm reach.
+
+In a retreat encounter, set `binding.remainOnSuccess` on a supporting actor that should keep fighting after the boss leaves. Success releases the actor into the territory with its existing enmity. A wipe before retreat still cleans up the actor. Put skills that should continue after release in the territory timeline.
+
+The Sastasha [Chopper casts](https://www.youtube.com/watch?v=UKt8rJMzlpA&t=436s) are about twelve seconds apart. [Madison's hounds](https://www.youtube.com/watch?v=UKt8rJMzlpA&t=806s) continue fighting past his retreat. The recording and the supplied combat capture are from later versions. The 3.3 Action sheet provides the targeting, cast times and recasts. The schedules, the Shalloweye's low-health trigger and the preferred ranged distance are estimates. Weapon attacks 870 through 873 retain the previous base swing potency.
+
+Each rule accepts either an `actionId` or a repeating `rotation` of action IDs.
+For example, the following rule starts a three-step melee rotation.
+
+```json
+{"nameId": 619, "rotation": [53, 54, 56], "initialDelayMs": 0, "cooldownMs": 2500, "range": 4}
+```
+
+The delay starts on the first eligible combat update. Without an explicit delay,
+one-shot rules start immediately and repeating rules wait half their cooldown.
+A rotation cannot be marked `once`. Each spawn tracks its own step and next
+eligible time per rule. Only an accepted action advances the rotation.
+The interval is at least the action sheet recast. The normal action manager
+handles costs, casts, interrupts and effects.
 
 An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each clam opens every 11 seconds, remains vulnerable for four seconds and stops on death. Each clam uses a single spawner with four position offsets and no subactors. This timepoint releases up to two seekers on opening.
 
@@ -68,6 +88,40 @@ Use a territory timeline with ambient completion and a `director` phase list.
 The `allDefeated` trigger takes an array of BNpc names in `paramData.actors`.
 Every named participant must have spawned and died. Trigger IDs set priority
 within a phase, so the protection failure in Leia's Legacy precedes victory.
+
+A quest battle can opt into `dutySupport` at the root of its definition.
+Each of `tank`, `healer` and `damage` is optional and supplies a `statusId`.
+The optional `damageDealt` and `damageTaken` fields are percentage changes.
+For example, `-30` for damage taken retains 70% of the mitigated hit.
+`missingHpRegen` restores a percentage of missing HP on the normal player tick.
+The director removes only its own effect on completion, failure or departure.
+The `playerHasStatus` trigger reads `paramData.statusId` on the duty participant.
+See [To Guard a Guardian](../data/encounterTimelines/questbattles/ToGuardaGuardian.json).
+
+### Battle dialogue
+
+Use a `battleTalk` timepoint with a director and a named speaker in the
+timeline. The speaker must have spawned when the line fires. For a line
+without a speaker, set `talkerActorName` to an empty string. The handler
+on the client resolves the row against the current director.
+
+```json
+{
+  "type": "battleTalk",
+  "startTime": 2000,
+  "data": {
+    "battleTalkId": 173, "kind": 2, "length": 3500,
+    "nameId": 617, "talkerActorName": "Mage", "params": []
+  }
+}
+```
+
+Omit `params` or pass an empty list for zero arguments. A single zero in
+the list counts as one argument. The 3.3 client reads the count at IPC
+offset 0x30 and the values from 0x34. Use up to eight 32-bit values.
+The packet wrapper selects the smallest supported capacity of 2, 4 or 8.
+
+### Quest battle objectives
 
 The `QuestBattleObjectives` mechanic provides four operations.
 
@@ -130,3 +184,27 @@ Both clients take the display slot from byte 45 of the create payload, deduplica
 ## Verification
 
 Run `test.cmd` from the XIV Offline checkout. The [test runner](../tests/xiv_offline) exercises the [Gridania solo duties](gridania-quests.md#solo-duties), rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.
+
+## Companion responses
+
+Version 31 action entries can add an optional `party` object. Use it only
+when the mechanic and its targeting have been verified.
+
+| Object | Response during the cast |
+| --- | --- |
+| `{"response":"stack","radius":5}` | Move inside the marked member's radius |
+| `{"response":"spread","radius":5}` | Move outside the marked member's radius |
+| `{"response":"cover"}` | Seek a walkable point out of sight of the caster |
+
+Stack and spread need a non-self target and a positive radius up to 50.
+The marked member remains free to dodge. Cover uses the navigation provider's
+line of sight as an approximation. These instructions affect positioning only.
+The timeline or action must already resolve the corresponding effect. Ordinary
+area attacks still use action geometry. No stack, spread or cover calls are
+assigned to live encounters by default.
+
+An announced arena collapse constrains movement before damage begins. Captive
+companions cannot act. When a device wave is ready, one available damage dealer
+approaches the object and attempts the same activation as a player within three
+yalms and line of sight. A player can activate it first. No dungeon IDs or
+object names are needed in party logic.

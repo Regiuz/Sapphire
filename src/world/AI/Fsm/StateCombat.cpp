@@ -86,7 +86,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
       dtRot = 300;
 
     float targetRadius = pHatedActor->getRadius();
-    float stopDistance = targetRadius + bnpc.getNaviTargetReachedDistance() + 3.0f;
+    float stopDistance = targetRadius + bnpc.getNaviTargetReachedDistance() + bnpc.getCombatRange();
     float startDistance = stopDistance + 0.5f;
 
     bool isPathing = bnpc.getNaviIsPathing();

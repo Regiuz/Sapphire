@@ -28,6 +28,7 @@
 #include "Action/Action.h"
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
+#include "Actor/EventObject.h"
 #include "Actor/Player.h"
 #include "CompanionCombat.h"
 #include "Encounter/Encounter.h"
@@ -281,6 +282,88 @@ namespace Sapphire::World::OfflinePartyDetail
     return result;
   }
 
+  // Snapshot active mechanics once per party update. Only one damage dealer
+  // leaves the group for a device, and a player can still use it first.
+  struct EncounterPlan
+  {
+    using Region = CompanionNavigation::Region;
+    std::vector< Region > regions;
+    std::vector< Encounter::EncounterPtr > encounters;
+    std::vector< std::weak_ptr< Action::Action > > hazards;
+    Encounter::EncounterPtr pDeviceEncounter;
+    Entity::EventObjectPtr pDevice;
+
+    void collect( const Roster& state, const Entity::Player& owner )
+    {
+      auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( state.territory );
+      auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
+      if( !pInstance )
+        return;
+
+      const auto add = [ & ]( const Encounter::EncounterPtr& pEncounter ) {
+        if( !pEncounter || pEncounter->getStatus() != Encounter::EncounterStatus::ACTIVE ||
+            std::find( encounters.begin(), encounters.end(), pEncounter ) != encounters.end() )
+          return;
+
+        encounters.push_back( pEncounter );
+        if( const auto radius = pEncounter->getSafeRadius(); radius > 0.f )
+          regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), radius } );
+
+        auto pObject = pEncounter->getAvailableDevice();
+        if( !pDevice && pObject && Common::Util::distance( owner.getPos(), pObject->getPos() ) <= 30.f )
+        {
+          pDeviceEncounter = pEncounter;
+          pDevice = pObject;
+        }
+      };
+      add( pInstance->getControllerEncounter() );
+      for( const auto& [ name, pEncounter ] : pInstance->getEncounters() )
+        add( pEncounter );
+    }
+
+    bool isCaptive( const Entity::Player& member ) const
+    {
+      return std::any_of( encounters.begin(), encounters.end(), [ & ]( const auto& pEncounter ) {
+        return pEncounter->isCaptive( member );
+      } );
+    }
+
+    void considerCast( const Roster& state, Entity::Player& owner, const Entity::BNpc& source,
+                       const Action::ActionPtr& pAction )
+    {
+      if( !pAction || pAction->isInterrupted() || !pAction->hasCastTime() )
+        return;
+
+      for( const auto& pEncounter : encounters )
+      {
+        const auto instruction = pEncounter->getPartyInstruction( source, pAction->getId() );
+        if( instruction.response == Encounter::PartyResponse::None )
+          continue;
+        if( instruction.response == Encounter::PartyResponse::Cover )
+        {
+          regions.push_back( { Region::Rule::BreakSight, source.getPos(), 0.f } );
+          return;
+        }
+
+        // Follow the marked party member, including actors outside the territory cell list.
+        const auto target = pAction->getTargetId();
+        auto pMarked = owner.getId() == target ? owner.getAsPlayer() : nullptr;
+        for( const auto& other : state.companions )
+          if( other.visible && other.pActor && other.pActor->getId() == target )
+            pMarked = other.pActor;
+        if( pMarked && pMarked->isAlive() )
+        {
+          const auto rule = instruction.response == Encounter::PartyResponse::Stack ?
+                              Region::Rule::StayInside : Region::Rule::StayOutside;
+          regions.push_back( { rule, pMarked->getPos(), instruction.radius, target } );
+          return;
+        }
+      }
+      if( pAction->isAreaAttack() )
+        hazards.emplace_back( pAction );
+    }
+  };
+
   bool isDutyObjective( const Roster& state, const Entity::BNpc& actor )
   {
     if( !state.inDuty )
@@ -502,14 +585,8 @@ void OfflineParty::prepareGear()
 {
   if( !enabled )
     return;
-  auto path = partyFolder + "equipment-33.tsv";
-  std::ifstream cache( path );
-  std::string version;
-  if( !( cache >> version ) || version != "XIVKIT2" )
-  {
-    cache.close();
-    CompanionGear::exportCatalogue( path );
-  }
+  // The job kits can change with server rules even when the file format stays the same.
+  CompanionGear::exportCatalogue( partyFolder + "equipment-33.tsv" );
 }
 
 void OfflineParty::updateGear( Entity::Player& owner, std::size_t slotIndex )
@@ -1398,11 +1475,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   };
   std::vector< CompanionNavigation::Obstacle > obstacles;
   size_t engaged = 0;
-  std::vector< std::weak_ptr< Action::Action > > hazards;
-  const auto considerCast = [&]( const Action::ActionPtr& pAction ) {
-    if( pAction && pAction->isAreaAttack() )
-      hazards.emplace_back( pAction );
-  };
+  EncounterPlan plan;
+  if( state.inDuty && !waiting )
+    plan.collect( state, owner );
+
   obstacles.reserve( owner.m_inRangeBNpc.size() );
   for( const auto& pMob : owner.m_inRangeBNpc )
   {
@@ -1426,9 +1502,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         else if( engagedWithParty( state, owner, *pMob ) && prefer( pMob, pAssist ) )
           pAssist = pMob;
       }
-      considerCast( pMob->getCurrentAction() );
+      plan.considerCast( state, owner, *pMob, pMob->getCurrentAction() );
       for( const auto& subActor : pMob->getSubActors() )
-        considerCast( subActor.pAction );
+        plan.considerCast( state, owner, *pMob, subActor.pAction );
     }
     if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
         pMob->getId() == owner.getTargetId() &&
@@ -1439,7 +1515,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   }
   if( !pSelected )
     pSelected = pAssist;
-  state.pNavigation->update( tickCount, std::move( obstacles ), std::move( hazards ) );
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    const auto& pActor = state.companions[ i ].pActor;
+    state.pNavigation->setActorId( i, pActor ? pActor->getId() : 0 );
+  }
+  state.pNavigation->setRegions( std::move( plan.regions ) );
+  state.pNavigation->update( tickCount, std::move( obstacles ), std::move( plan.hazards ) );
 
   CompanionReactions reactions;
   std::set< uint32_t > cleansing;
@@ -1457,7 +1539,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       companion.leaveCombat();
       continue;
     }
-    if( pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
+    if( plan.isCaptive( *pMember ) || pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
         ( pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) &&
           pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ) )
     {
@@ -1599,13 +1681,16 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     auto pAlly = pFallen ? pFallen : pCleanse ? pCleanse : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
     const bool approachLeader = support && companion.visible && pAlly != pMember &&
                                 !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
-    const bool trackEnemy = hasEnemy && !approachLeader;
+    const bool operate = plan.pDevice && fighting && !evading && !support && companion.visible &&
+                         !pMember->hasAction() && ( !hasEnemy || action == OfflineRoster::Attack || automatic ) &&
+                         OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage;
+    const bool trackEnemy = hasEnemy && !approachLeader && !operate;
     const bool tanking = trackEnemy && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank &&
                          pEnemy->hateListGetHighest() == pMember && !pEnemy->hasAction();
-    const auto focus = trackEnemy ? pEnemy->getPos() : anchor;
+    const auto focus = operate ? plan.pDevice->getPos() : trackEnemy ? pEnemy->getPos() : anchor;
     const auto range = trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
     auto facing = Action::Facing::Any;
-    if( attacking && !evading && !OfflineRoster::isRanged( member.job ) && !pObjective &&
+    if( attacking && !operate && !evading && !OfflineRoster::isRanged( member.job ) && !pObjective &&
         OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage && pEnemy->hateListGetHighest() != pMember )
     {
       // Plan during the recast, without delaying a usable skill if the flank is blocked.
@@ -1620,7 +1705,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       }
     }
     Common::Vector3 dest{};
-    if( !state.pNavigation->step( i, tickCount, anchor, focus, range, dest, member.distance,
+    if( !state.pNavigation->step( i, tickCount, anchor, focus, operate ? 1.5f : range, dest, member.distance,
                                   trackEnemy ? pEnemy->getRadius() : 0.f, tanking, facing,
                                   trackEnemy ? pEnemy->getRot() : 0.f ) )
     {
@@ -1673,6 +1758,16 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                                                      0, 0, 0, 0, targetId );
     }
 
+    if( operate )
+    {
+      pMember->setAutoattack( false );
+      if( Common::Util::distance( pMember->getPos(), focus ) <= 3.f &&
+          state.pNavigation->hasLineOfSight( pMember->getPos(), focus ) )
+        plan.pDeviceEncounter->activateDevice( plan.pDevice->getName() );
+      plan.pDevice.reset();
+      continue;
+    }
+
     if( waiting || evading || reacting || !pMember->isAlive() ||
         ( !pFallen && ( !owner.isAlive() || action == OfflineRoster::Wait ) ) )
       continue;
@@ -1692,7 +1787,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     auto& actionMgr = Common::Service< Manager::ActionMgr >::ref();
     if( automatic && !OfflineRoster::isCaster( member.job ) && tickCount >= companion.nextSwing )
     {
-      actionMgr.handleTargetedAction( *pMember, OfflineRoster::isRanged( member.job ) ? 8 : 7, targetId, 0 );
+      pMember->autoAttack( pTarget );
       companion.nextSwing = tickCount + pWeapon->getDelay();
     }
     if( tickCount < companion.nextAction || ( attacking && tickCount < companion.nextAttackCheck ) )

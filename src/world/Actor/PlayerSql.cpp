@@ -121,10 +121,14 @@ bool Player::loadFromDb( uint64_t characterId )
   memcpy( reinterpret_cast< char* >( m_howTo.data() ), howTo.data(), howTo.size() );
 
   auto questCompleteFlags = res->getBlobVector( "QuestCompleteFlags" );
-  memcpy( reinterpret_cast< char* >( m_questCompleteFlags.data() ), questCompleteFlags.data(), questCompleteFlags.size() );
+  m_questCompleteFlags.fill( 0 );
+  std::copy_n( questCompleteFlags.begin(), std::min( questCompleteFlags.size(), m_questCompleteFlags.size() ),
+               m_questCompleteFlags.begin() );
 
   auto questTracking = res->getBlobVector( "QuestTracking" );
-  memcpy( reinterpret_cast< char* >( m_questTracking.data() ), questTracking.data(), questTracking.size() );
+  m_questTracking.fill( -1 );
+  if( questTracking.size() == sizeof( m_questTracking ) )
+    std::memcpy( m_questTracking.data(), questTracking.data(), sizeof( m_questTracking ) );
 
   auto aetheryte = res->getBlobVector( "Aetheryte" );
   memcpy( reinterpret_cast< char* >( m_aetheryte.data() ), aetheryte.data(), aetheryte.size() );
@@ -223,9 +227,22 @@ bool Player::loadActiveQuests()
     quest.setUI8D( res->getUInt8( 9 ) );
     quest.setUI8E( res->getUInt8( 10 ) );
     quest.setUI8F( res->getUInt8( 11 ) );
+    if( !quest.getId() || !quest.getSeq() || hasQuest( quest.getId() ) || m_quests[ slotId ].getId() )
+    {
+      Logger::warn( "Ignoring invalid quest {} in slot {} for character {}", quest.getId(), slotId, m_characterId );
+      continue;
+    }
     m_quests[ slotId ] = quest;
   }
 
+  // Preserve deliberately untracked quests. Old saves can contain five copies of slot zero.
+  const auto tracked = m_questTracking;
+  m_questTracking.fill( -1 );
+  for( const auto slot : tracked )
+  {
+    if( slot >= 0 && slot < static_cast< int16_t >( m_quests.size() ) )
+      addQuestTracking( static_cast< uint8_t >( slot ) );
+  }
   return true;
 
 }

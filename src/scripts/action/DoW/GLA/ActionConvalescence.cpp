@@ -28,14 +28,13 @@ public:
     auto pActionBuilder = action.getActionResultBuilder();
 
     auto percentage = Percentage;
-    if( ( pSource->getClass() == Common::ClassJob::Gladiator || pSource->getClass() == Common::ClassJob::Paladin ) && pSource->getLevel() >= 32 )// Todo: check for parity
+    if( ( pSource->getClass() == Common::ClassJob::Gladiator || pSource->getClass() == Common::ClassJob::Paladin ) &&
+        pSource->getEffectiveLevel() >= 32 )
       percentage += 10;
-
-    auto currentPercent = pSource->getModifier( Common::ParamModifier::HealingMagicRecoveryPercent ); // Todo: correct paramMod??
 
     pActionBuilder->applyStatusEffectSelf( ConvalescenceStatus, ( Duration * 1000 ), 0,
       {
-        StatusModifier{ Common::ParamModifier::HealingMagicRecoveryPercent, ( static_cast< int >( std::floor( currentPercent + 20 ) ) ) }
+        StatusModifier{ Common::ParamModifier::HealingMagicRecoveryPercent, percentage }
       },
       Flags, true );
   }

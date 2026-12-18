@@ -29,12 +29,12 @@ namespace Sapphire::World::Manager
     bool cacheActionShapeLut();
 
     void handleItemManipulationAction( Entity::Player& player, uint32_t actionId, uint16_t requestId );
-    void handleTargetedAction( Entity::Chara& chara, uint32_t actionId, uint64_t targetId, uint16_t requestId,
+    bool handleTargetedAction( Entity::Chara& chara, uint32_t actionId, uint64_t targetId, uint16_t requestId,
                                uint16_t fallbackPotency = 0 );
     void handlePlacedAction( Entity::Chara& chara, uint32_t actionId, Common::Vector3 pos, uint16_t requestId, uint64_t targetId = Common::INVALID_GAME_OBJECT_ID64 );
 
-    void handleItemAction( Entity::Player& player, uint32_t itemId, std::shared_ptr< Excel::ExcelStruct< Excel::ItemAction > > itemActionData,
-                           uint16_t itemSourceSlot, uint16_t itemSourceContainer );
+    void handleItemAction( Entity::Player& player, uint32_t itemKey, uint16_t itemSourceSlot,
+                           uint16_t itemSourceContainer, uint16_t requestId );
 
     void handleEventItemAction( Entity::Player& player, uint32_t itemId,
                                 std::shared_ptr< Excel::ExcelStruct< Excel::EventItem > > itemActionData, uint32_t sequence, uint64_t targetId );
@@ -50,7 +50,7 @@ namespace Sapphire::World::Manager
                                uint32_t targetId, const Common::Vector3& targetPos );
 
   private:
-    void bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction, std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData, Action::ActionPtr* pSlot = nullptr );
+    bool bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction, std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData, Action::ActionPtr* pSlot = nullptr );
 
     // item action handlers
     void handleItemActionVFX( Entity::Player& player, uint32_t itemId, uint16_t vfxId );

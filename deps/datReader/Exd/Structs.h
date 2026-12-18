@@ -121,20 +121,20 @@ namespace Excel
     uint8_t CondGrandCompany;
     uint8_t Role;
     int8_t SpecialBonusValue[6];
-    bool ConditionRace[5];
-    uint8_t DisablePassedOthers : 1;
-    uint8_t OnlyOne : 1;
-    uint8_t DisableAbandon : 1;
-    uint8_t MateriaProhibition : 1;
-    uint8_t Crest : 1;
-    uint8_t Stain : 1;
-    uint8_t Lot : 1;
+    bool ConditionRace[6];
     uint8_t HQ : 1;
-    uint8_t padding1 : 4;
-    uint8_t MateriaEffectOnlyInPvP : 1;
-    uint8_t ConditionFemale : 1;
+    uint8_t Lot : 1;
+    uint8_t Stain : 1;
+    uint8_t Crest : 1;
+    uint8_t MateriaProhibition : 1;
+    uint8_t DisableAbandon : 1;
+    uint8_t OnlyOne : 1;
+    uint8_t DisablePassedOthers : 1;
     uint8_t ConditionMale : 1;
+    uint8_t ConditionFemale : 1;
+    uint8_t MateriaEffectOnlyInPvP : 1;
     uint8_t DisableSameAccount : 1;
+    uint8_t padding1 : 4;
   };
 
   /* 35156 */

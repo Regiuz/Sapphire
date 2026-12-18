@@ -79,7 +79,10 @@ bool Player::hasQuest( uint32_t questId )
 
 int8_t Player::getQuestIndex( uint16_t questId )
 {
-  for( size_t pos = 0; pos < 30; ++pos )
+  if( !questId )
+    return -1;
+
+  for( size_t pos = 0; pos < m_quests.size(); ++pos )
   {
     if( m_quests[ pos ].getId() == questId )
       return static_cast< int8_t >( pos );
@@ -89,6 +92,9 @@ int8_t Player::getQuestIndex( uint16_t questId )
 
 void Player::updateQuest( const World::Quest& quest )
 {
+  if( !quest.getId() )
+    return;
+
   if( hasQuest( quest.getId() ) )
   {
     uint8_t index = getQuestIndex( quest.getId() );
@@ -103,6 +109,9 @@ void Player::updateQuest( const World::Quest& quest )
 
 bool Player::addQuest( const World::Quest& quest )
 {
+  if( !quest.getId() || !quest.getSeq() || hasQuest( quest.getId() ) )
+    return false;
+
   int8_t idx = getFreeQuestSlot();
 
   if( idx == -1 )
@@ -149,7 +158,11 @@ int8_t Player::getFreeQuestSlot()
 
 void Player::addQuestTracking( uint8_t idx )
 {
-  for( int32_t ii = 0; ii < 5; ii++ )
+  if( idx >= m_quests.size() || !m_quests[ idx ].getId() ||
+      std::find( m_questTracking.begin(), m_questTracking.end(), idx ) != m_questTracking.end() )
+    return;
+
+  for( size_t ii = 0; ii < m_questTracking.size(); ++ii )
   {
     if( m_questTracking[ ii ] == -1 )
     {

@@ -251,7 +251,8 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "remainOnSuccess": true
       },
       "flags": [
         "NoRoam"
@@ -302,7 +303,8 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "remainOnSuccess": true
       },
       "flags": [
         "NoRoam"

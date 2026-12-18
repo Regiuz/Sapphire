@@ -4,8 +4,7 @@
 #include <Action/CommonAction.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
-#include <Math/CalcStats.h>
-#include <Actor/BNpc.h>
+#include <Actor/Player.h>
 #include <Util/UtilMath.h>
 
 using namespace Sapphire;
@@ -18,35 +17,40 @@ public:
   {
   }
 
-  static constexpr auto Radius = 15;
   static constexpr auto Duration = 1800;
   static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory );
 
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
     auto pSource = action.getSourceChara();
-    auto pCenter = action.getHitChara(); // Todo: this is always empty on players, why?
     auto pActionBuilder = action.getActionResultBuilder();
-
     if( !pActionBuilder )
       return;
 
-    if( !pCenter )
-      pCenter = pSource;
-
-    for( auto& pActor : pCenter->getInRangeActors( true ) )
+    const auto radius = action.getActionData()->data().EffectRange;
+    auto pCaster = pSource->getAsPlayer();
+    auto& targets = action.getHitCharas();
+    targets.clear();
+    for( const auto& pActor : pSource->getActionTargets( true ) )
     {
       auto pTarget = pActor->getAsChara();
-
-      if( !pTarget->isFriendly( *pSource ) )
+      if( !pTarget || !pTarget->isAlive() || !pSource->canResolveAction( *pTarget ) ||
+          !pTarget->isFriendly( *pSource ) ||
+          Common::Util::distance( pSource->getPos(), pTarget->getPos() ) > radius )
         continue;
 
-      if( Common::Util::distance( pSource->getPos(), pTarget->getPos() ) > Radius )
-        continue;
+      if( pCaster && pTarget != pSource )
+      {
+        auto pMember = pTarget->getAsPlayer();
+        if( !pMember || !pCaster->getPartyId() || pCaster->getPartyId() != pMember->getPartyId() )
+          continue;
+      }
 
+      targets.push_back( pTarget );
       pActionBuilder->applyStatusEffect( pTarget, ProtectCnjStatus, ( Duration * 1000 ), 0,
         {
-          StatusModifier{ Common::ParamModifier::DefensePercent, 10 }
+          StatusModifier{ Common::ParamModifier::DefensePercent, 15 },
+          StatusModifier{ Common::ParamModifier::MagicDefensePercent, 15 }
         },
         Flags, false, true );
     }

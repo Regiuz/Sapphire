@@ -63,6 +63,9 @@ namespace Sapphire::World::Tests
     events.playScene( player, talk, 3, 0 );
     if( player.isInCutscene() || !player.isOccupiedByEvent() )
       return false;
+    events.handleReturnEventScene( player, talk, 2, 0, 0, {} );
+    if( !player.getEvent( talk ) || !player.getEvent( talk )->acceptsReturn( 3 ) || !player.isOccupiedByEvent() )
+      return false;
     events.handleReturnEventScene( player, talk, 3, 0, 0, {} );
     if( player.isOccupiedByEvent() || !player.hasCondition( Flag::Casting ) || !player.hasCondition( Flag::BoundByDuty ) )
       return false;
@@ -89,6 +92,7 @@ namespace Sapphire::World::Tests
     if( !player.hasCondition( Flag::InQuestEvent ) )
       return false;
     events.eventStart( player, player.getId(), talk, Handler::Talk, 0, 0 );
+    events.playScene( player, talk, 1, 0 );
     events.handleReturnStringEventScene( player, talk, 1, "" );
     if( !player.hasCondition( Flag::InQuestEvent ) || player.hasCondition( Flag::InNpcEvent ) )
       return false;

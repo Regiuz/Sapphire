@@ -36,6 +36,20 @@
 
 namespace Sapphire::World::Encounter
 {
+  TimepointDataBattleTalk::TimepointDataBattleTalk( const nlohmann::json& data ) :
+    TimepointData( TimepointDataType::BattleTalk ),
+    m_battleTalkId( data.at( "battleTalkId" ).get< uint32_t >() ),
+    m_nameId( data.at( "nameId" ).get< uint32_t >() ),
+    m_talkerRef( data.at( "talkerActorName" ).get< std::string >() ),
+    m_length( data.at( "length" ).get< uint32_t >() ),
+    m_params( data.value( "params", std::vector< uint32_t >{} ) )
+  {
+    const auto& kind = data.at( "kind" );
+    if( !kind.is_number_integer() || kind < 0 || kind > UINT8_MAX || m_params.size() > 8 )
+      throw std::invalid_argument( "Invalid battle talk kind or argument count" );
+    m_kind = kind.get< uint8_t >();
+  }
+
   TimepointDataEObjTimeline::TimepointDataEObjTimeline( const nlohmann::json& data ) : TimepointData( TimepointDataType::SetEObjTimeline ),
                                                                                        m_target( data.at( "target" ).get< std::string >() )
   {
@@ -255,18 +269,10 @@ namespace Sapphire::World::Encounter
       break;
       case TimepointDataType::BattleTalk:
       {
-        auto& dataJ = json.at( "data" );
-        auto params = dataJ.at( "params" ).get< std::vector< uint32_t > >();
-
-        auto pBattleTalkData = std::make_shared< TimepointDataBattleTalk >( params );
-
-        pBattleTalkData->m_battleTalkId = dataJ.at( "battleTalkId" ).get< uint32_t >();
-        pBattleTalkData->m_kind = dataJ.at( "kind" ).get< uint32_t >();
-        pBattleTalkData->m_nameId = dataJ.at( "nameId" ).get< uint32_t >();
-        pBattleTalkData->m_talkerRef = dataJ.at( "talkerActorName" ).get< std::string >();
-        pBattleTalkData->m_length = dataJ.at( "length" ).get< uint32_t >();
-
-        m_pData = pBattleTalkData;
+        auto pTalk = std::make_shared< TimepointDataBattleTalk >( json.at( "data" ) );
+        if( !pTalk->m_talkerRef.empty() && actors.find( pTalk->m_talkerRef ) == actors.end() )
+          throw std::invalid_argument( "Unknown battle talk speaker " + pTalk->m_talkerRef );
+        m_pData = pTalk;
       }
       break;
 
@@ -946,35 +952,18 @@ namespace Sapphire::World::Encounter
       break;
       case TimepointDataType::BattleTalk:
       {
-        // todo: BattleTalk
-        auto pBtData = std::dynamic_pointer_cast< TimepointDataBattleTalk, TimepointData >( m_pData );
-        auto params = pBtData->m_params;
+        auto pTalk = std::static_pointer_cast< TimepointDataBattleTalk >( m_pData );
+        auto pDirector = pEncounter->getDirector();
+        auto pTalker = pack.getBNpcByRef( pTalk->m_talkerRef, pEncounter );
+        if( !pDirector || ( !pTalk->m_talkerRef.empty() && !pTalker ) )
+          break;
 
-        auto pHandler = pack.getBNpcByRef( pBtData->m_handlerRef, pEncounter );
-        auto pTalker = pack.getBNpcByRef( pBtData->m_talkerRef, pEncounter );
-
-        auto handlerId = pHandler ? pHandler->getId() : Common::INVALID_GAME_OBJECT_ID;
-        auto talkerId = pTalker ? pTalker->getId() : Common::INVALID_GAME_OBJECT_ID;
-
-        // todo: use Actrl EventBattleDialog = 0x39C maybe?,
-        auto& playerMgr = Common::Service< Sapphire::World::Manager::PlayerMgr >::ref();
-
-        // todo: this does not always need to be a director, and can also be an eventhandler
-        //       needs further investigation
-        Event::DirectorPtr pDirector = pEncounter->getDirector();
-
-        if( pDirector )
-          handlerId = pDirector->getDirectorId();
-
-        for( auto& player : pTeri->getPlayers() )
+        const auto talkerId = pTalker ? pTalker->getId() : Common::INVALID_GAME_OBJECT_ID;
+        for( const auto& [ id, pPlayer ] : pTeri->getPlayers() )
         {
-
-          auto& pPlayer = player.second;
           if( pPlayer )
-            playerMgr.sendBattleTalk( *pPlayer.get(), pBtData->m_battleTalkId, handlerId,
-                                      pBtData->m_kind, pBtData->m_nameId, talkerId, static_cast< uint32_t >( pBtData->m_length ),
-                                      params[ 0 ], params[ 1 ], params[ 2 ], params[ 3 ],
-                                      params[ 4 ], params[ 5 ], params[ 6 ], params[ 7 ] );
+            Manager::PlayerMgr::sendBattleTalk( *pPlayer, pTalk->m_battleTalkId, pDirector->getDirectorId(),
+                                                pTalk->m_kind, pTalk->m_nameId, talkerId, pTalk->m_length, pTalk->m_params );
         }
       }
       break;

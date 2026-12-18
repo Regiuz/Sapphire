@@ -441,15 +441,31 @@ namespace Sapphire::World::Encounter
     }
   }
 
-  bool Encounter::activateDevice( const std::string& name )
+  Entity::EventObjectPtr Encounter::getAvailableDevice() const
   {
-    if( m_status != EncounterStatus::ACTIVE || m_nextWave >= m_definition.waves.size() ||
-        name.empty() || m_definition.waves[ m_nextWave ].device != name || m_deviceActive )
-      return false;
+    if( m_status != EncounterStatus::ACTIVE || m_deviceActive || m_nextWave >= m_definition.waves.size() ||
+        m_completedWaves != m_nextWave )
+      return nullptr;
+
     const auto& wave = m_definition.waves[ m_nextWave ];
+    if( wave.device.empty() )
+      return nullptr;
     auto pSource = getBNpc( wave.source );
     if( !pSource || !pSource->isAlive() )
+      return nullptr;
+
+    auto pInstance = m_pTeri->getAsInstanceContent();
+    return pInstance ? pInstance->getEObjByName( wave.device ) : m_pTeri->getEObjByName( wave.device );
+  }
+
+  bool Encounter::activateDevice( const std::string& name )
+  {
+    auto pDevice = getAvailableDevice();
+    if( !pDevice || pDevice->getName() != name )
       return false;
+
+    const auto& wave = m_definition.waves[ m_nextWave ];
+    auto pSource = getBNpc( wave.source );
     for( auto layout : wave.layouts )
     {
       auto pNpc = spawnParticipant( layout );
@@ -685,6 +701,40 @@ namespace Sapphire::World::Encounter
     return pSource && pSource->isAlive() && pSource->getInvincibilityType() == Common::InvincibilityIgnoreDamage;
   }
 
+  bool Encounter::isCaptive( const Entity::Chara& actor ) const
+  {
+    return m_status == EncounterStatus::ACTIVE && m_pCaptive.lock().get() == &actor;
+  }
+
+  float Encounter::getSafeRadius() const
+  {
+    if( m_status != EncounterStatus::ACTIVE )
+      return 0.f;
+
+    // Plan for an announced collapse before the lethal boundary takes effect.
+    return m_shrinkAt ? m_pendingRadius : m_arenaRadius;
+  }
+
+  const Common::Vector3& Encounter::getArenaCenter() const
+  {
+    return m_position;
+  }
+
+  PartyInstruction Encounter::getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const
+  {
+    if( m_status != EncounterStatus::ACTIVE || getBNpc( actor.getLayoutId() ).get() != &actor )
+      return {};
+
+    const auto rules = m_definition.actions.find( actor.getBNpcNameId() );
+    if( rules != m_definition.actions.end() )
+    {
+      for( const auto& rule : rules->second )
+        if( std::find( rule.rotation.begin(), rule.rotation.end(), actionId ) != rule.rotation.end() )
+          return rule.party;
+    }
+    return {};
+  }
+
   void Encounter::updateBoundary( uint64_t time )
   {
     if( m_status != EncounterStatus::ACTIVE )
@@ -720,6 +770,7 @@ namespace Sapphire::World::Encounter
       return;
 
     m_nextActionUpdate = time + 500;
+    std::set< uint32_t > processed;
     auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
     for( const auto& [ id, pPlayer ] : m_pTeri->getPlayers() )
     {
@@ -732,7 +783,8 @@ namespace Sapphire::World::Encounter
           continue;
 
         auto rules = m_definition.actions.find( pEnemy->getBNpcNameId() );
-        if( rules == m_definition.actions.end() )
+        // An instant action must not open another turn for every nearby player.
+        if( rules == m_definition.actions.end() || !processed.insert( pEnemy->getId() ).second )
           continue;
         auto pTarget = pEnemy->hateListGetHighest();
         if( !pTarget || !pTarget->isAlive() )
@@ -745,22 +797,34 @@ namespace Sapphire::World::Encounter
             continue;
           if( pEnemy->getHpPercent() < rule.hpMin || pEnemy->getHpPercent() > rule.hpMax )
             continue;
-          auto& due = m_actionCooldowns[ ( static_cast< uint64_t >( pEnemy->getId() ) << 32 ) | index ];
-          if( !due )
-            due = rule.once ? time : time + rule.cooldownMs / 2;
-          if( time < due )
+          auto& state = m_actionStates[ ( static_cast< uint64_t >( pEnemy->getId() ) << 32 ) | index ];
+          if( !state.due )
+            state.due = time + rule.initialDelayMs.value_or( rule.once ? 0u : rule.cooldownMs / 2 );
+          if( time < state.due )
             continue;
           if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) <= rule.range + pEnemy->getRadius() + pTarget->getRadius() &&
               ( rule.targetSelf || pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
           {
-            auto pAction = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( rule.actionId );
+            const auto actionId = rule.rotation[ state.index ];
+            auto pAction = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( actionId );
             if( !pAction )
               continue;
 
+            const auto shape = static_cast< Common::CastType >( pAction->data().EffectType );
+            if( rule.targetSelf && ( shape == Common::CastType::Box || shape == Common::CastType::Cone ) &&
+                !pEnemy->hasFlag( Entity::TurningDisabled ) )
+            {
+              pEnemy->face( pTarget->getPos() );
+              pEnemy->sendPositionUpdate( time );
+            }
+
+            const auto targetId = rule.targetSelf ? pEnemy->getId() : pTarget->getId();
+            if( !actionMgr.handleTargetedAction( *pEnemy, actionId, targetId, 0, rule.fallbackPotency ) )
+              continue;
+
             const uint32_t recastMs = pAction->data().RecastTime * 100;
-            due = rule.once ? UINT64_MAX : time + std::max( rule.cooldownMs, recastMs );
-            actionMgr.handleTargetedAction( *pEnemy, rule.actionId, rule.targetSelf ? pEnemy->getId() : pTarget->getId(),
-                                            0, rule.fallbackPotency );
+            state.due = rule.once ? UINT64_MAX : time + std::max( rule.cooldownMs, recastMs );
+            state.index = ( state.index + 1 ) % rule.rotation.size();
             if( rule.arenaRadius )
             {
               m_pendingRadius = rule.arenaRadius;
@@ -958,7 +1022,7 @@ namespace Sapphire::World::Encounter
     m_spawnSlots.clear();
     if( removeBoss )
       m_bossBnpcs.clear();
-    m_actionCooldowns.clear();
+    m_actionStates.clear();
 
     for( auto it = m_bnpcs.begin(); it != m_bnpcs.end(); )
     {
@@ -1016,6 +1080,16 @@ namespace Sapphire::World::Encounter
 
     if( bind )
       bindActor( pBNpc );
+  }
+
+  void Encounter::applyCombatProfile( Entity::BNpc& actor ) const
+  {
+    if( actor.getFateId() || m_definition.combatProfiles.empty() )
+      return;
+
+    auto it = m_definition.combatProfiles.find( actor.getBNpcNameId() );
+    if( it != m_definition.combatProfiles.end() )
+      actor.setCombatProfile( it->second.autoAttackId, it->second.range );
   }
 
   Entity::BNpcPtr Encounter::getBNpc( uint32_t layoutId ) const
@@ -1203,6 +1277,17 @@ namespace Sapphire::World::Encounter
       setExitEObjLocked( false );
 
       runLifecycle( "onSuccess" );
+
+      // Release surviving adds to the territory without interrupting combat.
+      for( const auto& actor : m_definition.participants )
+      {
+        if( !actor.remainOnSuccess )
+          continue;
+
+        if( auto pActor = getBNpc( actor.layoutId ); pActor && pActor->isAlive() )
+          removeBNpc( actor.layoutId );
+      }
+
       for( const auto& [ id, pBNpc ] : m_bnpcs )
         pBNpc->cancelSubActors();
       removeBNpcs();

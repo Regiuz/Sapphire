@@ -1,50 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class WayDownintheHole : public Sapphire::ScriptAPI::QuestBattleScript
+class WayDownintheHole : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_POP_01 = 3872242;
-  static constexpr auto ACTOR0 = 1001578;
-  static constexpr auto ACTOR1 = 1002947;
-  static constexpr auto ACTOR2 = 1002948;
-  static constexpr auto ACTOR3 = 1002949;
-  static constexpr auto ACTOR4 = 1002950;
-  static constexpr auto ACTOR5 = 1002951;
-  static constexpr auto ACTOR6 = 1003028;
-  static constexpr auto ACTOR7 = 1002952;
-  static constexpr auto ACTOR8 = 1002953;
-  static constexpr auto ACTOR9 = 1002954;
-  static constexpr auto ACTOR10 = 1002956;
-  static constexpr auto ACTOR11 = 1002957;
-  static constexpr auto ACTOR12 = 1002958;
-  static constexpr auto ACTOR13 = 1002959;
-  static constexpr auto ACTOR14 = 1001353;
-  static constexpr auto LOC_POS_ENPC1 = 3817003;
-  static constexpr auto ACTOR15 = 1002990;
-  static constexpr auto ACTOR16 = 1002991;
-  static constexpr auto LOC_POS_ENPC2 = 3817009;
-  static constexpr auto LOC_POS_ENPC3 = 3817004;
-  static constexpr auto ACTOR17 = 1002992;
-  static constexpr auto ACTOR6_POS = 3817007;
-  static constexpr auto BNPC_NAME_01 = 750;
-  static constexpr auto DEF_ACTION_SAND_BREATH = 445;
-  static constexpr auto DEF_BLIND = 15;
-  static constexpr auto CUT_SCENE_01 = 189;
-  static constexpr auto LOC_ACTOR0 = 1003064;
-  static constexpr auto LOC_POS_ENPC4 = 4163979;
-  static constexpr auto LOC_POS_ENPC5 = 4163982;
-  static constexpr auto LOC_TALKSHAPE1 = 8;
-  static constexpr auto LOC_ACTOR1 = 1002947;
-
 public:
-  WayDownintheHole() : Sapphire::ScriptAPI::QuestBattleScript( 18 )
+  WayDownintheHole() : TimelineQuestBattle( 18, "WayDownintheHole", { -232.358f, -28.995f, 126.158f }, 4, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Herbpatch", 2000269, 0, 3538830, 4, { -168.030701f, -29.340919f, 84.545708f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3747939, 4, { -212.848099f, -33.035831f, 113.542397f }, 0.930786f, 0.000048f, 0); 
     instance.addEObj( "unknown_1", 2000409, 0, 3748525, 4, { -162.298599f, -31.120291f, 110.046402f }, 0.779493f, 0.000048f, 0); 
@@ -125,17 +92,6 @@ public:
     instance.addEObj( "RawNashachite_2", 2001380, 0, 3955842, 4, { 122.105797f, 28.727579f, -13.419090f }, 0.991789f, 0.472838f, 0); 
     instance.addEObj( "unknown_19", 2001740, 0, 4164999, 4, { 127.962799f, 28.633619f, -20.062349f }, 1.200000f, 0.000000f, 0); 
     instance.addEObj( "unknown_20", 2005030, 0, 5448851, 4, { -79.052963f, -11.720520f, -70.536484f }, 1.000000f, -0.464448f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

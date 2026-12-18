@@ -60,6 +60,11 @@ void ActionResultBuilder::heal( Entity::CharaPtr& effectTarget, Entity::CharaPtr
   ActionResultPtr nextResult = make_ActionResult( m_sourceChara, healingTarget );
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto actionData = exdData.getRow< Excel::Action >( m_actionId );
+  if( static_cast< Common::ActionCategory >( actionData->data().Category ) == Common::ActionCategory::Spell )
+  {
+    const auto recovery = healingTarget->getModifier( Common::ParamModifier::HealingMagicRecoveryPercent );
+    amount = static_cast< uint32_t >( amount * std::max( 0.f, recovery ) );
+  }
   nextResult->heal( amount, hitType, std::abs( actionData->data().AttackType ), flag, aggro );
   addResultToActor( effectTarget, nextResult );
 }
@@ -261,6 +266,8 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
   {
     uint32_t mainTargetId = targetList.empty() ? m_sourceChara->getId() : targetList[ 0 ]->getId();
     auto actionResult = makeEffectPacket1( m_sourceChara->getId(), mainTargetId, m_actionId );
+    if( m_itemKey )
+      actionResult->setItemKey( m_itemKey );
     actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );
     actionResult->setRequestId( m_requestId );
     actionResult->setResultId( m_resultId );

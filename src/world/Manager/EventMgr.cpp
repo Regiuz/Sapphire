@@ -247,11 +247,45 @@ uint32_t EventMgr::getActorBaseId( uint32_t eventActorId )
   return 0;
 }
 
+void EventMgr::dispatchSceneReturn( Entity::Player& player, Event::SceneResult& result )
+{
+  const auto eventId = result.eventId;
+  auto pEvent = player.getEvent( eventId );
+  // A late return must not consume the next scene's callback or end its cutscene.
+  if( !pEvent || !pEvent->acceptsReturn( result.sceneId ) )
+    return;
+
+  pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
+  result.actorId = pEvent->getActorId();
+  if( ( eventId >> 16 ) == Event::EventHandler::EventHandlerType::Quest )
+  {
+    const auto questId = static_cast< uint16_t >( eventId );
+    const auto slot = player.getQuestIndex( questId );
+    World::Quest offer( questId, 0, 0 );
+    auto& quest = slot < 0 ? offer : player.getQuestByIndex( slot );
+    if( auto callback = pEvent->getQuestEventReturnCallback() )
+    {
+      const auto previous = quest;
+      callback( quest, player, result );
+      // Completing a quest may clear or reuse its slot during the callback.
+      if( quest.getId() == questId && quest != previous )
+        player.updateQuest( quest );
+    }
+    else if( auto chain = pEvent->getQuestSceneChainCallback() )
+      chain( quest, player );
+  }
+  else if( auto callback = pEvent->getEventReturnCallback() )
+    callback( player, result );
+  else if( auto chain = pEvent->getSceneChainCallback() )
+    chain( player );
+
+  if( player.getEvent( eventId ) == pEvent )
+    checkEvent( player, eventId );
+}
+
 void EventMgr::handleReturnEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId, uint8_t errorCode,
                                        uint8_t numOfResults, const std::vector< uint32_t >& results )
 {
-  std::string eventName = getEventName( eventId );
-
   PlayerMgr::sendDebug( player, "eventId: {0} ({0:08X}) scene: {1}, errorCode: {2} numArgs: {3}",
                         eventId, sceneId, getErrorCodeName( errorCode ), numOfResults );
 
@@ -261,78 +295,13 @@ void EventMgr::handleReturnEventScene( Entity::Player& player, uint32_t eventId,
     PlayerMgr::sendDebug( player, "arg#{0}: {1} ({1:08X})", index++, r );
   }
 
-  auto eventType = static_cast< uint16_t >( eventId >> 16 );
-
-  auto pEvent = player.getEvent( eventId );
-  if( pEvent )
-  {
-    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
-    // try to retrieve a stored callback
-    // if there is one, proceed to call it
-    Event::SceneResult result;
-    result.actorId = pEvent->getActorId();
-    result.eventId = eventId;
-    result.sceneId = sceneId;
-    result.errorCode = errorCode;
-    result.numOfResults = numOfResults;
-    result.results = results;
-
-    if( eventType == Event::EventHandler::EventHandlerType::Quest )
-    {
-      auto questId = static_cast< uint16_t >( eventId );
-      auto eventCallback = pEvent->getQuestEventReturnCallback();
-      if( eventCallback )
-      {
-        World::Quest preQ;
-        if( player.hasQuest( eventId ) )
-        {
-          auto questIdx = player.getQuestIndex( questId );
-          auto& quest = player.getQuestByIndex( questIdx );
-          preQ = quest;
-          eventCallback( quest, player, result );
-          if( quest != preQ )
-            player.updateQuest( quest );
-        }
-        else
-        {
-          auto newQuest = World::Quest( questId, 0, 0 );
-          preQ = newQuest;
-          eventCallback( newQuest, player, result );
-          if( newQuest != preQ )
-            player.updateQuest( newQuest );
-        }
-      }
-      else if( auto chainCallback = pEvent->getQuestSceneChainCallback() )
-      {
-        if( player.hasQuest( eventId ) )
-        {
-          auto questIdx = player.getQuestIndex( questId );
-          auto& quest = player.getQuestByIndex( questIdx );
-          chainCallback( quest, player );
-        }
-        else
-        {
-          auto newQuest = World::Quest( questId, 0, 0 );
-          chainCallback( newQuest, player );
-        }
-      }
-    }
-    else
-    {
-      auto eventCallback = pEvent->getEventReturnCallback();
-      if( eventCallback )
-      {
-        eventCallback( player, result );
-      }
-
-      // we might have a scene chain callback instead so check for that too
-      else if( auto chainCallback = pEvent->getSceneChainCallback() )
-        chainCallback( player );
-    }
-  }
-
-  if( player.getEvent( eventId ) == pEvent )
-    checkEvent( player, eventId );
+  Event::SceneResult result{};
+  result.eventId = eventId;
+  result.sceneId = sceneId;
+  result.errorCode = errorCode;
+  result.numOfResults = numOfResults;
+  result.results = results;
+  dispatchSceneReturn( player, result );
 }
 
 void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId, uint8_t resumeId,
@@ -399,117 +368,27 @@ void EventMgr::handleYieldStringIntEventScene( Entity::Player& player, uint32_t 
 void EventMgr::handleReturnStringEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId,
                                              const std::string& resultString )
 {
-  std::string eventName = getEventName( eventId );
-
   PlayerMgr::sendDebug( player, "eventId: {0} ({0:08X}) scene: {1}, string: {2} ", eventId, sceneId, resultString );
 
-  auto eventType = static_cast< uint16_t >( eventId >> 16 );
-  auto pEvent = player.getEvent( eventId );
-
-  if( pEvent )
-  {
-    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
-    // try to retrieve a stored callback
-    // if there is one, proceed to call it
-    Event::SceneResult result;
-    result.actorId = pEvent->getActorId();
-    result.eventId = eventId;
-    result.sceneId = sceneId;
-    result.resultString = resultString;
-
-    if( eventType == Event::EventHandler::EventHandlerType::Quest )
-    {
-      auto questId = static_cast< uint16_t >( eventId );
-      auto eventCallback = pEvent->getQuestEventReturnCallback();
-      if( eventCallback )
-      {
-        World::Quest preQ;
-        if( player.hasQuest( eventId ) )
-        {
-          auto questIdx = player.getQuestIndex( questId );
-          auto& quest = player.getQuestByIndex( questIdx );
-          preQ = quest;
-          eventCallback( quest, player, result );
-          if( quest != preQ )
-            player.updateQuest( quest );
-        }
-        else
-        {
-          auto newQuest = World::Quest( questId, 0, 0 );
-          preQ = newQuest;
-          eventCallback( newQuest, player, result );
-          if( newQuest != preQ )
-            player.updateQuest( newQuest );
-        }
-      }
-      else if( auto chainCallback = pEvent->getQuestSceneChainCallback() )
-      {
-        if( player.hasQuest( eventId ) )
-        {
-          auto questIdx = player.getQuestIndex( questId );
-          auto& quest = player.getQuestByIndex( questIdx );
-          chainCallback( quest, player );
-        }
-        else
-        {
-          auto newQuest = World::Quest( questId, 0, 0 );
-          chainCallback( newQuest, player );
-        }
-      }
-    }
-    else
-    {
-      auto eventCallback = pEvent->getEventReturnCallback();
-      if( eventCallback )
-      {
-        eventCallback( player, result );
-      }
-
-      // we might have a scene chain callback instead so check for that too
-      else if( auto chainCallback = pEvent->getSceneChainCallback() )
-        chainCallback( player );
-    }
-  }
-
-  if( player.getEvent( eventId ) == pEvent )
-    checkEvent( player, eventId );
+  Event::SceneResult result{};
+  result.eventId = eventId;
+  result.sceneId = sceneId;
+  result.resultString = resultString;
+  dispatchSceneReturn( player, result );
 }
 
 void EventMgr::handleReturnIntAndStringEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId,
                                                    const std::string& resultString, uint64_t resultInt )
 {
-  std::string eventName = getEventName( eventId );
-
   PlayerMgr::sendDebug( player, "eventId: {0} ({0:08X}) scene: {1}, string: {2}, resultInt: {3}", eventId, sceneId,
                         resultString, resultInt );
 
-  auto eventType = static_cast< uint16_t >( eventId >> 16 );
-  auto pEvent = player.getEvent( eventId );
-
-  if( pEvent )
-  {
-    pEvent->setSceneState( Event::EventHandler::SceneState::Idle );
-    // try to retrieve a stored callback
-    // if there is one, proceed to call it
-    Event::SceneResult result;
-    result.actorId = pEvent->getActorId();
-    result.eventId = eventId;
-    result.sceneId = sceneId;
-    result.resultString = resultString;
-    result.intResult = resultInt;
-
-    auto eventCallback = pEvent->getEventReturnCallback();
-    if( eventCallback )
-    {
-      eventCallback( player, result );
-    }
-
-    // we might have a scene chain callback instead so check for that too
-    else if( auto chainCallback = pEvent->getSceneChainCallback() )
-      chainCallback( player );
-  }
-  if( player.getEvent( eventId ) == pEvent )
-    checkEvent( player, eventId );
+  Event::SceneResult result{};
+  result.eventId = eventId;
+  result.sceneId = sceneId;
+  result.resultString = resultString;
+  result.intResult = resultInt;
+  dispatchSceneReturn( player, result );
 }
 
 
@@ -711,7 +590,7 @@ void EventMgr::playQuestScene( Entity::Player& player, uint32_t eventId, uint32_
     return;
 
   pEvent->setQuestEventReturnCallback( std::move( eventCallback ) );
-  pEvent->setSceneChainCallback( nullptr );
+  pEvent->setQuestSceneChainCallback( nullptr );
 
   sendEventPlay( player, eventId, scene, flags );
 }
@@ -804,7 +683,7 @@ bool EventMgr::sendEventPlay( Entity::Player& player, uint32_t eventId, uint32_t
   }
 
   using State = Event::EventHandler::SceneState;
-  pEvent->setSceneState( flags & CONDITION_CUTSCENE ? State::Cutscene : State::Playing );
+  pEvent->setSceneState( flags & CONDITION_CUTSCENE ? State::Cutscene : State::Playing, static_cast< uint16_t >( scene ) );
   player.refreshEventConditions();
 
   auto& server = Common::Service< World::WorldServer >::ref();

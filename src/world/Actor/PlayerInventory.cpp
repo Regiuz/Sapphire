@@ -1109,7 +1109,7 @@ void Player::discardItem( uint16_t fromInventoryId, uint16_t fromSlotId )
 
   deleteItemDb( fromItem );
 
-  m_storageMap[ fromInventoryId ]->removeItem( fromSlotId );
+  m_storageMap[ fromInventoryId ]->removeItem( fromSlotId, false );
   updateContainer( fromInventoryId, fromSlotId, nullptr );
 
   auto invTransPacket = makeZonePacket< FFXIVIpcItemOperation >( getId() );
@@ -1206,7 +1206,7 @@ void Player::calculateBonusStats()
 
 ItemPtr Player::getEquippedWeapon()
 {
-  return m_storageMap[ GearSet0 ]->getItem( GearSetSlot::MainHand );
+  return getItemAt( GearSet0, GearSetSlot::MainHand );
 }
 
 uint16_t Player::getFreeSlotsInBags()

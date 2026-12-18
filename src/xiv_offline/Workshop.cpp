@@ -422,8 +422,6 @@ namespace Sapphire::World::Workshop
       if( !pGear || !material || !stock( player, material ) )
         return reply( player, "Use !meld <equipped slot 0-12> <materia item ID> with materia from your bags." );
       auto pRow = exd().getRow< Excel::Item >( pGear->getId() );
-      // In 3.3 the field labelled MateriaEffectOnlyInPvP is set on ordinary
-      // crafted gear as well. Use the actual socket count and PvP rank.
       if( !pRow || !pRow->data().MateriaSocket || pRow->data().EquipPvPRank )
         return reply( player, "This item cannot be melded here." );
       auto& sockets = pGear->materia;

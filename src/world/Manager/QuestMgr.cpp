@@ -89,24 +89,15 @@ void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
   server.queueForPlayer( player.getCharacterId(), questFinishPacket );
 }
 
-bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice )
+bool QuestMgr::prepareQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice,
+                                    std::map< uint32_t, uint32_t >& items )
 {
-  auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto questInfo = exdData.getRow< Excel::Quest >( static_cast< uint32_t >( Event::EventHandler::EventHandlerType::Quest ) << 16 | questId );
-
-  if( !questInfo )
+  if( !questInfo || !exdData.getRow< Excel::ParamGrow >( questInfo->data().ClassLevel ) )
     return false;
 
-  auto paramGrowth = exdData.getRow< Excel::ParamGrow >( questInfo->data().ClassLevel );
-  if( !paramGrowth )
-    return false;
-
-  uint32_t exp = ( questInfo->data().Reward.ExpBonus * paramGrowth->data().BaseExp * paramGrowth->data().EventExpRate ) / 100;
-  const auto& rules = World::OfflineRules::get();
-  const auto gilReward = World::OfflineRules::scale( questInfo->data().Reward.Gil, rules.questGil );
-
-  std::map< uint32_t, uint32_t > items;
+  items.clear();
   const auto& reward = questInfo->data().Reward;
   for( size_t i = 0; i < std::size( reward.Item ); ++i )
   {
@@ -126,6 +117,30 @@ bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint3
     PlayerMgr::sendServerNotice( player, "Make room in your inventory and try turning in the quest again." );
     return false;
   }
+  return true;
+}
+
+bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice )
+{
+  auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
+  auto& exdData = Common::Service< Data::ExdData >::ref();
+  auto questInfo = exdData.getRow< Excel::Quest >( static_cast< uint32_t >( Event::EventHandler::EventHandlerType::Quest ) << 16 | questId );
+
+  if( !questInfo )
+    return false;
+
+  auto paramGrowth = exdData.getRow< Excel::ParamGrow >( questInfo->data().ClassLevel );
+  if( !paramGrowth )
+    return false;
+
+  uint32_t exp = ( questInfo->data().Reward.ExpBonus * paramGrowth->data().BaseExp * paramGrowth->data().EventExpRate ) / 100;
+  const auto& rules = World::OfflineRules::get();
+  const auto gilReward = World::OfflineRules::scale( questInfo->data().Reward.Gil, rules.questGil );
+
+  std::map< uint32_t, uint32_t > items;
+  if( !prepareQuestRewards( player, questId, optionalChoice, items ) )
+    return false;
+
   for( const auto& [ id, count ] : items )
   {
     auto remaining = count;
@@ -161,7 +176,8 @@ void QuestMgr::sendQuestTracker( Entity::Player& player )
   for( int32_t ii = 0; ii < 5; ii++ )
   {
     auto tracked = player.getQuestTracking( ii );
-    if( tracked >= 0 )
+    if( tracked >= 0 && tracked < static_cast< int16_t >( player.getQuestArrayRef().size() ) &&
+        player.getQuestByIndex( static_cast< uint8_t >( tracked ) ).getId() )
     {
       trackerPacket->data().entry[ ii ].active = 1;
       trackerPacket->data().entry[ ii ].questIndex = static_cast< uint8_t >( tracked );

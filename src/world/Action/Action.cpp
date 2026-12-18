@@ -146,6 +146,15 @@ bool Action::Action::init( uint16_t fallbackPotency )
   else
     m_lutEntry.aggroModifier = 1.f;
 
+  // Self-centred area effects can debuff enemies without selecting one or dealing damage.
+  if( m_pSource->isBattleNpc() && m_castType != CastType::SingleTarget && !m_canTargetHostile )
+  {
+    const auto& statuses = m_lutEntry.statuses.target;
+    m_canTargetHostile = std::any_of( statuses.begin(), statuses.end(), []( const auto& status ) {
+      return ( status.flag & static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) ) != 0;
+    } );
+  }
+
   if( fallbackPotency && !m_lutEntry.isValid() )
     m_lutEntry.potency = fallbackPotency;
 
@@ -287,10 +296,10 @@ bool Action::Action::update()
     player->setLastActionTick( tickCount );
     uint64_t delayMs = 100ull - lastTickMs;
     castTime = ( m_castTimeMs + delayMs );
-    const auto elapsed = tickCount > startTime ? static_cast< uint64_t >( tickCount - startTime ) : 0;
-    m_castTimeRestMs = elapsed < m_castTimeMs ? m_castTimeMs - elapsed : 0;
   }
 
+  const auto elapsed = tickCount > startTime ? static_cast< uint64_t >( tickCount - startTime ) : 0;
+  m_castTimeRestMs = elapsed < m_castTimeMs ? m_castTimeMs - elapsed : 0;
   if( !hasCastTime() || std::difftime( tickCount, startTime ) > castTime )
   {
     execute();
@@ -317,6 +326,7 @@ void Action::Action::start()
 {
   assert( m_pSource );
   m_startTime = Common::Util::getTimeMs();
+  m_castTimeRestMs = m_castTimeMs;
 
   auto player = m_pSource->getAsPlayer();
   
@@ -329,12 +339,16 @@ void Action::Action::start()
       player->setCondition( PlayerCondition::Casting );
   }
   
-  auto actionStartPkt = makeActorControlSelf( m_pSource->getId(), ActorControlType::ActionStart, m_cooldownGroup, getId(), m_recastTimeMs / 10 );
-
   if( player )
   {
-    player->setRecastGroup( m_cooldownGroup, static_cast< float >( m_recastTimeMs ) / 1000.f );
-    server().queueForPlayer( player->getCharacterId(), actionStartPkt );
+    // EXD groups are one-based. Group zero has no recast slot.
+    if( m_cooldownGroup && m_recastTimeMs )
+      player->setRecastGroup( m_cooldownGroup - 1, static_cast< float >( m_recastTimeMs ) / 1000.f );
+
+    // ActionStart resolves the slot from the action kind and ID on the client.
+    auto pPacket = makeActorControlSelf( player->getId(), ActorControlType::ActionStart, getActionKind(),
+                                         getId(), m_recastTimeMs / 10 );
+    server().queueForPlayer( player->getCharacterId(), pPacket );
   }
 
   onStart();

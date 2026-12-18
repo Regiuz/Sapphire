@@ -334,7 +334,15 @@ void Sapphire::Network::GameConnection::loginHandler( const Packets::FFXIVARR_PA
   auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
   player.setIsLogin( true );
   player.setConnected( true );
-  teriMgr.joinWorld( player );
+  if( !teriMgr.joinWorld( player ) )
+  {
+    player.setIsLogin( false );
+    player.setConnected( false );
+    player.setMarkedForRemoval();
+    disconnect();
+    return;
+  }
+
   m_pSession->notifyLogin();
 }
 

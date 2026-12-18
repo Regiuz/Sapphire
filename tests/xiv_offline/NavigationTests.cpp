@@ -28,7 +28,17 @@ namespace Sapphire::World
 
 bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start )
 {
+  // Make staggered departures reproducible for this mesh traversal.
+  Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( 330 );
   CompanionNavigation crowd( pProvider );
+  using Region = CompanionNavigation::Region;
+  crowd.setActorId( 0, 123 );
+  crowd.setRegions( { { Region::Rule::StayInside, {}, 5.f }, { Region::Rule::StayOutside, {}, 2.f, 123 } } );
+  if( crowd.unsafe( {}, 0 ) || !crowd.unsafe( {}, 1 ) || crowd.unsafe( { 3, 0, 0 }, 1 ) ||
+      !crowd.unsafe( { 6, 0, 0 }, 0 ) )
+    return false;
+  crowd.setRegions( {} );
+
   if( !crowd.m_ready )
     return false;
   if( pProvider->getInternalName() == "f1f1" )

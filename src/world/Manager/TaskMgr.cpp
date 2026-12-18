@@ -13,7 +13,7 @@ void TaskMgr::update( uint64_t tickCount )
   for( const auto& pTask : m_taskList )
   {
     // is the task ready for execution?
-    if( ( tickCount - pTask->getQueueTimeMs() ) >= pTask->getDelayTimeMs() )
+    if( tickCount >= pTask->getQueueTimeMs() && tickCount - pTask->getQueueTimeMs() >= pTask->getDelayTimeMs() )
     {
       //Logger::debug( "[TaskMgr] " + pTask->toString() );
       pTask->execute();

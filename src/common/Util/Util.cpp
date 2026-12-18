@@ -1,4 +1,6 @@
 #include "Util.h"
+#include "TimeSource.h"
+#include <Service.h>
 #include <chrono>
 #include <sstream>
 #include <iomanip>
@@ -126,6 +128,13 @@ std::string Util::binaryToHexDump( uint8_t* pBinData, uint16_t size )
 
 uint64_t Util::getTimeMs()
 {
+  // Script modules link common statically. Use the same source in every module.
+  static const auto pClock = Service< Util::TimeSource >::get().lock();
+  if( pClock )
+  {
+    if( const auto now = pClock->now() )
+      return now;
+  }
   std::chrono::milliseconds epoch = std::chrono::duration_cast< std::chrono::milliseconds >
     ( std::chrono::system_clock::now().time_since_epoch() );
   return epoch.count();
@@ -133,8 +142,7 @@ uint64_t Util::getTimeMs()
 
 uint32_t Util::getTimeSeconds()
 {
-  auto currClock = std::chrono::system_clock::now();
-  return static_cast< uint32_t >( std::chrono::time_point_cast< std::chrono::seconds >( currClock ).time_since_epoch().count() );
+  return static_cast< uint32_t >( getTimeMs() / 1000 );
 }
 
 uint64_t Util::getEorzeanTimeStamp()

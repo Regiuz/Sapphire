@@ -80,7 +80,7 @@ void CompanionNavigation::advance( float seconds )
     const auto& from = previous[ i ];
     const auto to = getPosition( agent.id );
     const auto obstructed = [&]( const Position& point ) {
-      return blocked( from, point ) || ( !m_hazards.empty() && !unsafe( from ) && unsafe( point ) );
+      return blocked( from, point ) || ( hasHazards() && !unsafe( from, i ) && unsafe( point, i ) );
     };
     if( ( from.x == to.x && from.z == to.z ) || !obstructed( to ) )
       continue;
@@ -117,8 +117,23 @@ void CompanionNavigation::advance( float seconds )
   }
 }
 
-bool CompanionNavigation::unsafe( const Position& position ) const
+bool CompanionNavigation::unsafe( const Position& position, size_t slot ) const
 {
+  for( const auto& region : m_regions )
+  {
+    if( region.marked && region.marked == m_actorIds[ slot ] )
+      continue;
+    if( region.rule == Region::Rule::BreakSight )
+    {
+      if( hasLineOfSight( region.center, position ) )
+        return true;
+      continue;
+    }
+    const auto offset = position - region.center;
+    const bool inside = offset.x * offset.x + offset.z * offset.z < region.radius * region.radius;
+    if( inside != ( region.rule == Region::Rule::StayInside ) )
+      return true;
+  }
   for( const auto& hazard : m_hazards )
   {
     auto pAction = hazard.lock();
@@ -132,34 +147,35 @@ bool CompanionNavigation::planEscape( size_t slot, const Position& position )
 {
   auto& agent = m_agents[ slot ];
   const auto clear = [&]( const Position& floor ) {
-    return !unsafe( floor ) && !unsafe( { floor.x + 0.45f, floor.y, floor.z } ) &&
-           !unsafe( { floor.x - 0.45f, floor.y, floor.z } ) && !unsafe( { floor.x, floor.y, floor.z + 0.45f } ) &&
-           !unsafe( { floor.x, floor.y, floor.z - 0.45f } );
+    return !unsafe( floor, slot ) && !unsafe( { floor.x + 0.45f, floor.y, floor.z }, slot ) &&
+           !unsafe( { floor.x - 0.45f, floor.y, floor.z }, slot ) && !unsafe( { floor.x, floor.y, floor.z + 0.45f }, slot ) &&
+           !unsafe( { floor.x, floor.y, floor.z - 0.45f }, slot );
   };
 
   if( agent.evading )
   {
-    if( !m_hazards.empty() && !clear( position ) && clear( agent.escape ) &&
+    if( hasHazards() && !clear( position ) && clear( agent.escape ) &&
         !blocked( position, agent.escape ) && hasLineOfSight( position, agent.escape ) )
       return true;
     agent.evading = false;
     stop( slot );
   }
 
-  if( agent.id < 0 || !unsafe( position ) )
+  if( agent.id < 0 || !unsafe( position, slot ) )
     return false;
 
   // Only interrupt a cast if there is actually somewhere to go. A raid-wide
   // attack must not cause everyone to abandon their casts and run away.
   float best = 100.f;
-  for( int ring = 1; ring <= 14 && ring < best + 1.f; ++ring )
+  const int searchRadius = m_regions.empty() ? 14 : 30;
+  for( int ring = 1; ring <= searchRadius && ring < best + 1.f; ++ring )
   {
     for( int j = 0; j < 20; ++j )
     {
       const auto angle = j * 0.31415927f + slot * 0.67f;
       Position candidate{ position.x + std::sin( angle ) * ring, position.y, position.z + std::cos( angle ) * ring };
       Position floor{};
-      if( unsafe( candidate ) || !project( candidate, floor ) || !clear( floor ) ||
+      if( unsafe( candidate, slot ) || !project( candidate, floor ) || !clear( floor ) ||
           blocked( position, floor ) || !hasLineOfSight( position, floor ) )
         continue;
       float height = 0.f;
@@ -192,10 +208,10 @@ void CompanionNavigation::update( uint64_t tickCount, std::vector< Obstacle > ob
   m_hazards = std::move( hazards );
   m_obstacles = std::move( obstacles );
   // Brake before the next crowd step if a new telegraph cuts across a path.
-  for( size_t i = 0; i < m_agents.size() && !m_hazards.empty(); ++i )
+  for( size_t i = 0; i < m_agents.size() && hasHazards(); ++i )
   {
     const auto& agent = m_agents[ i ];
-    if( agent.id >= 0 && agent.moving && !agent.evading && unsafe( agent.goal ) && !unsafe( getPosition( agent.id ) ) )
+    if( agent.id >= 0 && agent.moving && !agent.evading && unsafe( agent.goal, i ) && !unsafe( getPosition( agent.id ), i ) )
       stop( i );
   }
   if( m_ready && m_lastUpdate && tickCount > m_lastUpdate )
@@ -330,7 +346,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
     Position candidate{ center.x + std::sin( angle ) * radius, center.y, center.z + std::cos( angle ) * radius };
     Position floor{};
     if( !project( candidate, floor ) || Common::Util::distance( center, floor ) < targetRadius + 1.15f ||
-        blocked( floor, floor ) || unsafe( floor ) )
+        blocked( floor, floor ) || unsafe( floor, slot ) )
       continue;
     if( combat && ( Common::Util::distance( center, floor ) > radius + 0.35f ||
                     Common::Util::distance( owner, floor ) > 29.f ) )
@@ -383,7 +399,7 @@ bool CompanionNavigation::chooseGoal( size_t slot, const Position& anchor, const
   if( best < 1.e9f )
     return true;
   // Only fall back to the leader's position if the floor there is free.
-  if( combat || blocked( center, center ) || unsafe( center ) )
+  if( combat || blocked( center, center ) || unsafe( center, slot ) )
     return false;
   result = center;
   float height = 0.f;
@@ -582,10 +598,10 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
   if( agent.moving && !rangeChanged && !settled && !stalled && Common::Util::distance( focus, agent.anchor ) <= 0.8f &&
       ( !tanking || Common::Util::distance( surface, agent.goal ) > 0.6f ) &&
       pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && !blocked( agent.goal, agent.goal ) &&
-      !unsafe( agent.goal ) && hasLineOfSight( agent.goal, focus ) )
+      !unsafe( agent.goal, slot ) && hasLineOfSight( agent.goal, focus ) )
     return true;
   Position target{};
-  if( settled || ( !m_hazards.empty() && !unsafe( surface ) && unsafe( focus ) && !combat ) ||
+  if( settled || ( hasHazards() && !unsafe( surface, slot ) && unsafe( focus, slot ) && !combat ) ||
       !chooseGoal( slot, focus, surface, owner, targetDistance, target ) ||
       ( combat && Common::Util::distance( surface, target ) < 0.45f && hasLineOfSight( position, focus ) ) )
   {

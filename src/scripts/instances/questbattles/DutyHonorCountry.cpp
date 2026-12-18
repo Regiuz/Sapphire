@@ -1,68 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class DutyHonorCountry : public Sapphire::ScriptAPI::QuestBattleScript
+class DutyHonorCountry : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_1ST_01 = 4087433;
-  static constexpr auto INIT_P_POP_1ST_02 = 4087434;
-  static constexpr auto INIT_POP_1ST_BOSS = 4087437;
-  static constexpr auto INIT_POP_1ST_ARC_01_01 = 4087440;
-  static constexpr auto INIT_POP_1ST_ARC_01_02 = 4087443;
-  static constexpr auto INIT_POP_1ST_ARC_01_03 = 4087445;
-  static constexpr auto INIT_POP_1ST_PGL_01_04 = 4087449;
-  static constexpr auto INIT_POP_1ST_PGL_01_05 = 4087451;
-  static constexpr auto INIT_POP_1ST_PGL_01_06 = 4087452;
-  static constexpr auto INIT_P_POP_1ST_03 = 4087459;
-  static constexpr auto INIT_P_POP_1ST_04 = 4087460;
-  static constexpr auto INIT_POP_1ST_CNJ_02_01 = 4087493;
-  static constexpr auto INIT_POP_1ST_THM_02_02 = 4087494;
-  static constexpr auto INIT_POP_1ST_ARC_02_03 = 4087498;
-  static constexpr auto INIT_POP_1ST_ARC_02_04 = 4087499;
-  static constexpr auto INIT_POP_1ST_PGL_02_05 = 4087502;
-  static constexpr auto INIT_POP_1ST_PGL_02_06 = 4087504;
-  static constexpr auto INIT_POP_1ST_MON_03_01 = 4087563;
-  static constexpr auto INIT_POP_2ND_01 = 4087572;
-  static constexpr auto INIT_POP_2ND_02 = 4087573;
-  static constexpr auto INIT_P_POP_2ND_01 = 4087577;
-  static constexpr auto WARP_01 = 4087657;
-  static constexpr auto ACTION_CURE = 120;
-  static constexpr auto ACTION_PRO = 123;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_01 = 4089037;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_02 = 4089038;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_03 = 4089039;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_04 = 4089040;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_05 = 4089041;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_06 = 4089043;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_07 = 4089044;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_08 = 4089045;
-  static constexpr auto INIT_NOTAR_P_POP_1ST_09 = 4089046;
-  static constexpr auto INIT_NOTAR_POP_1ST_01 = 4089052;
-  static constexpr auto INIT_NOTAR_POP_1ST_02 = 4089055;
-  static constexpr auto INIT_NOTAR_POP_1ST_03 = 4089053;
-  static constexpr auto INIT_NOTAR_POP_1ST_04 = 4089054;
-  static constexpr auto INIT_NOTAR_POP_1ST_05 = 4089050;
-  static constexpr auto INIT_NOTAR_POP_1ST_06 = 4089051;
-  static constexpr auto INIT_NOTAR_POP_1ST_07 = 4089048;
-  static constexpr auto INIT_NOTAR_POP_1ST_08 = 4089049;
-  static constexpr auto INIT_NOTAR_POP_1ST_09 = 4089047;
-  static constexpr auto DEF_ACTION_MONSTER_SUMMON = 867;
-  static constexpr auto DEF_WEATHER_RETURN = 2;
-  static constexpr auto DEF_POISON = 18;
-  static constexpr auto CUT_SCENE_01 = 194;
-  static constexpr auto CUT_SCENE_02 = 195;
-  static constexpr auto CUT_SCENE_03 = 196;
-  static constexpr auto BGM_MASKED_BATTLE = 94;
-  static constexpr auto DEF_WEATHER_BOSS = 19;
-
 public:
-  DutyHonorCountry() : Sapphire::ScriptAPI::QuestBattleScript( 38 )
+  DutyHonorCountry() : TimelineQuestBattle( 38, "DutyHonorCountry", { 255.040f, -19.438f, -127.665f }, 2, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000409, 0, 4103367, 4, { -133.093994f, 45.826611f, -209.826797f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2001710, 4133115, 4133114, 5, { -161.384903f, 44.219810f, -218.712402f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -138,17 +87,6 @@ public:
     instance.addEObj( "unknown_22", 2001258, 0, 3927159, 4, { -316.673187f, 24.716949f, -533.379211f }, 0.991760f, -0.990636f, 0); 
     instance.addEObj( "unknown_23", 2001259, 0, 3927160, 4, { -306.996307f, 23.603291f, -520.500488f }, 0.991760f, -0.713484f, 0); 
     instance.addEObj( "Millioncornseedling", 2001255, 0, 3927161, 4, { -320.576813f, 25.833500f, -527.550171f }, 0.961304f, -0.384837f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

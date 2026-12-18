@@ -60,6 +60,7 @@ namespace Sapphire::World::Encounter
     {
       { "hpPctLessThan",            ConditionType::HpPctLessThan },
       { "hpPctBetween",             ConditionType::HpPctBetween },
+      { "playerHasStatus",          ConditionType::PlayerHasStatus },
 
       { "directorVarGreaterThan",   ConditionType::DirectorVarGreaterThan },
 
@@ -336,6 +337,12 @@ namespace Sapphire::World::Encounter
             TriggerConditionPtr pCondition = nullptr;
             switch( condition )
             {
+              case ConditionType::PlayerHasStatus:
+              {
+                pCondition = std::make_shared< ConditionPlayerStatus >();
+                pCondition->from_json( conditionJ, condition, actorNameMap );
+              }
+              break;
               case ConditionType::HpPctLessThan:
               case ConditionType::HpPctBetween:
               {

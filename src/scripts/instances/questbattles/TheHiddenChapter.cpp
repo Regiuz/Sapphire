@@ -1,43 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheHiddenChapter : public Sapphire::ScriptAPI::QuestBattleScript
+class TheHiddenChapter : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_POP_01 = 4035753;
-  static constexpr auto INIT_POP_02 = 4035757;
-  static constexpr auto INIT_POP_03 = 4035758;
-  static constexpr auto INIT_POP_04 = 4035762;
-  static constexpr auto INIT_POP_05 = 4035763;
-  static constexpr auto INIT_POP_06 = 4035764;
-  static constexpr auto INIT_POP_07 = 4035765;
-  static constexpr auto INIT_POP_08 = 4036114;
-  static constexpr auto INIT_POP_09 = 4036608;
-  static constexpr auto INIT_POP_10 = 4036610;
-  static constexpr auto INIT_POP_11 = 4036611;
-  static constexpr auto INIT_POP_12 = 4036612;
-  static constexpr auto INIT_POP_13 = 4036621;
-  static constexpr auto LOC_ACTOR1 = 1001708;
-  static constexpr auto LOC_ACTOR2 = 1001709;
-  static constexpr auto LOC_ACTOR3 = 1001710;
-  static constexpr auto LOC_ACTOR4 = 1001711;
-  static constexpr auto LOC_ACTOR5 = 1001712;
-  static constexpr auto LOC_POS_ACTOR1 = 4101648;
-  static constexpr auto LOC_POS_ACTOR2 = 4101651;
-  static constexpr auto LOC_ACTION1 = 787;
-  static constexpr auto LOC_ACTION2_0 = 791;
-  static constexpr auto LOC_ACTION2_1 = 794;
-  static constexpr auto LOC_ACTION2_2 = 795;
-  static constexpr auto DEF_ACTION_THUNDER_STRIKE = 325;
-
 public:
-  TheHiddenChapter() : Sapphire::ScriptAPI::QuestBattleScript( 42 )
+  TheHiddenChapter() : TimelineQuestBattle( 42, "TheHiddenChapter", { 186.040f, 3.181f, -334.372f }, 5, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Exit", 2000605, 0, 4263086, 4, { -715.942383f, 69.420113f, -830.370300f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_0", 2000606, 3861081, 4263087, 4, { -670.462280f, 63.293751f, -801.510986f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2000604, 4262798, 4263088, 5, { -677.634888f, 64.116386f, -803.174927f }, 1.000000f, 0.000000f, 0); 
@@ -165,17 +139,6 @@ public:
     instance.addEObj( "Sharpenedpickaxe", 2001371, 0, 3952079, 4, { 315.281891f, 62.935490f, -202.934906f }, 0.961304f, 1.229137f, 0); 
     instance.addEObj( "Oldhammer", 2001372, 0, 3952084, 4, { 324.421997f, 64.036842f, -247.028397f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Heavysledgehammer", 2001373, 0, 3952087, 4, { 291.432007f, 62.563419f, -228.564896f }, 0.991760f, 0.000048f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

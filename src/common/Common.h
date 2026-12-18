@@ -720,6 +720,7 @@ namespace Sapphire::Common
       c.questId = 0;
       c.sequence = 0;
       c.flags = 0;
+      c.unknown1 = 0;
       c.UI8A = 0;
       c.UI8B = 0;
       c.UI8C = 0;
@@ -899,6 +900,8 @@ namespace Sapphire::Common
     Perception = 74,
 
     // Unique modifiers
+    MagicBarrier = 998,
+    MissingHpRegen = 999,
     TickHeal = 1000,
     TickDamage = 1001,
     StrengthPercent = 1002,
@@ -1110,6 +1113,12 @@ namespace Sapphire::Common
   enum ItemActionType : uint16_t
   {
     KeyItemAction = 1,
+    ItemActionFood = 844,
+    ItemActionDrink = 845,
+    ItemActionMedicine = 846,
+    ItemActionRecoverHp = 847,
+    ItemActionRecoverMp = 848,
+    ItemActionRecoverHpMp = 849,
     ItemActionVFX = 852,
     ItemActionCompanion = 853,
     ItemActionVFX2 = 944,

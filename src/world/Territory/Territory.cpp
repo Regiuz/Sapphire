@@ -382,6 +382,9 @@ void Territory::pushActor( const Entity::GameObjectPtr& pActor )
       pBNpc->setPathingActive( false );
     }
 
+    for( const auto& [ name, pEncounter ] : m_encounters )
+      pEncounter->applyCombatProfile( *pBNpc );
+
     m_bNpcMap[ pBNpc->getId() ] = pBNpc;
     updateCellActivity( cx, cy, 1 );
   }
@@ -1199,6 +1202,8 @@ void Territory::addEncounter( const std::string& name, World::Encounter::Encount
     Logger::debug( "Territory::addEncounter: Replacing Encounter by name {}", name );
 
   m_encounters[ name ] = pEncounter;
+  for( const auto& [ id, pBNpc ] : m_bNpcMap )
+    pEncounter->applyCombatProfile( *pBNpc );
 }
 
 World::Encounter::EncounterPtr Territory::getEncounter( const std::string& name )

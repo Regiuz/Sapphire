@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <Common.h>
 #include <ForwardsZone.h>
 
@@ -10,7 +11,14 @@ namespace Sapphire::World::Tests
   bool testEncounterDefinitions();
   bool testEncounterInstances();
   bool testSubActors( Entity::BNpc& parent, Entity::Player& viewer );
+  using Equipment = std::array< uint32_t, Common::SoulCrystal + 1 >;
+  void equipAdventurer( Entity::Player& player, const Equipment& items );
+  bool testRegionalQuests();
   bool testQuestBattles();
+  bool simulateQuestBattles();
+  enum class Coverage { Interaction, Timeline, Combat };
+  void recordCoverage( uint32_t questId, Coverage check );
+  bool auditQuests();
   bool testGridaniaQuests( Sapphire::Territory& territory );
   bool testInventory();
   bool testGilShops( Sapphire::Territory& territory );

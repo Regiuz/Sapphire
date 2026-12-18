@@ -1,39 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class ForgottenbutNotGone : public Sapphire::ScriptAPI::QuestBattleScript
+class ForgottenbutNotGone : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_ARUKA_01 = 4304120;
-  static constexpr auto INIT_POP_1_THM_ZOKU_01 = 4304111;
-  static constexpr auto INIT_POP_1_LNC_ZOKU_01 = 4304112;
-  static constexpr auto INIT_POP_1_LNC_ZOKU_02 = 4304113;
-  static constexpr auto INIT_POP_2_EXC_ZOKU_01 = 4304114;
-  static constexpr auto INIT_POP_2_LNC_ZOKU_01 = 4304115;
-  static constexpr auto INIT_POP_2_THM_ZOKU_01 = 4304116;
-  static constexpr auto INIT_POP_3_LNC_ZOKU_01 = 4304117;
-  static constexpr auto INIT_POP_3_EXC_ZOKU_01 = 4304118;
-  static constexpr auto INIT_POP_3_GLA_ZOKU_01 = 4304119;
-  static constexpr auto POP_EVENT_RANGE_01 = 4304405;
-  static constexpr auto POP_EVENT_RANGE_02 = 4304406;
-  static constexpr auto POP_EVENT_RANGE_03 = 4304410;
-  static constexpr auto EOBJ_BOX = 4305018;
-  static constexpr auto EVENT_ACTION_01 = 2;
-  static constexpr auto YELL_QIB_01 = 1246;
-  static constexpr auto YELL_QIB_02 = 1247;
-  static constexpr auto YELL_QIB_03 = 1248;
-  static constexpr auto POP_RANGE_ALKAZOLKA_MOVE = 4308993;
-  static constexpr auto CUT_END_NCUT = 357;
-  static constexpr auto EOBJ_BOX_TARGET = 4322850;
-
 public:
-  ForgottenbutNotGone() : Sapphire::ScriptAPI::QuestBattleScript( 83 )
+  ForgottenbutNotGone() : TimelineQuestBattle( 83, "ForgottenbutNotGone", { -4.484f, 40.491f, 192.290f }, 2, 3 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 
@@ -170,17 +148,6 @@ public:
     instance.addEObj( "Destination_23", 2004284, 0, 4757306, 4, { 517.332581f, 12.572820f, 78.961166f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Destination_24", 2004858, 0, 5071850, 4, { -252.745895f, 49.679340f, 460.716797f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_49", 2005155, 0, 5650640, 4, { 534.387085f, 44.182201f, 540.224609f }, 0.991760f, -1.545450f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

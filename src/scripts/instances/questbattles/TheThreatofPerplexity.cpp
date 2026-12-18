@@ -1,23 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheThreatofPerplexity : public Sapphire::ScriptAPI::QuestBattleScript
+class TheThreatofPerplexity : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_FRIEND = 4031433;
-  static constexpr auto INIT_POP_BOSS = 4031432;
-  static constexpr auto INIT_POP_ENEMY_A_01 = 4031434;
-  static constexpr auto INIT_POP_ENEMY_A_02 = 4031747;
-  static constexpr auto DEF_ACTION_BLLIZARA = 146;
-
 public:
-  TheThreatofPerplexity() : Sapphire::ScriptAPI::QuestBattleScript( 41 )
+  TheThreatofPerplexity() : TimelineQuestBattle( 41, "TheThreatofPerplexity", { 155.359f, 18.194f, 14.600f }, 7, 8 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Herbpatch", 2000269, 0, 3538830, 4, { -168.030701f, -29.340919f, 84.545708f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3747939, 4, { -212.848099f, -33.035831f, 113.542397f }, 0.930786f, 0.000048f, 0); 
     instance.addEObj( "unknown_1", 2000409, 0, 3748525, 4, { -162.298599f, -31.120291f, 110.046402f }, 0.779493f, 0.000048f, 0); 
@@ -98,17 +92,6 @@ public:
     instance.addEObj( "RawNashachite_2", 2001380, 0, 3955842, 4, { 122.105797f, 28.727579f, -13.419090f }, 0.991789f, 0.472838f, 0); 
     instance.addEObj( "unknown_19", 2001740, 0, 4164999, 4, { 127.962799f, 28.633619f, -20.062349f }, 1.200000f, 0.000000f, 0); 
     instance.addEObj( "unknown_20", 2005030, 0, 5448851, 4, { -79.052963f, -11.720520f, -70.536484f }, 1.000000f, -0.464448f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

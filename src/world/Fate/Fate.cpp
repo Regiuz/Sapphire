@@ -7,6 +7,8 @@
 #include <Manager/MgrUtil.h>
 #include <Manager/PlayerMgr.h>
 #include <Network/Util/FatePacket.h>
+#include <Service.h>
+#include <WorldServer.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <xiv_offline/OfflineParty.h>
@@ -182,5 +184,6 @@ namespace Sapphire::World
     if( gc && gc <= std::size( currencies ) )
       seals = award( currencies[ gc - 1 ], scale( config().seals, rules.fateSeals ) );
     sendFateReward( player, config().id, rank, gained, gil, seals );
+    Common::Service< WorldServer >::ref().playerEvents().fateCredited.publish( { player, config().id } );
   }
 }// namespace Sapphire::World

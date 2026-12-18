@@ -1,0 +1,501 @@
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <Inventory/Item.h>
+#include <Manager/WarpMgr.h>
+#include <Territory/InstanceObjectCache.h>
+#include "subquest/FieldQuest.h"
+
+namespace Sapphire::ScriptAPI
+{
+  // A route is shared by every player. Only the six journal bytes hold progress.
+  class QuestRoute : public FieldQuest
+  {
+  protected:
+    enum class Trigger
+    {
+      Talk,
+      Kill,
+      Fate,
+      UseItem,
+      Emote,
+      Say,
+      Hit,
+      Range,
+      Territory
+    };
+
+    enum class Counter
+    {
+      AH, AL, BH, BL, CH, CL, DH, DL
+    };
+
+    struct Scene
+    {
+      uint16_t id;
+      uint32_t flags;
+      bool confirm;
+      bool reward;
+    };
+
+    static Scene dialogue( uint16_t id, uint32_t flags = HIDE_HOTBAR )
+    {
+      return { id, flags, false, false };
+    }
+
+    static Scene prompt( uint16_t id, uint32_t flags = HIDE_HOTBAR )
+    {
+      return { id, flags | DISABLE_SKIP, true, false };
+    }
+
+    static Scene rewards( uint16_t id, uint32_t flags = HIDE_HOTBAR )
+    {
+      return { id, flags, true, true };
+    }
+
+    struct Objective
+    {
+      uint8_t sequence;
+      Trigger trigger;
+      uint32_t target;
+      std::vector< Scene > scenes;
+      uint32_t condition{ 0 };
+      uint32_t action{ 0 };
+      uint16_t battle{ 0 };
+      uint8_t bit{ 0 };
+      Counter counter{ Counter::AL };
+      uint8_t required{ 1 };
+      std::vector< uint32_t > enemies;
+      uint8_t firstEnemyBit{ 0 };
+      struct Delivery
+      {
+        uint32_t item;
+        uint8_t amount;
+        bool highQuality{ false };
+        bool melded{ false };
+      };
+      std::vector< Delivery > handIn;
+      bool inspect{ false };
+      bool wait{ false };
+      bool alternative{ false };
+      uint16_t zone{ 0 };
+      uint32_t range{ 0 };
+      bool transit{ false };
+      uint32_t equipment{ 0 };
+      uint32_t alternateEquipment{ 0 };
+      uint16_t refusal{ 0 };
+      std::vector< std::pair< Counter, uint8_t > > items;
+
+      Objective& when( uint32_t value )
+      {
+        condition = value;
+        return *this;
+      }
+
+      Objective& interact( uint32_t eventAction )
+      {
+        action = eventAction;
+        return *this;
+      }
+
+      Objective& challenge( uint16_t id )
+      {
+        battle = id;
+        return *this;
+      }
+
+      Objective& count( Counter variable, uint8_t total, uint8_t index = 0 )
+      {
+        counter = variable;
+        required = total;
+        bit = index;
+        return *this;
+      }
+
+      Objective& ambush( uint8_t offset, std::initializer_list< uint32_t > layouts )
+      {
+        firstEnemyBit = offset;
+        enemies = layouts;
+        return *this;
+      }
+
+      Objective& deliver( std::initializer_list< Delivery > requirements, bool inspectOnly = false )
+      {
+        handIn = requirements;
+        inspect = inspectOnly;
+        return *this;
+      }
+
+      Objective& waitForTrial()
+      {
+        wait = true;
+        return *this;
+      }
+
+      Objective& anyTarget()
+      {
+        alternative = true;
+        return *this;
+      }
+
+      Objective& travel( uint16_t territory, uint32_t popRange, bool travelOnly = false )
+      {
+        zone = territory;
+        range = popRange;
+        transit = travelOnly;
+        return *this;
+      }
+
+      Objective& wear( uint32_t id, uint16_t scene, uint32_t alternate = 0 )
+      {
+        equipment = id;
+        alternateEquipment = alternate;
+        refusal = scene;
+        return *this;
+      }
+
+      Objective& give( Counter variable, uint8_t quantity )
+      {
+        items.emplace_back( variable, quantity );
+        return *this;
+      }
+    };
+
+    explicit QuestRoute( uint32_t id ) : FieldQuest( id, 0, 0, 0 )
+    {
+    }
+
+    Objective& step( uint8_t sequence, Trigger trigger, uint32_t target, std::initializer_list< Scene > scenes = {} )
+    {
+      m_steps.push_back( { sequence, trigger, target, scenes } );
+      return m_steps.back();
+    }
+
+    virtual void onSequenceChanged( World::Quest& quest, Entity::Player& player )
+    {
+    }
+
+    virtual void completed( Entity::Player& player )
+    {
+    }
+
+  public:
+    void onTalk( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
+    {
+      dispatch( quest, player, Trigger::Talk, actorId );
+    }
+
+    void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
+    {
+      dispatch( quest, player, Trigger::UseItem, actorId );
+    }
+
+    void onEmote( World::Quest& quest, uint64_t actorId, uint32_t emoteId, Entity::Player& player ) override
+    {
+      dispatch( quest, player, Trigger::Emote, actorId, emoteId );
+    }
+
+    void onSay( World::Quest& quest, Entity::Player& player, uint64_t actorId, uint32_t sayId ) override
+    {
+      dispatch( quest, player, Trigger::Say, actorId, sayId );
+    }
+
+    void onFateCredited( World::Quest& quest, Entity::Player& player, uint32_t fateId ) override
+    {
+      dispatch( quest, player, Trigger::Fate, fateId );
+    }
+
+    void onEObjHit( World::Quest& quest, Entity::Player& player, uint64_t actorId, uint32_t actionId ) override
+    {
+      dispatch( quest, player, Trigger::Hit, actorId, actionId );
+    }
+
+    void onWithinRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t range,
+                        float x, float y, float z ) override
+    {
+      dispatch( quest, player, Trigger::Range, range );
+    }
+
+    void onEnterTerritory( World::Quest& quest, Entity::Player& player, uint16_t param1, uint16_t param2 ) override
+    {
+      const auto previous = quest;
+      dispatch( quest, player, Trigger::Territory, player.getTerritoryTypeId() );
+      if( quest != previous )
+        player.updateQuest( quest );
+    }
+
+    void onBNpcKill( World::Quest& quest, Entity::BNpc& enemy, Entity::Player& player ) override
+    {
+      if( enemy.getTriggerOwnerId() && enemy.getTriggerOwnerId() != player.getId() )
+        return;
+
+      for( const auto& objective : m_steps )
+      {
+        if( !available( quest, objective ) )
+          continue;
+
+        if( objective.trigger == Trigger::Kill && objective.target == enemy.getBNpcBaseId() &&
+            ( !objective.condition || objective.condition == enemy.getBNpcNameId() ) )
+        {
+          advance( quest, player, objective );
+          return;
+        }
+
+        if( enemy.getTriggerOwnerId() != player.getId() )
+          continue;
+
+        const auto& layouts = objective.enemies;
+        const auto it = std::find( layouts.begin(), layouts.end(), enemy.getLayoutId() );
+        if( it == layouts.end() )
+          continue;
+
+        const auto bit = static_cast< uint8_t >( objective.firstEnemyBit + std::distance( layouts.begin(), it ) );
+        if( defeated( quest, bit ) )
+          return;
+
+        markDefeated( quest, bit );
+        for( size_t i = 0; i < layouts.size(); ++i )
+        {
+          if( !defeated( quest, objective.firstEnemyBit + i ) )
+            return;
+        }
+        advance( quest, player, objective );
+        return;
+      }
+    }
+
+  private:
+    // The client uses high and low nibbles for counts and the last two bytes for flags.
+    static uint8_t value( World::Quest& quest, Counter variable )
+    {
+      const auto index = static_cast< uint8_t >( variable );
+      const auto byte = quest.getQuestData().packed.vars[ index / 2 ];
+      return index % 2 ? byte & 0xF : byte >> 4;
+    }
+
+    static void set( World::Quest& quest, Counter variable, uint8_t amount )
+    {
+      using Setter = void ( World::Quest::* )( uint8_t );
+      static constexpr Setter setters[] = {
+        &World::Quest::setUI8AH, &World::Quest::setUI8AL, &World::Quest::setUI8BH, &World::Quest::setUI8BL,
+        &World::Quest::setUI8CH, &World::Quest::setUI8CL, &World::Quest::setUI8DH, &World::Quest::setUI8DL
+      };
+      ( quest.*setters[ static_cast< uint8_t >( variable ) ] )( amount );
+    }
+
+    static bool defeated( World::Quest& quest, uint8_t bit )
+    {
+      return bit <= 8 ? quest.getBitFlag16( bit ) : quest.getBitFlag8( bit - 8 );
+    }
+
+    static void markDefeated( World::Quest& quest, uint8_t bit )
+    {
+      if( bit <= 8 )
+        quest.setBitFlag16( bit, true );
+      else
+        quest.setBitFlag8( bit - 8, true );
+    }
+
+    static bool available( World::Quest& quest, const Objective& objective )
+    {
+      return quest.getSeq() == objective.sequence && ( !objective.bit || !quest.getBitFlag8( objective.bit ) ) &&
+             ( objective.transit || !objective.sequence || objective.sequence == SeqFinish ||
+               value( quest, objective.counter ) < objective.required );
+    }
+
+    void dispatch( World::Quest& quest, Entity::Player& player, Trigger trigger, uint64_t target, uint32_t condition = 0 )
+    {
+      for( const auto& objective : m_steps )
+      {
+        if( objective.trigger != trigger || objective.target != target || !available( quest, objective ) ||
+            ( objective.condition && objective.condition != condition ) )
+          continue;
+
+        if( trigger == Trigger::Hit && !objective.scenes.empty() && !player.getEvent( getId() ) )
+          eventMgr().eventStart( player, target, getId(), Event::EventHandler::Nest, 0, 0 );
+
+        if( objective.equipment )
+        {
+          bool equipped = false;
+          for( uint16_t slot = Common::GearSetSlot::Head; slot <= Common::GearSetSlot::Ring2; ++slot )
+          {
+            auto pItem = player.getItemAt( Common::GearSet0, slot );
+            if( pItem && ( pItem->getId() == objective.equipment || pItem->getId() == objective.alternateEquipment ) )
+              equipped = true;
+          }
+          if( !equipped )
+          {
+            eventMgr().playQuestScene( player, getId(), objective.refusal, HIDE_HOTBAR );
+            return;
+          }
+        }
+
+        if( objective.action )
+        {
+          eventMgr().eventActionStart( player, getId(), objective.action,
+            [ this, &objective ]( Entity::Player& player, uint32_t eventId, uint64_t additional )
+            {
+              const auto slot = player.getQuestIndex( getId() );
+              if( slot < 0 )
+                return;
+              auto& quest = player.getQuestByIndex( slot );
+              if( !available( quest, objective ) )
+                return;
+              const auto previous = quest;
+              play( quest, player, objective, 0, 0 );
+              if( quest.getId() == previous.getId() && quest != previous )
+                player.updateQuest( quest );
+            }, nullptr, 0 );
+        }
+        else
+          play( quest, player, objective, 0, 0 );
+        return;
+      }
+    }
+
+    // The trade window puts real items in HandIn. Validate the entire selection
+    // before consuming any of it. An inspection leaves the items for delivery.
+    bool handIn( Entity::Player& player, const Objective& objective, uint32_t choice )
+    {
+      if( objective.handIn.empty() )
+        return true;
+
+      std::vector< uint32_t > ids;
+      for( const auto& requirement : objective.handIn )
+      {
+        uint32_t total = 0;
+        for( uint16_t slot = 0; slot < 10; ++slot )
+        {
+          auto pItem = player.getItemAt( Common::HandIn, slot );
+          if( !pItem || pItem->getId() != requirement.item )
+            continue;
+          if( requirement.highQuality && !pItem->isHq() )
+            return false;
+          if( requirement.melded && !pItem->materia.front().type )
+            return false;
+          total += pItem->getStackSize();
+          ids.push_back( requirement.item );
+        }
+        if( total != requirement.amount )
+          return false;
+      }
+      if( objective.inspect )
+        return true;
+
+      if( objective.sequence == SeqFinish )
+      {
+        std::map< uint32_t, uint32_t > items;
+        auto& questMgr = Common::Service< World::Manager::QuestMgr >::ref();
+        if( !questMgr.prepareQuestRewards( player, getId(), choice, items ) )
+          return false;
+      }
+      return player.collectHandInItems( ids );
+    }
+
+    void play( World::Quest& quest, Entity::Player& player, const Objective& objective, size_t index, uint32_t choice )
+    {
+      if( index < objective.scenes.size() )
+      {
+        const auto& scene = objective.scenes[ index ];
+        eventMgr().playQuestScene( player, getId(), scene.id, scene.flags,
+          [ this, &objective, index, choice ]( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
+          {
+            const auto& current = objective.scenes[ index ];
+            if( result.errorCode != Common::EVENT_SCENE_SUCCESS || !available( quest, objective ) ||
+                ( current.confirm && !confirmed( result ) ) )
+              return;
+
+            play( quest, player, objective, index + 1, current.reward ? result.getResult( 1 ) : choice );
+          } );
+        return;
+      }
+
+      if( objective.battle )
+      {
+        eventMgr().eventFinish( player, getId(), 0 );
+        teriMgr().createAndJoinQuestBattle( player, getId(), objective.battle );
+        return;
+      }
+
+      if( !objective.enemies.empty() )
+      {
+        for( size_t i = 0; i < objective.enemies.size(); ++i )
+        {
+          if( !defeated( quest, objective.firstEnemyBit + i ) )
+            spawnEnemy( player, objective.enemies[ i ] );
+        }
+        return;
+      }
+
+      if( objective.wait || !handIn( player, objective, choice ) )
+        return;
+
+      if( objective.zone )
+      {
+        auto pRange = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( objective.range );
+        if( !pRange )
+          return;
+        if( player.getTerritoryTypeId() == objective.zone )
+          warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_NORMAL_POS, pRange->m_pos, pRange->m_rotation );
+        else
+        {
+          auto pZone = teriMgr().getTerritoryByTypeId( objective.zone );
+          if( !pZone )
+            pZone = teriMgr().createTerritoryInstance( objective.zone );
+          if( !pZone )
+            return;
+          warpMgr().requestMoveTerritory( player, Common::WarpType::WARP_TYPE_NORMAL, pZone->getGuId(),
+                                          pRange->m_pos, pRange->m_rotation );
+        }
+        if( objective.transit )
+          return;
+      }
+
+      if( objective.sequence == SeqFinish || m_steps.size() == 1 )
+      {
+        player.finishQuest( getId(), choice );
+        if( player.isQuestCompleted( getId() ) )
+          completed( player );
+        return;
+      }
+      advance( quest, player, objective );
+    }
+
+    void advance( World::Quest& quest, Entity::Player& player, const Objective& objective )
+    {
+      if( objective.bit )
+        quest.setBitFlag8( objective.bit, true );
+
+      if( objective.sequence && !objective.alternative )
+      {
+        const uint8_t count = value( quest, objective.counter ) + 1;
+        set( quest, objective.counter, count );
+        for( const auto& other : m_steps )
+        {
+          if( other.sequence == objective.sequence && !other.transit && value( quest, other.counter ) < other.required )
+            return;
+        }
+      }
+
+      uint8_t next = SeqFinish;
+      for( const auto& other : m_steps )
+      {
+        if( other.sequence > objective.sequence && other.sequence < next )
+          next = other.sequence;
+      }
+      quest.setUI8A( 0 );
+      quest.setUI8B( 0 );
+      quest.setUI8C( 0 );
+      quest.setUI8D( 0 );
+      quest.setUI8E( 0 );
+      quest.setUI8F( 0 );
+      for( const auto& [ variable, quantity ] : objective.items )
+        set( quest, variable, quantity );
+      quest.setSeq( next );
+      onSequenceChanged( quest, player );
+    }
+
+    std::vector< Objective > m_steps;
+  };
+}

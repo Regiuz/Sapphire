@@ -1,54 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class VictoryinPeril : public Sapphire::ScriptAPI::QuestBattleScript
+class VictoryinPeril : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_POP_1ST_01 = 3970651;
-  static constexpr auto INIT_POP_1ST_02 = 3970655;
-  static constexpr auto INIT_POP_1ST_03 = 3970671;
-  static constexpr auto INIT_POP_1ST_04 = 3970673;
-  static constexpr auto INIT_POP_2ST_01 = 3970684;
-  static constexpr auto INIT_POP_2ST_02 = 3970685;
-  static constexpr auto INIT_POP_2ST_03 = 3970686;
-  static constexpr auto INIT_POP_2ST_04 = 3970675;
-  static constexpr auto INIT_POP_2ST_05 = 4103658;
-  static constexpr auto INIT_P_POP_1ST_01 = 3970427;
-  static constexpr auto INIT_P_POP_1ST_02 = 3970428;
-  static constexpr auto ER_RECT_01 = 4103659;
-  static constexpr auto INIT_ENPC_POP_01 = 4103652;
-  static constexpr auto ACTION_ATTACK_UP = 963;
-  static constexpr auto BGM_BATTLE = 33;
-  static constexpr auto LOC_ACTOR0 = 1002237;
-  static constexpr auto LOC_ACTOR1 = 1002672;
-  static constexpr auto LOC_ACTOR2 = 1002671;
-  static constexpr auto LOC_ACTOR3 = 1002238;
-  static constexpr auto LOC_ACTOR4 = 1002240;
-  static constexpr auto LOC_ACTOR5 = 1002702;
-  static constexpr auto LOC_POS_ACTOR0 = 4144321;
-  static constexpr auto LOC_POS_ACTOR1 = 4144324;
-  static constexpr auto LOC_POS_ACTOR2 = 4144325;
-  static constexpr auto LOC_POS_CAM1 = 4144326;
-  static constexpr auto LOC_POS_CAM2 = 3985691;
-  static constexpr auto LOC_ACTION1 = 961;
-  static constexpr auto LOC_ACTION2 = 979;
-  static constexpr auto LOC_ACTION3 = 981;
-  static constexpr auto INIT_POP_LOOKOUT_01 = 4167378;
-  static constexpr auto INIT_POP_LOOKOUT_02 = 4167379;
-  static constexpr auto INIT_POP_LOOKOUT_03 = 4167390;
-  static constexpr auto INIT_POP_LOOKOUT_04 = 4167391;
-  static constexpr auto ER_RECT_02 = 4167388;
-  static constexpr auto ER_RECT_03 = 4167389;
-  static constexpr auto BGM_MASKED_BATTLE = 37;
-
 public:
-  VictoryinPeril() : Sapphire::ScriptAPI::QuestBattleScript( 24 )
+  VictoryinPeril() : TimelineQuestBattle( 24, "VictoryinPeril", { 233.829f, 14.096f, 608.917f }, 4, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Companychest", 2000470, 4255821, 4255820, 4, { -149.301498f, 4.552717f, -91.365868f }, 0.991760f, -0.619932f, 0); 
     instance.addEObj( "Huntboard", 2004440, 2217635, 4889667, 4, { -152.330902f, 4.230781f, -92.351143f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "sgpl_a_evt_bind_collision01", 2001681, 4105389, 4105388, 4, { 44.785252f, 4.000000f, -150.783905f }, 1.000000f, 0.314892f, 0); 
@@ -116,17 +79,6 @@ public:
     instance.addEObj( "Narrowgap_3", 2004888, 0, 5119657, 4, { -243.610901f, 20.084900f, 104.425697f }, 0.750000f, -1.239528f, 0); 
     instance.addEObj( "Destination", 2004889, 0, 5121155, 4, { -136.539398f, 12.000000f, 23.541731f }, 1.000000f, 1.081450f, 0); 
     instance.addEObj( "Destination_1", 2005193, 0, 5668682, 4, { -38.091930f, 4.000000f, -141.329895f }, 1.000000f, 0.285269f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

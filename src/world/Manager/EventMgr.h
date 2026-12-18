@@ -93,5 +93,7 @@ namespace Sapphire::World::Manager
 
     /*! setup the event and return a ptr to it */
     Event::EventHandlerPtr bootstrapSceneEvent( Entity::Player& player, uint32_t eventId );
+  private:
+    void dispatchSceneReturn( Entity::Player& player, Event::SceneResult& result );
   };
 }

@@ -155,7 +155,16 @@ namespace Sapphire::Event
     bool hasPlayedScene() const { return m_sceneState != SceneState::Idle; }
     bool isCutscene() const { return m_sceneState == SceneState::Cutscene; }
     bool isEventAction() const { return m_sceneState == SceneState::EventAction; }
-    void setSceneState( SceneState state ) { m_sceneState = state; }
+    void setSceneState( SceneState state, uint16_t sceneId = 0 )
+    {
+      m_sceneState = state;
+      m_sceneId = sceneId;
+    }
+
+    bool acceptsReturn( uint16_t sceneId ) const
+    {
+      return ( m_sceneState == SceneState::Playing || isCutscene() ) && m_sceneId == sceneId;
+    }
 
     SceneReturnCallback getEventReturnCallback() const;
 
@@ -192,6 +201,7 @@ namespace Sapphire::Event
     uint32_t m_eventParam;
     ScenePlayParam m_scenePlayParams;
     EventHandlerPtr m_pNestedEvent;
+    uint16_t m_sceneId{ 0 };
     SceneState m_sceneState = SceneState::Idle;
     SceneReturnCallback m_returnCallback;
     SceneChainCallback m_chainCallback;

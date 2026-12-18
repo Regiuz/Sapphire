@@ -1,41 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class ReturnoftheHolyfist : public Sapphire::ScriptAPI::QuestBattleScript
+class ReturnoftheHolyfist : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4082369;
-  static constexpr auto INIT_P_POP_02 = 4082370;
-  static constexpr auto INIT_P_POP_03 = 4082371;
-  static constexpr auto INIT_POP_BOSS = 4082372;
-  static constexpr auto INIT_POP_01A_01 = 4082379;
-  static constexpr auto INIT_POP_01B_01 = 4082380;
-  static constexpr auto INIT_POP_01C_01 = 4082383;
-  static constexpr auto INIT_POP_01C_02 = 4082384;
-  static constexpr auto INIT_POP_01C_03 = 4082385;
-  static constexpr auto INIT_POP_01D_01 = 4082392;
-  static constexpr auto INIT_POP_01D_02 = 4082393;
-  static constexpr auto INIT_POP_01D_03 = 4082394;
-  static constexpr auto INIT_POP_02C_01 = 4082402;
-  static constexpr auto INIT_POP_02C_02 = 4082403;
-  static constexpr auto INIT_POP_02D_01 = 4082399;
-  static constexpr auto INIT_POP_02D_02 = 4082400;
-  static constexpr auto INIT_POP_02E_01 = 4082401;
-  static constexpr auto INIT_POP_02F_01 = 4082404;
-  static constexpr auto NCUT_30010 = 166;
-  static constexpr auto NCUT_30020 = 167;
-  static constexpr auto INIT_POP_04A_01 = 4163992;
-  static constexpr auto INIT_POP_04B_01 = 4163993;
-  static constexpr auto DEF_ACTION_EXC_PBAE = 1003;
-
 public:
-  ReturnoftheHolyfist() : Sapphire::ScriptAPI::QuestBattleScript( 34 )
+  ReturnoftheHolyfist() : TimelineQuestBattle( 34, "ReturnoftheHolyfist", { -27.709f, 3.983f, -144.473f }, 4, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 2807920, 5960093, 4, { -95.322441f, -25.054260f, 61.518002f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband", 2001223, 0, 4176142, 4, { 247.393997f, 1.848597f, 68.499847f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband_1", 2001223, 0, 4176146, 4, { 250.217896f, 3.351637f, 54.845421f }, 1.000000f, 0.000000f, 0); 
@@ -230,17 +206,6 @@ public:
     instance.addEObj( "Dodonest", 2002532, 0, 4326215, 4, { 52.323120f, -13.636880f, 41.184078f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Destination_12", 2002554, 0, 4328185, 4, { 83.821243f, -1.182936f, -58.584641f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Sucklingbabe", 2005001, 0, 5395041, 4, { 312.031708f, -35.150341f, 323.875000f }, 0.289917f, 0.000048f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

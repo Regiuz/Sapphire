@@ -56,5 +56,228 @@
     "enemy": 181,
     "exp": 900,
     "gil": 75
+  },
+  {
+    "leve": 566,
+    "quest": 66223,
+    "sequence": 2,
+    "territory": 140,
+    "level": 10,
+    "layout": 3928784,
+    "marker": 3446678,
+    "center": [
+      -154.268,
+      15.6723,
+      -250.673
+    ],
+    "seconds": 1200,
+    "count": 3,
+    "name": "What Peistes Crave",
+    "targets": [
+      {
+        "base": 1122,
+        "enemy": 1037,
+        "level": 10,
+        "count": 1
+      },
+      {
+        "base": 172,
+        "enemy": 1037,
+        "level": 6,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "leve": 588,
+    "quest": 66224,
+    "sequence": 1,
+    "territory": 145,
+    "level": 15,
+    "layout": 4057678,
+    "marker": 4085097,
+    "center": [
+      -416.275,
+      -42.2511,
+      160.559
+    ],
+    "seconds": 1200,
+    "count": 2,
+    "name": "The Law Won",
+    "targets": [
+      {
+        "base": 12,
+        "enemy": 1039,
+        "level": 14,
+        "count": 1
+      },
+      {
+        "base": 206,
+        "enemy": 1047,
+        "level": 14,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "leve": 616,
+    "quest": 66228,
+    "sequence": 1,
+    "territory": 146,
+    "level": 25,
+    "layout": 4130827,
+    "marker": 3437845,
+    "center": [
+      -87.019,
+      21.4103,
+      -462.493
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "name": "Necrologos: The Noctambulist",
+    "targets": [
+      {
+        "base": 365,
+        "enemy": 332,
+        "level": 22,
+        "count": 2
+      },
+      {
+        "base": 364,
+        "enemy": 333,
+        "level": 22,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "leve": 556,
+    "quest": 66229,
+    "sequence": 2,
+    "territory": 138,
+    "level": 10,
+    "layout": 3970044,
+    "marker": 4165468,
+    "center": [
+      614.169,
+      13.3677,
+      482.899
+    ],
+    "seconds": 1200,
+    "count": 3,
+    "name": "Grabbing Crabs",
+    "targets": [
+      {
+        "base": 325,
+        "enemy": 1081,
+        "level": 10,
+        "count": 1
+      },
+      {
+        "base": 326,
+        "enemy": 825,
+        "level": 6,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "leve": 580,
+    "quest": 66230,
+    "sequence": 1,
+    "territory": 138,
+    "level": 15,
+    "layout": 4057321,
+    "marker": 4165484,
+    "center": [
+      309.856,
+      -24.5695,
+      201.939
+    ],
+    "seconds": 1200,
+    "count": 1,
+    "name": "Tail in Tow",
+    "targets": [
+      {
+        "base": 1305,
+        "enemy": 1171,
+        "level": 14,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "leve": 603,
+    "quest": 66231,
+    "sequence": 1,
+    "territory": 135,
+    "level": 20,
+    "layout": 3873246,
+    "marker": 4167151,
+    "center": [
+      73.9913,
+      45.747,
+      653.583
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "name": "The Deathliest Catch",
+    "targets": [
+      {
+        "base": 135,
+        "enemy": 117,
+        "level": 15,
+        "count": 1
+      },
+      {
+        "base": 862,
+        "enemy": 1079,
+        "level": 19,
+        "count": 3
+      }
+    ]
+  },
+  {
+    "leve": 629,
+    "quest": 66232,
+    "sequence": 1,
+    "territory": 137,
+    "level": 30,
+    "layout": 4057253,
+    "marker": 4167305,
+    "center": [
+      521.165,
+      9.55238,
+      363.425
+    ],
+    "seconds": 1200,
+    "count": 5,
+    "name": "Under Foot",
+    "targets": [
+      {
+        "base": 326,
+        "enemy": 1080,
+        "level": 30,
+        "count": 1
+      },
+      {
+        "base": 314,
+        "enemy": 1068,
+        "level": 26,
+        "count": 2
+      },
+      {
+        "base": 324,
+        "enemy": 1069,
+        "level": 29,
+        "count": 1
+      },
+      {
+        "base": 322,
+        "enemy": 1076,
+        "level": 30,
+        "count": 1
+      }
+    ]
   }
 ]

@@ -231,22 +231,16 @@ namespace Sapphire::World::Encounter
     }
   };
 
-  struct TimepointDataBattleTalk : public TimepointData {
+  struct TimepointDataBattleTalk : public TimepointData
+  {
     uint32_t m_battleTalkId;
-    std::string m_handlerRef;
-    uint32_t m_kind;
+    uint8_t m_kind;
     uint32_t m_nameId;
     std::string m_talkerRef;
-    uint32_t m_length{ 0 };
+    uint32_t m_length;
+    std::vector< uint32_t > m_params;
 
-    uint32_t m_params[ 8 ]{ 0 };
-
-    TimepointDataBattleTalk( const std::vector< uint32_t >& params ) :
-      TimepointData( TimepointDataType::BattleTalk )
-    {
-      for( auto i = 0; i < params.size() && i < 8; ++i )
-        m_params[ i ] = params[ i ];
-    }
+    explicit TimepointDataBattleTalk( const nlohmann::json& data );
   };
 
   struct TimepointDataDirector : public TimepointData

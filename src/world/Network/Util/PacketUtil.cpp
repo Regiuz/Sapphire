@@ -15,11 +15,13 @@
 #include <Network/PacketWrappers/HudParamPacket.h>
 #include <Network/PacketWrappers/ModelEquipPacket.h>
 #include <Network/PacketWrappers/ConditionPacket.h>
+#include <Network/PacketWrappers/RecastGroupPacket.h>
 #include <Network/PacketWrappers/RestingPacket.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Network/PacketWrappers/InitZonePacket.h>
 #include <Network/PacketWrappers/ServerNoticePacket.h>
 #include <Network/PacketWrappers/ChatPacket.h>
+#include <Network/PacketWrappers/BattleTalkPacket.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World::Manager;
@@ -167,30 +169,12 @@ void Util::Packet::sendActorControlTarget( const std::set< uint64_t >& character
   server().queueForPlayers( characterIds, makeActorControlTarget( srcId, category, param1, param2, param3, param4, targetId ) );
 }
 
-void Sapphire::Network::Util::Packet::sendBattleTalk( Sapphire::Entity::Player& player, uint32_t battleTalkId, uint32_t handlerId,
-                                                      uint32_t kind, uint32_t nameId, uint32_t talkerId, uint32_t time,
-                                                      uint32_t param1, uint32_t param2, uint32_t param3, uint32_t param4,
-                                                      uint32_t param5, uint32_t param6, uint32_t param7, uint32_t param8 )
+void Sapphire::Network::Util::Packet::sendBattleTalk( Entity::Player& player, uint32_t battleTalkId, uint32_t handlerId,
+                                                      uint8_t kind, uint32_t nameId, uint32_t talkerId, uint32_t time,
+                                                      const std::vector< uint32_t >& params )
 {
-  auto battleTalkPacket = makeZonePacket< FFXIVIpcBattleTalk8 >( talkerId, player.getId() );
-  auto& data = battleTalkPacket->data();
-  data.battleTalkId = battleTalkId;
-  data.handlerId = handlerId;
-  data.nameId = nameId;
-  data.kind = kind;
-  data.talkerId = talkerId;
-  data.time = time;
-
-  data.args[ 0 ] = param1;
-  data.args[ 1 ] = param2;
-  data.args[ 2 ] = param3;
-  data.args[ 3 ] = param4;
-  data.args[ 4 ] = param5;
-  data.args[ 5 ] = param6;
-  data.args[ 6 ] = param7;
-  data.args[ 7 ] = param8;
-
-  server().queueForPlayer( player.getCharacterId(), battleTalkPacket );
+  auto pPacket = makeBattleTalk( player.getId(), battleTalkId, handlerId, kind, nameId, talkerId, time, params );
+  server().queueForPlayer( player.getCharacterId(), pPacket );
 }
 
 void Util::Packet::sendTitleList( Entity::Player& player )
@@ -296,12 +280,7 @@ void Util::Packet::sendCondition( Entity::Player& player )
 
 void Util::Packet::sendRecastGroups( Entity::Player& player )
 {
-  const auto& recastGroups = player.getRecastGroups();
-  const auto& recastGroupsMax = player.getRecastGroupsMax();
-  auto recastGroupPaket = makeZonePacket< FFXIVIpcRecastGroup >( player.getId() );
-  memcpy( &recastGroupPaket->data().Recast, recastGroups.data(), recastGroups.size() * sizeof( float ) );
-  memcpy( &recastGroupPaket->data().RecastMax, recastGroupsMax.data(), recastGroupsMax.size() * sizeof( float ) );
-  server().queueForPlayer( player.getCharacterId(), recastGroupPaket );
+  server().queueForPlayer( player.getCharacterId(), std::make_shared< RecastGroupPacket >( player ) );
 }
 
 void Util::Packet::sendAchievementList( Entity::Player& player )

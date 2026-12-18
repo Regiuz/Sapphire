@@ -960,7 +960,7 @@ void BNpc::onDeath()
     }
 
     // The owner's kill event already distributes companion experience.
-    if( pPlayer && !OfflineParty::isCompanion( pPlayer->getId() ) )
+    if( pPlayer && pPlayer->getCharacterId() && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {
       if( auto pTable = lootTableMgr.getMonsterLoot( getBNpcNameId() ) )
         taskMgr.queueTask( makeLootBNpcTask( *pPlayer, pTable->lootTable, 2000 ) );
@@ -1348,16 +1348,22 @@ void BNpc::clearFlags()
   resetFlags( 0 );
 }
 
+void BNpc::setCombatProfile( uint32_t autoAttackId, float range )
+{
+  m_autoAttackId = autoAttackId;
+  m_combatRange = range;
+}
+
 void BNpc::autoAttack( CharaPtr pTarget )
 {
   // Aggro can schedule the opening attack in the future. Subtracting that
   // timestamp from an unsigned clock would make the first swing immediate.
   const auto now = Common::Util::getTimeMs();
-  if( !pTarget || !pTarget->isAlive() || now < m_lastAttack + 2500 )
+  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() || now < m_lastAttack + 2500 )
     return;
 
   m_lastAttack = now;
-  Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, 7, pTarget->getId(), 0 );
+  Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, m_autoAttackId, pTarget->getId(), 0 );
 }
 
 void BNpc::calculateStats()
@@ -1438,6 +1444,8 @@ uint32_t BNpc::getLayoutId() const
 
 void BNpc::init()
 {
+  // Timeline weaponskills can run before the first combat controller tick.
+  setTp( 1000 );
   m_maxHp = Math::CalcStats::calculateMaxHp( *getAsChara() );
   m_hp = m_maxHp;
 

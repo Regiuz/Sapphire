@@ -94,8 +94,10 @@ namespace
   Kit startingKit( int job, int raceId, int gender )
   {
     auto pRace = exd().getRow< Excel::Race >( raceId );
-    const auto& race = pRace->data();
     Kit kit{};
+    if( !pRace || gender < 0 || gender > 1 )
+      return kit;
+    const auto& race = pRace->data();
     kit[ MainHand ] = starterWeapon( job );
     kit[ OffHand ] = 2219; // Square Maple Shield
     kit[ Head ] = 366; // Weathered Coif
@@ -124,8 +126,22 @@ namespace
     return pCategory && pCategory->data().ClassJob[ job ];
   }
 
-  // Normal quality combat gear only. Do not grant unique rewards, PvP gear,
-  // glamour items, obsolete equipment or gear for another discipline.
+  bool matchesAppearance( const Excel::Item& item, const Entity::Player& member )
+  {
+    const auto race = member.getLookAt( CharaLook::Race );
+    const auto gender = member.getLookAt( CharaLook::Gender );
+    return race && race <= std::size( item.ConditionRace ) && item.ConditionRace[ race - 1 ] &&
+           ( ( gender == 0 && item.ConditionMale ) || ( gender == 1 && item.ConditionFemale ) );
+  }
+
+  // Upgrade kits are shared by every character of the same job and level.
+  bool isSharedUpgrade( const Excel::Item& item )
+  {
+    return !item.OnlyOne && item.ConditionMale && item.ConditionFemale &&
+           std::all_of( std::begin( item.ConditionRace ), std::end( item.ConditionRace ), []( bool allowed ) { return allowed; } );
+  }
+
+  // Keep old inventory entries readable even when they no longer qualify for automatic kits.
   const std::map< uint32_t, const Excel::Item* >& catalogue()
   {
     static const auto items = [] {
@@ -136,7 +152,7 @@ namespace
         const auto& item = pRow->data();
         const int slot = gearSlot( item );
         if( slot < 0 || slot == SoulCrystal || item.EquipLevel < 2 || item.EquipLevel > MAX_PLAYER_LEVEL ||
-            item.Rarity != 1 || item.OnlyOne || item.EquipPvPRank || item.CondGrandCompany ||
+            item.Rarity != 1 || item.EquipPvPRank || item.CondGrandCompany ||
             !item.Price || !item.Level || ( slot == MainHand && ( !item.ModelId || !item.AttackInterval ) ) )
           continue;
         if( item.Level > ( item.EquipLevel < 50 ? item.EquipLevel + 4 : 115 + ( item.EquipLevel - 50 ) * 4 ) )
@@ -185,7 +201,7 @@ namespace
     std::array< int, SoulCrystal + 1 > best{};
     for( const auto& [ id, pItem ] : catalogue() )
     {
-      if( pItem->EquipLevel > level || !matchesJob( *pItem, job ) )
+      if( pItem->EquipLevel > level || !isSharedUpgrade( *pItem ) || !matchesJob( *pItem, job ) )
         continue;
       const auto slot = gearSlot( *pItem );
       const auto value = score( *pItem, member.getPrimaryStat() );
@@ -212,20 +228,33 @@ namespace
   {
     if( !id || slot < 0 || slot > SoulCrystal )
       return false;
+    auto pRow = exd().getRow< Excel::Item >( id );
+    if( !pRow || !matchesAppearance( pRow->data(), member ) )
+      return false;
     if( starter[ slot ] == id && slot != OffHand )
       return true;
-    if( !catalogue().count( id ) && !dungeonGear().count( id ) && starter[ slot ] != id )
+
+    const auto& item = pRow->data();
+    if( starter[ slot ] != id && !dungeonGear().count( id ) && !( catalogue().count( id ) && isSharedUpgrade( item ) ) )
       return false;
-    auto pRow = exd().getRow< Excel::Item >( id );
-    return pRow && pRow->data().EquipLevel <= member.getLevel() &&
-           matchesJob( pRow->data(), static_cast< int >( member.getClass() ) );
+    return item.EquipLevel <= member.getLevel() && matchesJob( item, static_cast< int >( member.getClass() ) );
   }
 }// namespace
 
 void CompanionGear::exportCatalogue( const std::string& path )
 {
   using namespace Sapphire::Common;
+  // Keep the kit selection revision separate from the launcher's catalogue format.
+  constexpr uint32_t kitRevision = 2;
   OfflineGear::Catalogue data;
+  {
+    std::ifstream cache( path );
+    uint32_t revision = 0;
+    if( cache && data.load( cache ) && cache >> revision && revision == kitRevision )
+      return;
+    data = {};
+  }
+
   auto pMember = Entity::make_Player();
   for( int job = 1; job <= static_cast< int >( ClassJob::Astrologian ); ++job )
   {
@@ -252,6 +281,10 @@ void CompanionGear::exportCatalogue( const std::string& path )
       if( id )
         pieces.insert( id );
 
+  // Preserve items from older kits in the launcher even if another piece now ranks higher.
+  for( const auto& [ id, pItem ] : catalogue() )
+    pieces.insert( id );
+
   pieces.insert( dungeonGear().begin(), dungeonGear().end() );
   for( auto id : pieces )
   {
@@ -267,11 +300,12 @@ void CompanionGear::exportCatalogue( const std::string& path )
     piece.itemLevel = item.Level;
     piece.level = item.EquipLevel;
     piece.reward = dungeonGear().count( id ) != 0;
+    const bool selectable = piece.reward || ( catalogue().count( id ) && isSharedUpgrade( item ) );
     for( int job = 1; job <= static_cast< int >( ClassJob::Astrologian ); ++job )
     {
       if( job > static_cast< int >( ClassJob::Thaumaturge ) && job < static_cast< int >( ClassJob::Paladin ) )
         continue;
-      if( ( catalogue().count( id ) || piece.reward ) && matchesJob( item, job ) )
+      if( selectable && matchesJob( item, job ) )
         piece.jobs |= 1ULL << job;
       pMember->setClassJob( static_cast< ClassJob >( job ) );
       piece.rank.at( job ) = score( item, pMember->getPrimaryStat() );
@@ -306,6 +340,7 @@ void CompanionGear::exportCatalogue( const std::string& path )
   }
   std::ofstream out( path + ".tmp" );
   data.save( out );
+  out << kitRevision << '\n';
   out.close();
   std::error_code ec;
   if( out )
@@ -472,7 +507,7 @@ bool CompanionGear::isUpgrade( Entity::Player& member, uint32_t itemId ) const
     return false;
   const auto& item = pRow->data();
   int slot = gearSlot( item );
-  if( slot < 0 || slot >= Common::SoulCrystal || item.EquipLevel > member.getLevel() ||
+  if( slot < 0 || slot >= Common::SoulCrystal || item.EquipLevel > member.getLevel() || !matchesAppearance( item, member ) ||
       !matchesJob( item, static_cast< int >( member.getClass() ) ) )
     return false;
   auto pOld = m_pEquipped->getItem( static_cast< uint16_t >( slot ) );
@@ -504,7 +539,10 @@ void CompanionGear::equip( Entity::Player& member )
     if( dungeonGear().count( pItem->getId() ) )
       owned.push_back( pItem->getId() );
   kits.push_back( OfflineGear::rewardKit( kits, owned, [ & ]( uint32_t id, bool reward ) {
-    const auto& item = exd().getRow< Excel::Item >( id )->data();
+    auto pItem = exd().getRow< Excel::Item >( id );
+    if( !pItem )
+      return std::make_pair( -1, 0 );
+    const auto& item = pItem->data();
     const auto slot = gearSlot( item );
     return std::make_pair( slot, reward && !available( id, slot, starter, member ) ? 0 : score( item, member.getPrimaryStat() ) );
   } ) );

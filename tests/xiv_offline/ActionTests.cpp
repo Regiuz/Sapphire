@@ -4,6 +4,8 @@
 #include <Service.h>
 #include <Util/Util.h>
 #include "Action/Action.h"
+#include "Action/ActionResult.h"
+#include "Action/ActionResultBuilder.h"
 #include "Action/CommonAction.h"
 #include "Script/ScriptMgr.h"
 #include "StatusEffect/StatusEffect.h"
@@ -68,6 +70,18 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   }
 
   changeJob( Common::ClassJob::Lancer );
+  // At level 60, 565 additional parry rating gives 20 percentage points before block and crit.
+  auto pDefender = Entity::make_Player();
+  pDefender->setClassJob( Common::ClassJob::Lancer );
+  pDefender->setLevel( 60 );
+  pDefender->setStatValue( Common::BaseParam::Parry, 354 + 565 );
+  pDefender->setPos( target.getPos() + Common::Vector3{ 2.f, 0.f, 0.f }, false );
+  pDefender->face( target.getPos() );
+  uint32_t incoming = 100;
+  if( Math::CalcStats::resolvePhysicalHit( target, *pDefender, incoming, 100, 29.99f ) != Common::TypeParry ||
+      incoming != 80 || Math::CalcStats::resolvePhysicalHit( target, *pDefender, incoming, 100, 30 ) == Common::TypeParry )
+    return false;
+
   const auto sync = player.getLevelSync();
   const auto rotation = player.getRot();
   player.face( target.getPos() );
@@ -103,6 +117,75 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   player.setRot( rotation );
   player.setLevel( level );
   Logger::info( "Keen Flurry parry and enhanced trait level sync passed" );
+
+  changeJob( Common::ClassJob::Gladiator );
+  player.setLevel( 32 );
+  const auto hp = player.getHp();
+  for( const auto cap : { 31, 32 } )
+  {
+    player.setLevelSync( cap );
+    player.calculateStats();
+    TestAction buff( player.getAsChara(), Action::Convalescence, 0 );
+    buff.setTargetId( player.getId() );
+    if( !buff.init() )
+      return false;
+    buff.buildActionResults();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    const auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    tasks.update( now + 301 );
+
+    auto pTarget = player.getAsChara();
+    for( const auto id : { 120, 57 } ) // Cure and Second Wind
+    {
+      player.setHp( 1 );
+      Action::ActionResultBuilder builder( pTarget, id, 0.f, 0, 0 );
+      builder.heal( pTarget, pTarget, 100, Common::TypeRecoverHp );
+      builder.sendActionResults( { pTarget } );
+      const auto queued = Common::Util::getTimeMs();
+      tasks.update( queued );
+      tasks.update( queued + 301 );
+      const auto expected = id == 57 ? 100u : cap == 32 ? 130u : 120u;
+      if( player.getHp() != 1 + expected )
+      {
+        Logger::error( "Recovery from action {} at level {} expected {}, got {}", id, cap, expected, player.getHp() - 1 );
+        return false;
+      }
+    }
+    player.removeSingleStatusEffectById( Action::ConvalescenceStatus );
+  }
+  player.setLevelSync( sync );
+  player.setLevel( level );
+  player.setHp( hp );
+  Logger::info( "Spell recovery, ability exclusion and Convalescence level sync passed" );
+
+  changeJob( Common::ClassJob::Thaumaturge );
+  player.resetHp();
+  TestAction ward( player.getAsChara(), 157, 0 );
+  ward.setTargetId( player.getId() );
+  if( !ward.init() )
+    return false;
+  ward.buildActionResults();
+  auto& wardTasks = Common::Service< Manager::TaskMgr >::ref();
+  const auto wardTime = Common::Util::getTimeMs();
+  wardTasks.update( wardTime );
+  wardTasks.update( wardTime + 301 );
+  const auto capacity = player.getMaxHp() * 30 / 100;
+  const auto hit = [ & ]( uint32_t amount, Common::ActionType type ) {
+    Action::ActionResult result( target.getAsChara(), player.getAsChara() );
+    result.damage( amount, Common::TypeDamageHp, static_cast< uint8_t >( type ) );
+    result.execute();
+  };
+  hit( 5, Common::ActionType::Slashing );
+  hit( 10, Common::ActionType::Magical );
+  if( !player.hasStatusEffect( 168 ) || player.getHp() != player.getMaxHp() - 5 ||
+      player.getModifier( Common::ParamModifier::MagicBarrier ) != capacity - 10 )
+    return false;
+  hit( capacity, Common::ActionType::Magical );
+  if( player.hasStatusEffect( 168 ) || player.getHp() != player.getMaxHp() - 15 )
+    return false;
+  player.setHp( hp );
+  Logger::info( "Manaward physical bypass, absorption and overflow passed" );
 
   changeJob( Common::ClassJob::Monk );
   if( !use( 53 ) || !player.hasStatusEffect( 108 ) || !use( 54, false ) ||

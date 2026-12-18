@@ -1,32 +1,17 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class OnHolyGround : public Sapphire::ScriptAPI::QuestBattleScript
+class OnHolyGround : public ScriptAPI::TimelineQuestBattle
 {
-private:
-  static constexpr auto INIT_P_POP_01 = 4004498;
-  static constexpr auto INIT_POP_01 = 4004494;
-  static constexpr auto INIT_POP_02 = 4004495;
-  static constexpr auto INIT_POP_BOSS = 4004491;
-  static constexpr auto LOC_POS_ACTOR0 = 4011257;
-  static constexpr auto LOC_POS_ACTOR1 = 4011258;
-  static constexpr auto LOC_POS_ACTOR2 = 4011259;
-  static constexpr auto LOC_ACTOR0 = 1004301;
-  static constexpr auto LOC_ACTOR1 = 1004306;
-  static constexpr auto LOC_FACE0 = 604;
-  static constexpr auto LOC_FACE1 = 605;
-  static constexpr auto LOC_FACE2 = 617;
-  static constexpr auto BNPC_NAME_01 = 690;
-  static constexpr auto INIT_ENPC_POP_01 = 4065824;
-
 public:
-  OnHolyGround() : Sapphire::ScriptAPI::QuestBattleScript( 22 )
+  OnHolyGround() : TimelineQuestBattle( 22, "OnHolyGround", { -516.500f, -21.575f, 122.373f }, 5, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 3909641, 4324057, 4, { 25.295130f, -5.799999f, -3.123501f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2000608, 3909640, 4324063, 4, { 27.000000f, -5.799999f, -28.538910f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Mormosurn", 2001471, 0, 4033684, 4, { 100.938400f, -24.093990f, 257.007599f }, 0.991760f, 0.000048f, 0); 
@@ -169,17 +154,6 @@ public:
     instance.addEObj( "Oldoffering_3", 2001441, 0, 3985732, 4, { -493.727692f, -17.368690f, 27.128519f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_4", 2001444, 0, 3985735, 4, { -518.370483f, -18.480459f, 53.367840f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Oldoffering_5", 2001445, 0, 3985736, 4, { -526.778076f, -16.480370f, 28.685230f }, 1.000000f, 0.000000f, 0); 
-
-  }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
 
   }
 

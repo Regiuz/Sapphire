@@ -17,10 +17,12 @@
 #include <Exd/ExdData.h>
 #include <Manager/ActionMgr.h>
 #include <Manager/EventMgr.h>
+#include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/GameConnection.h>
 #include <Network/PacketWrappers/LootPacket.h>
+#include <Network/PacketWrappers/BattleTalkPacket.h>
 #include <cstring>
 #include <Network/Hive.h>
 #include <Script/ScriptMgr.h>
@@ -35,6 +37,55 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
 namespace Sapphire::World::Tests
 {
+  static bool testBattleTalk( const nlohmann::json& duty )
+  {
+    using namespace Sapphire::World::Encounter;
+    std::unordered_map< std::string, TimelineActor > actors;
+    actors[ "Mage" ].setTypeBNpc( "Mage", 3854784 );
+    auto step = duty.at( "director" ).at( "phases" ).at( 3 ).at( "schedules" ).front().at( "timepoints" ).front();
+    std::vector< uint32_t > args;
+    for( size_t count = 0; count <= 8; ++count )
+    {
+      step[ "data" ][ "params" ] = args;
+      Timepoint point;
+      point.from_json( step, actors, 0 );
+      auto pTalk = std::dynamic_pointer_cast< TimepointDataBattleTalk >( point.getData() );
+      if( !pTalk || pTalk->m_talkerRef != "Mage" || pTalk->m_params != args )
+        return false;
+
+      const auto bytes = makeBattleTalk( 0x10000003, pTalk->m_battleTalkId, 0x8006000C, pTalk->m_kind,
+                                         pTalk->m_nameId, 0x50000001, pTalk->m_length, pTalk->m_params )->getContent();
+      const size_t capacity = count <= 2 ? 2 : count <= 4 ? 4 : 8;
+      // DX9 dispatcher 0xF3EB8F. Offsets include the IPC header.
+      if( bytes.size() < 0x34 + capacity * 4 )
+        return false;
+      const auto word = [ & ]( size_t offset ) {
+        uint32_t value;
+        std::memcpy( &value, bytes.data() + offset, sizeof( value ) );
+        return value;
+      };
+      if( bytes[ 2 ] != ( count <= 2 ? 0x63 : count <= 4 ? 0x64 : 0x65 ) || bytes[ 3 ] != 2 ||
+          word( 0x10 ) != 0x8006000C || word( 0x18 ) != 0x50000001 || word( 0x1C ) ||
+          bytes[ 0x20 ] != 2 || word( 0x24 ) != 617 || word( 0x28 ) != 173 ||
+          word( 0x2C ) != 3500 || bytes[ 0x30 ] != count )
+        return false;
+      for( size_t i = 0; i < capacity; ++i )
+        if( word( 0x34 + i * 4 ) != ( i < count ? args[ i ] : 0 ) )
+          return false;
+      args.push_back( static_cast< uint32_t >( count * 12345 ) );
+    }
+    step[ "data" ][ "params" ] = args;
+    try
+    {
+      Timepoint().from_json( step, actors, 0 );
+      return false;
+    } catch( const std::invalid_argument& )
+    {
+      Logger::info( "Battle talk speaker, director, dialogue row and 0-8 arguments passed" );
+      return true;
+    }
+  }
+
   bool testEncounterDefinitions()
   {
     using namespace Sapphire::World::Encounter;
@@ -57,6 +108,53 @@ namespace Sapphire::World::Tests
         Logger::error( "Failed to load encounter {}: {}", path, e.what() );
         return false;
       }
+    }
+
+    std::ifstream input( "data/encounterTimelines/dungeons/navel/Titan.json" );
+    auto trial = nlohmann::json::parse( input );
+    std::ifstream guardian( "data/encounterTimelines/questbattles/ToGuardaGuardian.json" );
+    const auto duty = nlohmann::json::parse( guardian );
+    if( !testBattleTalk( duty ) )
+      return false;
+    const auto parsedDuty = EncounterDefinition::parse( duty, "guardian" );
+    if( parsedDuty.actions.at( 619 ).front().rotation != std::vector< uint32_t >{ 53, 54, 56 } ||
+        parsedDuty.dutySupport.at( Common::Role::Healer ).missingHpRegen ||
+        parsedDuty.dutySupport.at( Common::Role::Tank ).damageTaken )
+      return false;
+    for( const auto& patch : { R"({"rotation":[]})", R"({"rotation":[0]})", R"({"rotation":[1],"once":true})",
+                               R"({"rotation":[1],"actionId":1})", R"({"initialDelayMs":-1})" } )
+    {
+      auto broken = duty;
+      auto& rule = broken.at( "ambientActions" ).front();
+      rule.erase( "actionId" );
+      rule[ "rotation" ] = { 53, 54, 56 };
+      rule.update( nlohmann::json::parse( patch ) );
+      try
+      {
+        EncounterDefinition::parse( broken, "invalid rotation" );
+        return false;
+      } catch( const std::invalid_argument& )
+      {
+      }
+    }
+
+    auto& party = trial.at( "actions" ).back()[ "party" ];
+    for( const auto& [ name, response ] : { std::pair{ "stack", PartyResponse::Stack },
+                                            std::pair{ "spread", PartyResponse::Spread },
+                                            std::pair{ "cover", PartyResponse::Cover } } )
+    {
+      party = { { "response", name }, { "radius", 5.f } };
+      auto parsed = EncounterDefinition::parse( trial, "test" );
+      if( parsed.actions.at( 1801 ).back().party.response != response )
+        return false;
+    }
+    party = { { "response", "stack" }, { "radius", -1.f } };
+    try
+    {
+      EncounterDefinition::parse( trial, "test" );
+      return false;
+    } catch( const std::exception& )
+    {
     }
 
     std::unordered_map< std::string, TimelineActor > actors;
@@ -126,6 +224,10 @@ namespace Sapphire::World::Tests
     pClam->takeDamage( 1, false );
     if( seekers( pClam ).size() != 2 || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != 6 )
       return false;
+
+    for( const auto& pSeeker : seekers( pClam ) )
+      if( pSeeker->getAutoAttackId() || pSeeker->getCombatRange() != 20.f )
+        return false;
 
     advance( 6000 );
     if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
@@ -231,6 +333,106 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static Entity::PlayerPtr makeCombatTarget( const Entity::BNpcPtr& pEnemy )
+  {
+    auto pTarget = Entity::make_Player();
+    pTarget->setId( 0x10000002 );
+    pTarget->initInventory();
+    pTarget->setLookAt( Common::CharaLook::Race, 1 );
+    pTarget->setLookAt( Common::CharaLook::Tribe, 1 );
+    pTarget->setClassJob( Common::ClassJob::Lancer );
+    pTarget->setLevel( 15 );
+    pTarget->setTerritoryId( pEnemy->getTerritoryId() );
+    pTarget->setTerritoryTypeId( pEnemy->getTerritoryTypeId() );
+    equipAdventurer( *pTarget, { 1821 } );
+    pTarget->setBoundEncounterId( pEnemy->getBoundEncounterId() );
+    pTarget->setLoadingComplete( true );
+    return pTarget;
+  }
+
+  static void resolveActionResults()
+  {
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    const auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    tasks.update( now + 301 );
+  }
+
+  static bool testShalloweye( InstanceContent& instance )
+  {
+    auto pReaver = instance.createBNpcFromLayoutId( 3981860, 905, Common::BNpcType::Enemy );
+    if( !pReaver || pReaver->getAutoAttackId() != 873 || pReaver->getCombatRange() != 20.f )
+      return false;
+
+    auto pTarget = makeCombatTarget( pReaver );
+    auto pos = pReaver->getPos();
+    pos.x += pReaver->getCombatRange();
+    pTarget->setPos( pos, false );
+    pReaver->addInRangeActor( pTarget );
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    if( !actions.handleTargetedAction( *pReaver, 101, pReaver->getId(), 0 ) )
+      return false;
+    resolveActionResults();
+    if( !pReaver->hasStatusEffect( 125 ) )
+    {
+      Logger::error( "Reaver did not gain Raging Strikes" );
+      return false;
+    }
+
+    for( uint32_t id : { pReaver->getAutoAttackId(), 97u } )
+    {
+      const auto hp = pTarget->getHp();
+      if( !actions.handleTargetedAction( *pReaver, id, pTarget->getId(), 0 ) )
+      {
+        Logger::error( "Reaver could not use action {} with {} TP, target HP {}/{}, alive {}, valid target {}", id,
+                       pReaver->getTp(), hp, pTarget->getMaxHp(), pTarget->isAlive(), pReaver->canResolveAction( *pTarget ) );
+        return false;
+      }
+      resolveActionResults();
+      if( pTarget->getHp() >= hp )
+      {
+        Logger::error( "Reaver action {} did no damage, target HP {}, hostile {}", id, hp, pReaver->isHostile( *pTarget ) );
+        return false;
+      }
+    }
+    pReaver->removeInRangeActor( *pTarget );
+    instance.removeActor( pReaver );
+    Logger::info( "Shalloweye ranged attack, Raging Strikes and Heavy Shot passed" );
+    return true;
+  }
+
+  static bool testChargedWhisker( const Entity::BNpcPtr& pChopper )
+  {
+    auto pTarget = makeCombatTarget( pChopper );
+    const auto hp = pTarget->getHp();
+    pChopper->addInRangeActor( pTarget );
+    auto pos = pChopper->getPos();
+    pos.x += pChopper->getRadius() + 4.f;
+    pTarget->setPos( pos, false );
+
+    Action::Action whisker( pChopper, 351, 0 );
+    whisker.setTargetId( pChopper->getId() );
+    whisker.setPos( pChopper->getPos() );
+    std::vector< Entity::CharaPtr > hits;
+    if( !whisker.init() || !whisker.isAreaAttack() || whisker.getCastTime() != 3000 ||
+        whisker.coversPosition( pos ) || whisker.snapshotAffectedActors( hits ) )
+      return false;
+
+    pos.x -= 2.f;
+    pTarget->setPos( pos, false );
+    whisker.buildActionResults();
+    resolveActionResults();
+    pChopper->removeInRangeActor( *pTarget );
+    if( !whisker.coversPosition( pos ) || whisker.getHitChara() != pTarget ||
+        !pTarget->hasStatusEffect( 17 ) || pTarget->getHp() != hp )
+    {
+      Logger::error( "Charged Whisker coverage {}, hit {}, paralysis {}, HP {} of {}", whisker.coversPosition( pos ),
+                     whisker.getHitChara() == pTarget, pTarget->hasStatusEffect( 17 ), pTarget->getHp(), hp );
+      return false;
+    }
+    return true;
+  }
+
   static bool testSastashaProgression( InstanceContent& instance )
   {
     using namespace Sapphire::World::Encounter;
@@ -279,12 +481,23 @@ namespace Sapphire::World::Tests
     auto pChopper = instance.getActiveBNpcByLayoutId( 4035011 );
     if( !pChopper || !instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
       return false;
+    if( pChopper->getAutoAttackId() != 870 || !testChargedWhisker( pChopper ) )
+    {
+      Logger::error( "Chopper attack profile or Charged Whisker failed" );
+      return false;
+    }
     pChopper->setHp( 0 );
     advance( 100 );
     touch( "Inconspicuousswitch" );
     if( instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
       return false;
     Logger::info( "Sastasha coral traps, switch and Chopper passed" );
+
+    if( !testShalloweye( instance ) )
+    {
+      Logger::error( "Shalloweye combat failed" );
+      return false;
+    }
 
     auto pFirst = instance.getActiveBNpcByLayoutId( 3988325 );
     if( !pFirst )
@@ -343,6 +556,11 @@ namespace Sapphire::World::Tests
     if( !pGate->isCollisionEnabled() || pSecond->getBNpc( 3988322 ) )
       return false;
     pCaptain = pSecond->getBNpc( 4035056 );
+    pCaptain->aggro( pPlayer );
+    advance( 525 );
+    pCaptain->setHp( pCaptain->getMaxHp() / 2 );
+    advance( 550 );
+    advance( 575 );
     pCaptain->takeDamage( pCaptain->getHp(), false );
     advance( 600 );
     if( !pCaptain->isAlive() || !pCaptain->hasFlag( Entity::Untargetable ) || pSecond->getStatus() != EncounterStatus::SUCCESS )
@@ -350,10 +568,21 @@ namespace Sapphire::World::Tests
     advance( 9000 );
     if( instance.getActiveBNpcByLayoutId( 3988325 ) || instance.getActiveBNpcByLayoutId( 4035056 ) )
       return false;
+    for( auto layout : { 3988322, 3988323, 4087814, 4087815 } )
+    {
+      auto pDog = instance.getActiveBNpcByLayoutId( layout );
+      if( !pDog || !pDog->hateListHasActor( pPlayer ) || pDog->getBoundEncounterId() || pSecond->getBNpc( layout ) )
+      {
+        Logger::error( "Hound {} did not continue fighting after retreat", layout );
+        return false;
+      }
+    }
     Logger::info( "Madison crew, four hounds, enmity, reset and retreat passed" );
 
     auto pDenn = instance.getEncounter( "Denn" );
     auto pBoss = pDenn->getBNpc( 3978771 );
+    if( !pBoss || pBoss->getAutoAttackId() != 871 )
+      return false;
     auto pTimeline = pDenn->getTimelinePack();
     if( !pBoss || !pTimeline || !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
       return false;
@@ -572,14 +801,18 @@ namespace Sapphire::World::Tests
             if( wave.captiveStatus )
             {
               auto pPrison = pFight->getBNpc( wave.layouts.front() );
-              if( !pPrison || !pAlly->hasStatusEffect( wave.captiveStatus ) || pPlayer->hasStatusEffect( wave.captiveStatus ) ||
+              if( !pPrison || !pFight->isCaptive( *pAlly ) || pFight->isCaptive( *pPlayer ) ||
+                  !pAlly->hasStatusEffect( wave.captiveStatus ) || pPlayer->hasStatusEffect( wave.captiveStatus ) ||
                   Common::Util::distance( pAlly->getPos(), pPrison->getPos() ) > 0.1f )
                 return failed( __LINE__ );
             }
             if( !wave.device.empty() )
             {
+              auto pDevice = pFight->getAvailableDevice();
+              if( !pDevice || pDevice->getName() != wave.device )
+                return failed( __LINE__ );
               use( wave.device );
-              if( pFight->activateDevice( wave.device ) )
+              if( pFight->getAvailableDevice() || pFight->activateDevice( wave.device ) )
                 return failed( __LINE__ );
             }
             for( auto layout : wave.protectors )
@@ -633,7 +866,7 @@ namespace Sapphire::World::Tests
             if( wave.device.empty() || layout != wave.layouts.front() )
               defeat( layout );
           tick();
-          if( wave.captiveStatus && pAlly->hasStatusEffect( wave.captiveStatus ) )
+          if( wave.captiveStatus && ( pFight->isCaptive( *pAlly ) || pAlly->hasStatusEffect( wave.captiveStatus ) ) )
             return failed( __LINE__ );
           for( auto layout : wave.split )
             if( !pFight->getBNpc( layout ) )
