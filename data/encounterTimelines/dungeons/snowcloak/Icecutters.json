@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Icecutters",
+  "name": "spriggan tumbler",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      28,
+      2,
+      -49
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Icecutters1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70002713,
+      "hp": 4062,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Icecutters2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70002714,
+      "hp": 3250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Icecutters3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70002715,
+      "hp": 3250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3037,
+      "actionId": 3093,
+      "cooldownMs": 13000,
+      "range": 25,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3029,
+      "actionId": 3085,
+      "cooldownMs": 13000,
+      "range": 80,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    }
+  ]
+}

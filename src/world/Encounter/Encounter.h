@@ -202,6 +202,9 @@ namespace Sapphire::World::Encounter
     uint32_t hpMax{ 100 };
     std::vector< uint32_t > protectors;
     bool tetherProtectors{ false };
+    bool holdSource{ false };
+    uint32_t staggerMs{ 0 };
+    std::vector< std::string > switches;
     uint32_t deadlineMs{ 0 };
     uint32_t captiveStatus{ 0 };
     bool spawnAtSource{ false };
@@ -419,6 +422,8 @@ namespace Sapphire::World::Encounter
     std::weak_ptr< StatusEffect::StatusEffect > m_pRestraint;
     void releaseCaptive();
     bool m_deviceActive{ false };
+    size_t m_nextSwitch{ 0 };
+    std::map< uint32_t, uint64_t > m_staggerUntil;
     uint64_t m_detonationTime{ 0 };
     void updateWaves( uint64_t time );
     void updateActions( uint64_t time );

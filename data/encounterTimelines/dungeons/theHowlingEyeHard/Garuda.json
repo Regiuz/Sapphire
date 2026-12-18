@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      1.144,
-      -1.946,
-      -18.0
+      0,
+      -2,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 30,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 4261623,
-      "hp": 30000,
+      "hp": 34600,
       "flags": [
         "NoRoam"
       ],
@@ -52,17 +52,23 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "timeline",
+        "position": [
+          8,
+          -2,
+          6
+        ]
       },
-      "layoutId": 72000602,
-      "hp": 5000,
+      "layoutId": 4261625,
+      "hp": 740,
       "flags": [
         "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
     },
     {
       "id": 3,
@@ -70,17 +76,276 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "timeline",
+        "position": [
+          -8,
+          -2,
+          6
+        ]
       },
-      "layoutId": 72000603,
-      "hp": 5000,
+      "layoutId": 4261626,
+      "hp": 740,
       "flags": [
         "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Garuda4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          0,
+          -2,
+          -8
+        ]
+      },
+      "layoutId": 4261629,
+      "hp": 780,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Garuda5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          12,
+          -2,
+          0
+        ]
+      },
+      "layoutId": 4261631,
+      "hp": 3200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Garuda6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          -12,
+          -2,
+          0
+        ]
+      },
+      "layoutId": 4261632,
+      "hp": 3200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Garuda7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72000601,
+      "hp": 650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Garuda8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72000602,
+      "hp": 650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "Garuda9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72000603,
+      "hp": 650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Garuda10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72000604,
+      "hp": 650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1644,
+      "actionId": 662,
+      "cooldownMs": 60000,
+      "range": 50,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 1,
+      "once": true
+    },
+    {
+      "nameId": 1644,
+      "actionId": 658,
+      "cooldownMs": 9000,
+      "range": 7,
+      "fallbackPotency": 145,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1644,
+      "actionId": 659,
+      "cooldownMs": 13000,
+      "range": 10,
+      "fallbackPotency": 165,
+      "initialDelayMs": 7000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1644,
+      "actionId": 660,
+      "cooldownMs": 24000,
+      "range": 30,
+      "fallbackPotency": 235,
+      "initialDelayMs": 14000,
+      "targetSelf": true,
+      "party": {
+        "response": "cover"
+      }
+    },
+    {
+      "nameId": 1644,
+      "actionId": 662,
+      "cooldownMs": 50000,
+      "range": 50,
+      "fallbackPotency": 235,
+      "targetSelf": true,
+      "afterWave": 2
+    },
+    {
+      "nameId": 1646,
+      "actionId": 659,
+      "cooldownMs": 15000,
+      "range": 10,
+      "fallbackPotency": 125,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1645,
+      "actionId": 658,
+      "cooldownMs": 13000,
+      "range": 7,
+      "fallbackPotency": 125,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 78,
+      "actors": [
+        4261625,
+        4261626,
+        4261629
+      ],
+      "source": 4261623
+    },
+    {
+      "hpMax": 50,
+      "actors": [
+        4261631,
+        4261632
+      ],
+      "protectors": [
+        4261631,
+        4261632
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 65000,
+      "source": 4261623
+    },
+    {
+      "hpMax": 22,
+      "actors": [
+        72000601,
+        72000602,
+        72000603,
+        72000604
+      ],
+      "source": 4261623
     }
   ]
 }

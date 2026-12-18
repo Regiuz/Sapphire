@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Ramuh",
+      "layoutId": 4769861,
+      "table": "ramuh_hard"
+    }
+  ]
 }

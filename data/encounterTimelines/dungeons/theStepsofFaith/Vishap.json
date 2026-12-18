@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      0.0,
-      -0.0,
-      -340.057
+      0,
+      0,
+      -340
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 48,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -36,8 +36,8 @@
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72002804,
-      "hp": 30000,
+      "layoutId": 72002822,
+      "hp": 35200,
       "flags": [
         "NoRoam"
       ],
@@ -45,6 +45,156 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Vishap2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002823,
+      "hp": 1600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Vishap3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002824,
+      "hp": 1600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Vishap4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002825,
+      "hp": 1600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Vishap5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002826,
+      "hp": 2250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Vishap6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002827,
+      "hp": 2250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3330,
+      "actionId": 3456,
+      "cooldownMs": 12000,
+      "range": 40,
+      "fallbackPotency": 190,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3330,
+      "actionId": 3461,
+      "cooldownMs": 17000,
+      "range": 30,
+      "fallbackPotency": 200,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3330,
+      "actionId": 3455,
+      "cooldownMs": 22000,
+      "range": 40,
+      "fallbackPotency": 165,
+      "initialDelayMs": 13000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 65,
+      "actors": [
+        72002823,
+        72002824,
+        72002825
+      ],
+      "source": 72002822
+    },
+    {
+      "hpMax": 35,
+      "actors": [
+        72002826,
+        72002827
+      ],
+      "protectors": [
+        72002826,
+        72002827
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 65000,
+      "source": 72002822
     }
   ]
 }

@@ -55,16 +55,24 @@ namespace Sapphire::World
         step.encounters.push_back( data.at( "encounter" ).get< std::string >() );
       step.objects = data.value( "objects", std::vector< std::string >{} );
       step.open = data.value( "open", std::vector< std::string >{} );
+      step.optional = data.value( "optional", std::vector< std::string >{} );
+      step.skipIf = data.value( "skipIf", std::string{} );
       if( step.objects.empty() == step.encounters.empty() )
         throw std::invalid_argument( name + " expected an encounter or objects" );
-      for( const auto& key : step.encounters )
+      auto encounters = step.encounters;
+      encounters.insert( encounters.end(), step.optional.begin(), step.optional.end() );
+      for( const auto& key : encounters )
       {
         const auto definition = Encounter::EncounterDefinition::load( path + key );
         if( definition.key != key || m_instance.getEncounter( key ) )
           throw std::invalid_argument( name + " invalid encounter " + key );
         for( const auto& wave : definition.waves )
+        {
           if( !wave.device.empty() )
             object( wave.device );
+          for( const auto& name : wave.switches )
+            object( name )->setHidden( false );
+        }
         m_instance.registerEncounterDefinition( definition, m_instance.getAsInstanceContent() );
       }
       for( const auto& key : step.objects )
@@ -98,6 +106,7 @@ namespace Sapphire::World
       if( onEntry == reward.contains( "encounter" ) )
         throw std::invalid_argument( name + " requires exactly one treasure unlock condition" );
       treasure.encounter = reward.value( "encounter", std::string{} );
+      treasure.objective = reward.value( "objective", std::string{} );
       treasure.table = reward.at( "table" );
       treasure.layoutId = reward.at( "layoutId" );
       auto& cache = Common::Service< InstanceObjectCache >::ref();
@@ -122,6 +131,7 @@ namespace Sapphire::World
         pExit->setHidden( true );
       if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
         pShortcut->setHidden( true );
+      initObjectives();
       beginStep();
     }
   }
@@ -139,6 +149,16 @@ namespace Sapphire::World
       return;
     }
     auto& step = m_steps[ m_step ];
+    if( !step.skipIf.empty() && m_completed.count( step.skipIf ) )
+    {
+      finishStep();
+      return;
+    }
+    for( const auto& key : step.optional )
+    {
+      m_optional.insert( key );
+      m_instance.getEncounter( key )->init();
+    }
     if( !m_visibleObjectives )
       for( const auto& key : step.objects )
         m_instance.getEObjByName( key )->setPermissionInvisibility( 0 );
@@ -149,13 +169,9 @@ namespace Sapphire::World
   void Dungeon::finishStep()
   {
     auto& step = m_steps[ m_step ];
+    m_partyDestination.reset();
     for( const auto& key : step.open )
-    {
-      auto pObject = m_instance.getEObjByName( key );
-      pObject->setCollisionEnabled( false );
-      if( !pObject->getPermissionInvisibility() )
-        pObject->setHidden( true );
-    }
+      openGate( key );
     if( step.sequence )
       m_instance.setVar( 0, *step.sequence );
     if( step.checkpoint )
@@ -171,12 +187,23 @@ namespace Sapphire::World
   void Dungeon::update( uint64_t tickCount )
   {
     updateLoot( tickCount );
+    for( auto it = m_optional.begin(); it != m_optional.end(); )
+    {
+      auto fight = m_instance.getEncounter( *it );
+      updateObjectives( *it, tickCount );
+      fight->update( tickCount );
+      if( fight->getStatus() == Encounter::EncounterStatus::SUCCESS )
+        it = m_optional.erase( it );
+      else
+        ++it;
+    }
     if( m_step < m_steps.size() && !m_steps[ m_step ].encounters.empty() )
     {
       bool complete = true;
       for( const auto& key : m_steps[ m_step ].encounters )
       {
         auto pEncounter = m_instance.getEncounter( key );
+        updateObjectives( key, tickCount );
         pEncounter->update( tickCount );
         if( pEncounter->getStatus() != Encounter::EncounterStatus::SUCCESS )
           complete = false;
@@ -184,7 +211,17 @@ namespace Sapphire::World
       if( complete )
         finishStep();
     }
+    if( m_doomDeadline )
+      updateDoom( tickCount );
     unlockTreasure();
+  }
+
+  bool Dungeon::isCurrentObjective( const std::string& name ) const
+  {
+    if( m_step >= m_steps.size() || m_used.count( name ) )
+      return false;
+    const auto& objects = m_steps[ m_step ].objects;
+    return std::find( objects.begin(), objects.end(), name ) != objects.end();
   }
 
   void Dungeon::interact( Entity::Player& player, Entity::EventObject& object )
@@ -210,6 +247,8 @@ namespace Sapphire::World
       return;
     }
     auto& step = m_steps[ m_step ];
+    if( interactObjective( player, object ) )
+      return;
     if( !step.encounters.empty() )
     {
       for( const auto& key : step.encounters )
@@ -217,8 +256,9 @@ namespace Sapphire::World
           break;
       return;
     }
-    if( std::find( step.objects.begin(), step.objects.end(), name ) == step.objects.end() || !m_used.insert( name ).second )
+    if( !isCurrentObjective( name ) )
       return;
+    m_used.insert( name );
     object.setHidden( true );
     if( m_used.size() == step.objects.size() )
     {

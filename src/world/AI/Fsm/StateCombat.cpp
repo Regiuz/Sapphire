@@ -29,6 +29,15 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
   if( auto pBNpc = pEntity->getAsBNpc() )
   {
     auto& bnpc = *pBNpc;
+    if( bnpc.hasStatusEffectByFlag( Sapphire::Common::StatusEffectFlag::LockControl ) )
+    {
+      if( pNaviProvider && bnpc.getAgentId() != -1 && bnpc.getNaviIsPathing() )
+      {
+        pNaviProvider->resetMoveTarget( bnpc.getAgentId() );
+        bnpc.setNaviIsPathing( false );
+      }
+      return;
+    }
 
     bool hasQueuedAction = bnpc.hasAction();
 

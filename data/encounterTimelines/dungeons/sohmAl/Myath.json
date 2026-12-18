@@ -1,0 +1,275 @@
+{
+  "version": 31,
+  "key": "Myath",
+  "name": "Myath",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      170,
+      138,
+      -87
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Myath1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003733,
+      "hp": 44900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Myath2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003726,
+      "hp": 1500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Myath3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003727,
+      "hp": 1500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Myath4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003728,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Myath5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003729,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Myath6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003730,
+      "hp": 1700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Myath7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003731,
+      "hp": 1700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Myath8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003732,
+      "hp": 2200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3793,
+      "actionId": 3803,
+      "cooldownMs": 10000,
+      "range": 6,
+      "fallbackPotency": 190,
+      "initialDelayMs": 3000
+    },
+    {
+      "nameId": 3793,
+      "actionId": 3804,
+      "cooldownMs": 15000,
+      "range": 60,
+      "fallbackPotency": 150,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3793,
+      "actionId": 3806,
+      "cooldownMs": 22000,
+      "range": 100,
+      "fallbackPotency": 210,
+      "initialDelayMs": 12000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "stack",
+        "radius": 6
+      }
+    },
+    {
+      "nameId": 3793,
+      "actionId": 3807,
+      "cooldownMs": 22000,
+      "range": 100,
+      "fallbackPotency": 180,
+      "initialDelayMs": 20000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 6
+      }
+    },
+    {
+      "nameId": 3793,
+      "actionId": 3810,
+      "cooldownMs": 24000,
+      "range": 60,
+      "fallbackPotency": 140,
+      "initialDelayMs": 17000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3797,
+      "actionId": 3085,
+      "cooldownMs": 20000,
+      "range": 80,
+      "fallbackPotency": 190,
+      "initialDelayMs": 10000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 72,
+      "actors": [
+        70003726,
+        70003727,
+        70003728,
+        70003729
+      ],
+      "source": 70003733
+    },
+    {
+      "hpMax": 36,
+      "actors": [
+        70003730,
+        70003731,
+        70003732
+      ],
+      "protectors": [
+        70003730,
+        70003731,
+        70003732
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 54000,
+      "source": 70003733
+    }
+  ]
+}

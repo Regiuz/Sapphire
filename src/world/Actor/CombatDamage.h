@@ -4,6 +4,8 @@
 
 namespace Sapphire::Entity
 {
+  void applyHealingEnmity( const CharaPtr& healer, const CharaPtr& recipient, int32_t enmity );
+
   inline void applyCombatDamage( Chara& target, const CharaPtr& source, uint32_t damage, int32_t enmity,
                                  bool broadcastUpdate, bool periodic = false )
   {

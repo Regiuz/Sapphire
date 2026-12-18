@@ -1,0 +1,236 @@
+{
+  "version": 31,
+  "key": "Mogglesguard",
+  "name": "Whiskerwall Kupdi Koop",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Mogglesguard1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4405787,
+      "hp": 2050,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Mogglesguard2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4405789,
+      "hp": 2050,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Mogglesguard3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4405791,
+      "hp": 1650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Mogglesguard4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4405792,
+      "hp": 1650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Mogglesguard5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4405794,
+      "hp": 1650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Mogglesguard6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4405795,
+      "hp": 1600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Mogglesguard7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4405797,
+      "hp": 1600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 718,
+      "actionId": 1615,
+      "cooldownMs": 13000,
+      "range": 6,
+      "fallbackPotency": 110,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 719,
+      "actionId": 1614,
+      "cooldownMs": 12000,
+      "range": 20,
+      "fallbackPotency": 125,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 720,
+      "actionId": 1620,
+      "cooldownMs": 16000,
+      "range": 100,
+      "fallbackPotency": 105,
+      "initialDelayMs": 8000
+    },
+    {
+      "nameId": 721,
+      "actionId": 1622,
+      "cooldownMs": 10000,
+      "range": 100,
+      "fallbackPotency": 90,
+      "initialDelayMs": 3000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 722,
+      "actionId": 1617,
+      "cooldownMs": 13000,
+      "range": 21,
+      "fallbackPotency": 145,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 724,
+      "actionId": 1625,
+      "cooldownMs": 9000,
+      "range": 5,
+      "fallbackPotency": 115,
+      "initialDelayMs": 3000
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 80,
+      "actors": [
+        4405791,
+        4405792,
+        4405794
+      ],
+      "source": 4405787
+    },
+    {
+      "hpMax": 45,
+      "actors": [
+        4405795,
+        4405797
+      ],
+      "source": 4405787
+    }
+  ]
+}

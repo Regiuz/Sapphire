@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Ravana",
+      "layoutId": 5919790,
+      "table": "ravana_hard"
+    }
+  ]
 }

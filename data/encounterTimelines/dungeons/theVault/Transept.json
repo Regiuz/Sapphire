@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Transept",
+  "name": "Vault ostiary",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      44,
+      -300,
+      -31
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Transept1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003404,
+      "hp": 7062,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Transept2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003405,
+      "hp": 5650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Transept3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003406,
+      "hp": 5650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3841,
+      "actionId": 4125,
+      "cooldownMs": 13000,
+      "range": 8,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3842,
+      "actionId": 4127,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
+    }
+  ]
+}

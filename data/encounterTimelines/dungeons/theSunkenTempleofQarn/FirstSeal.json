@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "Vanguard",
-  "name": "Aery wyvern",
+  "key": "FirstSeal",
+  "name": "avoirdupois",
   "arena": {
     "type": "cylinder",
     "center": [
-      148.407,
-      67.986,
-      177.101
+      -20.25,
+      -17.62,
+      0.0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 20,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,32 +30,19 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vanguard1",
+      "name": "FirstSeal1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "position": [
+          -20.0,
+          -18.5,
+          0.0
+        ]
       },
-      "layoutId": 70003901,
-      "hp": 6050,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 2,
-      "name": "Vanguard2",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 70003902,
-      "hp": 6050,
+      "layoutId": 4002765,
+      "hp": 1350,
       "flags": [
         "NoRoam"
       ],

@@ -1,0 +1,202 @@
+{
+  "version": 31,
+  "key": "LastWard",
+  "name": "Horde aevis",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      -256
+    ],
+    "radius": 48,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LastWard1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72002815,
+      "hp": 2300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "LastWard2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72002816,
+      "hp": 2300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "LastWard3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72002817,
+      "hp": 4100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "LastWard4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002818,
+      "hp": 1250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "LastWard5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002819,
+      "hp": 1250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "LastWard6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002820,
+      "hp": 1250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "LastWard7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002821,
+      "hp": 1250,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3321,
+      "actionId": 3461,
+      "cooldownMs": 13000,
+      "range": 30,
+      "fallbackPotency": 150,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3326,
+      "actionId": 3455,
+      "cooldownMs": 11000,
+      "range": 40,
+      "fallbackPotency": 115,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3323,
+      "actionId": 3463,
+      "cooldownMs": 9000,
+      "range": 3,
+      "fallbackPotency": 105,
+      "initialDelayMs": 4000
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 65,
+      "actors": [
+        72002818,
+        72002819,
+        72002820,
+        72002821
+      ],
+      "source": 72002815
+    }
+  ]
+}

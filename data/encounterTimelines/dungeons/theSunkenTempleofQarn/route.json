@@ -1,18 +1,137 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Teratotaur",
       "sequence": 1,
+      "open": [
+        "InnerSanctumgate"
+      ],
       "checkpoint": [
-        234.0,
-        -4.0,
-        0.0
+        -70,
+        -12,
+        -62
       ]
     },
     {
+      "encounter": "FirstSeal",
+      "open": [
+        "Sealeddoor",
+        "sgbg_w_lvd_w1d3_wall"
+      ]
+    },
+    {
+      "encounter": "TempleGuardian",
+      "sequence": 2,
+      "open": [
+        "LowerSanctumgate"
+      ],
+      "checkpoint": [
+        54,
+        -50,
+        1
+      ],
+      "optional": [
+        "FruitSeal",
+        "FlameSeal"
+      ]
+    },
+    {
+      "encounter": "WealthSeal",
+      "open": [
+        "Sealedentryway"
+      ]
+    },
+    {
+      "encounter": "AetherSeal",
+      "open": [
+        "Sealeddoor_3"
+      ]
+    },
+    {
+      "objects": [
+        "TheScalesofJudgment"
+      ]
+    },
+    {
+      "encounter": "Judgment",
+      "sequence": 3,
+      "open": [
+        "ThePathtoRetribution"
+      ],
+      "checkpoint": [
+        180,
+        -4,
+        0
+      ],
+      "skipIf": "RewardDoor"
+    },
+    {
       "encounter": "Adjudicator",
-      "sequence": 2
+      "sequence": 4
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Teratotaur",
+      "layoutId": 4209879,
+      "table": "qarn_teratotaur"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4210057,
+      "table": "qarn_guardian"
+    },
+    {
+      "encounter": "Adjudicator",
+      "layoutId": 4210061,
+      "table": "qarn_adjudicator"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209873,
+      "table": "qarn_vault"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209574,
+      "table": "qarn_vault",
+      "objective": "DoortotheVaultofSteel"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209677,
+      "table": "qarn_vault",
+      "objective": "DoortotheVaultofWealth"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209811,
+      "table": "qarn_vault",
+      "objective": "DoortotheVaultofAether"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209817,
+      "table": "qarn_vault",
+      "objective": "DoortotheVaultofSecrets"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209819,
+      "table": "qarn_teratotaur",
+      "objective": "RewardDoor"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209820,
+      "table": "qarn_guardian",
+      "objective": "RewardDoor"
+    },
+    {
+      "encounter": "TempleGuardian",
+      "layoutId": 4209821,
+      "table": "qarn_vault",
+      "objective": "RewardDoor"
+    }
+  ]
 }

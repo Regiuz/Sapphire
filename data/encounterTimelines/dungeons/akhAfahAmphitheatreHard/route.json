@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Shiva",
+      "layoutId": 4979258,
+      "table": "shiva_hard"
+    }
+  ]
 }

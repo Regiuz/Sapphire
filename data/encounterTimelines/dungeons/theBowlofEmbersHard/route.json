@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Ifrit",
+      "layoutId": 4300444,
+      "table": "ifrit_hard"
+    }
+  ]
 }

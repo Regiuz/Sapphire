@@ -5,6 +5,7 @@
 #include "OfflinePartyInternal.h"
 #include "OfflineRules.h"
 #include "Actor/CombatDamage.h"
+#include "Action/ActionResult.h"
 #include <Manager/DebugCommandMgr.h>
 
 #include <algorithm>
@@ -1612,6 +1613,29 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   Logger::info( "Provoke and selected boss enmity ranking passed with a StayAlive boss and an add" );
   resolveHits();
+  const auto mainLead = left->hateListGetValue( mainTank );
+  const auto offLead = right->hateListGetValue( offTank );
+  for( const auto& enemy : { left, right, pHostile } )
+    enemy->setBoundEncounterId( 711 );
+  pOwner->setBoundEncounterId( 711 );
+  update( *pOwner, 31200 );
+  if( !mainLead || !offLead || left->hateListGetValue( mainTank ) < mainLead ||
+      right->hateListGetValue( offTank ) < offLead || left->hateListGetHighest() != mainTank ||
+      right->hateListGetHighest() != offTank )
+  {
+    Logger::error( "Encounter lockout discarded tank enmity" );
+    return false;
+  }
+  const auto hateBeforeHeal = left->hateListGetValue( healer );
+  Action::ActionResult healResult( healer, pOwner );
+  healResult.heal( 120, Common::TypeRecoverHp, 0, Common::ActionResultFlag::None, 0.5f );
+  healResult.execute();
+  if( left->hateListGetValue( healer ) <= hateBeforeHeal || !pHostile->hateListHasActor( healer ) )
+  {
+    Logger::error( "Cure did not generate enmity against the engaged enemies" );
+    return false;
+  }
+  Logger::info( "Tank enmity on lockout and Cure enmity passed" );
   left->onActionHostile( healer, 2000 );
   update( *pOwner, 31700 );
   resolveHits();
@@ -1619,6 +1643,10 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       left->hateListGetHighest() != healer || left->hateListGetValue( mainTank ) <= 501 )
     return false;
   Logger::info( "Tank split, player tank ownership, Provoke transfer and recast fallback passed" );
+  for( const auto& enemy : { left, right, pHostile } )
+    enemy->setBoundEncounterId( 0 );
+  for( auto actor : { pOwner, mainTank, offTank, healer } )
+    actor->setBoundEncounterId( 0 );
 
   // Sastasha level: recover one distant enemy with Shield Lob, then collect the second.
   if( !dismissByName( *pOwner, offTank->getName() ) )

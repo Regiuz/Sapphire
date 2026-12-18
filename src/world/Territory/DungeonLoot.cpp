@@ -182,7 +182,8 @@ namespace Sapphire::World
   {
     for( auto& treasure : m_treasure )
     {
-      if( treasure.id || ( !treasure.encounter.empty() &&
+      if( treasure.id || ( !treasure.objective.empty() && !m_completed.count( treasure.objective ) ) ||
+          ( !treasure.encounter.empty() &&
                            m_instance.getEncounter( treasure.encounter )->getStatus() != Encounter::EncounterStatus::SUCCESS ) )
         continue;
 

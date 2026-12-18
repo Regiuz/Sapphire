@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Garuda",
+      "layoutId": 4300147,
+      "table": "garuda_hard"
+    }
+  ]
 }

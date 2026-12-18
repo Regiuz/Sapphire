@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "Vanguard",
-  "name": "Ser Grinnaux the Bull",
+  "key": "WealthSeal",
+  "name": "avoirdupois",
   "arena": {
     "type": "cylinder",
     "center": [
-      15.136,
-      -300.0,
-      78.863
+      45.74,
+      -18.95,
+      0.0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 20,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,32 +30,19 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vanguard1",
+      "name": "WealthSeal1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "position": [
+          50.0,
+          -19.0,
+          0.0
+        ]
       },
-      "layoutId": 70003401,
-      "hp": 6498,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 2,
-      "name": "Vanguard2",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 70003402,
-      "hp": 6498,
+      "layoutId": 4002824,
+      "hp": 1350,
       "flags": [
         "NoRoam"
       ],

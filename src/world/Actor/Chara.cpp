@@ -27,6 +27,7 @@
 #include "Math/CalcStats.h"
 #include "Chara.h"
 #include "CombatDamage.h"
+#include "BNpc.h"
 #include "GameObject.h"
 #include "Player.h"
 #include "Manager/TerritoryMgr.h"
@@ -521,13 +522,47 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId
   }
 }
 
-/*!
-Let an actor get healed and perform necessary steps
-according to resulting hp, propagates new hp value to players
-in range
+void Sapphire::Entity::applyHealingEnmity( const CharaPtr& healer, const CharaPtr& recipient, int32_t enmity )
+{
+  if( !healer || !recipient || enmity <= 0 || !healer->isPlayer() || !recipient->isPlayer() )
+    return;
 
-\param amount of hp to be healed
-*/
+  // The recipient may be a party member who has never attacked. Include
+  // nearby enemies already fighting the party without pulling neutral mobs.
+  std::map< uint32_t, BNpcPtr > engaged;
+  const auto party = recipient->getAsPlayer()->getPartyId();
+  auto consider = [&]( const GameObjectPtr& actor ) {
+    auto enemy = actor ? actor->getAsBNpc() : nullptr;
+    if( !enemy || !enemy->isAlive() || enemy->getTerritoryId() != healer->getTerritoryId() ||
+        enemy->getBoundEncounterId() != healer->getBoundEncounterId() || engaged.count( enemy->getId() ) ||
+        !healer->canResolveAction( *enemy ) )
+      return;
+    for( const auto& member : enemy->getHateList() )
+    {
+      if( !member || !member->isAlive() || !member->isPlayer() )
+        continue;
+      if( member == recipient || member == healer || ( party && member->getAsPlayer()->getPartyId() == party ) )
+      {
+        engaged.emplace( enemy->getId(), enemy );
+        break;
+      }
+    }
+  };
+  for( const auto& actor : recipient->getHateList() )
+    consider( actor );
+  if( healer != recipient )
+    for( const auto& actor : healer->getHateList() )
+      consider( actor );
+  if( party )
+    for( const auto& actor : recipient->getInRangeActors() )
+      consider( actor );
+  if( engaged.empty() )
+    return;
+  const auto share = std::max( 1, enmity / static_cast< int32_t >( engaged.size() ) );
+  for( const auto& [ id, enemy ] : engaged )
+    enemy->onActionHostile( healer, share );
+}
+
 void Chara::heal( uint32_t amount, bool broadcastUpdate )
 {
   if( ( m_hp + amount ) > getMaxHp() )

@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Roost",
+  "name": "Aery drake",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      155,
+      38,
+      9
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Roost1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003920,
+      "hp": 6687,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Roost2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003921,
+      "hp": 5350,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Roost3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003922,
+      "hp": 5350,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3448,
+      "actionId": 3461,
+      "cooldownMs": 13000,
+      "range": 30,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3567,
+      "actionId": 3455,
+      "cooldownMs": 13000,
+      "range": 40,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    }
+  ]
+}

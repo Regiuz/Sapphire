@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "SerCharibert",
-  "name": "Ser Charibert",
+  "key": "FlameSeal",
+  "name": "avoirdupois",
   "arena": {
     "type": "cylinder",
     "center": [
-      0.137,
-      299.977,
-      0.345
+      8.99,
+      -18.6,
+      11.5
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 20,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,14 +30,19 @@
   "actors": [
     {
       "id": 1,
-      "name": "SerCharibert1",
+      "name": "FlameSeal1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "position": [
+          9.0,
+          -19.0,
+          15.5
+        ]
       },
-      "layoutId": 70003403,
-      "hp": 25992,
+      "layoutId": 4002777,
+      "hp": 1350,
       "flags": [
         "NoRoam"
       ],

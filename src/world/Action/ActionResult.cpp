@@ -275,7 +275,7 @@ void ActionResult::execute()
       if( m_aggroModifier != 0 )
       {
         int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *m_source, m_result.Value, m_aggroModifier );
-        splitAggroApplication( aggro );
+        Entity::applyHealingEnmity( m_source, m_target, aggro );
       }
       break;
     }

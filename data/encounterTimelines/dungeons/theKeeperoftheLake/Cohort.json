@@ -1,0 +1,115 @@
+{
+  "version": 31,
+  "key": "Cohort",
+  "name": "7th Cohort vanguard",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -86,
+      339,
+      -190
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cohort1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003215,
+      "hp": 4812,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Cohort2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003216,
+      "hp": 3850,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Cohort3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003217,
+      "hp": 3850,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3118,
+      "actionId": 3384,
+      "cooldownMs": 13000,
+      "range": 12,
+      "fallbackPotency": 115,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3110,
+      "actionId": 3385,
+      "cooldownMs": 13000,
+      "range": 8,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3334,
+      "actionId": 147,
+      "cooldownMs": 13000,
+      "range": 25,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
+    }
+  ]
+}

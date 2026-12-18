@@ -108,6 +108,8 @@ public:
     // States -> arm04_def (id: 2) arm04_def_anim (id: 3) arm04_down (id: 4) arm04_down_anim (id: 5) 
     pEObj->addCollisionBox( { 138.972107, 8.001867, -72.480103 }, -0.222008, 10.170380, 8.530602, 1.008822 );
 
+    instance.addEObj( "Passage1", 2000700, 0, 78003201, 4, { 6.0f, 26.0f, -15.0f }, 1.f, 0.f, 0 );
+    instance.addEObj( "Passage2", 2000700, 0, 78003202, 4, { 8.0f, 346.0f, -140.0f }, 1.f, 0.f, 0 );
     instance.getDungeon().load( "theKeeperoftheLake" );
   }
 

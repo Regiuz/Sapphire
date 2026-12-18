@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "Vanguard",
-  "name": "dove aevis",
+  "key": "Judgment",
+  "name": "the condemned",
   "arena": {
     "type": "cylinder",
     "center": [
-      121.194,
-      -11.854,
-      106.499
+      180.94,
+      -4.0,
+      0.06
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 32,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,14 +30,14 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vanguard1",
+      "name": "Judgment1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 70002701,
-      "hp": 5000,
+      "layoutId": 4003473,
+      "hp": 1400,
       "flags": [
         "NoRoam"
       ],
@@ -48,14 +48,32 @@
     },
     {
       "id": 2,
-      "name": "Vanguard2",
+      "name": "Judgment2",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 70002702,
-      "hp": 5000,
+      "layoutId": 4003474,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Judgment3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4003475,
+      "hp": 1400,
       "flags": [
         "NoRoam"
       ],

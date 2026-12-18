@@ -320,6 +320,9 @@ namespace Sapphire::World::OfflinePartyDetail
           pDevice = pObject;
         }
       };
+      if( auto dungeon = pInstance->getActiveDungeon() )
+        if( const auto& point = dungeon->partyDestination() )
+          regions.push_back( { Region::Rule::StayInside, *point, 1.8f } );
       add( pInstance->getControllerEncounter() );
       for( const auto& [ name, pEncounter ] : pInstance->getEncounters() )
         add( pEncounter );
@@ -468,7 +471,9 @@ namespace Sapphire::World::OfflinePartyDetail
     if( enemy.hateListGetHighestValue() > 1 && usable( Action::Provoke ) &&
         Action::AdditionalActions::canUse( member, Action::Provoke ) )
       return Action::Provoke;
-    if( melee )
+    // Finish a high-enmity combo when possible. A low-level tank without
+    // Provoke can otherwise use its ranged pull even at point blank.
+    if( melee && ( member.getLastComboActionId() || enemy.hateListGetHighestValue() <= 1 ) )
       return 0;
     using Common::ClassJob;
     switch( member.getClass() )
@@ -1639,9 +1644,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       companion.cancelCast();
       continue;
     }
-    if( pMember->getBoundEncounterId() != owner.getBoundEncounterId() )
-      companion.leaveCombat();
-    else if( !pMember->getActorIdToHateSlotMap().empty() )
+    // Lockout can bind the owner and boss before the virtual party is updated.
+    // Preserve enmity against enemies entering the same encounter.
+    pMember->setBoundEncounterId( owner.getBoundEncounterId() );
+    if( !pMember->getActorIdToHateSlotMap().empty() )
     {
       // One enemy can reset while the leader is still fighting the rest of the pack.
       for( const auto& pHated : pMember->getHateList() )
@@ -1681,7 +1687,6 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       companion.nextAttackCheck = 0;
     }
     pMember->setFateId( owner.getFateId() );
-    pMember->setBoundEncounterId( owner.getBoundEncounterId() );
     const auto hp = pMember->getHp();
     const auto mp = pMember->getMp();
     const auto tp = pMember->getTp();
@@ -1894,7 +1899,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->autoAttack( pTarget );
       companion.nextSwing = tickCount + pWeapon->getDelay();
     }
-    if( ( attacking && assisting ) || tickCount < companion.nextAction || ( attacking && tickCount < companion.nextAttackCheck ) )
+    if( ( attacking && assisting ) || tickCount < companion.nextAction ||
+        ( attacking && !pull && tickCount < companion.nextAttackCheck ) )
       continue;
 
     uint64_t actionTarget = targetId;

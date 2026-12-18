@@ -1,0 +1,468 @@
+{
+  "version": 31,
+  "key": "Charibert",
+  "name": "Ser Charibert",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      300,
+      6
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Charibert1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003451,
+      "hp": 68700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Charibert2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003437,
+      "hp": 2800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Charibert3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003438,
+      "hp": 2800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Charibert4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003439,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Charibert5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003440,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Charibert6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003441,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Charibert7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003442,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Charibert8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003443,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "Charibert9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003444,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Charibert10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003445,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 11,
+      "name": "Charibert11",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003446,
+      "hp": 1840,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 12,
+      "name": "Charibert12",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003447,
+      "hp": 2150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 13,
+      "name": "Charibert13",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003448,
+      "hp": 2150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 14,
+      "name": "Charibert14",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003449,
+      "hp": 2150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 15,
+      "name": "Charibert15",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003450,
+      "hp": 2150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3642,
+      "actionId": 4143,
+      "cooldownMs": 9000,
+      "range": 100,
+      "fallbackPotency": 175,
+      "initialDelayMs": 3000
+    },
+    {
+      "nameId": 3642,
+      "actionId": 4144,
+      "cooldownMs": 15000,
+      "range": 100,
+      "fallbackPotency": 165,
+      "initialDelayMs": 9000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 4
+      }
+    },
+    {
+      "nameId": 3642,
+      "actionId": 4146,
+      "cooldownMs": 18000,
+      "range": 100,
+      "fallbackPotency": 185,
+      "initialDelayMs": 13000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 5
+      }
+    },
+    {
+      "nameId": 3642,
+      "actionId": 4147,
+      "cooldownMs": 23000,
+      "range": 3,
+      "fallbackPotency": 150,
+      "initialDelayMs": 16000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3642,
+      "actionId": 4149,
+      "cooldownMs": 22000,
+      "range": 100,
+      "fallbackPotency": 160,
+      "initialDelayMs": 20000
+    },
+    {
+      "nameId": 3642,
+      "actionId": 4151,
+      "cooldownMs": 60000,
+      "range": 100,
+      "fallbackPotency": 270,
+      "afterWave": 2,
+      "once": true
+    },
+    {
+      "nameId": 3851,
+      "actionId": 4152,
+      "cooldownMs": 14000,
+      "range": 40,
+      "fallbackPotency": 150,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3852,
+      "actionId": 4153,
+      "cooldownMs": 14000,
+      "range": 40,
+      "fallbackPotency": 150,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3646,
+      "actionId": 4156,
+      "cooldownMs": 23000,
+      "range": 80,
+      "fallbackPotency": 135,
+      "initialDelayMs": 13000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 75,
+      "actors": [
+        70003437,
+        70003438
+      ],
+      "source": 70003451
+    },
+    {
+      "hpMax": 52,
+      "actors": [
+        70003439,
+        70003440,
+        70003441,
+        70003442,
+        70003443,
+        70003444,
+        70003445,
+        70003446
+      ],
+      "protectors": [
+        70003439,
+        70003440,
+        70003441,
+        70003442,
+        70003443,
+        70003444,
+        70003445,
+        70003446
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 76000,
+      "source": 70003451
+    },
+    {
+      "hpMax": 25,
+      "actors": [
+        70003447,
+        70003448,
+        70003449,
+        70003450
+      ],
+      "source": 70003451
+    }
+  ]
+}

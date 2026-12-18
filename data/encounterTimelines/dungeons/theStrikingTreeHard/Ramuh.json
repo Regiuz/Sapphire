@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      0.0,
-      75.084,
-      0.0
+      0,
+      75,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 30,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,14 +37,149 @@
         "activation": "initial"
       },
       "layoutId": 4712010,
-      "hp": 30000,
+      "hp": 42800,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Immobile"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ramuh2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002201,
+      "hp": 2170,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Ramuh3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002202,
+      "hp": 2170,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Ramuh4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002203,
+      "hp": 2170,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2832,
+      "actionId": 2279,
+      "cooldownMs": 60000,
+      "range": 50,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 1,
+      "once": true
+    },
+    {
+      "nameId": 2832,
+      "actionId": 2274,
+      "cooldownMs": 10000,
+      "range": 100,
+      "fallbackPotency": 175,
+      "initialDelayMs": 4000
+    },
+    {
+      "nameId": 2832,
+      "actionId": 2275,
+      "cooldownMs": 15000,
+      "range": 3,
+      "fallbackPotency": 155,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2832,
+      "actionId": 2276,
+      "cooldownMs": 13000,
+      "range": 3,
+      "fallbackPotency": 150,
+      "initialDelayMs": 11000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2832,
+      "actionId": 2277,
+      "cooldownMs": 16000,
+      "range": 100,
+      "fallbackPotency": 140,
+      "hpMax": 48
+    },
+    {
+      "nameId": 2833,
+      "actionId": 2278,
+      "cooldownMs": 12000,
+      "range": 100,
+      "fallbackPotency": 95,
+      "initialDelayMs": 5000,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 65,
+      "actors": [
+        72002201,
+        72002202,
+        72002203
+      ],
+      "protectors": [
+        72002201,
+        72002202,
+        72002203
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 65000,
+      "source": 4712010
     }
   ]
 }

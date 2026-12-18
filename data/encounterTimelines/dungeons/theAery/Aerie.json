@@ -1,0 +1,133 @@
+{
+  "version": 31,
+  "key": "Aerie",
+  "name": "Nidhogg broodling",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      36,
+      148,
+      -224
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Aerie1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003937,
+      "hp": 6375,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Aerie2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003938,
+      "hp": 5100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Aerie3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003939,
+      "hp": 5100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Aerie4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003940,
+      "hp": 5100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3447,
+      "actionId": 3463,
+      "cooldownMs": 13000,
+      "range": 3,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3567,
+      "actionId": 3455,
+      "cooldownMs": 13000,
+      "range": 40,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3448,
+      "actionId": 3461,
+      "cooldownMs": 13000,
+      "range": 30,
+      "fallbackPotency": 115,
+      "initialDelayMs": 7000,
+      "targetSelf": true
+    }
+  ]
+}

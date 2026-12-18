@@ -1,18 +1,127 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Storm"
+    },
+    {
+      "encounter": "Spire"
+    },
+    {
+      "encounter": "Lookout"
+    },
+    {
+      "encounter": "Rangda",
       "sequence": 1,
       "checkpoint": [
-        21.307,
-        148.274,
-        -262.827
+        332,
+        94,
+        -182
       ]
     },
     {
+      "objects": [
+        "Passage1"
+      ],
+      "checkpoint": [
+        183,
+        1,
+        -79
+      ],
+      "destination": [
+        183,
+        1,
+        -79
+      ]
+    },
+    {
+      "encounter": "Cavern"
+    },
+    {
+      "encounter": "Roost"
+    },
+    {
+      "encounter": "Flight"
+    },
+    {
+      "encounter": "Gyascutus",
+      "sequence": 2,
+      "checkpoint": [
+        12,
+        59,
+        61
+      ]
+    },
+    {
+      "objects": [
+        "Passage2"
+      ],
+      "checkpoint": [
+        77,
+        108,
+        -30
+      ],
+      "destination": [
+        77,
+        108,
+        -30
+      ]
+    },
+    {
+      "encounter": "Cloudbreak"
+    },
+    {
+      "encounter": "Aerie"
+    },
+    {
       "encounter": "Nidhogg",
-      "sequence": 2
+      "sequence": 3
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Rangda",
+      "layoutId": 5916670,
+      "table": "rangda"
+    },
+    {
+      "encounter": "Gyascutus",
+      "layoutId": 5916672,
+      "table": "gyascutus"
+    },
+    {
+      "encounter": "Nidhogg",
+      "layoutId": 5886962,
+      "table": "nidhogg"
+    },
+    {
+      "encounter": "Storm",
+      "layoutId": 5886936,
+      "table": "theaery_side1"
+    },
+    {
+      "encounter": "Spire",
+      "layoutId": 5963114,
+      "table": "theaery_side2"
+    },
+    {
+      "encounter": "Cavern",
+      "layoutId": 5886947,
+      "table": "theaery_side3"
+    },
+    {
+      "encounter": "Roost",
+      "layoutId": 5886949,
+      "table": "theaery_side4"
+    },
+    {
+      "encounter": "Cloudbreak",
+      "layoutId": 5886950,
+      "table": "theaery_side1"
+    },
+    {
+      "encounter": "Cloudbreak",
+      "layoutId": 5916668,
+      "table": "theaery_side2"
+    }
+  ]
 }

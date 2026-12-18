@@ -33,12 +33,14 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
     void addTargetEffect( const Common::CalcResultParam& effect )
     {
-      std::memcpy( &m_data.CalcResult.CalcResultTg[ m_targetEffectCount++ ], &effect, sizeof( Common::CalcResultParam ) );
+      if( m_targetEffectCount < std::size( m_data.CalcResult.CalcResultTg ) )
+        m_data.CalcResult.CalcResultTg[ m_targetEffectCount++ ] = effect;
     }
 
     void addSourceEffect( const Common::CalcResultParam& effect )
     {
-      std::memcpy( &m_data.CalcResult.CalcResultCt[ m_sourceEffectCount++ ], &effect, sizeof( Common::CalcResultParam ) );
+      if( m_sourceEffectCount < std::size( m_data.CalcResult.CalcResultCt ) )
+        m_data.CalcResult.CalcResultCt[ m_sourceEffectCount++ ] = effect;
     }
 
     void setItemKey( uint32_t itemKey )

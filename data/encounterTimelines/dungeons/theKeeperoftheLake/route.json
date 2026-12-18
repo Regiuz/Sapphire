@@ -1,18 +1,126 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Lakeshore"
+    },
+    {
+      "encounter": "Wreckage"
+    },
+    {
+      "encounter": "Einhander",
       "sequence": 1,
       "checkpoint": [
-        -48.339,
-        641.027,
-        -66.713
+        21,
+        26,
+        -18
       ]
     },
     {
+      "objects": [
+        "Passage1"
+      ],
+      "checkpoint": [
+        -97,
+        329,
+        -130
+      ],
+      "destination": [
+        -97,
+        329,
+        -130
+      ]
+    },
+    {
+      "objects": [
+        "Magitekterminal"
+      ]
+    },
+    {
+      "encounter": "Cohort"
+    },
+    {
+      "encounter": "Reinforcements"
+    },
+    {
+      "objects": [
+        "Magitekterminal_1"
+      ]
+    },
+    {
+      "encounter": "MagitekGunship",
+      "sequence": 2,
+      "checkpoint": [
+        8,
+        346,
+        -151
+      ]
+    },
+    {
+      "objects": [
+        "Passage2"
+      ],
+      "checkpoint": [
+        60,
+        608,
+        -64
+      ],
+      "destination": [
+        60,
+        608,
+        -64
+      ]
+    },
+    {
+      "encounter": "DragonBrood"
+    },
+    {
+      "encounter": "LastFlight"
+    },
+    {
       "encounter": "Midgardsormr",
-      "sequence": 2
+      "sequence": 3
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Einhander",
+      "layoutId": 5688139,
+      "table": "einhander"
+    },
+    {
+      "encounter": "MagitekGunship",
+      "layoutId": 5688166,
+      "table": "magitekgunship"
+    },
+    {
+      "encounter": "MagitekGunship",
+      "layoutId": 5688167,
+      "table": "magitekgunship"
+    },
+    {
+      "encounter": "Midgardsormr",
+      "layoutId": 5688215,
+      "table": "midgardsormr"
+    },
+    {
+      "encounter": "Wreckage",
+      "layoutId": 5687806,
+      "table": "thekeeperofthelake_side1"
+    },
+    {
+      "encounter": "Cohort",
+      "layoutId": 5688102,
+      "table": "thekeeperofthelake_side2"
+    },
+    {
+      "encounter": "Reinforcements",
+      "layoutId": 5688106,
+      "table": "thekeeperofthelake_side3"
+    },
+    {
+      "encounter": "DragonBrood",
+      "layoutId": 5688112,
+      "table": "thekeeperofthelake_side4"
+    }
+  ]
 }

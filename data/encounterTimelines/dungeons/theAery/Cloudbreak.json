@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Cloudbreak",
+  "name": "Aery drake",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      90,
+      123,
+      -107
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cloudbreak1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003934,
+      "hp": 6750,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Cloudbreak2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003935,
+      "hp": 5400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Cloudbreak3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003936,
+      "hp": 5400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3448,
+      "actionId": 3461,
+      "cooldownMs": 13000,
+      "range": 30,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3567,
+      "actionId": 3455,
+      "cooldownMs": 13000,
+      "range": 40,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    }
+  ]
+}

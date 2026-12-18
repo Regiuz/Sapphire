@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -48.339,
-      641.027,
-      -77.713
+      -42,
+      641,
+      -75
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 36,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -36,15 +36,179 @@
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 70003204,
-      "hp": 20000,
+      "layoutId": 70003237,
+      "hp": 31200,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "NoDeaggro"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Midgardsormr2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003234,
+      "hp": 8300,
       "flags": [
         "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Midgardsormr3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003235,
+      "hp": 8800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Midgardsormr4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003236,
+      "hp": 2700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3374,
+      "actionId": 3395,
+      "cooldownMs": 9000,
+      "range": 100,
+      "fallbackPotency": 155,
+      "initialDelayMs": 3000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3374,
+      "actionId": 3397,
+      "cooldownMs": 15000,
+      "range": 40,
+      "fallbackPotency": 165,
+      "initialDelayMs": 7000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3374,
+      "actionId": 3400,
+      "cooldownMs": 21000,
+      "range": 31,
+      "fallbackPotency": 155,
+      "initialDelayMs": 10000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3374,
+      "actionId": 3407,
+      "cooldownMs": 21000,
+      "range": 20,
+      "fallbackPotency": 160,
+      "initialDelayMs": 17000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3374,
+      "actionId": 3401,
+      "cooldownMs": 60000,
+      "range": 50,
+      "fallbackPotency": 240,
+      "targetSelf": true,
+      "afterWave": 3,
+      "once": true
+    },
+    {
+      "nameId": 3375,
+      "actionId": 3461,
+      "cooldownMs": 12000,
+      "range": 30,
+      "fallbackPotency": 175,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3375,
+      "actionId": 3402,
+      "cooldownMs": 15000,
+      "range": 50,
+      "fallbackPotency": 145,
+      "initialDelayMs": 8000,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 83,
+      "actors": [
+        70003234
+      ],
+      "protectors": [
+        70003234
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "source": 70003237
+    },
+    {
+      "hpMax": 47,
+      "actors": [
+        70003235
+      ],
+      "protectors": [
+        70003235
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "source": 70003237
+    },
+    {
+      "hpMax": 23,
+      "actors": [
+        70003236
+      ],
+      "protectors": [
+        70003236
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 35000,
+      "source": 70003237
     }
   ]
 }

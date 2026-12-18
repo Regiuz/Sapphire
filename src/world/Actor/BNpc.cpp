@@ -920,6 +920,8 @@ void BNpc::onTick()
 
 void BNpc::update( uint64_t tickCount )
 {
+  if( auto cast = getCurrentAction(); cast && hasStatusEffectByFlag( StatusEffectFlag::LockActions ) )
+    cast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
   Chara::update( tickCount );
   for( auto& actor : m_subActors )
     actor.update();

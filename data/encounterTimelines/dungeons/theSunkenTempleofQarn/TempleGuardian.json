@@ -1,0 +1,150 @@
+{
+  "version": 31,
+  "key": "TempleGuardian",
+  "name": "temple guardian",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      53.52,
+      -49.6,
+      1.22
+    ],
+    "radius": 32,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TempleGuardian1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4002814,
+      "hp": 7800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "TempleGuardian2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4312326,
+      "hp": 1450,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "TempleGuardian3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70000902,
+      "hp": 1300,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1569,
+      "actionId": 443,
+      "cooldownMs": 9000,
+      "range": 3,
+      "fallbackPotency": 165,
+      "initialDelayMs": 3000
+    },
+    {
+      "nameId": 1569,
+      "actionId": 444,
+      "cooldownMs": 14000,
+      "range": 6,
+      "fallbackPotency": 180,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1569,
+      "actionId": 445,
+      "cooldownMs": 18000,
+      "range": 6,
+      "fallbackPotency": 200,
+      "initialDelayMs": 12000,
+      "targetSelf": true,
+      "hpMax": 55
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 100,
+      "actors": [
+        4312326
+      ],
+      "protectors": [
+        4312326
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "staggerMs": 6000,
+      "source": 4002814
+    },
+    {
+      "hpMax": 45,
+      "actors": [
+        70000902
+      ],
+      "protectors": [
+        70000902
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "spawnAtSource": true,
+      "staggerMs": 6000,
+      "source": 4002814
+    }
+  ]
+}

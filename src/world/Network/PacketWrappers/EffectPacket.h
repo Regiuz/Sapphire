@@ -32,33 +32,28 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       std::memset( m_data.CalcResult, 0, sizeof( Common::CalcResult ) * 16 );
     }
 
-    void addTargetEffect( const Common::CalcResultParam& effect, uint64_t targetId = Common::INVALID_GAME_OBJECT_ID64 )
+    // Each target owns four target and four caster effects. Multiple effects
+    // on one target (damage, stun, drain) must share a single packet row.
+    void addTargetEffect( const Common::CalcResultParam& effect, uint64_t target )
     {
-      std::memcpy( &m_data.CalcResult[ m_data.TargetCount ].CalcResultTg[ m_targetEffectCount++ ], &effect, sizeof( Common::CalcResultParam ) );
-
-      // todo: this is probably wrong, we should be able to have multiple ActionResults on the same target
-      /*
-      // iterate and see if we already have this target added
-      bool targetAlreadyAdded = false;
-      for( int i = 0; i < sizeof( m_data.Target ) / sizeof( uint64_t ); ++i )
-      {
-        if( m_data.Target[ i ] == targetId )
-        {
-          targetAlreadyAdded = true;
-          break;
-        }
-      }
-      */
-      m_data.Target[ m_data.TargetCount ] = targetId;
-
-      //if( !targetAlreadyAdded )
-      m_data.TargetCount++;
+      addEffect( target, effect, false );
     }
 
-    void addSourceEffect( const Common::CalcResultParam& effect )
+    void addEffect( uint64_t target, const Common::CalcResultParam& effect, bool toSource )
     {
-      // we associate the source effect with the current target index set
-      std::memcpy( &m_data.CalcResult[ m_data.TargetCount - 1 ].CalcResultCt[ m_sourceEffectCount++ ], &effect, sizeof( Common::CalcResultParam ) );
+      size_t row = 0;
+      while( row < m_data.TargetCount && m_data.Target[ row ] != target )
+        ++row;
+      if( row == std::size( m_data.Target ) )
+        return;
+      if( row == m_data.TargetCount )
+        m_data.Target[ m_data.TargetCount++ ] = target;
+
+      auto& result = m_data.CalcResult[ row ];
+      auto& slots = toSource ? result.CalcResultCt : result.CalcResultTg;
+      auto& count = toSource ? m_sourceEffectCount[ row ] : m_targetEffectCount[ row ];
+      if( count < std::size( slots ) )
+        slots[ count++ ] = effect;
     }
 
     void setActionId( uint16_t actionId )
@@ -98,8 +93,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.TargetPos[ 2 ] = Common::Util::floatToUInt16( pos.z );
     }
   private:
-    uint8_t m_targetEffectCount{ 0 };
-    uint8_t m_sourceEffectCount{ 0 };
+    uint8_t m_targetEffectCount[16]{};
+    uint8_t m_sourceEffectCount[16]{};
   };
 
   template< typename... Args >

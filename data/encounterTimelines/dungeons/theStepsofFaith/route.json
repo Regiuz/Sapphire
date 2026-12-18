@@ -1,17 +1,71 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "FirstWard",
       "sequence": 1,
+      "open": [
+        "sgvf_r1fd_b0536"
+      ],
       "checkpoint": [
-        0.0,
-        -0.0,
-        -329.057
+        0,
+        0,
+        65
+      ]
+    },
+    {
+      "objects": [
+        "Dragonkiller"
+      ]
+    },
+    {
+      "encounter": "SecondWard",
+      "sequence": 2,
+      "open": [
+        "sgvf_r1fd_b0536_1"
+      ],
+      "checkpoint": [
+        0,
+        0,
+        -95
+      ]
+    },
+    {
+      "objects": [
+        "Dragonkiller_1"
+      ]
+    },
+    {
+      "objects": [
+        "Snare",
+        "Snare_1"
+      ]
+    },
+    {
+      "encounter": "LastWard",
+      "sequence": 3,
+      "open": [
+        "sgvf_r1fd_b0536_2"
+      ],
+      "checkpoint": [
+        0,
+        0,
+        -256
+      ]
+    },
+    {
+      "objects": [
+        "Dragonkiller_2"
+      ]
+    },
+    {
+      "objects": [
+        "Snare_2",
+        "Snare_3"
       ]
     },
     {
       "encounter": "Vishap",
-      "sequence": 2
+      "sequence": 4
     }
   ],
   "treasure": []

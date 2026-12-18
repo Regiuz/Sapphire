@@ -5,6 +5,8 @@
 #include <Network/PacketDef/Zone/Loot.h>
 
 #include <deque>
+#include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -19,6 +21,7 @@ namespace Sapphire::World
     void load( const std::string& name );
     void update( uint64_t tickCount );
     void interact( Entity::Player& player, Entity::EventObject& object );
+    bool isCurrentObjective( const std::string& name ) const;
     using Coffer = Network::Packets::WorldPackets::Server::FFXIVIpcCreateTreasure;
     std::vector< Coffer > getCoffers( const Entity::Player& player ) const;
     void sendCoffers( Entity::Player& player, uint32_t treasureId = 0 ) const;
@@ -30,12 +33,16 @@ namespace Sapphire::World
     std::string selectLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, uint8_t action );
     std::string vote( Entity::Player& player, const std::string& choice );
     const std::optional< Common::Vector3 >& getCheckpoint() const;
+    const std::optional< Common::Vector3 >& partyDestination() const { return m_partyDestination; }
+    void applyDoom( Entity::CharaPtr source, Entity::CharaPtr target );
 
   private:
     struct Step {
       std::vector< std::string > encounters;
       std::vector< std::string > objects;
       std::vector< std::string > open;
+      std::vector< std::string > optional;
+      std::string skipIf;
       std::optional< Common::Vector3 > destination;
       std::optional< Common::Vector3 > checkpoint;
       std::optional< uint8_t > sequence;
@@ -43,6 +50,7 @@ namespace Sapphire::World
 
     struct Treasure {
       std::string encounter;
+      std::string objective;
       std::string table;
       uint32_t layoutId;
       uint32_t baseId;
@@ -54,6 +62,12 @@ namespace Sapphire::World
 
     void beginStep();
     void finishStep();
+    void initObjectives();
+    bool interactObjective( Entity::Player& player, Entity::EventObject& object );
+    void updateObjectives( const std::string& key, uint64_t now );
+    void updateQarn( const std::string& key, uint64_t now );
+    void openGate( const std::string& name );
+    void updateDoom( uint64_t now );
     void unlockTreasure();
     void fadeTreasure( uint32_t treasureId );
     void finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId );
@@ -68,6 +82,12 @@ namespace Sapphire::World
     std::vector< Step > m_steps;
     std::vector< Treasure > m_treasure;
     std::set< std::string > m_used;
+    std::set< std::string > m_optional;
+    std::set< std::string > m_completed;
+    std::optional< Common::Vector3 > m_partyDestination;
+    std::vector< std::weak_ptr< Entity::Chara > > m_doomed;
+    uint64_t m_doomDeadline{ 0 };
+    size_t m_tile{ 0 };
     std::optional< Common::Vector3 > m_checkpoint;
     size_t m_step{ 0 };
     struct Drop {

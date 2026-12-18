@@ -1,0 +1,115 @@
+{
+  "version": 31,
+  "key": "Slimes",
+  "name": "bile of the mountain",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      164,
+      136,
+      -35
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Slimes1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003723,
+      "hp": 5125,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Slimes2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003724,
+      "hp": 4100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Slimes3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003725,
+      "hp": 4100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3795,
+      "actionId": 3801,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 4000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3794,
+      "actionId": 3801,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3796,
+      "actionId": 3801,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
+    }
+  ]
+}

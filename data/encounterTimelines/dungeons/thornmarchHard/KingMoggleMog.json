@@ -1,0 +1,303 @@
+{
+  "version": 31,
+  "key": "KingMoggleMog",
+  "name": "Good King Moggle Mog XII",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 30,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KingMoggleMog1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4405798,
+      "hp": 25200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "KingMoggleMog2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001101,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "KingMoggleMog3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001102,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "KingMoggleMog4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001103,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "KingMoggleMog5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001104,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "KingMoggleMog6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001105,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "KingMoggleMog7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001106,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "KingMoggleMog8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001107,
+      "hp": 1400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 725,
+      "actionId": 1628,
+      "cooldownMs": 60000,
+      "range": 50,
+      "fallbackPotency": 225,
+      "initialDelayMs": 10000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 725,
+      "actionId": 1629,
+      "cooldownMs": 11000,
+      "range": 20,
+      "fallbackPotency": 150,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 725,
+      "actionId": 1631,
+      "cooldownMs": 23000,
+      "range": 100,
+      "fallbackPotency": 180,
+      "initialDelayMs": 16000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 8
+      }
+    },
+    {
+      "nameId": 725,
+      "actionId": 1632,
+      "cooldownMs": 21000,
+      "range": 100,
+      "fallbackPotency": 140,
+      "initialDelayMs": 21000
+    },
+    {
+      "nameId": 718,
+      "actionId": 1615,
+      "cooldownMs": 13000,
+      "range": 6,
+      "fallbackPotency": 110,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 719,
+      "actionId": 1614,
+      "cooldownMs": 12000,
+      "range": 20,
+      "fallbackPotency": 125,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 720,
+      "actionId": 1620,
+      "cooldownMs": 16000,
+      "range": 100,
+      "fallbackPotency": 105,
+      "initialDelayMs": 8000
+    },
+    {
+      "nameId": 721,
+      "actionId": 1622,
+      "cooldownMs": 10000,
+      "range": 100,
+      "fallbackPotency": 90,
+      "initialDelayMs": 3000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 722,
+      "actionId": 1617,
+      "cooldownMs": 13000,
+      "range": 21,
+      "fallbackPotency": 145,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 724,
+      "actionId": 1625,
+      "cooldownMs": 9000,
+      "range": 5,
+      "fallbackPotency": 115,
+      "initialDelayMs": 3000
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 100,
+      "actors": [
+        72001101,
+        72001102,
+        72001103,
+        72001104,
+        72001105,
+        72001106,
+        72001107
+      ],
+      "protectors": [
+        72001101,
+        72001102,
+        72001103,
+        72001104,
+        72001105,
+        72001106,
+        72001107
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 95000,
+      "source": 4405798
+    }
+  ]
+}

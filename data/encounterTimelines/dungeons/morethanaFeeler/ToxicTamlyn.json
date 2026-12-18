@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -613.855,
-      -3.128,
-      -52.689
+      -613.86,
+      -3.13,
+      -52.69
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 32,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 4098729,
-      "hp": 7200,
+      "hp": 6100,
       "flags": [
         "NoRoam"
       ],
@@ -52,17 +52,222 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "timeline",
+        "position": [
+          -620,
+          -3,
+          -50
+        ]
+      },
+      "layoutId": 4098752,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "ToxicTamlyn3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          -609,
+          -3,
+          -50
+        ]
+      },
+      "layoutId": 4098758,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "ToxicTamlyn4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          -610,
+          -3,
+          -48
+        ]
       },
       "layoutId": 4098739,
-      "hp": 1800,
+      "hp": 810,
       "flags": [
         "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "ToxicTamlyn5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 71000901,
+      "hp": 810,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "ToxicTamlyn6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 71000902,
+      "hp": 410,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "ToxicTamlyn7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 71000903,
+      "hp": 410,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "ToxicTamlyn8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 71000904,
+      "hp": 410,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1265,
+      "actionId": 604,
+      "cooldownMs": 16000,
+      "range": 12,
+      "fallbackPotency": 155,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1265,
+      "actionId": 347,
+      "cooldownMs": 12000,
+      "range": 25,
+      "fallbackPotency": 95,
+      "initialDelayMs": 9000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1267,
+      "actionId": 1471,
+      "cooldownMs": 15000,
+      "range": 5,
+      "fallbackPotency": 155,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1268,
+      "actionId": 1471,
+      "cooldownMs": 13000,
+      "range": 5,
+      "fallbackPotency": 160,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 78,
+      "actors": [
+        4098752,
+        4098758
+      ],
+      "source": 4098729
+    },
+    {
+      "hpMax": 48,
+      "actors": [
+        4098739,
+        71000901
+      ],
+      "source": 4098729
+    },
+    {
+      "hpMax": 25,
+      "actors": [
+        71000902,
+        71000903,
+        71000904
+      ],
+      "source": 4098729
     }
   ]
 }

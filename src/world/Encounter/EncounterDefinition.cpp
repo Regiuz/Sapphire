@@ -430,8 +430,18 @@ namespace Sapphire::World::Encounter
         wave.hpMax = entry.value( "hpMax", 100u );
         wave.protectors = entry.value( "protectors", std::vector< uint32_t >{} );
         wave.tetherProtectors = entry.value( "tetherProtectors", false );
-        require( !wave.tetherProtectors || !wave.protectors.empty(), "Tethers require wave protectors" );
+        wave.holdSource = entry.value( "holdSource", false );
+        if( entry.contains( "staggerMs" ) )
+        {
+          wave.staggerMs = positive( entry.at( "staggerMs" ) );
+          require( !wave.protectors.empty(), "Stagger requires a shield phase" );
+        }
         wave.device = entry.value( "device", std::string{} );
+        wave.switches = entry.value( "switches", std::vector< std::string >{} );
+        require( wave.switches.empty() || wave.holdSource, "Switches require a mandatory phase" );
+        require( !wave.holdSource || ( wave.source && wave.device.empty() && !wave.protectors.empty() ),
+                 "A mandatory phase needs a boss and protectors" );
+        require( !wave.tetherProtectors || !wave.protectors.empty(), "Tethers require wave protectors" );
         wave.spawnAtSource = entry.value( "spawnAtSource", false );
         if( entry.contains( "deadlineMs" ) )
           wave.deadlineMs = positive( entry.at( "deadlineMs" ) );

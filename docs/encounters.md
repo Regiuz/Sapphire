@@ -52,6 +52,10 @@ The separate 3,500 EXP award has no enemy source. Five croftlights and one roami
 
 The first ritual unlocks the shortcut. Using its orb then removes the exit wall. The two final orbs each produce a Director update (0x226). The entry walls begin hidden with permission mask 7, become solid during lockout and reopen on victory or reset. The [route](../data/encounterTimelines/dungeons/tamtara/route.json) keeps interaction checks active while objectives are visible.
 
+The purple entrance lines have their own CreateObject (0x19D) directions. Layouts 4108066, 4108073 and 4108099 use packed directions 18067, 39808 and 25922 respectively. The sealed barrier uses 54645. Each orb and the barrier starts event action 24. Cancelling leaves the object available and completing it rechecks the player's distance and the current objective.
+
+For Condemnation (912), each recorded RequestCast (0x196) heading matches the packed direction in ActionResult (0x147). The main target remains the Soulcounter even when the target count is zero. To check this in the client, move behind the caster during the wind-up and compare the animation with the original cone.
+
 The [Galvanth timeline](../data/encounterTimelines/dungeons/tamtara/Galvanth.json) approximates wave thresholds from the nearest HP updates. Imps channel to the current boss actor. Drain Touch heals a quarter of damage dealt, rounded down. Cast durations follow 0x196, while recasts and damage potencies are estimates from one party's fight. Mind Blast missed the party in this recording.
 
 Each rule accepts either an `actionId` or a repeating `rotation` of action IDs.

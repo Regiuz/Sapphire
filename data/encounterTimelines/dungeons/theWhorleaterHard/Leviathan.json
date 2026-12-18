@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      0.0,
-      0.026,
-      -19.0
+      0,
+      0,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 36,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,14 +37,363 @@
         "activation": "initial"
       },
       "layoutId": 4600253,
-      "hp": 30000,
+      "hp": 40200,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "NoDeaggro"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Leviathan2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "position": [
+          -8,
+          0,
+          12
+        ]
+      },
+      "layoutId": 4600281,
+      "hp": 6800,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "NoDeaggro"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Leviathan3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4600387,
+      "hp": 2100,
       "flags": [
         "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Leviathan4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4600398,
+      "hp": 1900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Leviathan5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4600453,
+      "hp": 990,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Leviathan6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001701,
+      "hp": 990,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Leviathan7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001702,
+      "hp": 990,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Leviathan8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001703,
+      "hp": 990,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "Leviathan9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001704,
+      "hp": 1100,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Leviathan10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001705,
+      "hp": 1100,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 11,
+      "name": "Leviathan11",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001706,
+      "hp": 1100,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 12,
+      "name": "Leviathan12",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72001707,
+      "hp": 1100,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2550,
+      "actionId": 1872,
+      "cooldownMs": 60000,
+      "range": 60,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 2,
+      "once": true
+    },
+    {
+      "nameId": 2550,
+      "actionId": 1872,
+      "cooldownMs": 60000,
+      "range": 60,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 3,
+      "once": true
+    },
+    {
+      "nameId": 2550,
+      "actionId": 1855,
+      "cooldownMs": 11000,
+      "range": 10,
+      "fallbackPotency": 145,
+      "initialDelayMs": 5000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2550,
+      "actionId": 1861,
+      "cooldownMs": 22000,
+      "range": 46,
+      "fallbackPotency": 170,
+      "initialDelayMs": 11000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2550,
+      "actionId": 1873,
+      "cooldownMs": 17000,
+      "range": 100,
+      "fallbackPotency": 150,
+      "initialDelayMs": 9000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 8
+      }
+    },
+    {
+      "nameId": 2551,
+      "actionId": 1873,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 7000,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 80,
+      "actors": [
+        4600387,
+        4600398
+      ],
+      "source": 4600253
+    },
+    {
+      "hpMax": 60,
+      "actors": [
+        4600453,
+        72001701,
+        72001702,
+        72001703
+      ],
+      "protectors": [
+        4600453,
+        72001701,
+        72001702,
+        72001703
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 70000,
+      "switches": [
+        "Elementalconverter"
+      ],
+      "source": 4600253
+    },
+    {
+      "hpMax": 26,
+      "actors": [
+        72001704,
+        72001705,
+        72001706,
+        72001707
+      ],
+      "protectors": [
+        72001704,
+        72001705,
+        72001706,
+        72001707
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 70000,
+      "switches": [
+        "Elementalconverter"
+      ],
+      "source": 4600253
     }
   ]
 }

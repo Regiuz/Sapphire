@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "Vanguard",
-  "name": "Horde dragonfly",
+  "key": "DragonBrood",
+  "name": "loyal wyvern",
   "arena": {
     "type": "cylinder",
     "center": [
-      0,
-      0,
-      234
+      45,
+      620,
+      -21
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 36,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,14 +30,14 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vanguard1",
+      "name": "DragonBrood1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72002801,
-      "hp": 5000,
+      "layoutId": 70003228,
+      "hp": 4937,
       "flags": [
         "NoRoam"
       ],
@@ -48,14 +48,14 @@
     },
     {
       "id": 2,
-      "name": "Vanguard2",
+      "name": "DragonBrood2",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72002802,
-      "hp": 5000,
+      "layoutId": 70003229,
+      "hp": 3950,
       "flags": [
         "NoRoam"
       ],
@@ -66,14 +66,14 @@
     },
     {
       "id": 3,
-      "name": "Vanguard3",
+      "name": "DragonBrood3",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72002803,
-      "hp": 5000,
+      "layoutId": 70003230,
+      "hp": 3950,
       "flags": [
         "NoRoam"
       ],
@@ -81,6 +81,26 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3366,
+      "actionId": 3461,
+      "cooldownMs": 13000,
+      "range": 30,
+      "fallbackPotency": 115,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3368,
+      "actionId": 3463,
+      "cooldownMs": 13000,
+      "range": 3,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
     }
   ]
 }

@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Leviathan",
+      "layoutId": 4637281,
+      "table": "leviathan_hard"
+    }
+  ]
 }

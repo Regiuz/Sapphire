@@ -6,11 +6,11 @@
     "type": "cylinder",
     "center": [
       0,
-      -0.015,
-      -6
+      0,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 30,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 72003101,
-      "hp": 33708,
+      "hp": 53600,
       "flags": [
         "NoRoam"
       ],
@@ -45,6 +45,316 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ravana2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003102,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Ravana3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003103,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Ravana4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003104,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Ravana5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003105,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Ravana6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003106,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Ravana7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003107,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Ravana8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003108,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "Ravana9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003109,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Ravana10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003110,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 11,
+      "name": "Ravana11",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72003111,
+      "hp": 980,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3660,
+      "actionId": 3735,
+      "cooldownMs": 60000,
+      "range": 100,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 1,
+      "once": true
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3715,
+      "cooldownMs": 10000,
+      "range": 7,
+      "fallbackPotency": 205,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3727,
+      "cooldownMs": 16000,
+      "range": 9,
+      "fallbackPotency": 185,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3729,
+      "cooldownMs": 21000,
+      "range": 40,
+      "fallbackPotency": 140,
+      "initialDelayMs": 12000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3719,
+      "cooldownMs": 27000,
+      "range": 15,
+      "fallbackPotency": 190,
+      "initialDelayMs": 16000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3738,
+      "cooldownMs": 24000,
+      "range": 40,
+      "fallbackPotency": 160,
+      "targetSelf": true,
+      "afterWave": 1
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3751,
+      "cooldownMs": 20000,
+      "range": 3,
+      "fallbackPotency": 215,
+      "targetSelf": true,
+      "hpMax": 32
+    },
+    {
+      "nameId": 3661,
+      "actionId": 3731,
+      "cooldownMs": 18000,
+      "range": 100,
+      "fallbackPotency": 140,
+      "initialDelayMs": 10000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3662,
+      "actionId": 3731,
+      "cooldownMs": 19000,
+      "range": 100,
+      "fallbackPotency": 120,
+      "initialDelayMs": 12000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 62,
+      "actors": [
+        72003102,
+        72003103,
+        72003104,
+        72003105,
+        72003106,
+        72003107,
+        72003108
+      ],
+      "protectors": [
+        72003102,
+        72003103,
+        72003104,
+        72003105,
+        72003106,
+        72003107,
+        72003108
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 65000,
+      "source": 72003101
+    },
+    {
+      "hpMax": 27,
+      "actors": [
+        72003109,
+        72003110,
+        72003111
+      ],
+      "source": 72003101
     }
   ]
 }

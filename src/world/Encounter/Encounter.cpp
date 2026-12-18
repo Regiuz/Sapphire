@@ -80,6 +80,8 @@ namespace Sapphire::World::Encounter
       throw std::runtime_error( "Missing timeline " + m_definition.timeline );
     m_pTimeline->setEncounter( shared_from_this() );
     m_nextWave = 0;
+    m_nextSwitch = 0;
+    m_staggerUntil.clear();
     m_completedWaves = 0;
     m_pendingRadius = 0.f;
     m_arenaRadius = 0.f;
@@ -133,6 +135,10 @@ namespace Sapphire::World::Encounter
 
     if( m_definition.version == 31 )
     {
+      // A single lethal hit must not skip a mandatory add phase between updates.
+      for( const auto& wave : m_definition.waves )
+        if( wave.holdSource )
+          getBNpc( wave.source )->setInvincibilityType( Common::InvincibilityStayAlive );
       updateWaves( 0 );
       setEntranceEObjLocked( false );
       setExitEObjLocked( true );
@@ -492,6 +498,18 @@ namespace Sapphire::World::Encounter
 
   Entity::EventObjectPtr Encounter::getAvailableDevice() const
   {
+    if( m_status == EncounterStatus::ACTIVE && m_nextWave > m_completedWaves )
+    {
+      const auto& phase = m_definition.waves[ m_nextWave - 1 ];
+      if( m_nextSwitch < phase.switches.size() )
+      {
+        for( auto layout : phase.protectors )
+          if( auto add = getBNpc( layout ); add && add->isAlive() )
+            return nullptr;
+        if( auto instance = m_pTeri->getAsInstanceContent() )
+          return instance->getEObjByName( phase.switches[ m_nextSwitch ] );
+      }
+    }
     if( m_status != EncounterStatus::ACTIVE || m_deviceActive || m_nextWave >= m_definition.waves.size() ||
         m_completedWaves != m_nextWave )
       return nullptr;
@@ -512,6 +530,11 @@ namespace Sapphire::World::Encounter
     auto pDevice = getAvailableDevice();
     if( !pDevice || pDevice->getName() != name )
       return false;
+    if( m_nextWave > m_completedWaves )
+    {
+      ++m_nextSwitch;
+      return true;
+    }
 
     const auto& wave = m_definition.waves[ m_nextWave ];
     auto pSource = getBNpc( wave.source );
@@ -542,6 +565,30 @@ namespace Sapphire::World::Encounter
   {
     if( m_definition.waves.empty() || m_status == EncounterStatus::FAIL )
       return;
+
+    for( auto it = m_staggerUntil.begin(); it != m_staggerUntil.end(); )
+    {
+      if( time < it->second )
+      {
+        ++it;
+        continue;
+      }
+      if( auto boss = getBNpc( it->first ) )
+      {
+        for( const auto& actor : m_definition.participants )
+          if( actor.layoutId == it->first )
+            boss->removeFlag( ( Entity::AutoAttackDisabled | Entity::Immobile ) & ~actor.flags );
+        boss->removeSingleStatusEffectById( 2 );
+      }
+      it = m_staggerUntil.erase( it );
+    }
+
+    auto holdAfter = [ this ]( const Entity::BNpc& boss, size_t index ) {
+      const auto& waves = m_definition.waves;
+      return boss.hasFlag( Entity::StayAlive ) || std::any_of( waves.begin() + index, waves.end(), [ & ]( const auto& next ) {
+        return next.source == boss.getLayoutId() && next.holdSource;
+      } );
+    };
 
     if( auto pTarget = m_pCaptive.lock(); pTarget && ( !pTarget->isAlive() || pTarget->getTerritoryId() != m_pTeri->getGuId() ) )
       releaseCaptive();
@@ -585,7 +632,7 @@ namespace Sapphire::World::Encounter
       const auto& previous = m_definition.waves[ m_nextWave - 1 ];
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
-      if( std::any_of( blocking.begin(), blocking.end(), alive ) )
+      if( std::any_of( blocking.begin(), blocking.end(), alive ) || m_nextSwitch < previous.switches.size() )
       {
         if( m_waveDeadline && time >= m_waveDeadline )
         {
@@ -600,11 +647,22 @@ namespace Sapphire::World::Encounter
         return;
       }
       m_completedWaves = m_nextWave;
+      m_nextSwitch = 0;
       m_waveDeadline = 0;
       releaseCaptive();
       if( !previous.protectors.empty() )
         if( auto pBoss = getBNpc( previous.source ) )
-          pBoss->setInvincibilityType( Common::InvincibilityNone );
+        {
+          pBoss->setInvincibilityType( holdAfter( *pBoss, m_nextWave ) ? Common::InvincibilityStayAlive : Common::InvincibilityNone );
+          if( previous.staggerMs && pBoss->isAlive() )
+          {
+            if( auto cast = pBoss->getCurrentAction() )
+              cast->interrupt();
+            pBoss->setFlag( Entity::AutoAttackDisabled | Entity::Immobile );
+            pBoss->addStatusEffect( StatusEffect::make_StatusEffect( 2, pBoss, pBoss, previous.staggerMs, 3000 ) );
+            m_staggerUntil[ previous.source ] = time + previous.staggerMs;
+          }
+        }
     }
     if( m_nextWave == m_definition.waves.size() )
       return;
@@ -675,7 +733,7 @@ namespace Sapphire::World::Encounter
       return;
     }
     pSource->setInvincibilityType( Common::InvincibilityStayAlive );
-    if( pSource->getHpPercent() > wave.hpMax )
+    if( pSource->getHpPercent() > wave.hpMax || ( wave.holdSource && !pSource->hateListGetHighest() ) )
       return;
     auto pTarget = pSource->hateListGetHighest();
     auto position = pSource->getPos();
@@ -699,7 +757,10 @@ namespace Sapphire::World::Encounter
         m_pRestraint = pEffect;
       }
       m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
-      pSource->setInvincibilityType( !wave.protectors.empty() ? Common::InvincibilityIgnoreDamage : Common::InvincibilityNone );
+      if( !wave.protectors.empty() )
+        pSource->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+      else if( !holdAfter( *pSource, m_nextWave + 1 ) )
+        pSource->setInvincibilityType( Common::InvincibilityNone );
       ++m_nextWave;
     }
   }
@@ -823,6 +884,8 @@ namespace Sapphire::World::Encounter
       {
         auto pEnemy = pActor->getAsBNpc();
         if( !pEnemy || pEnemy->getState() != Entity::BNpcState::Combat || !pEnemy->isAlive() ||
+            m_staggerUntil.count( pEnemy->getLayoutId() ) ||
+            pEnemy->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
             ( !m_definition.ambient && !m_definition.fate.id && getBNpc( pEnemy->getLayoutId() ) != pEnemy ) ||
             pEnemy->getFateId() != m_definition.fate.id || pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
           continue;

@@ -225,6 +225,7 @@ namespace Sapphire
     void setControllerEncounter( World::Encounter::EncounterPtr pEncounter );
     World::Encounter::EncounterPtr getControllerEncounter();
     World::Dungeon& getDungeon();
+    const World::Dungeon* getActiveDungeon() const { return m_pDungeon.get(); }
 
   private:
     std::unique_ptr< World::Dungeon > m_pDungeon;

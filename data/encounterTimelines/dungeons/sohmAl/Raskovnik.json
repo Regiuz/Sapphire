@@ -1,0 +1,292 @@
+{
+  "version": 31,
+  "key": "Raskovnik",
+  "name": "Raskovnik",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -131,
+      12,
+      163
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Raskovnik1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003716,
+      "hp": 40200,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Raskovnik2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003707,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Raskovnik3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003708,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Raskovnik4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003709,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Raskovnik5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003710,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Raskovnik6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003711,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Raskovnik7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003712,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "Raskovnik8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003713,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "Raskovnik9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003714,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Raskovnik10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003715,
+      "hp": 1200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3791,
+      "actionId": 3799,
+      "cooldownMs": 12000,
+      "range": 100,
+      "fallbackPotency": 155,
+      "initialDelayMs": 4000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 6
+      }
+    },
+    {
+      "nameId": 3791,
+      "actionId": 3797,
+      "cooldownMs": 16000,
+      "range": 45,
+      "fallbackPotency": 165,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3791,
+      "actionId": 3798,
+      "cooldownMs": 21000,
+      "range": 100,
+      "fallbackPotency": 160,
+      "initialDelayMs": 14000
+    },
+    {
+      "nameId": 3800,
+      "actionId": 919,
+      "cooldownMs": 24000,
+      "range": 25,
+      "fallbackPotency": 365,
+      "initialDelayMs": 12000,
+      "once": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 80,
+      "actors": [
+        70003707,
+        70003708,
+        70003709
+      ],
+      "source": 70003716
+    },
+    {
+      "hpMax": 50,
+      "actors": [
+        70003710,
+        70003711,
+        70003712
+      ],
+      "source": 70003716
+    },
+    {
+      "hpMax": 24,
+      "actors": [
+        70003713,
+        70003714,
+        70003715
+      ],
+      "source": 70003716
+    }
+  ]
+}

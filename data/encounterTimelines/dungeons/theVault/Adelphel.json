@@ -1,0 +1,236 @@
+{
+  "version": 31,
+  "key": "Adelphel",
+  "name": "Ser Adelphel Brightblade",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -6,
+      -292,
+      -105
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Adelphel1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003416,
+      "hp": 55500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Adelphel2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003414,
+      "hp": 3100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Adelphel3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003415,
+      "hp": 3100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Adelphel4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003410,
+      "hp": 1460,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Adelphel5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003411,
+      "hp": 1460,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Adelphel6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003412,
+      "hp": 1460,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Adelphel7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003413,
+      "hp": 1460,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3849,
+      "actionId": 4125,
+      "cooldownMs": 10000,
+      "range": 8,
+      "fallbackPotency": 185,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3849,
+      "actionId": 4126,
+      "cooldownMs": 19000,
+      "range": 80,
+      "fallbackPotency": 155,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3849,
+      "actionId": 4127,
+      "cooldownMs": 16000,
+      "range": 100,
+      "fallbackPotency": 160,
+      "initialDelayMs": 13000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3849,
+      "actionId": 4130,
+      "cooldownMs": 22000,
+      "range": 100,
+      "fallbackPotency": 185,
+      "hpMax": 62
+    },
+    {
+      "nameId": 3849,
+      "actionId": 4131,
+      "cooldownMs": 23000,
+      "range": 100,
+      "fallbackPotency": 200,
+      "afterWave": 1
+    },
+    {
+      "nameId": 3646,
+      "actionId": 4132,
+      "cooldownMs": 19000,
+      "range": 5,
+      "fallbackPotency": 205,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 56,
+      "actors": [
+        70003410,
+        70003411,
+        70003412,
+        70003413
+      ],
+      "source": 70003416
+    }
+  ]
+}

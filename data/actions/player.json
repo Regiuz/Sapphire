@@ -1536,7 +1536,14 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 3000,
+          "flag": 33218,
+          "statusRefreshPolicy": 1
+        }
+      ]
     }
   },
   "83": {
@@ -1557,14 +1564,9 @@
           "id": 116,
           "duration": 10000,
           "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 4096,
-          "modifiers": [
-            {
-              "modifier": "CriticalHitPercent",
-              "value": 100
-            }
-          ]
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
         }
       ],
       "target": []

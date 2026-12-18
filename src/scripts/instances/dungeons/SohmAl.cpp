@@ -88,6 +88,8 @@ public:
 
     pEObj = instance.addEObj( "Exit", 2000139, 0, 5777996, 4, { -92.610641f, 348.164886f, -410.511993f }, 0.991760f, 0.000048f, 0 );
 
+    instance.addEObj( "Passage1", 2000700, 0, 78003701, 4, { -127.0f, 12.0f, 154.0f }, 1.f, 0.f, 0 );
+    instance.addEObj( "Passage2", 2000700, 0, 78003702, 4, { 174.0f, 138.0f, -104.0f }, 1.f, 0.f, 0 );
     instance.getDungeon().load( "sohmAl" );
   }
 

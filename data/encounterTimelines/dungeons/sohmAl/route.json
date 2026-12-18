@@ -1,18 +1,119 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Pollen"
+    },
+    {
+      "encounter": "Ochu"
+    },
+    {
+      "encounter": "Raskovnik",
       "sequence": 1,
       "checkpoint": [
-        -92.611,
-        348.165,
-        -389.512
+        -131,
+        12,
+        163
       ]
     },
     {
+      "objects": [
+        "Passage1"
+      ],
+      "checkpoint": [
+        335,
+        114,
+        -89
+      ],
+      "destination": [
+        335,
+        114,
+        -89
+      ]
+    },
+    {
+      "encounter": "Foothills"
+    },
+    {
+      "encounter": "MountainPass"
+    },
+    {
+      "encounter": "Slimes"
+    },
+    {
+      "encounter": "Myath",
+      "sequence": 2,
+      "checkpoint": [
+        170,
+        138,
+        -87
+      ]
+    },
+    {
+      "objects": [
+        "Passage2"
+      ],
+      "checkpoint": [
+        -174,
+        325,
+        -274
+      ],
+      "destination": [
+        -174,
+        325,
+        -274
+      ]
+    },
+    {
+      "encounter": "Summit"
+    },
+    {
+      "encounter": "Brood"
+    },
+    {
       "encounter": "Tioman",
-      "sequence": 2
+      "sequence": 3
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Raskovnik",
+      "layoutId": 5787395,
+      "table": "raskovnik"
+    },
+    {
+      "encounter": "Myath",
+      "layoutId": 5787396,
+      "table": "myath"
+    },
+    {
+      "encounter": "Tioman",
+      "layoutId": 5787397,
+      "table": "tioman"
+    },
+    {
+      "encounter": "Ochu",
+      "layoutId": 5787399,
+      "table": "sohmal_side1"
+    },
+    {
+      "encounter": "Foothills",
+      "layoutId": 5787400,
+      "table": "sohmal_side2"
+    },
+    {
+      "encounter": "Slimes",
+      "layoutId": 5787401,
+      "table": "sohmal_side3"
+    },
+    {
+      "encounter": "Brood",
+      "layoutId": 5787403,
+      "table": "sohmal_side4"
+    },
+    {
+      "encounter": "Brood",
+      "layoutId": 5787394,
+      "table": "sohmal_side1"
+    }
+  ]
 }

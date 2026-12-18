@@ -854,7 +854,7 @@ namespace Sapphire::World::Tests
     return true;
   }
 
-  static bool testDungeon( InstanceContent& instance, const std::string& name )
+  static bool testDungeon( InstanceContent& instance, const std::string& name, bool solveScales = true )
   {
     using namespace Sapphire::World::Encounter;
     auto failed = [ & ]( int line ) {
@@ -875,13 +875,25 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     auto now = Common::Util::getTimeMs();
     auto tick = [ & ] { dungeon.update( now += 100 ); };
-    auto use = [ & ]( const std::string& key ) {
+    auto use = [ & ]( const std::string& key, bool cancel = false ) {
       auto pObject = instance.getEObjByName( key );
       pPlayer->setPos( pObject->getPos(), false );
       auto& events = Common::Service< Manager::EventMgr >::ref();
       const auto director = instance.getDirectorId();
       events.eventStart( *pPlayer, pObject->getId(), director, Event::EventHandler::Talk, 0, 0 );
       instance.onTalk( *pPlayer, director, pObject->getId() );
+      if( auto cast = pPlayer->getCurrentAction() )
+      {
+        if( name != "tamtara" || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
+          throw std::runtime_error( "Invalid dungeon interaction" );
+        if( cancel )
+          cast->interrupt();
+        else
+          cast->execute();
+        pPlayer->setCurrentAction( nullptr );
+      }
+      else if( cancel )
+        throw std::runtime_error( "Expected a cancellable objective" );
       events.checkEvent( *pPlayer, director );
     };
     auto path = "dungeons/" + name + "/";
@@ -895,6 +907,13 @@ namespace Sapphire::World::Tests
     };
     if( name == "tamtara" )
     {
+      if( instance.getEObjByName( "unknown_3" )->getRotUInt16() != 39808 ||
+          instance.getEObjByName( "unknown_4" )->getRotUInt16() != 25922 ||
+          instance.getEObjByName( "Sealedbarrier" )->getRotUInt16() != 54645 )
+        return failed( __LINE__ );
+      use( "Sealedbarrier" );
+      if( !gateMatches( "Sealedbarrier", true ) || instance.getDirectorVar( 2 ) )
+        return failed( __LINE__ );
       instance.updateSpawnPoints();
       auto enemy = instance.getActiveBNpcByLayoutId( 2372233 );
       if( !enemy || enemy->getMaxHp() != 1155 || monsterBaseExp( *enemy ) != 386 )
@@ -914,8 +933,26 @@ namespace Sapphire::World::Tests
     }
     else if( name == "copperbell" )
       use( "Tinykey" );
+    if( contentId == 9 && !solveScales )
+    {
+      auto& rewards = route.at( "treasure" );
+      rewards.erase( std::remove_if( rewards.begin(), rewards.end(), []( const auto& entry ) {
+        return entry.contains( "objective" );
+      } ), rewards.end() );
+    }
     for( const auto& step : route.at( "steps" ) )
     {
+      if( contentId == 9 && step.contains( "skipIf" ) )
+      {
+        if( !gateMatches( "RewardDoor", !solveScales ) )
+          return failed( __LINE__ );
+        if( solveScales )
+        {
+          if( !gateMatches( "ThePathtoRetribution", false ) )
+            return failed( __LINE__ );
+          continue;
+        }
+      }
       if( instance.getState() != InstanceContentState::DutyInProgress ||
           ( !guildhest && !instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) )
         return failed( __LINE__ );
@@ -935,6 +972,18 @@ namespace Sapphire::World::Tests
           }
           if( name == "tamtara" && key == "Cultistorb" && instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() )
             return failed( __LINE__ );
+          if( name == "tamtara" && key == "Cultistorb" )
+          {
+            use( key, true );
+            if( !dungeon.isCurrentObjective( key ) || instance.getDirectorVar( 3 ) ||
+                !gateMatches( "sgvf_w_lvd_b0118", true ) )
+              return failed( __LINE__ );
+          }
+          if( key == "TheScalesofJudgment" && solveScales )
+          {
+            use( "Leftpan" );
+            use( "Rightpan" );
+          }
           use( key );
           if( name == "tamtara" )
           {
@@ -979,6 +1028,38 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( key == "Teratotaur" )
+        {
+          auto boss = pFight->getBNpc( 4002742 );
+          pPlayer->setPos( boss->getPos(), false );
+          boss->aggro( pPlayer );
+          tick();
+          dungeon.applyDoom( boss, pPlayer );
+          if( !pPlayer->hasStatusEffect( 210 ) || !dungeon.partyDestination() )
+            return failed( __LINE__ );
+          pPlayer->setPos( *dungeon.partyDestination(), false );
+          tick();
+          if( pPlayer->hasStatusEffect( 210 ) || dungeon.partyDestination() )
+            return failed( __LINE__ );
+        }
+        if( key == "FirstSeal" )
+        {
+          auto head = pFight->getBNpc( 4002765 );
+          head->setPos( head->getPos() + Common::Vector3{ 8.f, 0.f, 0.f }, false );
+          head->setHp( 0 );
+          tick();
+          if( head == pFight->getBNpc( 4002765 ) || !gateMatches( "Sealeddoor", true ) )
+            return failed( __LINE__ );
+        }
+        if( key == "TempleGuardian" && solveScales )
+        {
+          instance.getEncounter( "FruitSeal" )->getBNpc( 4002776 )->setHp( 0 );
+          instance.getEncounter( "FlameSeal" )->getBNpc( 4002777 )->setHp( 0 );
+          tick();
+          for( auto object : { "TheHelmofMight", "TheGemofAffluence", "TheFlameofMagic", "TheFruitofKnowledge",
+                               "Stonepedestal", "Stonepedestal_1", "Stonepedestal_2", "Stonepedestal_3" } )
+            use( object );
+        }
         if( name == "copperbell" && key == "Gatekeepers" )
           for( auto layout : { 4021731u, 4021732u, 4021733u } )
           {
@@ -1168,13 +1249,58 @@ namespace Sapphire::World::Tests
           for( auto layout : wave.layouts )
             if( wave.device.empty() || layout != wave.layouts.front() )
               defeat( layout );
+          if( wave.holdSource )
+          {
+            auto source = pFight->getBNpc( wave.source );
+            const auto hp = source->getHp();
+            source->takeDamage( hp + 1, false );
+            if( !hp || source->getHp() != hp )
+              return failed( __LINE__ );
+          }
+          for( const auto& device : wave.switches )
+          {
+            if( !pFight->getAvailableDevice() || pFight->getAvailableDevice()->getName() != device )
+              return failed( __LINE__ );
+            use( device );
+          }
           tick();
+          if( wave.staggerMs )
+          {
+            auto boss = pFight->getBNpc( wave.source );
+            if( !boss->hasFlag( Entity::AutoAttackDisabled ) || !boss->hasStatusEffect( 2 ) )
+              return failed( __LINE__ );
+            const auto hp = boss->getHp();
+            boss->takeDamage( 1, false );
+            if( boss->getHp() != hp - 1 )
+              return failed( __LINE__ );
+            now += wave.staggerMs;
+            tick();
+            if( boss->hasFlag( Entity::AutoAttackDisabled ) || boss->hasStatusEffect( 2 ) )
+              return failed( __LINE__ );
+          }
           if( wave.captiveStatus && ( pFight->isCaptive( *pAlly ) || pAlly->hasStatusEffect( wave.captiveStatus ) ) )
             return failed( __LINE__ );
           for( auto layout : wave.split )
             if( !pFight->getBNpc( layout ) )
               return failed( __LINE__ );
         }
+        if( key == "GilTurtle" )
+        {
+          for( uint32_t layout = 3538837; layout <= 3538842; ++layout )
+            defeat( layout );
+          use( "Herbpatch" );
+          if( pFight->getStatus() == EncounterStatus::SUCCESS || !dungeon.partyDestination() )
+            return failed( __LINE__ );
+          pFight->getBNpc( 3538835 )->setPos( *dungeon.partyDestination(), false );
+          use( "Herbpatch" );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS )
+            return failed( __LINE__ );
+        }
+        if( !def.waves.empty() && def.waves.back().source && key != "GilTurtle" &&
+            pFight->getStatus() != EncounterStatus::SUCCESS &&
+            pFight->getBNpc( def.waves.back().source )->getInvincibilityType() != Common::InvincibilityNone )
+          return failed( __LINE__ );
         if( pFight->getStatus() != EncounterStatus::SUCCESS )
         {
           for( const auto& npc : def.participants )
@@ -1346,6 +1472,12 @@ namespace Sapphire::World::Tests
       {
         if( !testDungeon( *pInstance, it->second ) )
           return false;
+        if( contentId == 9 )
+        {
+          auto retry = mgr.createInstanceContent( 9 );
+          if( !retry || !testDungeon( *retry->getAsInstanceContent(), it->second, false ) )
+            return false;
+        }
       }
       else if( contentId == 10001 )
       {

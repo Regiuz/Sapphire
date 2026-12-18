@@ -81,6 +81,8 @@ public:
 
     pEObj = instance.addEObj( "unknown_4", 2006454, 0, 5961246, 4, { 32.698120f, 148.397095f, -251.838501f }, 1.000000f, 0.000000f, 0 );
 
+    instance.addEObj( "Passage1", 2000700, 0, 78003901, 4, { 327.0f, 94.0f, -183.0f }, 1.f, 0.f, 0 );
+    instance.addEObj( "Passage2", 2000700, 0, 78003902, 4, { -3.0f, 59.0f, 60.0f }, 1.f, 0.f, 0 );
     instance.getDungeon().load( "theAery" );
   }
 

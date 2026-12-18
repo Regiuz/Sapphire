@@ -1,18 +1,92 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Snowdrift"
+    },
+    {
+      "encounter": "FrozenPass",
+      "open": [
+        "DoortoSilence"
+      ]
+    },
+    {
+      "encounter": "Wandil",
       "sequence": 1,
       "checkpoint": [
-        18.404,
-        40.0,
-        46.026
+        55,
+        -2,
+        -88
+      ]
+    },
+    {
+      "encounter": "Icecutters"
+    },
+    {
+      "encounter": "Frostbound"
+    },
+    {
+      "encounter": "Yeti",
+      "sequence": 2,
+      "checkpoint": [
+        -96,
+        10,
+        -106
+      ]
+    },
+    {
+      "encounter": "Icebound"
+    },
+    {
+      "encounter": "Oblivion",
+      "open": [
+        "DoortoOblivion"
       ]
     },
     {
       "encounter": "Fenrir",
-      "sequence": 2
+      "sequence": 3
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Wandil",
+      "layoutId": 5032240,
+      "table": "wandil"
+    },
+    {
+      "encounter": "Yeti",
+      "layoutId": 5032241,
+      "table": "yeti"
+    },
+    {
+      "encounter": "Yeti",
+      "layoutId": 5032242,
+      "table": "yeti"
+    },
+    {
+      "encounter": "Fenrir",
+      "layoutId": 5032265,
+      "table": "fenrir"
+    },
+    {
+      "encounter": "Icecutters",
+      "layoutId": 5032231,
+      "table": "wandil"
+    },
+    {
+      "encounter": "Frostbound",
+      "layoutId": 5032232,
+      "table": "yeti"
+    },
+    {
+      "encounter": "Icebound",
+      "layoutId": 5032236,
+      "table": "fenrir"
+    },
+    {
+      "encounter": "Oblivion",
+      "layoutId": 5032237,
+      "table": "wandil"
+    }
+  ]
 }

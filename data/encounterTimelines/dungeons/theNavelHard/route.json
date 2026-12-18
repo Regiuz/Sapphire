@@ -5,5 +5,11 @@
       "sequence": 1
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Titan",
+      "layoutId": 4300499,
+      "table": "titan_hard"
+    }
+  ]
 }

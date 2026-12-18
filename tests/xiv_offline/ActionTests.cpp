@@ -14,6 +14,7 @@
 #include "Actor/Player.h"
 #include "Manager/TaskMgr.h"
 #include "Math/CalcStats.h"
+#include <Network/PacketWrappers/EffectPacket.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -70,6 +71,21 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   }
 
   changeJob( Common::ClassJob::Lancer );
+  {
+    Network::Packets::WorldPackets::Server::EffectPacket result( target.getId(), target.getId(), 912 );
+    Common::CalcResultParam effect{};
+    effect.Value = 12;
+    result.addEffect( player.getId(), effect, true );
+    for( uint32_t i = 0; i < 16; ++i )
+    {
+      result.addEffect( player.getId() + i, effect, false );
+      result.addEffect( player.getId() + i, effect, false );
+    }
+    if( result.data().TargetCount != 16 || result.data().MainTarget != target.getId() ||
+        result.data().CalcResult[ 0 ].CalcResultCt[ 0 ].Value != 12 ||
+        result.data().CalcResult[ 15 ].CalcResultTg[ 1 ].Value != 12 )
+      return false;
+  }
   // At level 60, 565 additional parry rating gives 20 percentage points before block and crit.
   auto pDefender = Entity::make_Player();
   pDefender->setClassJob( Common::ClassJob::Lancer );
@@ -86,6 +102,40 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   const auto rotation = player.getRot();
   player.face( target.getPos() );
   player.setLevel( 20 );
+  player.calculateStats();
+  {
+    TestAction surge( player.getAsChara(), 83, 0 );
+    surge.setTargetId( player.getId() );
+    if( !surge.init() )
+      return false;
+    surge.buildActionResults();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    const auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    tasks.update( now + 301 );
+    if( !player.hasStatusEffect( 116 ) || !use( 7 ) || !player.hasStatusEffect( 116 ) ||
+        !use( 82 ) || !player.hasStatusEffect( 116 ) )
+    {
+      Logger::error( "Life Surge did not survive an auto-attack and Leg Sweep" );
+      return false;
+    }
+    auto stun = target.getStatusEffectById( 2 );
+    if( !stun || stun->getDuration() != 3000 || !target.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+        !target.hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) )
+      return false;
+    target.removeSingleStatusEffectById( 2 );
+    const auto before = player.getHp();
+    player.setHp( 1 );
+    if( !use( 75, false ) || !player.hasStatusEffect( 116 ) || !use( 75 ) ||
+        player.hasStatusEffect( 116 ) || player.getHp() <= 1 ||
+        player.getHp() != 1 + std::min( target.getMaxHp() - target.getHp(), player.getMaxHp() / 10 ) )
+    {
+      Logger::error( "Life Surge heal mismatch, HP {}, damage {}", player.getHp(), target.getMaxHp() - target.getHp() );
+      return false;
+    }
+    player.setHp( before );
+    Logger::info( "Life Surge consumption, recovery cap and Leg Sweep stun passed" );
+  }
   for( const auto cap : { 13, 20 } )
   {
     player.setLevelSync( cap );

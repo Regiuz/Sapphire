@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      245.0,
+      243.0,
       -4.0,
       0.0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 32,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -36,8 +36,8 @@
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 70000903,
-      "hp": 9800,
+      "layoutId": 4003478,
+      "hp": 10100,
       "flags": [
         "NoRoam"
       ],
@@ -45,6 +45,222 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Adjudicator2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          238,
+          -4,
+          12.25
+        ]
+      },
+      "layoutId": 4003480,
+      "hp": 1000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Adjudicator3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4295752,
+      "hp": 640,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Adjudicator4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4323645,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Adjudicator5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4323648,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Adjudicator6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4323653,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Adjudicator7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4323654,
+      "hp": 510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1570,
+      "actionId": 927,
+      "cooldownMs": 19000,
+      "range": 50,
+      "fallbackPotency": 100,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1570,
+      "actionId": 928,
+      "cooldownMs": 9000,
+      "range": 6,
+      "fallbackPotency": 155,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1570,
+      "actionId": 1118,
+      "cooldownMs": 18000,
+      "range": 25,
+      "fallbackPotency": 75,
+      "initialDelayMs": 12000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1798,
+      "actionId": 929,
+      "cooldownMs": 8000,
+      "range": 60,
+      "fallbackPotency": 145,
+      "initialDelayMs": 2000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1798,
+      "actionId": 930,
+      "cooldownMs": 22000,
+      "range": 60,
+      "fallbackPotency": 260,
+      "initialDelayMs": 11000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 80,
+      "actors": [
+        4003480
+      ],
+      "protectors": [
+        4003480
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "source": 4003478
+    },
+    {
+      "hpMax": 62,
+      "actors": [
+        4295752
+      ],
+      "source": 4003478
+    },
+    {
+      "hpMax": 32,
+      "actors": [
+        4323645,
+        4323648,
+        4323653,
+        4323654
+      ],
+      "protectors": [
+        4323645,
+        4323648,
+        4323653,
+        4323654
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 48000,
+      "source": 4003478
     }
   ]
 }

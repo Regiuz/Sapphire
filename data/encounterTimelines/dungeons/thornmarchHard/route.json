@@ -1,9 +1,19 @@
 {
   "steps": [
     {
-      "encounter": "MoggleMog",
+      "encounter": "Mogglesguard",
       "sequence": 1
+    },
+    {
+      "encounter": "KingMoggleMog",
+      "sequence": 2
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "KingMoggleMog",
+      "layoutId": 4377981,
+      "table": "kingmogglemog_hard"
+    }
+  ]
 }

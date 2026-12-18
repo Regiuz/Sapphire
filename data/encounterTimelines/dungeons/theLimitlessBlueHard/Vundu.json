@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "Vundu",
+  "name": "nat'maii Vundu",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -5,
+      0,
+      0
+    ],
+    "radius": 32,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Vundu1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72003301,
+      "hp": 2650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Vundu2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72003302,
+      "hp": 2650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Vundu3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 72003303,
+      "hp": 2650,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3651,
+      "actionId": 4021,
+      "cooldownMs": 10000,
+      "range": 3,
+      "fallbackPotency": 140,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3652,
+      "actionId": 4015,
+      "cooldownMs": 13000,
+      "range": 3,
+      "fallbackPotency": 155,
+      "initialDelayMs": 6000,
+      "targetSelf": true
+    }
+  ]
+}

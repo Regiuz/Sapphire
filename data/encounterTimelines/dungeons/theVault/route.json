@@ -1,18 +1,119 @@
 {
   "steps": [
     {
-      "encounter": "Vanguard",
+      "encounter": "Nave"
+    },
+    {
+      "encounter": "Transept"
+    },
+    {
+      "encounter": "Chapel"
+    },
+    {
+      "encounter": "Adelphel",
       "sequence": 1,
       "checkpoint": [
-        0.137,
-        299.977,
-        11.345
+        -6,
+        -292,
+        -105
       ]
     },
     {
-      "encounter": "SerCharibert",
-      "sequence": 2
+      "encounter": "Gallery"
+    },
+    {
+      "encounter": "Hall"
+    },
+    {
+      "objects": [
+        "Passage1"
+      ],
+      "checkpoint": [
+        23,
+        0,
+        72
+      ],
+      "destination": [
+        23,
+        0,
+        72
+      ]
+    },
+    {
+      "encounter": "Grinnaux",
+      "sequence": 2,
+      "checkpoint": [
+        2,
+        0,
+        72
+      ]
+    },
+    {
+      "encounter": "Choir"
+    },
+    {
+      "objects": [
+        "Passage2"
+      ],
+      "checkpoint": [
+        -60,
+        285,
+        -18
+      ],
+      "destination": [
+        -60,
+        285,
+        -18
+      ]
+    },
+    {
+      "encounter": "Belfry"
+    },
+    {
+      "encounter": "Charibert",
+      "sequence": 3
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Adelphel",
+      "layoutId": 5904943,
+      "table": "adelphel"
+    },
+    {
+      "encounter": "Grinnaux",
+      "layoutId": 5904944,
+      "table": "grinnaux"
+    },
+    {
+      "encounter": "Charibert",
+      "layoutId": 5904941,
+      "table": "charibert"
+    },
+    {
+      "encounter": "Chapel",
+      "layoutId": 5904937,
+      "table": "thevault_side1"
+    },
+    {
+      "encounter": "Gallery",
+      "layoutId": 5904938,
+      "table": "thevault_side2"
+    },
+    {
+      "encounter": "Hall",
+      "layoutId": 5904939,
+      "table": "thevault_side3"
+    },
+    {
+      "encounter": "Choir",
+      "layoutId": 5904940,
+      "table": "thevault_side4"
+    },
+    {
+      "encounter": "Belfry",
+      "layoutId": 5904942,
+      "table": "thevault_side1"
+    }
+  ]
 }

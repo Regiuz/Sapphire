@@ -1,0 +1,215 @@
+{
+  "version": 31,
+  "key": "MagitekGunship",
+  "name": "magitek gunship",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      8,
+      346,
+      -151
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MagitekGunship1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003227,
+      "hp": 37200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "MagitekGunship2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003222,
+      "hp": 1420,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "MagitekGunship3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003223,
+      "hp": 1420,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "MagitekGunship4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003224,
+      "hp": 1420,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "MagitekGunship5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003225,
+      "hp": 2350,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "MagitekGunship6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003226,
+      "hp": 2350,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3373,
+      "actionId": 3389,
+      "cooldownMs": 11000,
+      "range": 12,
+      "fallbackPotency": 145,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3373,
+      "actionId": 3391,
+      "cooldownMs": 18000,
+      "range": 3,
+      "fallbackPotency": 175,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3373,
+      "actionId": 3393,
+      "cooldownMs": 14000,
+      "range": 40,
+      "fallbackPotency": 150,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3373,
+      "actionId": 3394,
+      "cooldownMs": 19000,
+      "range": 40,
+      "fallbackPotency": 145,
+      "initialDelayMs": 15000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 5
+      }
+    },
+    {
+      "nameId": 3118,
+      "actionId": 3384,
+      "cooldownMs": 11000,
+      "range": 12,
+      "fallbackPotency": 140,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 70,
+      "actors": [
+        70003222,
+        70003223,
+        70003224
+      ],
+      "source": 70003227
+    },
+    {
+      "hpMax": 36,
+      "actors": [
+        70003225,
+        70003226
+      ],
+      "source": 70003227
+    }
+  ]
+}

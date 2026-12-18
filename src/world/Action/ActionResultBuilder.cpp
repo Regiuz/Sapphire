@@ -1,4 +1,5 @@
 #include "ActionResultBuilder.h"
+#include <algorithm>
 #include <Random/RNGMgr.h>
 #include "ActionResult.h"
 
@@ -205,27 +206,12 @@ void ActionResultBuilder::sendActionResults( const std::vector< Entity::CharaPtr
 {
   auto inRange = m_sourceChara->getInRangePlayerIds( true );
 
-  // we want to send at least one packet even nothing is hit so other players can see
-  if( targetList.empty() )
+  // Send once even on a miss. Each packet consumes only the actors it serializes.
+  do
   {
-    std::vector< Entity::CharaPtr > emptyChunk;
-    auto packet = createActionResultPacket( emptyChunk );
+    auto packet = createActionResultPacket( targetList );
     server().queueForPlayers( inRange, packet );
-    return;
-  }
-
-  // split into multiple packets if > 16 targets
-  // todo: test this actually works
-  for( size_t i = 0; i < targetList.size(); i += 16 )
-  {
-    auto begin = targetList.begin() + i;
-    auto end = targetList.begin() + std::min( targetList.size(), i + 16 );
-
-    std::vector< Entity::CharaPtr > chunk( begin, end );
-
-    auto packet = createActionResultPacket( chunk );
-    server().queueForPlayers( inRange, packet );
-  }
+  } while( !m_actorResultsMap.empty() );
 }
 
 std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket( const std::vector< Entity::CharaPtr >& targetList )
@@ -244,10 +230,8 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
 
   if( targetCount > 1 || actionData->data().EffectType != static_cast< uint8_t >( Common::CastType::SingleTarget ) ) // use AoeEffect packets
   {
-    // todo: maintarget logic is lackluster. There needs to be some criteria for when a main target is required.
-    uint32_t mainTarget = Common::INVALID_GAME_OBJECT_ID;
-    if( !targetList.empty() )
-      mainTarget = targetList[ 0 ]->getId();
+    // Self-centred attacks name the caster even when everyone dodges.
+    const auto mainTarget = m_mainTarget.value_or( targetList.empty() ? Common::INVALID_GAME_OBJECT_ID : targetList.front()->getId() );
     auto actionResult = makeEffectPacket( m_sourceChara->getId(), mainTarget, m_actionId );
     actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );
     actionResult->setRequestId( m_requestId );
@@ -256,28 +240,21 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
     actionResult->setTargetPosition( pos );
 
 
-    uint8_t targetIndex = 0;
-    for( auto& [ actor, actorResultList ] : m_actorResultsMap )
+    const bool hitsCaster = std::find( targetList.begin(), targetList.end(), m_sourceChara ) != targetList.end();
+    for( auto it = m_actorResultsMap.begin(); it != m_actorResultsMap.end() && actionResult->data().TargetCount < 16; )
     {
-
+      auto& [ actor, actorResultList ] = *it;
       if( actor )
         taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, actor, actorResultList, 300 ) );
 
       for( auto& result : actorResultList )
       {
-        const auto& effect = result->getCalcResultParam();
-        if( result->getTarget() == m_sourceChara )
-          actionResult->addSourceEffect( effect );
-        else
-          actionResult->addTargetEffect( effect, result->getTarget()->getId() );
+        const auto target = actor == m_sourceChara && !hitsCaster && !targetList.empty() ? targetList.front() : actor;
+        if( target )
+          actionResult->addEffect( target->getId(), result->getCalcResultParam(), result->getTarget() == m_sourceChara );
       }
-      targetIndex++;
-
-      if( targetIndex == 15 )
-        break;
+      it = m_actorResultsMap.erase( it );
     }
-
-    m_actorResultsMap.clear();
     return actionResult;
   }
   else  // use Effect for single target

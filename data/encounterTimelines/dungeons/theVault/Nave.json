@@ -1,0 +1,115 @@
+{
+  "version": 31,
+  "key": "Nave",
+  "name": "Vault ostiary",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      38,
+      -300,
+      30
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Nave1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003401,
+      "hp": 6937,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Nave2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003402,
+      "hp": 5550,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Nave3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003403,
+      "hp": 5550,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3841,
+      "actionId": 4125,
+      "cooldownMs": 13000,
+      "range": 8,
+      "fallbackPotency": 115,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3842,
+      "actionId": 4127,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 5000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3844,
+      "actionId": 4143,
+      "cooldownMs": 13000,
+      "range": 100,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "target": "randomPlayer"
+    }
+  ]
+}

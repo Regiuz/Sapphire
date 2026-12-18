@@ -1,9 +1,24 @@
 {
   "steps": [
     {
-      "encounter": "Bismarck",
+      "encounter": "Vundu",
       "sequence": 1
+    },
+    {
+      "objects": [
+        "Magitekfieldgenerator"
+      ]
+    },
+    {
+      "encounter": "Bismarck",
+      "sequence": 2
     }
   ],
-  "treasure": []
+  "treasure": [
+    {
+      "encounter": "Bismarck",
+      "layoutId": 5913181,
+      "table": "bismarck_hard"
+    }
+  ]
 }

@@ -1,0 +1,237 @@
+{
+  "version": 31,
+  "key": "Gyascutus",
+  "name": "Gyascutus",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      12,
+      59,
+      61
+    ],
+    "radius": 36,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gyascutus1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003933,
+      "hp": 53400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Gyascutus2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003927,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Gyascutus3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003928,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Gyascutus4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003929,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Gyascutus5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003930,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 6,
+      "name": "Gyascutus6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003931,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 7,
+      "name": "Gyascutus7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70003932,
+      "hp": 1620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3455,
+      "actionId": 3895,
+      "cooldownMs": 10000,
+      "range": 5,
+      "fallbackPotency": 180,
+      "initialDelayMs": 4000
+    },
+    {
+      "nameId": 3455,
+      "actionId": 3896,
+      "cooldownMs": 17000,
+      "range": 8,
+      "fallbackPotency": 165,
+      "initialDelayMs": 9000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3455,
+      "actionId": 3897,
+      "cooldownMs": 20000,
+      "range": 5,
+      "fallbackPotency": 160,
+      "initialDelayMs": 13000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3455,
+      "actionId": 3898,
+      "cooldownMs": 14000,
+      "range": 100,
+      "fallbackPotency": 145,
+      "initialDelayMs": 7000,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3456,
+      "actionId": 3901,
+      "cooldownMs": 18000,
+      "range": 80,
+      "fallbackPotency": 235,
+      "initialDelayMs": 12000,
+      "targetSelf": true,
+      "once": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 78,
+      "actors": [
+        70003927,
+        70003928
+      ],
+      "source": 70003933
+    },
+    {
+      "hpMax": 52,
+      "actors": [
+        70003929,
+        70003930
+      ],
+      "source": 70003933
+    },
+    {
+      "hpMax": 25,
+      "actors": [
+        70003931,
+        70003932
+      ],
+      "source": 70003933
+    }
+  ]
+}

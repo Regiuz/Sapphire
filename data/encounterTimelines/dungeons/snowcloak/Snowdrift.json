@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "MoggleMog",
-  "name": "Good King Moggle Mog XII",
+  "key": "Snowdrift",
+  "name": "white bear",
   "arena": {
     "type": "cylinder",
     "center": [
-      0.0,
-      0.0,
-      0.0
+      102,
+      -10,
+      76
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 36,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,14 +30,14 @@
   "actors": [
     {
       "id": 1,
-      "name": "MoggleMog1",
+      "name": "Snowdrift1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 4405798,
-      "hp": 30000,
+      "layoutId": 70002701,
+      "hp": 3875,
       "flags": [
         "NoRoam"
       ],
@@ -48,14 +48,14 @@
     },
     {
       "id": 2,
-      "name": "MoggleMog2",
+      "name": "Snowdrift2",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72001102,
-      "hp": 5000,
+      "layoutId": 70002702,
+      "hp": 3100,
       "flags": [
         "NoRoam"
       ],
@@ -66,14 +66,14 @@
     },
     {
       "id": 3,
-      "name": "MoggleMog3",
+      "name": "Snowdrift3",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72001103,
-      "hp": 5000,
+      "layoutId": 70002703,
+      "hp": 3100,
       "flags": [
         "NoRoam"
       ],
@@ -81,24 +81,26 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3028,
+      "actionId": 3086,
+      "cooldownMs": 13000,
+      "range": 25,
+      "fallbackPotency": 115,
+      "initialDelayMs": 4000,
+      "target": "randomPlayer"
     },
     {
-      "id": 4,
-      "name": "MoggleMog4",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 72001104,
-      "hp": 5000,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
+      "nameId": 3029,
+      "actionId": 3085,
+      "cooldownMs": 13000,
+      "range": 80,
+      "fallbackPotency": 115,
+      "initialDelayMs": 6000,
+      "targetSelf": true
     }
   ]
 }

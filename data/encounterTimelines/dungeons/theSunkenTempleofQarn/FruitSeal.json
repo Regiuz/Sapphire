@@ -1,16 +1,16 @@
 {
   "version": 31,
-  "key": "Vanguard",
-  "name": "teratotaur",
+  "key": "FruitSeal",
+  "name": "avoirdupois",
   "arena": {
     "type": "cylinder",
     "center": [
-      -167,
-      12,
-      4.5
+      8.99,
+      -18.92,
+      -11.5
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 20,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -30,32 +30,19 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vanguard1",
+      "name": "FruitSeal1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial"
+        "activation": "initial",
+        "position": [
+          9.0,
+          -19.0,
+          -15.5
+        ]
       },
-      "layoutId": 70000901,
-      "hp": 2450,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 2,
-      "name": "Vanguard2",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 70000902,
-      "hp": 2450,
+      "layoutId": 4002776,
+      "hp": 1350,
       "flags": [
         "NoRoam"
       ],

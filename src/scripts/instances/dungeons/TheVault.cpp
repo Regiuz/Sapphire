@@ -130,6 +130,8 @@ public:
 
     pEObj = instance.addEObj( "Bonds_1", 2006752, 0, 6153828, 4, { 56.960300f, -299.984589f, -73.657806f }, 0.991760f, 0.000048f, 0 );
 
+    instance.addEObj( "Passage1", 2000700, 0, 78003401, 4, { 98.0f, -264.0f, 0.0f }, 1.f, 0.f, 0 );
+    instance.addEObj( "Passage2", 2000700, 0, 78003402, 4, { -73.0f, 0.0f, -16.0f }, 1.f, 0.f, 0 );
     instance.getDungeon().load( "theVault" );
   }
 

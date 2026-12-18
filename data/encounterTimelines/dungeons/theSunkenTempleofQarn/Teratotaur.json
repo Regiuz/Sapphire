@@ -1,0 +1,142 @@
+{
+  "version": 31,
+  "key": "Teratotaur",
+  "name": "teratotaur",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -70.0,
+      -12.0,
+      -62.0
+    ],
+    "radius": 32,
+    "height": 20
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Teratotaur1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4002742,
+      "hp": 7600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Teratotaur2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4002746,
+      "hp": 520,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Teratotaur3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70000901,
+      "hp": 520,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1567,
+      "actionId": 934,
+      "cooldownMs": 27000,
+      "range": 50,
+      "fallbackPotency": 1,
+      "initialDelayMs": 13000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1567,
+      "actionId": 933,
+      "cooldownMs": 16000,
+      "range": 6,
+      "fallbackPotency": 155,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1567,
+      "actionId": 931,
+      "cooldownMs": 9000,
+      "range": 6,
+      "fallbackPotency": 115,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1568,
+      "actionId": 919,
+      "cooldownMs": 30000,
+      "range": 25,
+      "fallbackPotency": 650,
+      "initialDelayMs": 10000,
+      "once": true
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 70,
+      "actors": [
+        4002746
+      ],
+      "source": 4002742
+    },
+    {
+      "hpMax": 35,
+      "actors": [
+        70000901
+      ],
+      "source": 4002742
+    }
+  ]
+}

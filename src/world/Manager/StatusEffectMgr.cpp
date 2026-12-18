@@ -55,7 +55,7 @@ void StatusEffectMgr::heal( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, 
   pTarget->heal( amount );
 
   const auto aggro = Math::CalcStats::calcAggro( *pSource, amount, 0.5f );
-  splitAggroApplication( pSource, pTarget, aggro );
+  Entity::applyHealingEnmity( pSource, pTarget, aggro );
 }
 
 void StatusEffectMgr::restoreMP( Entity::CharaPtr pTarget, uint32_t amount )

@@ -164,6 +164,14 @@ bool Action::Action::init( uint16_t fallbackPotency )
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
   if( m_castOrigin )
     m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
+  else if( m_pSource->isBattleNpc() && m_castType != CastType::SingleTarget )
+  {
+    // Keep the cast origin and heading through the hit, even if enmity changes mid-cast.
+    m_rot = m_pSource->getRot();
+    m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
+    if( m_targetId == m_pSource->getId() )
+      m_actionResultBuilder->setMainTarget( m_pSource->getId() );
+  }
   addDefaultActorFilters();
 
   return true;
@@ -478,7 +486,7 @@ void Action::Action::execute()
   m_pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnActionUse );
 }
 
-std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32_t potency )
+std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32_t potency, bool forceCritical )
 {
   // NOTE: we truncate the float to uint32_t here (not round it), the game works the same way (supposedly)
   auto truncate = []( const std::pair< float, Common::CalcResultType >& dmg ) {
@@ -517,7 +525,7 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32
       potency = 350;
   }
 
-  return truncate( Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ) ) );
+  return truncate( Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ), forceCritical ) );
 }
 
 std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint32_t potency )
@@ -585,6 +593,8 @@ void Action::Action::buildActionResults()
   }
 
   const bool combo = isCorrectCombo();
+  constexpr uint32_t LifeSurge = 116;
+  const bool surge = isWeaponskill() && m_lutEntry.potency && m_pSource->hasStatusEffect( LifeSurge );
   const bool applyAdditionalEffects = !m_lutEntry.potency || !isComboAction() || combo;
   auto potency = combo ? m_lutEntry.comboPotency : m_lutEntry.potency;
   if( m_lutEntry.potencyStatus && m_pSource->hasStatusEffect( m_lutEntry.potencyStatus ) )
@@ -606,8 +616,15 @@ void Action::Action::buildActionResults()
         if( positional > m_lutEntry.potency )
           hitPotency += positional - m_lutEntry.potency;
       }
-      const auto damage = calcDamage( hitPotency );
+      const auto damage = calcDamage( hitPotency, surge );
       m_actionResultBuilder->damage( m_pSource, pTarget, damage.first, damage.second );
+      if( surge && pTarget == m_hitActors.front() )
+      {
+        const auto drain = std::min( { damage.first, pTarget->getHp(), m_pSource->getMaxHp() / 10 } );
+        if( drain && pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+          m_actionResultBuilder->heal( pTarget, m_pSource, drain, Common::TypeRecoverHp, ActionResultFlag::EffectOnSource );
+        m_pSource->removeSingleStatusEffectById( LifeSurge );
+      }
       if( m_lutEntry.knockback && damage.first && pTarget->isPlayer() )
         m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
       if( !applyAdditionalEffects )

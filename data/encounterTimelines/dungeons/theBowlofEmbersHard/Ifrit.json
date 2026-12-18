@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      15.0,
-      0.0,
-      0.0
+      0,
+      0,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 30,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 3292760,
-      "hp": 30000,
+      "hp": 32200,
       "flags": [
         "NoRoam"
       ],
@@ -45,6 +45,164 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ifrit2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3668270,
+      "hp": 1250,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Ifrit3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3668271,
+      "hp": 1250,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Ifrit4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4266579,
+      "hp": 1250,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Ifrit5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4266580,
+      "hp": 1250,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1185,
+      "actionId": 458,
+      "cooldownMs": 60000,
+      "range": 30,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 1,
+      "once": true
+    },
+    {
+      "nameId": 1185,
+      "actionId": 453,
+      "cooldownMs": 8000,
+      "range": 10,
+      "fallbackPotency": 145,
+      "initialDelayMs": 3000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1185,
+      "actionId": 454,
+      "cooldownMs": 16000,
+      "range": 16,
+      "fallbackPotency": 105,
+      "initialDelayMs": 7000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1185,
+      "actionId": 733,
+      "cooldownMs": 12000,
+      "range": 100,
+      "fallbackPotency": 150,
+      "initialDelayMs": 10000,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 8
+      }
+    },
+    {
+      "nameId": 1185,
+      "actionId": 457,
+      "cooldownMs": 22000,
+      "range": 38,
+      "fallbackPotency": 195,
+      "initialDelayMs": 14000,
+      "targetSelf": true,
+      "hpMax": 80
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 50,
+      "actors": [
+        3668270,
+        3668271,
+        4266579,
+        4266580
+      ],
+      "protectors": [
+        3668270,
+        3668271,
+        4266579,
+        4266580
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 60000,
+      "source": 3292760
     }
   ]
 }

@@ -6,11 +6,11 @@
     "type": "cylinder",
     "center": [
       0,
-      0.0,
-      -6
+      0,
+      0
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 30,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 72002401,
-      "hp": 30000,
+      "hp": 46200,
       "flags": [
         "NoRoam"
       ],
@@ -45,6 +45,169 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Shiva2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002402,
+      "hp": 1950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Shiva3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002403,
+      "hp": 1950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Shiva4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002404,
+      "hp": 1950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 5,
+      "name": "Shiva5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 72002405,
+      "hp": 1950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2994,
+      "actionId": 2466,
+      "cooldownMs": 60000,
+      "range": 60,
+      "fallbackPotency": 260,
+      "targetSelf": true,
+      "afterWave": 1,
+      "once": true
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2454,
+      "cooldownMs": 11000,
+      "range": 12,
+      "fallbackPotency": 195,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2455,
+      "cooldownMs": 16000,
+      "range": 3,
+      "fallbackPotency": 155,
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2465,
+      "cooldownMs": 18000,
+      "range": 8,
+      "fallbackPotency": 175,
+      "initialDelayMs": 14000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2462,
+      "cooldownMs": 17000,
+      "range": 10,
+      "fallbackPotency": 165,
+      "targetSelf": true,
+      "hpMax": 70
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2460,
+      "cooldownMs": 21000,
+      "range": 60,
+      "fallbackPotency": 145,
+      "targetSelf": true,
+      "afterWave": 1
+    },
+    {
+      "nameId": 2994,
+      "actionId": 2464,
+      "cooldownMs": 19000,
+      "range": 20,
+      "fallbackPotency": 165,
+      "targetSelf": true,
+      "afterWave": 1
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 60,
+      "actors": [
+        72002402,
+        72002403,
+        72002404,
+        72002405
+      ],
+      "protectors": [
+        72002402,
+        72002403,
+        72002404,
+        72002405
+      ],
+      "holdSource": true,
+      "tetherProtectors": true,
+      "deadlineMs": 68000,
+      "source": 72002401
     }
   ]
 }

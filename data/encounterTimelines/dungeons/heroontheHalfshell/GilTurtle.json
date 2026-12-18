@@ -5,12 +5,12 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -203.662,
-      -29.801,
-      92.454
+      -188,
+      -30,
+      90
     ],
-    "radius": 42,
-    "height": 24
+    "radius": 43,
+    "height": 20
   },
   "completion": {
     "type": "allRequiredDefeated"
@@ -37,9 +37,11 @@
         "activation": "initial"
       },
       "layoutId": 3538835,
-      "hp": 1800,
+      "hp": 2550,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "StayAlive",
+        "NoDeaggro"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -55,7 +57,7 @@
         "activation": "initial"
       },
       "layoutId": 3538837,
-      "hp": 450,
+      "hp": 245,
       "flags": [
         "NoRoam"
       ],
@@ -63,6 +65,145 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "GilTurtle3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3538838,
+      "hp": 245,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "GilTurtle4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3538839,
+      "hp": 245,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "GilTurtle5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3538840,
+      "hp": 245,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "GilTurtle6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3538841,
+      "hp": 245,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "GilTurtle7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3538842,
+      "hp": 245,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "GilTurtle8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4098240,
+      "hp": 420,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1258,
+      "actionId": 417,
+      "cooldownMs": 13000,
+      "range": 6,
+      "fallbackPotency": 105,
+      "initialDelayMs": 4000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 116,
+      "actionId": 147,
+      "cooldownMs": 8000,
+      "range": 25,
+      "fallbackPotency": 90,
+      "initialDelayMs": 3000,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 25,
+      "actors": [
+        4098240
+      ],
+      "spawnAtSource": true,
+      "source": 3538835
     }
   ]
 }
