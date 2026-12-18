@@ -109,6 +109,7 @@ namespace Sapphire::World::Encounter
     uint32_t hpMin{ 0 };
     bool once{ false };
     uint32_t afterWave{ 0 };
+    uint32_t afterConsume{ 0 };
     float arenaRadius{ 0.f };
     PartyInstruction party;
     std::optional< uint32_t > initialDelayMs;
@@ -198,6 +199,8 @@ namespace Sapphire::World::Encounter
 
   struct EncounterWave {
     std::vector< uint32_t > layouts;
+    uint32_t consumeAction{ 0 };
+    uint32_t consumeDelayMs{ 0 };
     uint32_t source{ 0 };
     uint32_t hpMax{ 100 };
     std::vector< uint32_t > protectors;
@@ -345,9 +348,11 @@ namespace Sapphire::World::Encounter
     PartyInstruction getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const;
 
     Entity::BNpcPtr spawnParticipant( uint32_t layoutId, uint32_t flags = 0, uint32_t mask = 0, uint32_t invincibility = 0,
-                                      const Common::Vector3* pPos = nullptr, float rot = 0.f );
+                                      const Common::Vector3* pPos = nullptr, float rot = 0.f,
+                                      std::optional< Entity::CharaPtr > initialTarget = std::nullopt );
     FateDefeat onParticipantDefeated( Entity::BNpc& npc );
     void spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner );
+    void engageAdd( Entity::BNpc& add, Entity::CharaPtr target, bool publish = false );
     bool hasLivingSpawn( uint32_t layoutId ) const;
     void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );
@@ -413,6 +418,10 @@ namespace Sapphire::World::Encounter
     void runLifecycle( const std::string& event );
     size_t m_nextWave{ 0 };
     uint64_t m_waveDeadline{ 0 };
+    uint64_t m_nextConsume{ 0 };
+    uint32_t m_consumingLayout{ 0 };
+    uint32_t m_consumedName{ 0 };
+    Action::ActionPtr m_consumeCast;
     size_t m_completedWaves{ 0 };
     float m_arenaRadius{ 0.f };
     float m_pendingRadius{ 0.f };
@@ -426,6 +435,7 @@ namespace Sapphire::World::Encounter
     std::map< uint32_t, uint64_t > m_staggerUntil;
     uint64_t m_detonationTime{ 0 };
     void updateWaves( uint64_t time );
+    bool updateConsumption( const EncounterWave& wave, uint64_t time );
     void updateActions( uint64_t time );
     void assistParticipants();
     bool loadEncounterShape( const std::string& path );

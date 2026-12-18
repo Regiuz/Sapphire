@@ -9,6 +9,7 @@
 #include "Actor/EventObject.h"
 #include "Actor/GameObject.h"
 #include "Actor/Player.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "AI/Controller/Controller.h"
 
@@ -27,6 +28,7 @@
 #include <string>
 #include <fstream>
 #include <filesystem>
+#include <limits>
 
 namespace Sapphire::World::Encounter
 {
@@ -87,6 +89,9 @@ namespace Sapphire::World::Encounter
     m_arenaRadius = 0.f;
     m_shrinkAt = 0;
     m_waveDeadline = 0;
+    m_nextConsume = 0;
+    m_consumingLayout = m_consumedName = 0;
+    m_consumeCast.reset();
     m_nextActionUpdate = 0;
     m_detonationTime = 0;
     m_deviceActive = false;
@@ -249,12 +254,16 @@ namespace Sapphire::World::Encounter
   }
 
   Entity::BNpcPtr Encounter::spawnParticipant( uint32_t layoutId, uint32_t flags, uint32_t mask, uint32_t invincibility,
-                                               const Common::Vector3* pPos, float rot )
+                                               const Common::Vector3* pPos, float rot, std::optional< Entity::CharaPtr > initialTarget )
   {
     if( auto pExisting = getBNpc( layoutId ) )
     {
       if( pExisting->isAlive() )
+      {
+        if( initialTarget )
+          engageAdd( *pExisting, *initialTarget );
         return pExisting;
+      }
       removeBNpc( layoutId );
       m_pTeri->removeActor( pExisting );
     }
@@ -331,9 +340,15 @@ namespace Sapphire::World::Encounter
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
     addBNpc( pBNpc, isLocked() );
+    if( !m_definition.ambient )
+      applyCombatProfile( *pBNpc );
     if( defined && it->completionRole == EncounterBNpcCompletionRole::Required )
       m_bossBnpcs.emplace( pBNpc->getId(), pBNpc );
-    if( create )
+    // An engaged wave with no surviving target chooses a new one. An ordinary
+    // participant has no engagement request and stays idle.
+    if( initialTarget )
+      engageAdd( *pBNpc, *initialTarget, create );
+    else if( create )
       m_pTeri->pushActor( pBNpc );
     return pBNpc;
   }
@@ -385,6 +400,75 @@ namespace Sapphire::World::Encounter
       }
     }
     return false;
+  }
+
+  void Encounter::engageAdd( Entity::BNpc& add, Entity::CharaPtr target, bool publish )
+  {
+    if( !publish && ( !add.isAlive() || add.hateListGetHighest() ) )
+      return;
+
+    if( target && ( !target->isAlive() || target->getTerritoryId() != m_pTeri->getGuId() ) )
+      target.reset();
+    // Before lockout the range scan may not have registered the whole party yet.
+    auto players = m_playersInside;
+    if( !isLocked() )
+      for( const auto& [ id, player ] : m_pTeri->getPlayers() )
+        if( isPositionInside( player->getPos() ) )
+          players.insert( player );
+
+    // Replacement waves can arrive after the previous enemy cleared its hate list.
+    // Virtual party members have no territory cell and are absent from getPlayers().
+    if( !target )
+    {
+      std::set< Entity::GameObjectPtr > candidates;
+      for( const auto& player : players )
+      {
+        candidates.insert( player );
+        OfflineParty::addActionTargets( *player, candidates, false, false );
+      }
+      float nearest = std::numeric_limits< float >::max();
+      for( const auto& actor : candidates )
+      {
+        auto player = actor->getAsPlayer();
+        if( !player || !player->isAlive() || player->getTerritoryId() != add.getTerritoryId() ||
+            player->getBoundEncounterId() != add.getBoundEncounterId() ||
+            !isPositionInside( player->getPos() ) )
+          continue;
+        const auto distance = Common::Util::distance( player->getPos(), add.getPos() );
+        if( distance < nearest || ( distance == nearest && target && player->getId() < target->getId() ) )
+        {
+          nearest = distance;
+          target = player;
+        }
+      }
+    }
+    // Galvanth's adds carry MainTarget in Create. Publish the NPC before
+    // sending hate letters or battle controls referencing its entity ID.
+    if( publish )
+    {
+      if( target )
+        add.setTargetId( target->getId() );
+      m_pTeri->pushActor( add.getAsBNpc() );
+    }
+    if( !target )
+      return;
+
+    // Inherit only the target. Give a companion the smallest distinct lead over
+    // its owner, who needs a hate entry for the enemy list, combat and kill credit.
+    if( target->isPlayer() && OfflineParty::isCompanion( target->getId() ) )
+    {
+      for( const auto& owner : players )
+      {
+        if( !owner->isAlive() || owner->getTerritoryId() != add.getTerritoryId() || OfflineParty::isCompanion( owner->getId() ) ||
+            !owner->getPartyId() || owner->getPartyId() != target->getAsPlayer()->getPartyId() ||
+            owner->getBoundEncounterId() != add.getBoundEncounterId() )
+          continue;
+        add.hateListAdd( target, 2 );
+        add.hateListUpdate( owner, 1 );
+        break;
+      }
+    }
+    add.aggro( target );
   }
 
   void Encounter::spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner )
@@ -462,12 +546,15 @@ namespace Sapphire::World::Encounter
       if( m_definition.instanceOwned && m_pDirector )
         pChild->setDirectorId( m_pDirector->getDirectorId() );
       pChild->resetFlags( it->flags );
-      m_pTeri->pushActor( pChild );
+      if( isLocked() )
+        bindActor( pChild );
+      if( auto pTarget = pOwner ? pOwner->hateListGetHighest() : nullptr; pTarget && pTarget->isAlive() )
+        engageAdd( *pChild, pTarget, true );
+      else
+        m_pTeri->pushActor( pChild );
       slots[ slot ] = pChild->getId();
       if( it->completionRole == EncounterBNpcCompletionRole::Required )
         m_bossBnpcs.emplace( pChild->getId(), pChild );
-      if( auto pTarget = pOwner ? pOwner->hateListGetHighest() : nullptr; pTarget && pTarget->isAlive() )
-        pChild->aggro( pTarget );
       ++living;
       ++spawned;
     }
@@ -540,11 +627,9 @@ namespace Sapphire::World::Encounter
     auto pSource = getBNpc( wave.source );
     for( auto layout : wave.layouts )
     {
-      auto pNpc = spawnParticipant( layout );
+      auto pNpc = spawnParticipant( layout, 0, 0, 0, nullptr, 0.f, pSource->hateListGetHighest() );
       if( !pNpc )
         return false;
-      if( auto pTarget = pSource->hateListGetHighest() )
-        pNpc->aggro( pTarget );
     }
     m_detonationTime = 0;
     m_deviceActive = true;
@@ -559,6 +644,70 @@ namespace Sapphire::World::Encounter
     m_pRestraint.reset();
     if( pTarget && pEffect && pTarget->getStatusEffectById( pEffect->getId() ) == pEffect )
       pTarget->removeSingleStatusEffectById( pEffect->getId() );
+  }
+
+  bool Encounter::updateConsumption( const EncounterWave& wave, uint64_t time )
+  {
+    auto boss = getBNpc( wave.source );
+    if( !boss || !boss->isAlive() )
+      return false;
+    if( boss->getCurrentAction() || time < m_nextConsume )
+      return m_consumingLayout || m_consumedName;
+
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    if( !m_consumingLayout && !m_consumedName )
+    {
+      for( auto layout : wave.layouts )
+      {
+        auto add = getBNpc( layout );
+        if( !add || !add->isAlive() )
+          continue;
+        if( !actions.handleTargetedAction( *boss, wave.consumeAction, add->getId(), 0 ) )
+          return false;
+        m_consumingLayout = layout;
+        m_consumeCast = boss->getCurrentAction();
+        if( m_consumeCast )
+          return true;
+        break;
+      }
+    }
+
+    if( m_consumingLayout )
+    {
+      auto add = getBNpc( m_consumingLayout );
+      m_consumingLayout = 0;
+      const bool interrupted = m_consumeCast && m_consumeCast->isInterrupted();
+      m_consumeCast.reset();
+      if( interrupted || !add || !add->isAlive() )
+        return false;
+
+      // Consumed slimes leave the fight without triggering a player kill or EXP.
+      m_consumedName = add->getBNpcNameId();
+      add->hateListClear();
+      removeBNpc( add->getLayoutId() );
+      m_pTeri->removeActor( add );
+      m_nextConsume = time;
+    }
+    if( !m_consumedName )
+      return false;
+
+    auto rules = m_definition.actions.find( boss->getBNpcNameId() );
+    if( rules != m_definition.actions.end() )
+      for( const auto& rule : rules->second )
+        if( rule.afterConsume == m_consumedName )
+        {
+          if( time < m_nextConsume + *rule.initialDelayMs )
+            return true;
+          auto player = randomParticipant( *boss, [ & ]( const auto& candidate ) {
+            return Common::Util::distance( boss->getPos(), candidate->getPos() ) <= rule.range;
+          } );
+          if( player && !actions.handleTargetedAction( *boss, rule.rotation.front(), player->getId(), 0, rule.fallbackPotency ) )
+            return true;
+          m_nextConsume = time + rule.cooldownMs;
+          break;
+        }
+    m_consumedName = 0;
+    return false;
   }
 
   void Encounter::updateWaves( uint64_t time )
@@ -599,30 +748,15 @@ namespace Sapphire::World::Encounter
     };
     auto spawn = [ this ]( const std::vector< uint32_t >& layouts, Entity::CharaPtr pTarget,
                            const Common::Vector3* pPosition = nullptr ) {
-      if( !pTarget )
-      {
-        float nearest = m_definition.position2.x;
-        for( const auto& [ id, pPlayer ] : m_pTeri->getPlayers() )
-        {
-          const float distance = Common::Util::distance( pPlayer->getPos(), m_position );
-          if( pPlayer->isAlive() && distance <= nearest )
-          {
-            nearest = distance;
-            pTarget = pPlayer;
-          }
-        }
-      }
       for( auto layout : layouts )
       {
-        auto pNpc = spawnParticipant( layout, 0, 0, 0, pPosition );
+        auto pNpc = spawnParticipant( layout, 0, 0, 0, pPosition, 0.f, pTarget );
         if( !pNpc )
         {
           Logger::error( "Encounter {} failed to spawn wave layout {}", m_definition.key, layout );
           setStatus( EncounterStatus::FAIL );
           return false;
         }
-        if( pTarget && pTarget->isAlive() )
-          pNpc->aggro( pTarget );
       }
       return true;
     };
@@ -630,6 +764,8 @@ namespace Sapphire::World::Encounter
     if( m_nextWave > m_completedWaves && !m_deviceActive )
     {
       const auto& previous = m_definition.waves[ m_nextWave - 1 ];
+      if( previous.consumeAction && updateConsumption( previous, time ) )
+        return;
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
       if( std::any_of( blocking.begin(), blocking.end(), alive ) || m_nextSwitch < previous.switches.size() )
@@ -757,6 +893,7 @@ namespace Sapphire::World::Encounter
         m_pRestraint = pEffect;
       }
       m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
+      m_nextConsume = time + wave.consumeDelayMs;
       if( !wave.protectors.empty() )
         pSource->setInvincibilityType( Common::InvincibilityIgnoreDamage );
       else if( !holdAfter( *pSource, m_nextWave + 1 ) )
@@ -782,7 +919,7 @@ namespace Sapphire::World::Encounter
 
     for( const auto& [ id, pMember ] : m_bnpcs )
       if( pMember->isAlive() && !pMember->hasFlag( Entity::Untargetable ) && !pMember->hateListGetHighest() )
-        pMember->aggro( pTarget );
+        engageAdd( *pMember, pTarget );
   }
 
   bool Encounter::isPriorityTarget( const Entity::BNpc& actor ) const
@@ -901,7 +1038,7 @@ namespace Sapphire::World::Encounter
         for( size_t index = 0; index < rules->second.size(); ++index )
         {
           const auto& rule = rules->second[ index ];
-          if( m_completedWaves < rule.afterWave || ( rule.arenaRadius && m_shrinkAt ) )
+          if( rule.afterConsume || m_completedWaves < rule.afterWave || ( rule.arenaRadius && m_shrinkAt ) )
             continue;
           if( pEnemy->getHpPercent() < rule.hpMin || pEnemy->getHpPercent() > rule.hpMax )
             continue;
@@ -1236,7 +1373,8 @@ namespace Sapphire::World::Encounter
 
   void Encounter::applyCombatProfile( Entity::BNpc& actor ) const
   {
-    if( actor.getFateId() || m_definition.combatProfiles.empty() )
+    if( actor.getFateId() || m_definition.combatProfiles.empty() ||
+        ( !m_definition.ambient && getBNpc( actor.getLayoutId() ).get() != &actor ) )
       return;
 
     auto it = m_definition.combatProfiles.find( actor.getBNpcNameId() );
@@ -1379,9 +1517,13 @@ namespace Sapphire::World::Encounter
     else if( pActor->isBattleNpc() )
     {
       auto pBNpc = pActor->getAsBNpc();
-      // only unbind actors that weren't spawned by the encounter
-      // todo: is this correct?
-      unbindActor( pBNpc );
+      // An add chasing a player across the arena boundary still belongs to
+      // this fight. Unbinding it here makes companion attacks fail validation.
+      const auto slot = m_spawnSlots.find( { pBNpc->getTriggerOwnerId(), pBNpc->getLayoutId() } );
+      const bool spawned = slot != m_spawnSlots.end() &&
+        std::find( slot->second.begin(), slot->second.end(), pBNpc->getId() ) != slot->second.end();
+      if( pBNpc->getTerritoryId() != m_pTeri->getGuId() || ( !spawned && getBNpc( pBNpc->getLayoutId() ) != pBNpc ) )
+        unbindActor( pBNpc );
     }
     m_actorsInside.erase( pActor );
   }
@@ -1490,6 +1632,10 @@ namespace Sapphire::World::Encounter
       bindActor( pActor );
     for( const auto& [ layoutId, pBNpc ] : m_bnpcs )
       bindActor( pBNpc );
+    for( const auto& [ key, slots ] : m_spawnSlots )
+      for( auto id : slots )
+        if( auto child = m_pTeri->getActiveBNpcByEntityId( id ); child && child->isAlive() && child->getTriggerOwnerId() == key.first )
+          bindActor( child );
 
     if( m_definition.placeName != 0 )
       if( auto pInstance = m_pTeri->getAsInstanceContent() )

@@ -94,7 +94,7 @@ namespace Sapphire::World
     return rights;
   }
 
-  void Dungeon::sendLootRights( Entity::Player& player ) const
+  void Dungeon::sendLootRights( Entity::Player& player, uint32_t treasureId ) const
   {
     if( !player.isConnected() || m_drops.empty() )
       return;
@@ -102,13 +102,15 @@ namespace Sapphire::World
     auto& server = Common::Service< WorldServer >::ref();
     for( const auto& right : getLootRights( player ) )
     {
+      if( treasureId && right.TreasureId != treasureId )
+        continue;
       auto pPacket = Network::Packets::makeZonePacket< LootRight >( player.getId() );
       pPacket->data() = right;
       server.queueForPlayer( player.getCharacterId(), pPacket );
     }
   }
 
-  void Dungeon::sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId ) const
+  void Dungeon::sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId, uint8_t roll ) const
   {
     using namespace Network::Packets::WorldPackets::Server;
     for( const auto& [ id, pPlayer ] : m_instance.getPlayers() )
@@ -116,7 +118,7 @@ namespace Sapphire::World
       if( !pPlayer || !pPlayer->isConnected() || !canRoll( *pPlayer ) )
         continue;
 
-      auto pPacket = makeLootResult( id, treasureId, slot, winnerId );
+      auto pPacket = makeLootResult( id, treasureId, slot, winnerId, roll );
       Common::Service< WorldServer >::ref().queueForPlayer( pPlayer->getCharacterId(), pPacket );
     }
   }
@@ -138,6 +140,7 @@ namespace Sapphire::World
       coffer.TreasureId = treasure.id;
       coffer.LayoutId = treasure.layoutId;
       coffer.BaseId = treasure.baseId;
+      coffer.OwnerId = m_instance.getDirectorId();
       coffer.Dir = Common::Util::floatToUInt16Rot( treasure.rotation );
       coffer.Pos[ 0 ] = Common::Util::floatToUInt16( treasure.position.x );
       coffer.Pos[ 1 ] = Common::Util::floatToUInt16( treasure.position.y );
@@ -227,13 +230,22 @@ namespace Sapphire::World
       if( !pPlayer || !pPlayer->isConnected() || !canRoll( *pPlayer ) )
         continue;
 
+      // 3.3 sends the coffer contents once, then the player's per-slot rights,
+      // then OpenTreasure sourced from the coffer itself.
+      auto& server = Common::Service< WorldServer >::ref();
+      if( slot )
+      {
+        for( const auto& coffer : getCoffers( *pPlayer ) )
+          if( coffer.TreasureId == treasureId )
+            server.queueForPlayer( pPlayer->getCharacterId(), makeLootItems( id, coffer ) );
+        sendLootRights( *pPlayer, treasureId );
+      }
       auto pPacket = Network::Packets::makeZonePacket< FFXIVIpcOpenTreasure >( treasureId, id );
       pPacket->data().TreasureId = treasureId;
       pPacket->data().TimeLeft = RollTimeSeconds;
       pPacket->data().TimeLimit = RollTimeSeconds;
       pPacket->data().TotalTime = RollTimeSeconds;
-      Common::Service< WorldServer >::ref().queueForPlayer( pPlayer->getCharacterId(), pPacket );
-      sendLootRights( *pPlayer );
+      server.queueForPlayer( pPlayer->getCharacterId(), pPacket );
     }
     if( !slot )
       fadeTreasure( treasureId );
@@ -254,9 +266,9 @@ namespace Sapphire::World
     }
   }
 
-  void Dungeon::finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId )
+  void Dungeon::finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId, uint8_t roll )
   {
-    sendLootResult( treasureId, slot, winnerId );
+    sendLootResult( treasureId, slot, winnerId, roll );
     if( std::none_of( m_drops.begin(), m_drops.end(), [ treasureId ]( const Drop& drop ) {
           return drop.treasureId == treasureId;
         } ) )
@@ -402,8 +414,9 @@ namespace Sapphire::World
     const bool received = choice != LootAction::Pass && permission != LootPermission::Pass;
     const auto winnerId = pWinner ? pWinner->getId() : ( received ? player.getId() : 0 );
     const auto resolvedSlot = drop.slot;
+    const uint8_t winningRoll = best ? best : choice == LootAction::Greed ? drop.playerRoll : 0;
     m_drops.erase( it );
-    finishLoot( treasureId, resolvedSlot, winnerId );
+    finishLoot( treasureId, resolvedSlot, winnerId, winningRoll );
     if( m_drops.size() >= MaxLootEntries || pItem->data().OnlyOne )
       sendLootRights( player );
     return result;

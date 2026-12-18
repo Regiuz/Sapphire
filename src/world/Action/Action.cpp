@@ -369,8 +369,18 @@ void Action::Action::start()
     execute();
 }
 
+// These Sohm Al actions announce a mechanic. The encounter controls the
+// subsequent add, dash or area attack, so the announcement has no potency.
+static bool isSohmAlMechanic( const Entity::Chara& source, uint32_t action )
+{
+  return source.isBattleNpc() && source.getTerritoryTypeId() == 441 &&
+         ( action == 3805 || action == 3814 || action == 5013 );
+}
+
 void Action::Action::onStart()
 {
+  if( isSohmAlMechanic( *m_pSource, getId() ) )
+    return;
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   auto player = m_pSource->getAsPlayer();
 
@@ -549,6 +559,18 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
 void Action::Action::buildActionResults()
 {
+  if( isSohmAlMechanic( *m_pSource, getId() ) )
+  {
+    // Ensnare explicitly targets a friendly slime, bypassing damage filters.
+    auto target = m_pSource->lookupTargetById( m_targetId );
+    if( !target || !target->getAsChara() || !target->getAsChara()->isAlive() )
+    {
+      interrupt();
+      return;
+    }
+    m_actionResultBuilder->sendActionResults( { target->getAsChara() } );
+    return;
+  }
   snapshotAffectedActors( m_hitActors );
 
   // A target can disappear or become untargetable during the cast (e.g. a closing clam).

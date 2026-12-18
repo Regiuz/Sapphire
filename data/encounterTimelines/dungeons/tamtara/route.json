@@ -84,6 +84,11 @@
       "encounter": "Galvanth",
       "layoutId": 1958527,
       "table": "tamtara_galvanth_the_dominator"
+    },
+    {
+      "availableOnEntry": true,
+      "layoutId": 4108247,
+      "table": "tamtara_side"
     }
   ]
 }

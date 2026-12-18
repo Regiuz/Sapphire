@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 70003716,
-      "hp": 40200,
+      "hp": 120175,
       "flags": [
         "NoRoam",
         "Immobile"
@@ -222,6 +222,61 @@
   "actions": [
     {
       "nameId": 3791,
+      "actionId": 3793,
+      "cooldownMs": 60000,
+      "range": 60,
+      "initialDelayMs": 4000,
+      "targetSelf": true,
+      "once": true,
+      "fallbackPotency": 145
+    },
+    {
+      "nameId": 3791,
+      "actionId": 3794,
+      "cooldownMs": 60000,
+      "range": 60,
+      "initialDelayMs": 10000,
+      "targetSelf": true,
+      "once": true,
+      "fallbackPotency": 155
+    },
+    {
+      "nameId": 3791,
+      "actionId": 5013,
+      "cooldownMs": 66000,
+      "range": 60,
+      "initialDelayMs": 23000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3791,
+      "actionId": 5009,
+      "cooldownMs": 22000,
+      "range": 60,
+      "initialDelayMs": 34000,
+      "targetSelf": true,
+      "fallbackPotency": 150
+    },
+    {
+      "nameId": 3791,
+      "actionId": 5010,
+      "cooldownMs": 22000,
+      "range": 60,
+      "initialDelayMs": 39000,
+      "targetSelf": true,
+      "fallbackPotency": 180
+    },
+    {
+      "nameId": 3791,
+      "actionId": 5011,
+      "cooldownMs": 38000,
+      "range": 60,
+      "initialDelayMs": 45000,
+      "targetSelf": true,
+      "fallbackPotency": 165
+    },
+    {
+      "nameId": 3791,
       "actionId": 3799,
       "cooldownMs": 12000,
       "range": 100,
@@ -232,23 +287,6 @@
         "response": "spread",
         "radius": 6
       }
-    },
-    {
-      "nameId": 3791,
-      "actionId": 3797,
-      "cooldownMs": 16000,
-      "range": 45,
-      "fallbackPotency": 165,
-      "initialDelayMs": 9000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 3791,
-      "actionId": 3798,
-      "cooldownMs": 21000,
-      "range": 100,
-      "fallbackPotency": 160,
-      "initialDelayMs": 14000
     },
     {
       "nameId": 3800,
@@ -287,6 +325,13 @@
         70003715
       ],
       "source": 70003716
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3791,
+      "autoAttackId": 872,
+      "intervalMs": 3000
     }
   ]
 }

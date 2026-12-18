@@ -5,6 +5,7 @@
 #include "OfflinePartyInternal.h"
 #include "OfflineRules.h"
 #include "Actor/CombatDamage.h"
+#include "Encounter/Encounter.h"
 #include "Action/ActionResult.h"
 #include <Manager/DebugCommandMgr.h>
 
@@ -1676,6 +1677,66 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       pHostile->hateListGetHighest() != pOwner )
     return false;
   Logger::info( "Level 15 Gladiator recovered two loose enemies in sequence without Provoke" );
+  {
+    Encounter::EncounterDefinition arena{};
+    arena.shape = Encounter::EncounterShape::CYLINDER;
+    arena.position = pOwner->getPos();
+    arena.position2 = { 25.f, 10.f, 0.f };
+    Encounter::Encounter fight( pZone, nullptr, arena );
+    fight.onEnterRange( pOwner );
+    fight.onLockout();
+    for( const auto& actor : { left, right, pHostile } )
+      fight.bindActor( actor );
+    mainTank->setBoundEncounterId( fight.getId() );
+    healer->setBoundEncounterId( fight.getId() );
+    left->hateListClear();
+    right->hateListClear();
+    pHostile->onActionHostile( mainTank, 10000 );
+    fight.engageAdd( *left, pHostile->hateListGetHighest() );
+    mainTank->Chara::setPos( right->getPos(), false );
+    fight.engageAdd( *right, nullptr );
+    for( const auto& add : { left, right } )
+      if( add->hateListGetHighest() != mainTank || add->getTargetId() != mainTank->getId() ||
+          add->hateListGetValue( mainTank ) != 2 || add->hateListGetValue( pOwner ) != 1 )
+      {
+        Logger::error( "Add {} failed to pick tank, tank hate {}, owner hate {}", add->getId(),
+                       add->hateListGetValue( mainTank ), add->hateListGetValue( pOwner ) );
+        return false;
+      }
+    // A tie preserves the incumbent on both the server and the party HUD.
+    left->setLastAttack( 12345 );
+    left->onActionHostile( pOwner, 1 );
+    if( left->hateListGetHighest() != mainTank || makeHateList( pOwner->getId(), left.get() )->data().List[ 0 ].Id != mainTank->getId() ||
+        enmityRate( 0, 0 ) || enmityRate( 1, 200 ) || enmityRate( 1, 2 ) != 50 || enmityRate( UINT32_MAX - 1, UINT32_MAX ) != 99 )
+      return false;
+    // A real hit can draw one add without moving the boss or its other add.
+    pOwner->setClassJob( Common::ClassJob::Lancer );
+    pOwner->setLevel( 15 );
+    left->onActionHostile( pOwner, 5 );
+    if( left->hateListGetHighest() != pOwner || right->hateListGetHighest() != mainTank || left->getLastAttack() != 12345 )
+      return false;
+    update( *pOwner, 39000 );
+    resolveHits();
+    if( left->hateListGetHighest() != mainTank || left->getTargetId() != mainTank->getId() ||
+        pHostile->hateListGetHighest() != mainTank )
+    {
+      Logger::error( "Companion failed to recover the player's add in a locked encounter" );
+      return false;
+    }
+    const auto bossBefore = pHostile->hateListGetValue( healer );
+    Entity::applyHealingEnmity( healer, healer, 30 );
+    if( left->hateListGetValue( healer ) != 10 || right->hateListGetValue( healer ) != 10 ||
+        pHostile->hateListGetValue( healer ) != bossBefore + 10 )
+    {
+      Logger::error( "Party heal distribution failed: {} / {} / {}", left->hateListGetValue( healer ),
+                     right->hateListGetValue( healer ), pHostile->hateListGetValue( healer ) - bossBefore );
+      return false;
+    }
+    pOwner->setClassJob( Common::ClassJob::Gladiator );
+    mainTank->setBoundEncounterId( 0 );
+    healer->setBoundEncounterId( 0 );
+    Logger::info( "Boss add targeting, replacement wave and independent tank recovery passed" );
+  }
   left->setInvincibilityType( Common::InvincibilityNone );
   left->hateListClear();
   left->resetHp();

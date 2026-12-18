@@ -154,7 +154,7 @@ namespace Sapphire::World::Encounter
     if( data.contains( "combatProfiles" ) )
     {
       const auto& profiles = data.at( "combatProfiles" );
-      require( def.ambient && !def.fate.id && profiles.is_array(), "Combat profiles require a territory timeline" );
+      require( !def.fate.id && profiles.is_array(), "Combat profiles require a territory or encounter timeline" );
       for( const auto& profile : profiles )
       {
         const auto nameId = positive( profile.at( "nameId" ) );
@@ -202,6 +202,12 @@ namespace Sapphire::World::Encounter
           rule.rotation.push_back( positive( action.at( "actionId" ) ) );
         rule.hpMin = action.value( "hpMin", 0u );
         rule.once = action.value( "once", false );
+        if( action.contains( "afterConsume" ) )
+        {
+          rule.afterConsume = positive( action.at( "afterConsume" ) );
+          require( data.contains( "waves" ) && rule.rotation.size() == 1 && rule.randomPlayer &&
+                   rule.initialDelayMs.has_value() && !rule.once, "Invalid consumption response" );
+        }
         if( action.contains( "afterWave" ) )
         {
           rule.afterWave = positive( action.at( "afterWave" ) );
@@ -465,6 +471,12 @@ namespace Sapphire::World::Encounter
             if( npc.layoutId == id && npc.baseId )
               require( wave.spawnAtSource, "A wave template must spawn at its source" );
           wave.layouts.push_back( id );
+        }
+        if( entry.contains( "consumeAction" ) )
+        {
+          wave.consumeAction = positive( entry.at( "consumeAction" ) );
+          wave.consumeDelayMs = positive( entry.at( "consumeDelayMs" ) );
+          require( wave.source && wave.device.empty() && wave.protectors.empty(), "Invalid consumption wave" );
         }
         for( auto id : wave.protectors )
           require( unique.count( id ) != 0, "A protector must be part of this wave" );

@@ -652,22 +652,20 @@ uint32_t BNpc::hateListGetHighestValue()
 
 CharaPtr BNpc::hateListGetHighest()
 {
-  uint32_t maxHate = 0;
-  HateListEntryPtr entry;
-  for( const auto& hatePair : m_hateList )
+  // Equal enmity does not dislodge the current target. Use actor ID as the
+  // deterministic fallback when there is no incumbent among the leaders.
+  HateListEntryPtr leader;
+  const auto current = getTargetId();
+  for( const auto& [ id, entry ] : m_hateList )
   {
-    const auto& listEntry = hatePair.second;
-    if( listEntry->m_hateAmount > maxHate )
-    {
-      maxHate = listEntry->m_hateAmount;
-      entry = listEntry;
-    }
+    if( !entry->m_hateAmount )
+      continue;
+    if( !leader || entry->m_hateAmount > leader->m_hateAmount ||
+        ( entry->m_hateAmount == leader->m_hateAmount &&
+          ( id == current || ( leader->m_pChara->getId() != current && id < leader->m_pChara->getId() ) ) ) )
+      leader = entry;
   }
-
-  if( entry && maxHate != 0 )
-    return entry->m_pChara;
-
-  return nullptr;
+  return leader ? leader->m_pChara : nullptr;
 }
 
 void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
@@ -751,10 +749,8 @@ void BNpc::hateListUpdate( const CharaPtr& pChara, int32_t hateAmount )
   {
     auto& listEntry = pos->second;
     auto currentHate = listEntry->m_hateAmount;
-    if( hateAmount >= 0 || currentHate > abs( hateAmount ) )
-      listEntry->m_hateAmount += hateAmount;
-    else
-      listEntry->m_hateAmount = 0;
+    listEntry->m_hateAmount = static_cast< uint32_t >( std::clamp< int64_t >(
+      static_cast< int64_t >( currentHate ) + hateAmount, 0, UINT32_MAX ) );
 
     if( auto player = pChara->getAsPlayer() )
     {
@@ -835,38 +831,35 @@ void BNpc::aggro( const Sapphire::Entity::CharaPtr& pChara )
   if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
-  auto& pRNGMgr = Common::Service< Common::Random::RNGMgr >::ref();
-  auto variation = static_cast< uint32_t >( pRNGMgr.getRandGenerator< float >( 500, 1000 ).next() );
-
-
   if( !hateListHasActor( pChara ) )
   {
     // Seeing an offline player should cost the tank one hit to overcome, as for linked pulls.
     hateListAdd( pChara, Common::isOfflineSession() && pChara->isPlayer() ? 1 : 1000 );
-    //if( getTargetId() == pChara->getId() )
-    {
-      updateAggroTarget();
-      hateListUpdatePlayers();
-    }
+    hateListUpdatePlayers();
     if( m_pOwner == pChara )
     {
       setOwner( hateListGetHighest() );
     }
   }
 
-  if( m_pGambitPack && m_pGambitPack->getAsTimeLine() )
+  const auto leader = hateListGetHighest();
+  if( !leader )
+    return;
+
+  // A transfer (including Provoke) must not restart the rotation or the
+  // opening swing timer. Only enter battle once per pull.
+  if( m_state != BNpcState::Combat )
   {
-    m_pGambitPack->getAsTimeLine()->start();
+    if( m_pGambitPack && m_pGambitPack->getAsTimeLine() )
+      m_pGambitPack->getAsTimeLine()->start();
+    auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+    m_lastAttack = Common::Util::getTimeMs() + static_cast< uint32_t >( rng.getRandGenerator< float >( 500, 1000 ).next() );
+    setStance( Stance::Active );
+    m_state = BNpcState::Combat;
+    Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetBattle, 1 );
   }
-
-  m_lastAttack = Common::Util::getTimeMs() + variation;
-
-  setStance( Stance::Active );
-  m_state = BNpcState::Combat;
-
-  Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetBattle, 1 );
-
-  changeTarget( pChara->getId() );
+  if( getTargetId() != leader->getId() )
+    changeTarget( leader->getId() );
 }
 
 void BNpc::deaggro( const CharaPtr& pChara )
@@ -875,10 +868,8 @@ void BNpc::deaggro( const CharaPtr& pChara )
   if( m_hateList.erase( pChara->getId() ) )
   {
     if( getTargetId() == pChara->getId() )
-    {
       updateAggroTarget();
-      hateListUpdatePlayers();
-    }
+    hateListUpdatePlayers();
     if( m_pOwner == pChara )
     {
       setOwner( hateListGetHighest() );

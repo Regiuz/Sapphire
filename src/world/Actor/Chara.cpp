@@ -553,8 +553,10 @@ void Sapphire::Entity::applyHealingEnmity( const CharaPtr& healer, const CharaPt
   if( healer != recipient )
     for( const auto& actor : healer->getHateList() )
       consider( actor );
+  // A virtual recipient has no territory cell. Resolve its party's combat
+  // targets as well, including adds that neither healer nor recipient hit.
   if( party )
-    for( const auto& actor : recipient->getInRangeActors() )
+    for( const auto& actor : recipient->getActionTargets( false, false ) )
       consider( actor );
   if( engaged.empty() )
     return;

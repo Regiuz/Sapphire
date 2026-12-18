@@ -24,11 +24,21 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       if( entry->m_hateAmount && entry->m_pChara->isAlive() )
         entries.push_back( { id, entry->m_hateAmount } );
 
-    std::sort( entries.begin(), entries.end(), []( const auto& a, const auto& b ) {
-      return a.Value == b.Value ? a.Id < b.Id : a.Value > b.Value;
+    const auto current = target->getTargetId();
+    std::sort( entries.begin(), entries.end(), [ current ]( const auto& a, const auto& b ) {
+      if( a.Value != b.Value )
+        return a.Value > b.Value;
+      if( ( a.Id == current ) != ( b.Id == current ) )
+        return a.Id == current;
+      return a.Id < b.Id;
     } );
     data.Count = static_cast< uint8_t >( std::min( entries.size(), std::size( data.List ) ) );
     std::copy_n( entries.begin(), data.Count, data.List );
     return packet;
+  }
+
+  inline uint8_t enmityRate( uint32_t value, uint32_t highest )
+  {
+    return highest ? static_cast< uint8_t >( std::min< uint64_t >( 100, 100ULL * value / highest ) ) : 0;
   }
 }

@@ -24,6 +24,7 @@
 #include <Manager/TerritoryMgr.h>
 #include <Navi/NaviProvider.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
+#include <Network/PacketWrappers/InitZonePacket.h>
 #include <Network/GameConnection.h>
 #include <Network/PacketWrappers/LootPacket.h>
 #include <Network/PacketWrappers/BattleTalkPacket.h>
@@ -321,6 +322,7 @@ namespace Sapphire::World::Tests
       return false;
 
     Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    size_t pending = 0;
     for( size_t i = 0; i < coffers.size(); ++i )
     {
       dungeon.updateLoot( now + i * 5000 );
@@ -344,18 +346,29 @@ namespace Sapphire::World::Tests
       request.data[ 3 ] = 1;
       std::memcpy( request.data.data() + header, &coffer.TreasureId, sizeof( coffer.TreasureId ) );
       connection.treasureCheckCommand( request, player );
-      if( dungeon.getLootRights( player ).size() != i )
+      if( dungeon.getLootRights( player ).size() != pending )
         return false;
       request.data.resize( header + 8 );
       connection.treasureCheckCommand( request, player );
       connection.treasureCheckCommand( request, player );
       const auto rights = dungeon.getLootRights( player );
       const auto opened = dungeon.getCoffers( player );
-      if( rights.size() != i + 1 || rights.back().TreasureId != coffer.TreasureId ||
-          opened.size() != coffers.size() || !opened[ i ].Opened || opened[ i ].ItemCount != 1 ||
-          opened[ i ].Items[ 0 ] != rights.back().ItemId || rights.back().TimeLeft != 300.f ||
+      const auto count = coffer.LayoutId >= 5787395 && coffer.LayoutId <= 5787397 ? 2u : 1u;
+      if( rights.size() != pending + count || rights.back().TreasureId != coffer.TreasureId ||
+          opened.size() != coffers.size() || !opened[ i ].Opened || opened[ i ].ItemCount != count ||
+          rights.back().TimeLeft != 300.f ||
           rights.front().TimeLeft != 300.f - i * 5.f )
         return false;
+      auto list = makeLootItems( player.getId(), opened[ i ] );
+      const auto bytes = list->getContent();
+      if( bytes.size() != header + 88 || bytes[ 2 ] != 0xBE || bytes[ 3 ] != 1 || bytes[ header + 4 ] != count ||
+          list->data().TreasureId != coffer.TreasureId || list->data().TimeLeft != 300.f )
+        return false;
+      for( uint32_t slot = 0; slot < count; ++slot )
+        if( rights[ pending + slot ].Slot != slot || list->data().Items[ slot ] != rights[ pending + slot ].ItemId ||
+            ( slot && list->data().Items[ slot ] == list->data().Items[ 0 ] ) )
+          return false;
+      pending += count;
     }
     return true;
   }
@@ -533,7 +546,8 @@ namespace Sapphire::World::Tests
     auto pHiddenDoor = instance.getEObjByName( "Hiddendoor" );
     if( !pChopper || !pHiddenDoor || !pHiddenDoor->isCollisionEnabled() || pHiddenDoor->getState() != 3 )
       return false;
-    if( monsterBaseExp( *pChopper ) != 1543 )
+    if( monsterBaseExp( *pChopper ) != 1111 || withMonsterBonus( 1111, 120 ) != 2444 ||
+        withMonsterBonus( 3333, 0 ) != 3333 || withMonsterBonus( UINT32_MAX, 50 ) != UINT32_MAX )
       return false;
     if( pChopper->getAutoAttackId() != 870 || !testChargedWhisker( pChopper ) )
     {
@@ -868,6 +882,9 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryId( instance.getGuId() );
     pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
     pPlayer->setHp( 100 );
+    pPlayer->setIsLogin( false );
+    if( InitZonePacket( *pPlayer, instance ).data().Flag != 0x0A )
+      return failed( __LINE__ );
     if( !instance.bindPlayer( pPlayer->getId() ) )
       return failed( __LINE__ );
     instance.setState( InstanceContentState::DutyInProgress );
@@ -1067,6 +1084,51 @@ namespace Sapphire::World::Tests
             if( !guard || guard->getMaxHp() != 1239 || guard->getHp() != 1239 )
               return failed( __LINE__ );
           }
+        if( name == "sohmAl" )
+        {
+          auto matches = [ & ]( uint32_t layout, uint32_t hp, uint32_t attack, uint32_t exp ) {
+            auto boss = pFight->getBNpc( layout );
+            return boss && boss->getMaxHp() == hp && boss->getAutoAttackId() == attack && monsterBaseExp( *boss ) == exp;
+          };
+          if( ( key == "Raskovnik" && !matches( 70003716, 120175, 872, 30113 ) ) ||
+              ( key == "Myath" && !matches( 70003733, 141075, 870, 46640 ) ) ||
+              ( key == "Tioman" && !matches( 70003742, 172425, 870, 83158 ) ) )
+            return failed( __LINE__ );
+          if( key == "Myath" )
+          {
+            auto boss = pFight->getBNpc( 70003733 );
+            pPlayer->setPos( boss->getPos(), false );
+            boss->aggro( pPlayer );
+            boss->setHp( boss->getMaxHp() / 2 );
+            tick();
+            auto first = pFight->getBNpc( 70003726 );
+            auto second = pFight->getBNpc( 70003727 );
+            if( !first || !second || first->getBNpcNameId() != 3796 || second->getBNpcNameId() != 3797 )
+              return failed( __LINE__ );
+            first->setHp( 0 );
+            boss->addInRangeActor( second );
+            now += 11800;
+            tick();
+            if( !pFight->getBNpc( 70003727 ) )
+              return failed( __LINE__ );
+            tick();
+            if( auto cast = boss->getCurrentAction() )
+            {
+              if( cast->getId() != 3805 || cast->getTargetId() != second->getId() )
+                return failed( __LINE__ );
+              cast->execute();
+              boss->setCurrentAction( nullptr );
+              tick();
+            }
+            if( pFight->getBNpc( 70003727 ) || !second->getHateList().empty() || !pFight->getBNpc( 70003728 ) )
+              return failed( __LINE__ );
+            now += 7000;
+            tick();
+            if( auto cast = boss->getCurrentAction(); cast && cast->getId() != 3809 )
+              return failed( __LINE__ );
+            Logger::info( "Myath skipped a dead slime and consumed a living add without kill credit" );
+          }
+        }
         if( name == "tamtara" && key == "Galvanth" && !testGalvanthActions( pFight->getBNpc( 1332316 ) ) )
           return failed( __LINE__ );
         if( name == "tamtara" && key == "RitualOne" )
@@ -1165,6 +1227,13 @@ namespace Sapphire::World::Tests
               pAlly->setPos( pBoss->getPos() + Common::Vector3{ 2.f, 0.f, 0.f }, false );
               pBoss->hateListAdd( pAlly, 1 );
             }
+            if( name == "tamtara" && key == "Galvanth" )
+            {
+              pBoss->onActionHostile( pAlly, 5000 );
+              pFight->onEnterRange( pPlayer );
+              if( !pFight->isLocked() )
+                pFight->onLockout();
+            }
             pBoss->setHp( pBoss->getMaxHp() * wave.hpMax / 100 );
             tick();
             if( wave.captiveStatus )
@@ -1192,7 +1261,7 @@ namespace Sapphire::World::Tests
               if( name == "tamtara" )
               {
                 NpcSpawnPacket spawn( *pProtector, *pPlayer );
-                if( spawn.data().ChannelingTarget != pBoss->getId() || spawn.data().Channeling != 1 ||
+                if( spawn.data().MainTarget != pAlly->getId() || spawn.data().ChannelingTarget != pBoss->getId() || spawn.data().Channeling != 1 ||
                     spawn.data().ContentId != instance.getDirectorId() || spawn.data().Flag != 3 ||
                     spawn.data().ActiveType != 3 || spawn.data().HpMax != 516 || monsterBaseExp( *pProtector ) != 61 )
                   return failed( __LINE__ );
@@ -1204,6 +1273,17 @@ namespace Sapphire::World::Tests
                 auto add = pFight->getBNpc( layout );
                 if( !add || ( add->getBNpcNameId() != 456 && add->getMaxHp() != 172 ) || monsterBaseExp( *add ) != 61 )
                   return failed( __LINE__ );
+                if( key == "Galvanth" )
+                {
+                  pFight->onEnterRange( add );
+                  pFight->onExitRange( add );
+                  if( add->getBoundEncounterId() != pFight->getId() || add->hateListGetHighest() != pAlly ||
+                      add->hateListGetValue( pAlly ) != 1 )
+                    return failed( __LINE__ );
+                  add->onActionHostile( pPlayer, 10 );
+                  if( add->getTargetId() != pPlayer->getId() || pBoss->hateListGetHighest() != pAlly )
+                    return failed( __LINE__ );
+                }
               }
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
               return failed( __LINE__ );
@@ -1227,6 +1307,11 @@ namespace Sapphire::World::Tests
               if( !pCharge )
                 return failed( __LINE__ );
             }
+            if( wave.fragmentCount && !pFight->isLocked() )
+            {
+              pFight->onEnterRange( pPlayer );
+              pFight->onLockout();
+            }
             pCharge->setPos( pSource->getPos(), false );
             tick();
             now += wave.fuseMs;
@@ -1239,6 +1324,9 @@ namespace Sapphire::World::Tests
               for( const auto& [ id, pNpc ] : instance.getBNpcs() )
                 if( pNpc->getTriggerOwnerId() == pSource->getId() && pNpc->getLayoutId() == wave.fragmentLayout )
                 {
+                  if( pNpc->getBoundEncounterId() != pFight->getId() ||
+                      pNpc->hateListGetHighest() != pSource->hateListGetHighest() )
+                    return failed( __LINE__ );
                   ++count;
                   pNpc->setHp( 0 );
                 }
@@ -1317,7 +1405,7 @@ namespace Sapphire::World::Tests
     if( !openRouteTreasure( dungeon, *pPlayer, route, firstOpened ) )
       return failed( __LINE__ );
     const auto rights = dungeon.getLootRights( *pPlayer );
-    if( rights.size() != route.at( "treasure" ).size() )
+    if( rights.size() != route.at( "treasure" ).size() + ( name == "sohmAl" ? 3 : 0 ) )
       return failed( __LINE__ );
     if( !rights.empty() )
     {
@@ -1361,9 +1449,11 @@ namespace Sapphire::World::Tests
       if( !checkRoll( LootAction::Need, 0, 72 ) || !checkRoll( LootAction::Greed, 1, 72 ) ||
           !checkRoll( LootAction::Pass, 4, 0 ) )
         return failed( __LINE__ );
-      const auto resolved = makeLootResult( pPlayer->getId(), last.TreasureId, 3, 0x10000009 )->getContent();
+      const auto resolved = makeLootResult( pPlayer->getId(), last.TreasureId, 3, 0x10000009, 97 )->getContent();
       if( resolved.size() != header + 16 || resolved[ 2 ] != 0xD3 || resolved[ 3 ] != 2 ||
-          resolved[ header + 4 ] != 3 || resolved[ header + 8 ] != 9 || resolved[ header + 11 ] != 0x10 )
+          resolved[ header + 4 ] != 3 || resolved[ header + 8 ] != 9 || resolved[ header + 11 ] != 0x10 ||
+          resolved[ header + 12 ] != 97 ||
+          makeLootResult( pPlayer->getId(), last.TreasureId, 3, 0, 0 )->data().WinnerId != Common::INVALID_GAME_OBJECT_ID )
         return failed( __LINE__ );
 
       Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
@@ -1393,15 +1483,20 @@ namespace Sapphire::World::Tests
     }
     if( rights.size() >= 2 )
     {
+      // Resolve the second slot first. The first must keep its original deadline.
+      const bool pair = rights.front().TreasureId == rights[ 1 ].TreasureId;
+      if( pair && ( dungeon.selectLoot( *pPlayer, rights[ 1 ].TreasureId, 1, 5 ).find( "Passed on " ) != 0 ||
+                    !dungeon.selectLoot( *pPlayer, rights[ 1 ].TreasureId, 1, 5 ).empty() ) )
+        return failed( __LINE__ );
       pPlayer->setConfigFlags( Common::HideHead );
       dungeon.updateLoot( firstOpened + 299999 );
-      if( dungeon.getLootRights( *pPlayer ).size() + 1 != rights.size() || pPlayer->getFreeSlotsInBags() != 100 )
+      if( dungeon.getLootRights( *pPlayer ).size() + 1 + pair != rights.size() || pPlayer->getFreeSlotsInBags() != 100 )
         return failed( __LINE__ );
       dungeon.updateLoot( firstOpened + 300000 );
       dungeon.updateLoot( firstOpened + 300001 );
       auto pAward = pPlayer->getItemAt( Common::Bag0, 0 );
       if( !pAward || pAward->getId() != rights.front().ItemId || pPlayer->getFreeSlotsInBags() != 99 ||
-          dungeon.getLootRights( *pPlayer ).size() + 2 != rights.size() ||
+          dungeon.getLootRights( *pPlayer ).size() + 2 + pair != rights.size() ||
           !dungeon.selectLoot( *pPlayer, rights.front().TreasureId, rights.front().Slot, 5 ).empty() ||
           !pPlayer->removeItem( rights.front().ItemId ) )
         return failed( __LINE__ );
@@ -1411,7 +1506,7 @@ namespace Sapphire::World::Tests
       db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0 AND deleted = 1 AND ItemId = " +
                         std::to_string( pAward->getUId() ) );
     }
-    for( size_t i = 2; i < rights.size(); ++i )
+    for( size_t i = name == "sohmAl" ? 3 : 2; i < rights.size(); ++i )
       if( dungeon.vote( *pPlayer, "pass" ).find( "Passed on " ) != 0 )
         return failed( __LINE__ );
     dungeon.updateLoot( firstOpened + 400000 );

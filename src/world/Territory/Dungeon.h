@@ -29,7 +29,7 @@ namespace Sapphire::World
     void updateLoot( uint64_t tickCount );
     using LootRight = Network::Packets::WorldPackets::Server::FFXIVIpcLootRight;
     std::vector< LootRight > getLootRights( Entity::Player& player ) const;
-    void sendLootRights( Entity::Player& player ) const;
+    void sendLootRights( Entity::Player& player, uint32_t treasureId = 0 ) const;
     std::string selectLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, uint8_t action );
     std::string vote( Entity::Player& player, const std::string& choice );
     const std::optional< Common::Vector3 >& getCheckpoint() const;
@@ -70,11 +70,11 @@ namespace Sapphire::World
     void updateDoom( uint64_t now );
     void unlockTreasure();
     void fadeTreasure( uint32_t treasureId );
-    void finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId );
+    void finishLoot( uint32_t treasureId, uint8_t slot, uint32_t winnerId, uint8_t roll = 0 );
     using LootAction = Network::Packets::WorldPackets::Client::LootAction;
     std::string resolveLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, std::optional< LootAction > choice );
     bool canRoll( const Entity::Player& player ) const;
-    void sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId ) const;
+    void sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId, uint8_t roll ) const;
 
     InstanceContent& m_instance;
     bool m_visibleObjectives{ false };

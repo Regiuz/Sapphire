@@ -229,18 +229,13 @@ void Util::Packet::sendHateList( Entity::Player& player )
     if( attackers.Count == std::size( attackers.List ) )
       break;
     auto pBNpc = zone->getActiveBNpcByEntityId( id );
-    if( !pBNpc )
+    if( !pBNpc || !pBNpc->isAlive() || !pBNpc->hateListHasActor( player.getAsChara() ) )
       continue;
 
-    auto hateValue = pBNpc->hateListGetValue( player.getAsChara() );
-    if( hateValue == 0 )
-      continue;
-
-    auto hatePercent = ( static_cast< float >( hateValue ) / static_cast< float >( pBNpc->hateListGetHighestValue() ) ) * 100.f;
-
+    // The enemy list retains zero-percent entries while the party is engaged.
     auto& entry = attackers.List[ attackers.Count++ ];
     entry.Id = id;
-    entry.Rate = static_cast< uint8_t >( hatePercent );
+    entry.Rate = enmityRate( pBNpc->hateListGetValue( player.getAsChara() ), pBNpc->hateListGetHighestValue() );
   }
 
   server().queueForPlayer( player.getCharacterId(), { hateListPacket, hateRankPacket } );

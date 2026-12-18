@@ -1117,18 +1117,18 @@ namespace Sapphire::World::Encounter
       case TimepointDataType::BNpcSpawn:
       {
         auto pSpawnData = std::dynamic_pointer_cast< TimepointDataBNpcSpawn, TimepointData >( m_pData );
+        std::optional< Entity::CharaPtr > initialTarget;
+        if( pSpawnData->m_engageActor.empty() && !pSpawnData->m_hateSource.empty() )
+          if( auto pSource = pack.getBNpcByRef( pSpawnData->m_hateSource, pEncounter ) )
+            initialTarget = pSource->hateListGetHighest();
         auto pActor = pEncounter->spawnParticipant( pSpawnData->m_layoutId, pSpawnData->m_flags, pSpawnData->m_flagsMask,
-                                                    pSpawnData->m_invincibilityType );
+                                                    pSpawnData->m_invincibilityType, nullptr, 0.f, initialTarget );
         if( pActor && !pSpawnData->m_engageActor.empty() )
           if( auto pTarget = pack.getBNpcByRef( pSpawnData->m_engageActor, pEncounter ); pTarget && pTarget->isAlive() )
           {
             pActor->aggro( pTarget );
             pTarget->aggro( pActor );
           }
-        if( pActor && !pSpawnData->m_hateSource.empty() )
-          if( auto pSource = pack.getBNpcByRef( pSpawnData->m_hateSource, pEncounter ) )
-            if( auto pTarget = pSource->hateListGetHighest(); pTarget && pTarget->isAlive() )
-              pActor->aggro( pTarget );
       }
       break;
       case TimepointDataType::BNpcSpawner:

@@ -108,7 +108,13 @@ void WarpMgr::finishWarp( Entity::Player& player )
   WarpType warpType = WarpType::WARP_TYPE_NORMAL;
   auto it = m_entityIdToWarpInfoMap.find( player.getId() );
   if( it != m_entityIdToWarpInfoMap.end() )
+  {
+    // A previous return/raise must never apply to a later loading report.
     warpType = it->second.m_warpType;
+    m_entityIdToWarpInfoMap.erase( it );
+  }
+  else if( player.isLoadingComplete() )
+    return;
 
   bool raiseAnim = player.getStatus() == Common::ActorStatus::Dead ? 1 : 0;
 

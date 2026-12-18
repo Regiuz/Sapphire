@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 70003742,
-      "hp": 49600,
+      "hp": 172425,
       "flags": [
         "NoRoam"
       ],
@@ -93,16 +93,16 @@
     {
       "nameId": 3798,
       "actionId": 3811,
-      "cooldownMs": 12000,
+      "cooldownMs": 14000,
       "range": 25,
       "fallbackPotency": 200,
-      "initialDelayMs": 4000,
+      "initialDelayMs": 2000,
       "targetSelf": true
     },
     {
       "nameId": 3798,
       "actionId": 3813,
-      "cooldownMs": 17000,
+      "cooldownMs": 34000,
       "range": 100,
       "fallbackPotency": 175,
       "initialDelayMs": 9000,
@@ -111,6 +111,14 @@
         "response": "spread",
         "radius": 4
       }
+    },
+    {
+      "nameId": 3798,
+      "actionId": 3814,
+      "cooldownMs": 40000,
+      "range": 60,
+      "initialDelayMs": 26000,
+      "targetSelf": true
     },
     {
       "nameId": 3798,
@@ -160,6 +168,13 @@
       "tetherProtectors": true,
       "deadlineMs": 75000,
       "source": 70003742
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3798,
+      "autoAttackId": 870,
+      "intervalMs": 3000
     }
   ]
 }

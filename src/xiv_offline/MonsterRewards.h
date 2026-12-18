@@ -1,11 +1,25 @@
 #pragma once
 
 #include <Actor/BNpc.h>
+#include "OfflineRules.h"
 #include <Exd/ExdData.h>
 #include <Service.h>
 
 namespace Sapphire::World
 {
+  // GainExpMsg carries the earned bonus separately. The configured offline
+  // rate is already in the amount and is never advertised as a player buff.
+  inline uint32_t monsterBonusPercent( const Entity::Chara& player )
+  {
+    const auto bonus = player.getModifier( Common::ParamModifier::EXPBonus );
+    return bonus > 0 ? static_cast< uint32_t >( std::min( bonus, 65535.f ) ) : 0;
+  }
+
+  inline uint32_t withMonsterBonus( uint32_t amount, uint32_t bonusPercent )
+  {
+    return OfflineRules::scale( amount, 100 + bonusPercent );
+  }
+
   inline uint32_t monsterBaseExp( const Entity::BNpc& npc )
   {
     auto& data = Common::Service< Data::ExdData >::ref();
@@ -17,11 +31,30 @@ namespace Sapphire::World
       // 3,400 first-clear reward is handled by the duty.
       if( npc.getLayoutId() == 3978771 )
         return 3333;
+      // The unseal clip creates Chopper's coffer (4066091) two seconds
+      // before the 2,444 award at +120%. The kill's spawn is outside the clip.
+      if( npc.getLayoutId() == 4035011 )
+        return 1111;
       auto dungeon = data.getRow< Excel::InstanceContent >( 4 );
       if( dungeon && dungeon->data().Reward.TotalExp )
+        return dungeon->data().Reward.TotalExp / 100;
+    }
+
+    if( npc.getTerritoryTypeId() == 441 )
+    {
+      // Match boss layouts, since Tioman's wings and invisible helpers also
+      // share the boss's name. Include the authored and recorded layout IDs.
+      switch( npc.getLayoutId() )
       {
-        const uint32_t shares = npc.getLayoutId() == 4035011 ? 5 : 1;
-        return dungeon->data().Reward.TotalExp * shares / 100;
+        case 70003716: case 5777779: return 30113; // Raskovnik, 45,170 at +50%
+        case 70003733: case 5777981: return 46640; // Myath, 69,960 at +50%
+        case 70003742: case 5778002: return 83158; // Tioman, 124,737 at +50%
+      }
+      switch( npc.getBNpcNameId() )
+      {
+        // 3,994 at +50%, 4,528 at +70% and 4,795 at +80%.
+        case 3799: case 3805: case 3806: case 3807: case 3808:
+        case 3811: case 3814: case 3815: case 3816: return 2663;
       }
     }
 

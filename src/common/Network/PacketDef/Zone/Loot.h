@@ -74,6 +74,20 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   static_assert( sizeof( FFXIVIpcOpenTreasure ) == 24 );
   static_assert( offsetof( FFXIVIpcOpenTreasure, TreasureId ) == 16 );
 
+  struct FFXIVIpcLootItems : FFXIVIpcBasePacket< LootItems >
+  {
+    uint32_t TreasureId;
+    uint8_t ItemCount;
+    uint8_t Padding[3];
+    float TimeLeft;
+    float TimeLimit;
+    float TotalTime;
+    uint32_t Items[16];
+    uint32_t Padding1;
+  };
+  static_assert( sizeof( FFXIVIpcLootItems ) == 88 );
+  static_assert( offsetof( FFXIVIpcLootItems, Items ) == 20 );
+
   struct FFXIVIpcTreasureFadeOut : FFXIVIpcBasePacket< TreasureFadeOut >
   {
     uint32_t Padding[2];
@@ -120,7 +134,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     uint8_t Slot;
     uint8_t Padding[3];
     uint32_t WinnerId;
-    uint32_t Unknown;
+    uint8_t Roll;
+    uint8_t Padding1[3];
   };
   static_assert( sizeof( FFXIVIpcLootResult ) == 16 );
 }

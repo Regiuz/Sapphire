@@ -6,6 +6,7 @@
 #include "xiv_offline/Workshop.h"
 #include "ContentFinder/ContentFinder.h"
 #include "xiv_offline/OfflineRules.h"
+#include "xiv_offline/MonsterRewards.h"
 #include <Service.h>
 
 #include <Exd/ExdData.h>
@@ -405,6 +406,8 @@ void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) co
 
 uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, uint32_t sourceId )
 {
+  const auto bonus = sourceId == Common::INVALID_GAME_OBJECT_ID ? 0u : monsterBonusPercent( player );
+  exp = withMonsterBonus( exp, bonus );
   uint32_t currentExp = player.getCurrentExp();
   exp = std::min( exp, UINT32_MAX - currentExp );
   if( !exp )
@@ -442,7 +445,7 @@ uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, uint32_t so
 
   player.setCurrentExp( exp );
 
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp, 0, sourceId );
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp, bonus, sourceId );
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, player.getCurrentExp() );
   return gainedExp;
 }

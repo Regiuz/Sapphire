@@ -2008,7 +2008,7 @@ void OfflineParty::credit( Entity::Player& owner, Entity::BNpc& npc )
     return;
 
   const auto amount = OfflineRules::get().companionExperience( monsterBaseExp( npc ) );
-  awardExp( owner, amount, false );
+  awardExp( owner, withMonsterBonus( amount, monsterBonusPercent( owner ) ), false );
 }
 
 void OfflineParty::creditFate( Entity::Player& owner, uint32_t exp )
