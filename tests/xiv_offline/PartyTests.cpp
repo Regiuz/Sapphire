@@ -497,10 +497,22 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( pFullParty->PartyCount != 8 )
     return false;
   persist( partyFolder + "123.parties", "37 0" );
-  if( !handleCommand( *pOwner, "!vparty save full" ) ||
+  if( !handleCommand( *pOwner, "!vparty switch" ) || pFullParty->PartyCount != 8 ||
+      !handleCommand( *pOwner, "!vparty save full" ) ||
       !handleCommand( *pOwner, "!vparty call light" ) || pFullParty->PartyCount != 4 ||
       !rosters.at( 123 ).companions[ 5 ].pActor || rosters.at( 123 ).companions[ 1 ].pActor ||
       !handleCommand( *pOwner, "!vparty full" ) || pFullParty->PartyCount != 8 )
+    return false;
+  if( !handleCommand( *pOwner, "!vparty switch light" ) || pFullParty->PartyCount != 4 ||
+      !handleCommand( *pOwner, "!vparty switch all" ) || pFullParty->PartyCount != 4 ||
+      !handleCommand( *pOwner, "!vparty switch full" ) || pFullParty->PartyCount != 8 ||
+      !handleCommand( *pOwner, "!vparty switch" ) || pFullParty->PartyCount != 4 ||
+      !rosters.at( 123 ).companions[ 5 ].pActor || rosters.at( 123 ).companions[ 1 ].pActor ||
+      !handleCommand( *pOwner, "!vparty switch" ) || pFullParty->PartyCount != 8 )
+    return false;
+  handleCommand( *pOwner, "!vparty dismiss 2" );
+  if( !handleCommand( *pOwner, "!vparty switch" ) || pFullParty->PartyCount != 7 ||
+      !handleCommand( *pOwner, "!vparty switch full" ) || pFullParty->PartyCount != 8 )
     return false;
   persist( partyFolder + "123.parties", "0 0" );
   handleCommand( *pOwner, "!vparty dismiss K'ara Moon" );

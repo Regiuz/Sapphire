@@ -1013,7 +1013,8 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( verb.empty() || verb == "list" || verb == "help" )
   {
     reply( "Use !vparty call or !vparty dismiss. Add a slot or full name for one companion." );
-    reply( "Use !vparty call light or !vparty call full to switch groups. Save with !vparty save light or full." );
+    reply( "Use !vparty switch to toggle saved parties, or !vparty switch light or !vparty switch full to choose one." );
+    reply( "Save your current lineup with !vparty save light or !vparty save full." );
     reply( "Gear commands are !vparty gear <slot>, !vparty bag <slot> [page] and !vparty equip <slot> <number or auto>." );
     bool any = false;
     for( size_t i = 0; i < state.lineup.size(); ++i )
@@ -1041,11 +1042,14 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( ( verb == "light" || verb == "full" ) && target.empty() )
   {
     target = verb;
-    verb = "call";
+    verb = "switch";
   }
-  if( verb != "call" && verb != "dismiss" && verb != "save" )
+  const bool preset = target == "light" || target == "full";
+  if( verb == "call" && preset )
+    verb = "switch";
+  if( verb != "call" && verb != "dismiss" && verb != "save" && verb != "switch" )
   {
-    reply( "Use !vparty list, !vparty call or !vparty dismiss." );
+    reply( "Use !vparty help to see the available commands." );
     return true;
   }
 
@@ -1055,19 +1059,19 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     return true;
   }
 
-  const bool call = verb == "call";
+  const bool call = verb == "call" || verb == "switch";
   if( call && owner.getPartyId() && owner.getPartyId() != state.party )
   {
     reply( "Leave your current party before calling companions." );
     return true;
   }
 
-  const bool preset = target == "light" || target == "full";
-  if( verb == "save" || ( call && preset ) )
+  if( verb == "save" || verb == "switch" )
   {
-    if( !preset )
+    const bool toggle = verb == "switch" && target.empty();
+    if( !preset && !toggle )
     {
-      reply( "Use !vparty save light or !vparty save full." );
+      reply( "Use !vparty " + verb + " light or !vparty " + verb + " full." );
       return true;
     }
     if( owner.isInCombat() || owner.isOccupiedByEvent() || owner.hasCondition( Common::PlayerCondition::BoundByDuty ) )
@@ -1076,7 +1080,6 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       return true;
     }
     auto parties = readParties( owner.getCharacterId() );
-    auto& mask = target == "light" ? parties.light : parties.full;
     unsigned current = 0;
     unsigned eligible = 0;
     for( size_t i = 0; i < state.lineup.size(); ++i )
@@ -1086,6 +1089,22 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       if( state.lineup[ i ].job && state.unlocked.count( state.lineup[ i ].job ) )
         eligible |= 1u << i;
     }
+    if( toggle )
+    {
+      if( !parties.light || !parties.full || parties.light == parties.full )
+      {
+        reply( "Save two different light and full parties before toggling." );
+        return true;
+      }
+      if( current != parties.light && current != parties.full )
+      {
+        reply( "Choose a lineup with !vparty switch light or !vparty switch full." );
+        return true;
+      }
+      target = current == parties.light ? "full" : "light";
+    }
+
+    auto& mask = target == "light" ? parties.light : parties.full;
     if( verb == "save" )
     {
       if( !current || ( target == "light" && OfflineRoster::Parties::count( current ) > 3 ) )
