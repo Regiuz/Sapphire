@@ -449,6 +449,13 @@ void EventMgr::eventFinish( Sapphire::Entity::Player& player, uint32_t eventId, 
   }
 
   player.refreshEventConditions( freePlayer == 1 );
+  if( pEvent->getType() == Event::EventHandler::Shop || pEvent->getType() == Event::EventHandler::Quest )
+  {
+    using Flag = Common::PlayerCondition;
+    Logger::info( "[EventFinish] handler={} events={} occupied={} loadingComplete={} betweenAreas={} betweenAreas43={}",
+                  eventId, player.getEventCount(), player.isOccupiedByEvent(), player.isLoadingComplete(),
+                  player.hasCondition( Flag::BetweenAreas ), player.hasCondition( Flag::BetweenAreas43 ) );
+  }
 }
 
 void EventMgr::eventStart( Entity::Player& player, uint64_t actorId, uint32_t eventId,

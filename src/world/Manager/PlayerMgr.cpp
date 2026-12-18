@@ -553,7 +553,6 @@ void PlayerMgr::sendBattleTalk( Entity::Player& player, uint32_t battleTalkId, u
 void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
 {
   BattleLeve::credit( event.player, event.npc );
-  OfflineParty::credit( event.player, event.npc );
 
   auto& player = event.player;
   if( !player.hasReward( Common::UnlockEntry::HuntingLog ) )

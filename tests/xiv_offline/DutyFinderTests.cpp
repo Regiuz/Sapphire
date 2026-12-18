@@ -174,7 +174,6 @@ bool Tests::testDutyFinder( Entity::Player& player )
   {
     const auto job = Common::OfflineRoster::starters[ i + 1 ];
     team[ i ] = { job, 1, true, Common::OfflineRoster::suggestions[ i ] };
-    persist( path + "-" + std::to_string( i ) + "-" + std::to_string( job ) + ".progress", "25 0" );
   }
   persist( path + ".party", Common::OfflineRoster::write( team ) );
   OfflineParty::update( player, 1000 );
@@ -239,7 +238,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
   auto& roster = rosters.at( player.getCharacterId() );
   const auto admitted = roster.dutySlots;
   unsigned savedLevel = 0;
-  if( !( std::ifstream( path + ".level" ) >> savedLevel ) || savedLevel != player.getLevel() )
+  if( !( std::ifstream( path + ".level" ) >> savedLevel ) || savedLevel != player.getEffectiveLevel() )
     return false;
   size_t reserve = 0;
   while( reserve < team.size() && !( admitted & ( 1u << reserve ) ) )

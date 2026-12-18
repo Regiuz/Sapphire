@@ -15,7 +15,6 @@
 
 #include "Network/GameConnection.h"
 #include "Network/PacketWrappers/ActorControlPacket.h"
-#include "Network/PacketWrappers/ActorControlSelfPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
@@ -462,7 +461,6 @@ void BNpc::despawn( PlayerPtr pTarget )
   for( const auto& actor : m_subActors )
     pTarget->freePlayerSpawnId( getId(), actor.ordinal );
   pTarget->freePlayerSpawnId( getId() );
-  Network::Util::Packet::sendActorControlSelf( *pTarget, getId(), WarpStart, 4, getId(), 1 );
 }
 
 BNpcState BNpc::getState() const
@@ -991,7 +989,7 @@ void BNpc::onDeath()
       continue;
     }
 
-    // The owner's kill event already distributes companion experience.
+    // Companions follow their owner's level and never receive individual kill rewards.
     if( pPlayer && pPlayer->getCharacterId() && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {
       if( auto pTable = lootTableMgr.getMonsterLoot( getBNpcNameId() ) )

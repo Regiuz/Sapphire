@@ -1,11 +1,14 @@
 #include "TestSuites.h"
 
 #include <Actor/Player.h>
+#include <Database/DatabaseDef.h>
+#include <Inventory/Item.h>
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
 #include <Manager/ShopMgr.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/PacketWrappers/EventPlayPacket.h>
+#include <Network/PacketWrappers/ItemChangePackets.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <Territory/Territory.h>
@@ -16,12 +19,14 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
 namespace Sapphire::World::Tests
 {
-  bool testGilShops( Sapphire::Territory& zone )
+  static bool runShopScenes( Sapphire::Territory& zone )
   {
     auto& events = Common::Service< Manager::EventMgr >::ref();
     auto& shops = Common::Service< Manager::ShopMgr >::ref();
     auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
     auto pPlayer = Entity::make_Player();
+    if( pPlayer->getCharacterId() )
+      return false;
     pPlayer->setId( 0x10000001 );
     pPlayer->setTerritoryId( zone.getGuId() );
     pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
@@ -65,17 +70,167 @@ namespace Sapphire::World::Tests
 
     if( !shops.getGilShopList( *pPlayer, 0x4ffff ).empty() ||
         shops.purchaseGilShopItem( *pPlayer, 262226, 0, 1820, 1 ) ||
-        shops.sellGilShopItem( *pPlayer, Common::Bag0, 0, 1820, 1 ) )
+        shops.sellGilShopItem( *pPlayer, 262226, Common::Bag0, 0, 1820, 1 ) )
+      return false;
+
+    // Replay the Merchant & Mender sale and short buyback request from the 3.3 client.
+    constexpr uint32_t shop = 262238;
+    constexpr uint64_t vendor = 4296480568;
+    constexpr auto gil = Common::CurrencyType::Gil;
+    const auto beforeShop = pPlayer->getConditions();
+    auto waitingFor = [&]( uint16_t scene ) {
+      auto event = pPlayer->getEvent( shop );
+      return event && event->acceptsReturn( scene );
+    };
+    auto reply = [&]( uint16_t scene, std::vector< uint32_t > words ) {
+      events.handleReturnEventScene( *pPlayer, shop, scene, Common::EVENT_SCENE_SUCCESS,
+                                     static_cast< uint8_t >( words.size() ), words );
+    };
+    auto open = [&] {
+      events.eventStart( *pPlayer, vendor, shop, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, vendor, shop ) )
+        return false;
+      reply( 0, { 1 } );
+      return waitingFor( 40 );
+    };
+    pPlayer->setConfigFlags( Common::StoreNewItemsInArmouryChest );
+    pPlayer->addCurrency( gil, 783 );
+    if( !open() )
+      return false;
+    std::vector< uint32_t > buy{ 0, 1, 0, 2, 783, 1, 1824 };
+    buy.resize( 255 );
+    reply( 40, buy );
+    auto weapon = pPlayer->getItemAt( Common::ArmoryMain, 0 );
+    auto purchase = shops.getGilShopUpdate( *pPlayer, shop, 1, 1824, 2 );
+    if( !waitingFor( 40 ) || !weapon || weapon->getId() != 1824 || pPlayer->getCurrency( gil ) ||
+        purchase.size() != 19 || purchase[ 7 ] != 1 )
+    {
+      Logger::error( "Merchant purchase failed, gil {}", pPlayer->getCurrency( gil ) );
+      return false;
+    }
+    ItemChangePackets grant( pPlayer->getId(), 42, Common::ArmoryMain, 0, *weapon, true );
+    if( !grant.create || grant.contents->data().item.catalogId != 1824 ||
+        grant.create->data().srcStorageId != Common::ArmoryMain || grant.create->data().dstCatalogId != 1824 ||
+        grant.update->data().srcCatalogId != 1824 || grant.update->data().dstEntity != Common::INVALID_GAME_OBJECT_ID ||
+        grant.update->data().dstContainerIndex != -1 || grant.batch->data().packetNum != 3 ||
+        grant.batch->data().operationType != Common::ITEM_OPERATION_TYPE_UPDATEITEM ||
+        grant.create->data().contextId != grant.update->data().contextId || grant.batch->data().operationId != 42 )
+      return false;
+    ItemChangePackets change( pPlayer->getId(), 43, Common::ArmoryMain, 0, *weapon, false );
+    if( change.create || change.batch->data().packetNum != 2 || change.update->data().contextId != 43 )
+      return false;
+    weapon->setDurability( 17625 );
+    weapon->setStain( 2 );
+    weapon->materia[ 0 ] = { 1, 2 };
+    std::vector< uint32_t > sell{ 0, 2, Common::ArmoryMain, 0, 16, 1, 1824 };
+    sell.resize( 255 );
+    reply( 40, sell );
+    if( !waitingFor( 40 ) || pPlayer->getItemAt( Common::ArmoryMain, 0 ) ||
+        pPlayer->getCurrency( gil ) != 24 || pPlayer->getSoldItems().size() != 1 )
+    {
+      Logger::error( "Merchant sale failed, gil {}", pPlayer->getCurrency( gil ) );
+      return false;
+    }
+    // A changed price, invalid slot, excessive quantity or insufficient funds must leave the sale intact.
+    pPlayer->removeCurrency( gil, 1 );
+    if( shops.buyBackItem( *pPlayer, 0, 1, 24 ) )
+      return false;
+    pPlayer->addCurrency( gil, 1 );
+    if( shops.buyBackItem( *pPlayer, 1, 1, 24 ) || shops.buyBackItem( *pPlayer, 0, 2, 24 ) )
+      return false;
+    reply( 40, { 0, 3, 0, 1, 1 } );
+    if( !waitingFor( 255 ) || pPlayer->getCurrency( gil ) != 24 || pPlayer->getSoldItems().size() != 1 )
+      return false;
+    reply( 255, {} );
+    if( pPlayer->getEventCount() || pPlayer->getConditions() != beforeShop || !open() )
+      return false;
+    reply( 40, { 0, 3, 0, 1, 24 } );
+    auto restored = pPlayer->getItemAt( Common::ArmoryMain, 0 );
+    if( !waitingFor( 40 ) || !restored || restored->getId() != 1824 || restored->getDurability() != 17625 ||
+        restored->getStain() != 2 || restored->materia[ 0 ].packed() != weapon->materia[ 0 ].packed() ||
+        pPlayer->getCurrency( gil ) || !pPlayer->getSoldItems().empty() || shops.buyBackItem( *pPlayer, 0, 1, 24 ) )
+      return false;
+    reply( 40, { 1 } );
+    if( !waitingFor( 255 ) )
+      return false;
+    reply( 255, {} );
+    if( pPlayer->getEventCount() || pPlayer->getConditions() != beforeShop )
+      return false;
+    Logger::info( "Merchant purchase, sale, rejected buyback, reopen, gear restoration and scene 255 passed" );
+
+    // Packet fields from shop_menu_purchase_distilled_water_99 and shop_menu_sell_distilled_water_99.
+    pPlayer->setConfigFlags( 0 );
+    pPlayer->addCurrency( gil, 297 );
+    if( !shops.purchaseGilShopItem( *pPlayer, 262462, 15, 5487, 99 ) )
+      return false;
+    auto update = shops.getGilShopUpdate( *pPlayer, 262462, 1, 5487, 15 );
+    if( update.size() != 19 || update[ 0 ] || update[ 1 ] != 1 || update[ 2 ] != 3 || update[ 3 ] != 5487 ||
+        update[ 4 ] != 15 || update[ 5 ] != 28 || update[ 7 ] != 99 || update[ 8 ] )
+      return false;
+    if( !shops.sellGilShopItem( *pPlayer, 262462, Common::Bag0, 0, 5487, 99 ) )
+      return false;
+    update = shops.getGilShopUpdate( *pPlayer, 262462, 2, 5487, 0 );
+    if( update.size() != 179 || update[ 0 ] || update[ 1 ] != 2 || update[ 7 ] || update[ 8 ] != 5487 ||
+        update[ 18 ] != 99 || update[ 28 ] != 1 || update[ 68 ] != 262462 || update[ 98 ] != ( 30000u << 16 ) ||
+        !shops.buyBackItem( *pPlayer, 0, 39, 1 ) || pPlayer->getSoldItems().empty() || pPlayer->getSoldItems().front().quantity != 60 ||
+        !shops.buyBackItem( *pPlayer, 0, 60, 1 ) || pPlayer->getCurrency( gil ) || !pPlayer->getSoldItems().empty() )
       return false;
 
     for( uint8_t i = 1; i <= 11; ++i )
-      pPlayer->addSoldItem( 1820, i );
+      pPlayer->addSoldItem( { restored, i, 24, shop } );
     auto params = shops.getGilShopList( *pPlayer, 262226 );
-    if( pPlayer->getSoldItems()->size() != 10 || params.size() != 173 || params[ 13 ] != 1820 || params[ 14 ] != 11 ||
-        params[ 15 ] != 7 || params[ 18 ] != 262226 || params[ 14 + 9 * 16 ] != 2 )
+    if( pPlayer->getSoldItems().size() != 10 || params.size() != 173 || params[ 13 ] != 1824 || params[ 14 ] != 11 ||
+        params[ 15 ] != 24 || params[ 18 ] != shop || params[ 14 + 9 * 16 ] != 2 )
       return false;
 
     Logger::info( "Bannock gil shop scenes, stock prices, cancellation and buyback layout passed" );
     return true;
+  }
+
+  static bool checkRewardConditions( Sapphire::Territory& zone )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000002 );
+    player->setTerritoryId( zone.getGuId() );
+    player->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    player->initInventory();
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 20 );
+    player->setHp( 100 );
+    player->setConfigFlags( Common::StoreNewItemsInArmouryChest );
+    player->getQuestByIndex( 0 ) = World::Quest( 47, 255, 0 );
+    const auto initial = player->getConditions();
+    constexpr uint32_t handler = 65583;
+    constexpr uint64_t ywain = 4296108570;
+    events.eventStart( *player, ywain, handler, Event::EventHandler::Talk, 0, 0 );
+    if( !scripts.onTalk( *player, ywain, handler ) || !player->getEvent( handler )->acceptsReturn( 10 ) )
+      return false;
+    events.handleReturnEventScene( *player, handler, 10, Common::EVENT_SCENE_SUCCESS, 2, { 1, 3006 } );
+    auto body = player->getItemAt( Common::ArmoryBody, 0 );
+    if( !body || body->getId() != 3006 || !player->getItemAt( Common::ArmoryMain, 0 ) ||
+        !player->isQuestCompleted( 47 ) || player->getEventCount() || player->getConditions() != initial )
+    {
+      Logger::error( "Ywain turn-in failed, body {} quest {} events {}", body ? body->getId() : 0,
+                     player->isQuestCompleted( 47 ), player->getEventCount() );
+      return false;
+    }
+    Logger::info( "Spear of the Fearless reward choice 3006 restored the pre-event conditions" );
+    return true;
+  }
+
+  bool testGilShops( Sapphire::Territory& zone )
+  {
+    // Like InventoryTests, only use the unassigned character when the fixture is empty.
+    auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+    auto rows = db.query( "SELECT (SELECT COUNT(*) FROM charaglobalitem WHERE CharacterId = 0) + "
+                          "(SELECT COUNT(*) FROM charaiteminventory WHERE CharacterId = 0)" );
+    if( !rows || !rows->next() || rows->getUInt( 1 ) )
+      return false;
+    rows.reset();
+    const bool passed = runShopScenes( zone ) && checkRewardConditions( zone );
+    db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
+    return passed;
   }
 }// namespace Sapphire::World::Tests

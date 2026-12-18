@@ -27,6 +27,7 @@
 #include <Manager/TerritoryMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/WarpMgr.h>
+#include <Network/PacketWrappers/ConditionPacket.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
@@ -1174,6 +1175,29 @@ namespace Sapphire::World::Tests
         mgr.findOrCreateTerritoryByTypeId( lotusStand ) != pZone )
       return false;
 
+    // Login has no pending WarpInfo. SetLanguage marks the character ready for
+    // visibility before the client acknowledges FINISH_LOADING.
+    using Flag = Common::PlayerCondition;
+    if( pPlayer->isLoadingComplete() || !pPlayer->hasCondition( Flag::BetweenAreas ) )
+      return false;
+    pZone->onFinishLoading( *pPlayer );
+    pPlayer->setLoadingComplete( true );
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    warps.finishWarp( *pPlayer );
+    pPlayer->setIsLogin( false );
+    Network::Packets::WorldPackets::Server::ConditionPacket snapshot( *pPlayer );
+    if( pPlayer->hasCondition( Flag::BetweenAreas ) || ( snapshot.data().flags[ 4 ] & 0x20 ) )
+    {
+      Logger::error( "FINISH_LOADING left condition 37 set after SetLanguage during login" );
+      return false;
+    }
+
+    // A duplicate report must not release a later transfer before its warp begins.
+    pPlayer->setCondition( Flag::BetweenAreas );
+    warps.finishWarp( *pPlayer );
+    if( !pPlayer->hasCondition( Flag::BetweenAreas ) )
+      return false;
+    pPlayer->removeCondition( Flag::BetweenAreas );
     pZone->removeActor( pPlayer );
     return mgr.removeTerritoryInstance( pZone->getGuId() );
   }
@@ -1967,9 +1991,31 @@ namespace Sapphire::World::Tests
         !defeat( zone, 3776278 ) || quest.getSeq() != 2 || !interact( 1141274, 5 ) ||
         !interact( objectId( 2000914 ), 92 ) || !defeat( zone, 3777647 ) ||
         !interact( objectId( 2000915 ), 90 ) || !defeat( zone, 3777652 ) ||
-        !interact( objectId( 2000916 ), 88 ) || !defeat( zone, 3777654 ) ||
-        !interact( 1141271, 9 ) || !interact( 1141274, 10 ) || quest.getSeq() != 255 )
+        !interact( objectId( 2000916 ), 88 ) || !defeat( zone, 3777654 ) || quest.getSeq() != 4 )
       return failed( __LINE__ );
+
+    auto guild = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 133 );
+    auto returnPoint = objects.getPopRangeInfo( 3927442 );
+    if( !guild || !returnPoint || returnPoint->m_territoryTypeId != 133 )
+      return failed( __LINE__ );
+    const auto wasLoaded = pPlayer->isLoadingComplete();
+    pPlayer->setTerritoryId( guild->getGuId() );
+    pPlayer->setTerritoryTypeId( guild->getTerritoryTypeId() );
+    pPlayer->setLoadingComplete( true );
+    if( !interact( 1141271, 9, 0, Common::EVENT_SCENE_ERROR_TARGET_CHANGED ) || quest.getSeq() != 4 ||
+        pPlayer->isOccupiedByEvent() || !interact( 1141271, 9 ) || quest.getSeq() != 255 || pPlayer->getEventCount() )
+      return failed( __LINE__ );
+
+    // Simulate the client loading report. A loaded player without a pending
+    // return warp ignores this report and would retain the transition flag.
+    pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
+    Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+    if( pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) || pPlayer->isOccupiedByEvent() ||
+        !interact( 1141274, 10 ) || quest.getSeq() != 255 || pPlayer->getEventCount() )
+      return failed( __LINE__ );
+    pPlayer->setLoadingComplete( wasLoaded );
+    pPlayer->setTerritoryId( zone.getGuId() );
+    pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
     Logger::info( "Weakened captures and Spear of the Fearless passed" );
 
 
@@ -2039,7 +2085,8 @@ namespace Sapphire::World::Tests
     };
     for( bool starter : { true, false } )
     {
-      if( !start( starter ? 65571 : 65679, ywain ) )
+      if( !start( starter ? 65571 : 65679, ywain ) || pPlayer->isOccupiedByEvent() ||
+          pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) )
         return failed( __LINE__ );
       enter( starter ? 3785532 : 3895753, 2 );
       if( !defeat( zone, 3785539 ) || !interact( objectId( starter ? 2000966 : 2000967 ), 3 ) ||

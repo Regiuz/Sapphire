@@ -52,7 +52,10 @@ public:
       }
     }
     else if( quest.getSeq() == ReportToJillian && actorId == Jillian )
-      eventMgr().playQuestScene( player, getId(), 9, SET_BASE | HIDE_HOTBAR, bindSceneReturn( &ClsLnc001::onReport ) );
+    {
+      // Jillian speaks before scene 9 fades out for CUT_SCENE_01.
+      eventMgr().playQuestScene( player, getId(), 9, HIDE_HOTBAR | CONDITION_CUTSCENE, bindSceneReturn( &ClsLnc001::onReport ) );
+    }
   }
 
   void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
@@ -124,6 +127,7 @@ public:
 private:
   static constexpr uint32_t Ywain = 1000254;
   static constexpr uint32_t Jillian = 1000251;
+  static constexpr uint32_t JillianReturn = 3927442; // POPRANGE_ACTOR1 in Old Gridania
   static constexpr uint8_t SearchPillars = 3;
   static constexpr uint8_t ReportToJillian = 4;
 
@@ -184,8 +188,14 @@ private:
 
   void onReport( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( quest.getSeq() == ReportToJillian && result.errorCode == Common::EVENT_SCENE_SUCCESS )
-      quest.setSeq( SeqFinish );
+    if( quest.getSeq() != ReportToJillian || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
+    quest.setSeq( SeqFinish );
+    // The client skips the automatic fade-in. The return warp restores the view
+    // and leaves Ywain's reward dialogue for the next interaction.
+    if( player.getTerritoryTypeId() == 133 )
+      warpMgr().requestPopRange( player, Common::WarpType::WARP_TYPE_NORMAL, JillianReturn );
   }
 };
 

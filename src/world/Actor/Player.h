@@ -202,9 +202,16 @@ namespace Sapphire::Entity
     */
     bool collectHandInItems( std::vector< uint32_t > itemIds );
 
-    void addSoldItem( uint32_t itemId, uint8_t stackSize );
+    struct SoldItem
+    {
+      ItemPtr item;
+      uint32_t quantity;
+      uint32_t unitPrice;
+      uint32_t shopId;
+    };
 
-    std::deque< std::pair< uint32_t, uint8_t > > *getSoldItems();
+    void addSoldItem( SoldItem sale );
+    std::deque< SoldItem >& getSoldItems();
 
     void clearSoldItems();
 
@@ -740,7 +747,8 @@ namespace Sapphire::Entity
 
     InvSlotPair getFreeContainerSlot( uint32_t containerId );
 
-    ItemPtr addItem( uint32_t catalogId, uint32_t quantity = 1, bool isHq = false, bool slient = false, bool canMerge = true );
+    ItemPtr addItem( uint32_t catalogId, uint32_t quantity = 1, bool isHq = false, bool silent = false,
+                     bool canMerge = true, const Item* soldEquipment = nullptr );
     bool removeItem( uint32_t catalogId, uint32_t quantity = 1, bool isHq = false );
     void moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );
     void swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );
@@ -954,7 +962,7 @@ namespace Sapphire::Entity
     uint8_t m_searchSelectClass{}; // class selected to show up in profile
 
     // shop info
-    std::deque< std::pair< uint32_t, uint8_t > > m_soldItems;
+    std::deque< SoldItem > m_soldItems;
 
     // housing info
     Common::CharaLandData m_charaLandData[2]{};

@@ -7,7 +7,6 @@
 #include <Manager/PlayerMgr.h>
 #include <xiv_offline/OfflineMode.h>
 #include <xiv_offline/OfflineRules.h>
-#include <xiv_offline/OfflineParty.h>
 #include <Util/Util.h>
 #include <sstream>
 #include <Network/Util/PacketUtil.h>
@@ -278,8 +277,7 @@ namespace Sapphire::World::BattleLeve
         {
           const auto& rules = OfflineRules::get();
           auto& mgr = Common::Service< Manager::PlayerMgr >::ref();
-          const auto exp = mgr.onGainExp( player, OfflineRules::scale( trial.exp, rules.leveExp ) );
-          OfflineParty::creditQuest( player, exp );
+          mgr.onGainExp( player, OfflineRules::scale( trial.exp, rules.leveExp ) );
           const auto gil = OfflineRules::scale( trial.gil, rules.leveGil );
           if( gil )
             player.addCurrency( Common::CurrencyType::Gil, gil );

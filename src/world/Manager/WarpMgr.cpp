@@ -96,7 +96,8 @@ void WarpMgr::requestWarp( Entity::Player& player, Common::WarpType warpType, Co
 {
   m_entityIdToWarpInfoMap[ player.getId() ] = { 0, warpType, targetPos, targetRot };
 
-  Network::Util::Packet::sendActorControlSelf( player.getInRangePlayerIds( true ), player.getId(), WarpStart, warpType, warpType, 0, player.getTerritoryTypeId(), 1 );
+  // Only the moving client enters the loading state. Observers receive the visual effect.
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), WarpStart, warpType, warpType, 0, player.getTerritoryTypeId(), 1 );
   Network::Util::Packet::sendActorControl( player.getInRangePlayerIds(), player.getId(), ActorDespawnEffect, warpType, player.getTerritoryTypeId() );
 
   auto& taskMgr = Common::Service< TaskMgr >::ref();
@@ -113,7 +114,9 @@ void WarpMgr::finishWarp( Entity::Player& player )
     warpType = it->second.m_warpType;
     m_entityIdToWarpInfoMap.erase( it );
   }
-  else if( player.isLoadingComplete() )
+  // Login has no WarpInfo. SetLanguage enables visibility before FINISH_LOADING
+  // arrives, so the first login acknowledgement still has to release BetweenAreas.
+  else if( player.isLoadingComplete() && !player.isLogin() )
     return;
 
   bool raiseAnim = player.getStatus() == Common::ActorStatus::Dead ? 1 : 0;

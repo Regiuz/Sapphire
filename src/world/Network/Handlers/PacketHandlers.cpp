@@ -404,7 +404,7 @@ void Sapphire::Network::GameConnection::setLanguageHandler( const Packets::FFXIV
   
   pCurrentZone->onFinishLoading( player );
 
-  // player is done zoning
+  // Enable actor visibility now. FINISH_LOADING releases BetweenAreas.
   player.setLoadingComplete( true );
 
   // if this is a login event

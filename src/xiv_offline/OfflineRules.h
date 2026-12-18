@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <optional>
 
 namespace Sapphire::World
 {
@@ -26,7 +25,7 @@ namespace Sapphire::World
 
   struct OfflineRules {
     VisitorRules visitors;
-    // Multipliers are integer percentages. An absent party rate follows monster EXP.
+    // Multipliers are integer percentages.
     uint32_t questExp = 100;
     uint32_t monsterExp = 100;
     uint32_t explorationExp = 100;
@@ -39,7 +38,6 @@ namespace Sapphire::World
     // Activity rewards are independent of the equipped job.
     uint32_t craftingExp = 100;
     uint32_t gatheringExp = 100;
-    std::optional< uint32_t > partyExp;
     uint32_t questGil = 100;
     uint32_t monsterGil = 0;
     uint32_t lootRolls = 1;
@@ -67,9 +65,6 @@ namespace Sapphire::World
         result.huntingLogExp = read( "XIV_OFFLINE_LOGXP", legacy );
         result.craftingExp = read( "XIV_OFFLINE_CRAFTXP", 100 );
         result.gatheringExp = read( "XIV_OFFLINE_GATHERXP", 100 );
-        const auto party = read( "XIV_OFFLINE_PARTY_XP", UINT32_MAX );
-        if( party != UINT32_MAX )
-          result.partyExp = party;
         result.questGil = read( "XIV_OFFLINE_QUESTGIL", 100 );
         result.monsterGil = read( "XIV_OFFLINE_KILLGIL", 0, 9999 );
         result.lootRolls = read( "XIV_OFFLINE_LOOTROLLS", 1, 10 );
@@ -110,11 +105,6 @@ namespace Sapphire::World
     {
       const auto scaled = static_cast< uint64_t >( base ) * rate / 100;
       return static_cast< uint32_t >( std::min< uint64_t >( scaled, UINT32_MAX ) );
-    }
-
-    uint32_t companionExperience( uint32_t base ) const
-    {
-      return scale( base, partyExp.value_or( monsterExp ) );
     }
   };
 }// namespace Sapphire::World

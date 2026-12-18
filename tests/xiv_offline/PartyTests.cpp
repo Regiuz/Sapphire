@@ -214,7 +214,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   // The launcher supplies distinct rates to catch swapped or missing settings.
   auto rules = OfflineRules::get();
   if( OfflineRules::scale( 100, rules.questExp ) != 175 || OfflineRules::scale( 12, rules.explorationExp ) != 15 ||
-      OfflineRules::scale( 100, rules.huntingLogExp ) != 300 || rules.companionExperience( 100 ) != 75 ||
+      OfflineRules::scale( 100, rules.huntingLogExp ) != 300 || rules.monsterExp != 250 ||
       rules.craftingExp != 200 || rules.gatheringExp != 50 ||
       rules.fateExp != 50 || rules.fateGil != 125 || rules.fateSeals != 150 ||
       rules.leveExp != 80 || rules.leveGil != 120 || rules.visitors.townLimit != 6 || rules.visitors.fieldLimit != 2 ||
@@ -222,11 +222,10 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       rules.visitors.fates || rules.visitors.growth || !rules.visitors.greetings || rules.visitors.greetingSeconds != 180 ||
       OfflineRules::scale( 80, rules.questGil ) != 180 || rules.monsterGil != 23 || rules.lootRolls != 2 )
     return false;
-  rules.partyExp.reset();
-  if( rules.companionExperience( 100 ) != 250 || OfflineRules::scale( 100, 0 ) ||
+  if( OfflineRules::scale( 100, 0 ) ||
       OfflineRules::scale( UINT32_MAX, 2000 ) != UINT32_MAX )
     return false;
-  Logger::info( "Offline reward rates, companion matching and limits passed" );
+  Logger::info( "Offline reward rates and limits passed" );
 
   // Exercise the real world managers without creating a character in the save.
   struct TestEnemy : Entity::BNpc {
@@ -459,34 +458,30 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pZone->removeActor( pPrey );
   Logger::info( "Visitor routes, roster rotation, combat, player priority and logout passed" );
 
+  pOwner->setLevel( 1 );
+  persist( partyFolder + "123-0-1.progress", "55 999" ); // Stale progression must not affect a new summon.
   persist( partyFolder + "123.party", "1 19 1" );
   update( *pOwner, 1000 );
   auto& companions = rosters.at( 123 ).companions;
   auto pFirst = companions[ 0 ].pActor;
   auto pThird = companions[ 2 ].pActor;
-  if( !pFirst || !pThird || companions[ 1 ].pActor || !companions[ 0 ].visible || !pOwner->getPartyId() ||
+  if( !pFirst || !pThird || !companions[ 1 ].pActor || companions[ 1 ].pActor->getClass() != Common::ClassJob::Paladin || !companions[ 0 ].visible || !pOwner->getPartyId() ||
       pFirst->getLevel() != 1 || pFirst->getCurrentExp() != 0 || pFirst->getPartyId() != pOwner->getPartyId() )
     return false;
 
-  auto pMob = std::make_shared< TestEnemy >();
   if( !pOwner->markTarget( 0, pOwner->getId() ) || pOwner->m_targetMarks[ 0 ] != pOwner->getId() ||
       !pOwner->markTarget( 13, pOwner->getId() ) || pOwner->m_targetMarks[ 0 ] ||
       pOwner->m_targetMarks[ 13 ] != pOwner->getId() || pOwner->markTarget( 14, pOwner->getId() ) ||
       !pOwner->markTarget( 13, Common::INVALID_GAME_OBJECT_ID ) || pOwner->m_targetMarks[ 13 ] )
     return false;
   Logger::info( "Target marker set, replace and clear passed" );
-  pMob->setTerritoryId( pOwner->getTerritoryId() );
-  pMob->setPos( start, false );
-  credit( *pOwner, *pMob );
-  auto exp = pFirst->getCurrentExp();
-  credit( *pOwner, *pMob );
-  if( !exp || exp != pFirst->getCurrentExp() || pThird->getCurrentExp() != exp || !pFirst->getMaxHp() ||
+  if( pThird->getCurrentExp() || !pFirst->getMaxHp() ||
       pFirst->getStatValue( Common::BaseParam::Strength ) == 0 )
     return false;
   if( handleCommand( *pOwner, "!help" ) || handleCommand( *pOwner, "!call" ) ||
       !handleCommand( *pOwner, "!vparty" ) || !handleCommand( *pOwner, "!vparty list" ) )
     return false;
-  handleCommand( *pOwner, "!vparty call 2" );
+  handleCommand( *pOwner, "!vparty dismiss 2" );
   if( find( FIRST_COMPANION_ID + 1 ) )
     return false;
   if( pFirst->getStatValue( Common::BaseParam::Vitality ) == pThird->getStatValue( Common::BaseParam::Vitality ) &&
@@ -506,20 +501,19 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   handleCommand( *pOwner, "!vparty call   eDRIC Valmont  " );
   update( *pOwner, 1300 );
-  credit( *pOwner, *pMob );
-  if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() != exp || !companions[ 0 ].visible ||
+  if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() || !companions[ 0 ].visible ||
       companions[ 0 ].nextAction != 4500 || partyMgr.getParty( pOwner->getPartyId() )->PartyCount != 3 )
     return false;
-  auto next = exd.getRow< Excel::ParamGrow >( 1 )->data().NextExp;
-  auto before = pThird->getMaxHp();
-  pThird->setCurrentExp( next - 1 );
+  const auto starterItemLevel = pThird->getItemLevel();
+  const auto initialParty = pOwner->getPartyId();
   auto pDistant = find( FIRST_COMPANION_ID );
   pDistant->setPos( start.x + 50.f, start.y, start.z, false );
-  auto pSecondMob = std::make_shared< TestEnemy >();
-  pSecondMob->setTerritoryId( pOwner->getTerritoryId() );
-  pSecondMob->setPos( start, false );
-  credit( *pOwner, *pSecondMob );
-  if( pThird->getLevel() < 2 || pThird->getMaxHp() == before || pDistant->getCurrentExp() != exp )
+  pOwner->setLevel( 20 );
+  const auto& events = Common::Service< WorldServer >::ref().playerEvents();
+  events.jobLevelChanged.publish( { *pOwner, Common::ClassJob::Gladiator, 1, 20 } );
+  if( pThird->getLevel() != 20 || pDistant->getLevel() != 20 || pThird->getItemLevel() <= starterItemLevel ||
+      pThird->getCurrentExp() || pDistant->getCurrentExp() || pOwner->getPartyId() != initialParty ||
+      find( FIRST_COMPANION_ID + 2 ) != pThird || companions[ 0 ].nextAction != 4500 )
     return false;
   logout( *pOwner );
   update( *pOwner, 1600 );
@@ -527,11 +521,12 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !pRestored || pRestored->getLevel() != pThird->getLevel() ||
       pRestored->getCurrentExp() != pThird->getCurrentExp() || pRestored->getMaxHp() != pThird->getMaxHp() )
     return false;
-  Logger::info( "Party XP, level-up, stats and reload passed" );
+  Logger::info( "Companion owner-level sync, unrestricted jobs, gear and reload passed" );
   logout( *pOwner );
   if( pOwner->getPartyId() || find( FIRST_COMPANION_ID ) )
     return false;
 
+  pOwner->setLevel( 1 );
   OfflineRoster::Lineup team{};
   for( size_t i = 0; i < team.size(); ++i )
     team[ i ] = { OfflineRoster::starters[ i + 1 ], static_cast< int >( i % 6 ) + 1, true,
@@ -550,7 +545,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !pSupport || pSupport->hasAction() )
     return false;
   // A level 1 Arcanist cannot use Physick. Exercise the same gambit at its unlock level.
-  pSupport->setLevel( 4 );
+  pOwner->setLevel( 4 );
   update( *pOwner, 2000 );
   if( !pSupport->hasAction() || pSupport->getCurrentAction()->getId() != 190 ||
       pSupport->getCurrentAction()->getTargetId() != pOwner->getId() ||
@@ -562,7 +557,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       OfflineRoster::decide( team[ 1 ], 50, 100, true, true, true ) != OfflineRoster::Guard )
     return false;
   rosters.at( 123 ).companions[ 6 ].cancelCast();
-  pSupport->setLevel( 1 );
+  pOwner->setLevel( 1 );
+  syncLevels( *pOwner );
   pOwner->m_hp = 100;
   auto custom = tactics;
   custom.rules[ 0 ].outsideCombat = false;
@@ -785,7 +781,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
 
   // Use a real low-level reward with no inventory or currency changes.
   auto pLeveling = roster.companions[ 1 ].pActor;
-  pLeveling->setCurrentExp( next - 1 );
+  pOwner->setLevel( 20 );
+  syncLevels( *pOwner );
   pOwner->setCurrentExp( 0 );
   Manager::QuestMgr quests;
   uint16_t rewardQuestId = 0;
@@ -799,15 +796,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     if( quests.giveQuestRewards( *pOwner, rewardQuestId, UINT32_MAX ) && pOwner->getCurrentExp() )
       break;
   }
-  uint32_t earned = pWaiting->getCurrentExp();
-  for( uint8_t level = 1; level < pWaiting->getLevel(); ++level )
-    earned += exd.getRow< Excel::ParamGrow >( level )->data().NextExp;
-  if( !earned || earned != pOwner->getCurrentExp() || pLeveling->getLevel() < 2 )
+  const auto earned = pOwner->getCurrentExp();
+  if( !earned || pWaiting->getCurrentExp() || pLeveling->getCurrentExp() || pLeveling->getLevel() != 20 )
     return false;
   handleCommand( *pOwner, "!vparty call 7" );
   update( *pOwner, roster.nextUpdate );
   auto pRecalled = find( FIRST_COMPANION_ID + 6 );
-  if( !pRecalled || pRecalled->getCurrentExp() || pRecalled->getLevel() != 1 || roster.companions[ 6 ].visible ||
+  if( !pRecalled || pRecalled->getCurrentExp() || pRecalled->getLevel() != 20 || roster.companions[ 6 ].visible ||
       pRecalled->getTerritoryId() == pInn->getGuId() )
     return false;
   handleCommand( *pOwner, "!vparty dismiss 1" );
@@ -821,7 +816,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       pReturned->getLevel() != pWaiting->getLevel() || !roster.companions[ 0 ].visible ||
       !roster.companions[ 6 ].visible || roster.travel != TravelMode::Follow )
     return false;
-  Logger::info( "Private area, called-only quest EXP ({}), persistence and regrouping passed", earned );
+  Logger::info( "Private area, player-only quest EXP ({}), recall and regrouping passed", earned );
   logout( *pOwner );
 
   // The same quest must pay the Gladiator reward even with different activity rates.
@@ -845,7 +840,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   team[ 5 ].name = "edric valmont";
   persist( partyFolder + "123.party", OfflineRoster::write( team ) );
   update( *pOwner, 2500 );
-  if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() != exp ||
+  if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() ||
       !find( FIRST_COMPANION_ID + 6 ) )
     return false;
   for( int i = 1; i <= 5; ++i )
@@ -869,40 +864,29 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   auto pSynced = find( FIRST_COMPANION_ID );
-  const auto startingHp = pSynced->getMaxHp();
-  pSynced->setCurrentExp( next - 1 );
-  creditQuest( *pOwner, 1 );
-  const auto secondLevelHp = pSynced->getMaxHp();
-  if( pSynced->getLevel() != 2 || secondLevelHp <= startingHp )
-    return false;
-
+  const auto highLevelHp = pSynced->getMaxHp();
   pOwner->setClassJob( Common::ClassJob::Archer );
   pOwner->setLevel( 1 );
-  const auto& events = Common::Service< WorldServer >::ref().playerEvents();
   events.classJobUpdated.publish( { *pOwner, Common::ClassJob::Gladiator, Common::ClassJob::Archer } );
-  if( pSynced->getLevel() != 1 || pSynced->getMaxHp() != startingHp )
-    return false;
-
-  // Level up while capped, then reload from disk with the cap still in effect.
-  creditQuest( *pOwner, exd.getRow< Excel::ParamGrow >( 2 )->data().NextExp + 7 );
-  if( pSynced->getLevel() != 1 || pSynced->getCurrentExp() != 7 )
+  const auto startingHp = pSynced->getMaxHp();
+  if( pSynced->getLevel() != 1 || startingHp >= highLevelHp || pSynced->getCurrentExp() )
     return false;
   handleCommand( *pOwner, "!vparty dismiss 1" );
   handleCommand( *pOwner, "!vparty call 1" );
   auto pCapped = find( FIRST_COMPANION_ID );
   if( !pCapped || pCapped == pSynced || pCapped->getLevel() != 1 || pCapped->getMaxHp() != startingHp ||
-      pCapped->getCurrentExp() != 7 )
+      pCapped->getCurrentExp() )
     return false;
 
   pOwner->setLevel( 2 );
   events.jobLevelChanged.publish( { *pOwner, Common::ClassJob::Archer, 1, 2 } );
-  if( pCapped->getLevel() != 2 || pCapped->getMaxHp() != secondLevelHp )
+  if( pCapped->getLevel() != 2 || pCapped->getMaxHp() <= startingHp )
     return false;
   pOwner->setClassJob( Common::ClassJob::Gladiator );
   update( *pOwner, 2900 );
-  if( pCapped->getLevel() != 3 || pCapped->getMaxHp() <= secondLevelHp || pCapped->getCurrentExp() != 7 )
+  if( pCapped->getLevel() != 20 || pCapped->getMaxHp() != highLevelHp || pCapped->getCurrentExp() )
     return false;
-  Logger::info( "Companion level sync, job changes, stats and earned EXP across recall passed" );
+  Logger::info( "Companion level sync, job changes, stats and recall passed" );
 
   auto live = rosters.at( 123 ).lineup;
   const auto partyId = pOwner->getPartyId();
@@ -924,22 +908,22 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   live[ 1 ].active = false;
   saveLive();
   if( pCapped->getName() != live[ 0 ].name || pCapped->getLookAt( Common::CharaLook::Race ) != 3 ||
-      pCapped->getCurrentExp() != 7 || find( FIRST_COMPANION_ID + 1 ) || pOwner->getPartyId() != partyId )
+      pCapped->getCurrentExp() || find( FIRST_COMPANION_ID + 1 ) || pOwner->getPartyId() != partyId )
     return false;
   live[ 0 ].job = 6;
   saveLive();
-  if( pCapped->getClass() != Common::ClassJob::Conjurer || pCapped->getLevel() != 1 || pCapped->getCurrentExp() )
+  if( pCapped->getClass() != Common::ClassJob::Conjurer || pCapped->getLevel() != 20 || pCapped->getCurrentExp() )
     return false;
   live[ 0 ].job = 1;
   saveLive();
-  if( pCapped->getLevel() != 3 || pCapped->getCurrentExp() != 7 || pOwner->getPartyId() != partyId )
+  if( pCapped->getLevel() != 20 || pCapped->getCurrentExp() || pOwner->getPartyId() != partyId )
     return false;
-  Logger::info( "Live party tactics, reserve, dismissal, profile and job progress passed" );
+  Logger::info( "Live party tactics, reserve, dismissal, profile and job changes passed" );
   logout( *pOwner );
 
   pOwner->m_characterId = 124;
   pOwner->setClassJob( Common::ClassJob::Lancer );
-  pOwner->setLevel( 20 );
+  pOwner->setLevel( 1 );
   update( *pOwner, 3000 );
   bool ok = !pOwner->getPartyId() && !find( FIRST_COMPANION_ID );
   OfflineRoster::Lineup created{};
@@ -1053,9 +1037,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   OfflineRoster::applyDefaults( created[ 2 ] );
   OfflineRoster::applyDefaults( created[ 3 ] );
   OfflineRoster::applyDefaults( created[ 4 ] );
-  persist( partyFolder + "124-1-6.progress", "2 0" );// Cure unlocks at level 2.
+  pOwner->setLevel( 2 ); // Cure unlocks at level 2.
   persist( partyFolder + "124.party", OfflineRoster::write( created ) );
   pOwner->setHp( 45 );
+  // All casters are now level 2. A finishing target calls for Ruin instead of instant Bio.
+  pSecondTarget->setHp( 190 );
   pSecondTarget->hateListAdd( pOwner, 1 );
   const auto castStart = nextSwing + 1000;
   update( *pOwner, castStart );
@@ -1076,23 +1062,23 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   // Support starts immediately. Observe actual cast starts on each party update.
-  uint64_t blizzardStart = 0;
+  uint64_t fireStart = 0;
   uint64_t ruinStart = 0;
   for( uint64_t time = castStart; time <= castStart + 300; time += 100 )
   {
     if( time > castStart )
       update( *pOwner, time );
-    if( !blizzardStart && pMage->hasAction() )
-      blizzardStart = time;
+    if( !fireStart && pMage->hasAction() )
+      fireStart = time;
     if( !ruinStart && pArcanist->hasAction() )
       ruinStart = time;
   }
-  if( !blizzardStart || !ruinStart || blizzardStart == ruinStart ||
-      pMage->getCurrentAction()->getId() != 142 || pArcanist->getCurrentAction()->getId() != 163 )
+  if( !fireStart || !ruinStart || fireStart == ruinStart ||
+      pMage->getCurrentAction()->getId() != 141 || pArcanist->getCurrentAction()->getId() != 163 )
     return false;
   Logger::info( "Offensive casts staggered by {} ms, Cure and Guard responded immediately",
-                std::max( blizzardStart, ruinStart ) - std::min( blizzardStart, ruinStart ) );
-  auto pBlizzard = pMage->getCurrentAction();
+                std::max( fireStart, ruinStart ) - std::min( fireStart, ruinStart ) );
+  auto pFire = pMage->getCurrentAction();
   auto pRuin = pArcanist->getCurrentAction();
   const auto enemyHp = pSecondTarget->getHp();
   const auto healMp = pHealer->getMp();
@@ -1131,7 +1117,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   update( *pOwner, finished );
   resolveHits();
   if( !group[ 2 ].shield || pTank->hasAction() || !pTank->isAutoattackOn() ||
-      pBlizzard->getHitChara() != pSecondTarget || pRuin->getHitChara() != pSecondTarget ||
+      pFire->getHitChara() != pSecondTarget || pRuin->getHitChara() != pSecondTarget ||
       pSecondTarget->getHp() >= enemyHp || !pSecondTarget->hateListHasActor( pMage ) ||
       !pSecondTarget->hateListHasActor( pArcanist ) ||
       !pHealer->hasAction() || pHealer->getCurrentAction()->getId() != 119 )
@@ -1212,8 +1198,6 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   OfflineRoster::applyDefaults( combat[ 1 ] );
   combat[ 1 ].rules[ 1 ] = { OfflineRoster::Always, OfflineRoster::Wait };
   persist( partyFolder + "125.party", OfflineRoster::write( combat ) );
-  persist( partyFolder + "125-0-1.progress", "20 0" );
-  persist( partyFolder + "125-1-6.progress", "20 0" );
   update( *pOwner, 10000 );
   auto pDefender = find( FIRST_COMPANION_ID );
   auto pMedic = find( FIRST_COMPANION_ID + 1 );
@@ -1438,8 +1422,6 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   Logger::info( "Oriented line and cone wraparound checks passed" );
 
-  auto& rescue = rosters.at( 125 ).companions[ 1 ];
-  rescue.earnedLevel = 28;
   pOwner->setLevel( 28 );
   pOwner->resetHp();
   update( *pOwner, 20000 );
@@ -1457,6 +1439,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
                    probe.getTargetChara() == pReplacement, initialized && probe.preCheck() );
     return false;
   }
+  // Start full so passive regeneration cannot mask the cost of an interrupted cast.
+  pMedic->resetMp();
   const auto initialMp = pMedic->getMp();
   auto pEruptionA = pHostile->getSubActor( "First" );
   auto pEruptionB = pHostile->getSubActor( "Second" );
@@ -1562,9 +1546,6 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   combat[ 2 ] = { 1, 1, true, "Second Tank" };
   OfflineRoster::applyDefaults( combat[ 2 ] );
   persist( partyFolder + "126.party", OfflineRoster::write( combat ) );
-  persist( partyFolder + "126-0-1.progress", "25 0" );
-  persist( partyFolder + "126-1-6.progress", "25 0" );
-  persist( partyFolder + "126-2-1.progress", "25 0" );
   update( *pOwner, 30000 );
   auto& defenders = rosters.at( 126 ).companions;
   auto mainTank = defenders[ 0 ].pActor;
@@ -1746,7 +1727,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto lethal = left->getHp();
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
-  if( left->isAlive() || pOwner->getCurrentExp() != OfflineRules::scale( base, OfflineRules::get().monsterExp ) ||
+  if( left->isAlive() || mainTank->getCurrentExp() || pOwner->getCurrentExp() != OfflineRules::scale( base, OfflineRules::get().monsterExp ) ||
       pOwner->getCurrency( Common::CurrencyType::Gil ) != OfflineRules::get().monsterGil )
     return false;
   Logger::info( "One-hit kill awarded level-based field EXP and gil exactly once" );

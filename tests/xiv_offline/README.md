@@ -15,8 +15,11 @@ The executable links the production `world` library. Its [main function](main.cp
 | [QuestTests.cpp](QuestTests.cpp) | Gridania to Titan script dependencies via each Grand Company, gate retries, field quests, leves and solo duties |
 | [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
-| [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, speed tiers, recasts, periodic damage and healing, movement and progression |
+| [ShopTests.cpp](ShopTests.cpp) | Merchant stock, purchase and sale replies, rejected and partial buybacks, gear restoration and shop exit |
+| [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Eight duty unlocks and clears, return locations, registration, companion selection, level sync, wipes and cleanup |
+
+For a client check, use Merchant & Mender shop 262238. Buy item 1824, sell it from the Armoury Chest, buy it back and close the window. Verify the item returns once, the buyback entry disappears, the sale and buyback amounts cancel out and you can move and reopen the shop. The 3.3 captures cover purchases, sales and closing. The five-word buyback request comes from a local session and its response still needs client verification.
 
 Add scenarios to the relevant suite. For a new suite, list its source in [CMakeLists.txt](CMakeLists.txt), declare its entry point in [TestSuites.h](TestSuites.h) and call it from `runTests()`. Return `false` on failure and log enough context to identify the failed scenario. Checks that need the synthetic party's actors can run from `PartyTests.cpp`, as the condition and subactor checks do.
 

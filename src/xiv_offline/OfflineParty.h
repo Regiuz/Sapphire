@@ -22,9 +22,6 @@ namespace Sapphire::World
     static void endDuty( Entity::Player& owner );
     static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );
-    static void credit( Entity::Player& owner, Entity::BNpc& npc );
-    static void creditFate( Entity::Player& owner, uint32_t exp );
-    static void creditQuest( Entity::Player& owner, uint32_t gainedExp );
     static void displace( Entity::Player& player, const Common::Vector3& destination );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );
@@ -45,7 +42,6 @@ namespace Sapphire::World
     static std::vector< Entity::BNpcPtr > nearbyEnemies( const Entity::Player& owner );
 
     static void updateGear( Entity::Player& owner, std::size_t slotIndex );
-    static void awardExp( Entity::Player& owner, uint32_t amount, bool quest );
     static void refreshStats( Entity::Player& member, CompanionGear& gear, bool restore = true );
     static void refreshLineup( Entity::Player& owner );
     static void configureMember( Entity::Player& owner, std::size_t slotIndex );

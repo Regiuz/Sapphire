@@ -26,7 +26,6 @@ namespace Sapphire::World::OfflinePartyDetail
   struct Companion {
     Entity::PlayerPtr pActor;
     CompanionGear gear;
-    std::string path;
     uint64_t nextAction = 0;
     uint64_t nextSwing = 0;
     std::weak_ptr< Entity::BNpc > pAttackTarget;
@@ -39,8 +38,6 @@ namespace Sapphire::World::OfflinePartyDetail
     uint64_t nextGuard = 0;
     uint64_t shieldUntil = 0;
     uint32_t shield = 0;
-    // The actor carries the effective level. EXP and saves use the earned job level.
-    uint8_t earnedLevel = 1;
     bool visible = false;
 
     void cancelCast();
@@ -53,13 +50,9 @@ namespace Sapphire::World::OfflinePartyDetail
     std::weak_ptr< Entity::Player > pOwner;
     std::array< Companion, OfflineRoster::suggestions.size() > companions{};
     OfflineRoster::Lineup lineup{};
-    std::set< int > unlocked;
     std::unique_ptr< CompanionNavigation > pNavigation;
-    std::weak_ptr< Entity::BNpc > pLastKill;
-    uint32_t lastDeathTime = 0;
     uint64_t nextUpdate = 0;
     uint64_t nextRosterCheck = 0;
-    uint64_t nextUnlockCheck = 0;
     std::filesystem::file_time_type lineupTime{};
     uint64_t party = 0;
     uint32_t territory = 0;
@@ -68,9 +61,8 @@ namespace Sapphire::World::OfflinePartyDetail
     bool navigationPending = false;
     bool raiseOffered = false;
     bool loaded = false;
-    int lastJob = -1;
     uint8_t ownerLevel = 0;
-    uint8_t levelCap = 0;
+    uint8_t syncedLevel = 0;
     bool inDuty = false;
     uint8_t dutySlots = 0;
     uint8_t reservedSlots = 0;

@@ -10,7 +10,6 @@
 #include "Network/GameConnection.h"
 
 #include <Manager/PlayerMgr.h>
-#include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/OfflineRules.h"
 
 #include "QuestMgr.h"
@@ -163,8 +162,7 @@ bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint3
 
   if( exp > 0 )
   {
-    const auto gainedExp = playerMgr.onGainExp( player, World::OfflineRules::scale( exp, rules.questExp ) );
-    World::OfflineParty::creditQuest( player, gainedExp );
+    playerMgr.onGainExp( player, World::OfflineRules::scale( exp, rules.questExp ) );
   }
 
   if( gilReward > 0 )

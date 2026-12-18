@@ -1,5 +1,8 @@
 #include <Actor/Player.h>
+#include <Inventory/Item.h>
+#include <Manager/PlayerMgr.h>
 #include <Manager/ShopMgr.h>
+#include <Network/Util/PacketUtil.h>
 #include <ScriptObject.h>
 #include <Service.h>
 
@@ -14,10 +17,13 @@ public:
 
   void onTalk( uint32_t eventId, Entity::Player& player, uint64_t actorId ) override
   {
-    auto count = static_cast< uint32_t >( player.getSoldItems()->size() );
+    auto count = static_cast< uint32_t >( player.getSoldItems().size() );
     eventMgr().playScene( player, eventId, 0, SceneFlags, { count }, [ this ]( Entity::Player& player, const Event::SceneResult& result ) {
       if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.sceneId == 0 && result.numOfResults && result.getResult( 0 ) == 1 )
-        showShop( player, result.eventId );
+      {
+        auto& shops = Common::Service< World::Manager::ShopMgr >::ref();
+        showShop( player, result.eventId, shops.getGilShopList( player, result.eventId ) );
+      }
     } );
   }
 
@@ -25,10 +31,8 @@ private:
   static constexpr auto SceneFlags = HIDE_HOTBAR | NO_DEFAULT_CAMERA;
   static constexpr uint16_t ShopScene = 40;
 
-  void showShop( Entity::Player& player, uint32_t eventId )
+  void showShop( Entity::Player& player, uint32_t eventId, std::vector< uint32_t > params )
   {
-    auto& shopMgr = Common::Service< World::Manager::ShopMgr >::ref();
-    auto params = shopMgr.getGilShopList( player, eventId );
     if( params.empty() )
       return;
 
@@ -40,27 +44,55 @@ private:
 
   void onTransaction( Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || result.sceneId != ShopScene ||
-        result.numOfResults != 255 || result.results.size() < 7 || result.getResult( 0 ) != 0 )
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || result.sceneId != ShopScene )
       return;
 
-    auto& shopMgr = Common::Service< World::Manager::ShopMgr >::ref();
-    const auto quantity = result.getResult( 5 );
-    const auto itemId = result.getResult( 6 );
-    switch( result.getResult( 1 ) )
+    // The client finishes releasing shop controls when scene 255 returns.
+    if( result.numOfResults == 1 && !result.results.empty() && result.getResult( 0 ) == 1 )
     {
-      case 1:
-        // The client sends the shop row index in word 3 and the displayed price in word 4.
-        shopMgr.purchaseGilShopItem( player, result.eventId, result.getResult( 3 ), itemId, quantity );
-        break;
-      case 2:
-        if( result.actorId != player.getId() )
-          shopMgr.sellGilShopItem( player, result.getResult( 2 ), result.getResult( 3 ), itemId, quantity );
-        break;
-      default:
-        return;
+      eventMgr().playScene( player, result.eventId, 255, SceneFlags );
+      return;
     }
-    showShop( player, result.eventId );
+
+    auto& shops = Common::Service< World::Manager::ShopMgr >::ref();
+    const auto shop = result.eventId;
+    uint32_t command = 0, index = 0, itemId = 0;
+    bool success = false;
+    if( result.numOfResults >= 2 && result.results.size() >= result.numOfResults && !result.getResult( 0 ) )
+    {
+      command = result.getResult( 1 );
+      if( result.numOfResults == 255 && ( command == 1 || command == 2 ) )
+      {
+        index = result.getResult( 3 );
+        const auto quantity = result.getResult( 5 );
+        itemId = result.getResult( 6 );
+        if( command == 1 )
+          success = shops.purchaseGilShopItem( player, shop, index, itemId, quantity );
+        else if( result.actorId != player.getId() )
+          success = shops.sellGilShopItem( player, shop, result.getResult( 2 ), index, itemId, quantity );
+      }
+      else if( result.numOfResults == 5 && command == 3 )
+      {
+        // Buyback identifies a sold slot, not a row in the merchant's stock.
+        index = result.getResult( 2 );
+        const auto& sales = player.getSoldItems();
+        if( index < sales.size() )
+        {
+          itemId = sales[ index ].item->getId();
+          success = shops.buyBackItem( player, index, result.getResult( 3 ), result.getResult( 4 ) );
+        }
+      }
+    }
+
+    if( !success )
+    {
+      World::Manager::PlayerMgr::sendDebug( player, "Rejected gil shop {} transaction {} for item {}", shop, command, itemId );
+      Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage,
+                                       "The transaction failed. Check your gil and inventory space, then reopen the shop." );
+      eventMgr().playScene( player, shop, 255, SceneFlags );
+      return;
+    }
+    showShop( player, shop, shops.getGilShopUpdate( player, shop, command, itemId, index ) );
   }
 };
 

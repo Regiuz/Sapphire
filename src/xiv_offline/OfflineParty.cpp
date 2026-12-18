@@ -2,8 +2,6 @@
 #include "OfflinePartyInternal.h"
 #include "LivingWorld.h"
 #include "OfflineMode.h"
-#include "OfflineRules.h"
-#include "MonsterRewards.h"
 
 #include <algorithm>
 #include <cmath>
@@ -871,7 +869,10 @@ void OfflineParty::syncLevels( Entity::Player& owner )
     return;
 
   auto& state = it->second;
-  state.levelCap = owner.getEffectiveLevel();
+  const auto level = owner.getEffectiveLevel();
+  if( !level )
+    return;
+  state.syncedLevel = level;
   bool changed = false;
   for( auto& companion : state.companions )
   {
@@ -880,7 +881,6 @@ void OfflineParty::syncLevels( Entity::Player& owner )
       continue;
 
     pMember->setFateId( owner.getFateId() );
-    const auto level = std::min( companion.earnedLevel, state.levelCap );
     const auto previous = pMember->getLevel();
     if( previous == level )
       continue;
@@ -888,7 +888,8 @@ void OfflineParty::syncLevels( Entity::Player& owner )
     if( level < previous )
       companion.shield = 0;
     pMember->setLevel( level );
-    refreshStats( *pMember, companion.gear );
+    // Re-equip in place so a level change keeps the party slot, hate and cooldowns.
+    refreshStats( *pMember, companion.gear, false );
     if( companion.visible && pMember->getTerritoryId() == owner.getTerritoryId() )
     {
       getWorldServer().queueForPlayer( owner.getCharacterId(), std::make_shared< ModelEquipPacket >( *pMember ) );
@@ -930,7 +931,7 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
   auto& state = rosters.at( owner.getCharacterId() );
   const auto& member = state.lineup.at( slotIndex );
   const int jobId = member.job;
-  if( !state.unlocked.count( jobId ) || find( FIRST_COMPANION_ID + slotIndex ) )
+  if( !isCombat( jobId ) || find( FIRST_COMPANION_ID + slotIndex ) )
     return false;
   if( owner.getPartyId() )
   {
@@ -950,7 +951,6 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
   pMember->setId( FIRST_COMPANION_ID + slotIndex );
   pMember->m_characterId = 0x7fff000000000001ULL + slotIndex;
   companion.pActor = pMember;
-  companion.path.clear();
   configureMember( owner, slotIndex );
   getPartyMgr().onJoin( *pMember, owner );
   if( !pMember->getPartyId() )
@@ -976,28 +976,16 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
     companion.visible = false;
   }
 
-  // Keep the live actor, navigation and cooldowns. Only a job change needs a different save.
-  auto path = partyFolder + std::to_string( owner.getCharacterId() ) + "-" + std::to_string( slotIndex ) + "-" +
-              std::to_string( jobId ) + ".progress";
-  if( companion.path != path )
+  const auto job = static_cast< Common::ClassJob >( jobId );
+  if( pMember->getClass() != job )
   {
     companion.clearEffects();
-    companion.path = path;
     companion.shield = 0;
-    int level = 1;
-    uint32_t exp = 0;
-    if( !( std::ifstream( path ) >> level >> exp ) || level < 1 || level > Common::MAX_PLAYER_LEVEL )
-    {
-      level = 1;
-      exp = 0;
-    }
-    pMember->setClassJob( static_cast< Common::ClassJob >( jobId ) );
-    companion.earnedLevel = static_cast< uint8_t >( level );
-    pMember->setCurrentExp( exp );
+    pMember->setClassJob( job );
   }
   setAppearance( *pMember, member.name, member.race, slotIndex );
 
-  pMember->setLevel( std::min( companion.earnedLevel, owner.getEffectiveLevel() ) );
+  pMember->setLevel( owner.getEffectiveLevel() );
   refreshStats( *pMember, companion.gear );
   pMember->m_tp = 1000;
   pMember->setConnected( true );
@@ -1197,13 +1185,11 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       any = true;
       const auto& companion = state.companions[ i ];
       const auto& pMember = companion.pActor;
-      std::string status = state.unlocked.count( member.job ) ? "Reserve" : "Job locked";
+      std::string status = "Reserve";
       if( pMember )
       {
         status = ( state.travel == TravelMode::Follow && companion.visible ? "Active, Lv. " : "Waiting, Lv. " ) +
                  std::to_string( pMember->getLevel() );
-        if( companion.earnedLevel > pMember->getLevel() )
-          status += " (synced from " + std::to_string( companion.earnedLevel ) + ")";
       }
       reply( std::to_string( i + 1 ) + ". " + member.name + " - " + status );
     }
@@ -1258,7 +1244,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     {
       if( state.companions[ i ].pActor )
         current |= 1u << i;
-      if( state.lineup[ i ].job && state.unlocked.count( state.lineup[ i ].job ) )
+      if( state.lineup[ i ].job )
         eligible |= 1u << i;
     }
     if( toggle )
@@ -1292,7 +1278,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     }
     if( !mask || ( mask & eligible ) != mask )
     {
-      reply( "Choose unlocked companions for this party in the launcher first." );
+      reply( "Choose companions for this party in the launcher first." );
       return true;
     }
     if( owner.getPartyId() )
@@ -1340,7 +1326,6 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
 
   int changed = 0;
   int matched = 0;
-  int locked = 0;
   std::string name;
   for( size_t i = 0; i < state.lineup.size(); ++i )
   {
@@ -1352,11 +1337,6 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       continue;
     ++matched;
     name = member.name;
-    if( call && !state.unlocked.count( member.job ) )
-    {
-      ++locked;
-      continue;
-    }
     if( call == ( state.companions[ i ].pActor != nullptr ) )
       continue;
     if( call ? summon( owner, i ) : dismissByName( owner, name ) )
@@ -1372,10 +1352,8 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     std::string who = all ? std::to_string( changed ) + ( changed == 1 ? " companion" : " companions" ) : name;
     reply( ( call ? "Called " : "Dismissed " ) + who + "." );
   }
-  else if( !locked )
+  else
     reply( "No change. Use !vparty list to see the current lineup." );
-  if( locked )
-    reply( all ? "Skipped companions with locked jobs." : name + "'s job is locked." );
   return true;
 }
 
@@ -1420,8 +1398,7 @@ void OfflineParty::refreshLineup( Entity::Player& owner )
     auto pMember = state.companions[ i ].pActor;
     // A chat command can override the saved active flag until the launcher changes it.
     const bool membershipChanged = before.active != member.active || !before.job;
-    if( pMember && ( !member.job || ( membershipChanged && !member.active ) ||
-                     ( before.job != member.job && !state.unlocked.count( member.job ) ) ) )
+    if( pMember && ( !member.job || ( membershipChanged && !member.active ) ) )
     {
       dismissByName( owner, pMember->getName() );
     }
@@ -1453,9 +1430,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   state.nextUpdate = tickCount + CompanionReactions::updateInterval;
-  if( state.ownerLevel != owner.getLevel() && owner.getLevel() )
+  if( state.ownerLevel != owner.getEffectiveLevel() && owner.getEffectiveLevel() )
   {
-    state.ownerLevel = owner.getLevel();
+    state.ownerLevel = owner.getEffectiveLevel();
     persist( partyFolder + std::to_string( owner.getCharacterId() ) + ".level", std::to_string( state.ownerLevel ) );
   }
   LivingWorld::update( owner, tickCount );
@@ -1466,29 +1443,6 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   state.raiseOffered = pending;
   if( state.territory != owner.getTerritoryId() )
     enterTerritory( owner, state );
-  if( state.lastJob != static_cast< int >( owner.getClass() ) || tickCount >= state.nextUnlockCheck )
-  {
-    state.nextUnlockCheck = tickCount + 2000;
-    state.lastJob = static_cast< int >( owner.getClass() );
-    std::set< int > unlocked;
-    std::string list;
-    for( int id = 1; id <= static_cast< int >( Common::ClassJob::Astrologian ); ++id )
-    {
-      if( !isCombat( id ) )
-        continue;
-      if( !OfflineRoster::starter( id ) && !owner.isClassJobUnlocked( static_cast< Common::ClassJob >( id ) ) )
-        continue;
-
-      unlocked.insert( id );
-      list += std::to_string( id ) + " ";
-    }
-    if( state.unlocked != unlocked )
-    {
-      state.unlocked = std::move( unlocked );
-      persist( partyFolder + std::to_string( owner.getCharacterId() ) + ".jobs", list );
-    }
-  }
-
   pruneDeparted( owner, state );
   // Reloads of the same instance clear the viewer's spawn table without
   // changing territory ID. Rebuild lost subscriptions before selecting targets.
@@ -1520,7 +1474,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   // Direct level changes, including GM commands, can bypass player events.
-  if( state.levelCap != owner.getEffectiveLevel() )
+  if( state.syncedLevel != owner.getEffectiveLevel() )
     syncLevels( owner );
 
   if( state.navigationPending )
@@ -1990,87 +1944,6 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( auto pParty = getPartyMgr().getParty( state.party ) )
       getPartyMgr().sendPartyUpdate( *pParty );
   }
-}
-
-void OfflineParty::credit( Entity::Player& owner, Entity::BNpc& npc )
-{
-  auto it = rosters.find( owner.getCharacterId() );
-  if( it == rosters.end() || !owner.getPartyId() || it->second.party != owner.getPartyId() ||
-      npc.getTerritoryId() != owner.getTerritoryId() )
-    return;
-
-  auto& state = it->second;
-  if( state.pLastKill.lock().get() == &npc && state.lastDeathTime == npc.getTimeOfDeath() )
-    return;
-  state.pLastKill = npc.getAsBNpc();
-  state.lastDeathTime = npc.getTimeOfDeath();
-  if( state.travel != TravelMode::Follow )
-    return;
-
-  const auto amount = OfflineRules::get().companionExperience( monsterBaseExp( npc ) );
-  awardExp( owner, withMonsterBonus( amount, monsterBonusPercent( owner ) ), false );
-}
-
-void OfflineParty::creditFate( Entity::Player& owner, uint32_t exp )
-{
-  awardExp( owner, exp, false );
-}
-
-void OfflineParty::creditQuest( Entity::Player& owner, uint32_t gainedExp )
-{
-  // QuestMgr passes the amount already awarded at the player's rate.
-  awardExp( owner, gainedExp, true );
-}
-
-void OfflineParty::awardExp( Entity::Player& owner, uint32_t amount, bool quest )
-{
-  auto it = rosters.find( owner.getCharacterId() );
-  if( !amount || it == rosters.end() || !owner.getPartyId() || it->second.party != owner.getPartyId() )
-    return;
-
-  bool leveled = false;
-  for( auto& companion : it->second.companions )
-  {
-    auto pMember = companion.pActor;
-    if( !pMember || pMember->getPartyId() != owner.getPartyId() )
-      continue;
-    const bool present = companion.visible && pMember->getTerritoryId() == owner.getTerritoryId();
-    if( !quest && ( !present || !pMember->isAlive() ||
-                    Common::Util::distance( pMember->getPos(), owner.getPos() ) > 30.f ) )
-      continue;
-    auto& level = companion.earnedLevel;
-    if( level >= Common::MAX_PLAYER_LEVEL )
-      continue;
-
-    uint64_t exp = static_cast< uint64_t >( pMember->getCurrentExp() ) + amount;
-    const auto previous = level;
-    while( level < Common::MAX_PLAYER_LEVEL )
-    {
-      auto row = getExdData().getRow< Excel::ParamGrow >( level );
-      if( !row || !row->data().NextExp || exp < row->data().NextExp )
-        break;
-      exp -= row->data().NextExp;
-      ++level;
-    }
-
-    if( level != previous )
-    {
-      leveled = true;
-      const auto effective = std::min( level, owner.getEffectiveLevel() );
-      if( present && effective > previous )
-        Network::Util::Packet::sendActorControl( owner, pMember->getId(), Network::ActorControl::LevelUpEffect,
-                                                 static_cast< uint8_t >( pMember->getClass() ), effective, previous );
-      Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage,
-                                       pMember->getName() + " has attained level " + std::to_string( level ) + "!" );
-    }
-    if( level >= Common::MAX_PLAYER_LEVEL )
-      exp = 0;
-    pMember->setCurrentExp( static_cast< uint32_t >( exp ) );
-    persist( companion.path, std::to_string( level ) + " " + std::to_string( exp ) );
-  }
-
-  if( leveled )
-    syncLevels( owner );
 }
 
 bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )

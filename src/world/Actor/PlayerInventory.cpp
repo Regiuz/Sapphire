@@ -17,7 +17,7 @@
 #include <Network/CommonActorControl.h>
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlSelfPacket.h"
-#include "Network/PacketWrappers/UpdateInventorySlotPacket.h"
+#include "Network/PacketWrappers/ItemChangePackets.h"
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/Util/PacketUtil.h>
 
@@ -333,6 +333,20 @@ uint32_t Player::currencyTypeToItem( Common::CurrencyType type ) const
 }
 
 // TODO: these next functions are so similar that they could likely be simplified
+namespace
+{
+  void sendItemChange( Entity::Player& player, uint16_t storage, uint16_t slot, const Sapphire::Item& item, bool newSlot = false )
+  {
+    ItemChangePackets packets( player.getId(), player.getNextInventorySequence(), storage, slot, item, newSlot );
+    const auto recipient = player.getCharacterId();
+    server().queueForPlayer( recipient, packets.contents );
+    if( packets.create )
+      server().queueForPlayer( recipient, packets.create );
+    server().queueForPlayer( recipient, packets.update );
+    server().queueForPlayer( recipient, packets.batch );
+  }
+}// namespace
+
 void Player::addCurrency( CurrencyType type, uint32_t amount )
 {
   auto slot = static_cast< uint8_t >( static_cast< uint8_t >( type ) - 1 );
@@ -353,31 +367,14 @@ void Player::addCurrency( CurrencyType type, uint32_t amount )
 
   updateContainer( Currency, slot, currItem );
 
-  auto seq = getNextInventorySequence();
-
-  auto invUpdate = makeZonePacket< FFXIVIpcItemOperation >( getId() );
-  invUpdate->data().contextId = seq;
-  invUpdate->data().srcStorageId = Common::InventoryType::Currency;
-  invUpdate->data().srcStack = currItem->getStackSize();
-  invUpdate->data().srcContainerIndex = static_cast< int16_t >( type ) - 1;
-  invUpdate->data().srcEntity = getId();
-  invUpdate->data().srcCatalogId = currItem->getId();
-  invUpdate->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-
-  server().queueForPlayer( getCharacterId(), invUpdate );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-  invTransFinPacket->data().contextId = seq;
-  invTransFinPacket->data().operationId = seq;
-  invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-
-  server().queueForPlayer( getCharacterId(), invTransFinPacket );
+  sendItemChange( *this, Currency, slot, *currItem );
 }
 
 void Player::removeCurrency( Common::CurrencyType type, uint32_t amount )
 {
 
-  auto currItem = m_storageMap[ Currency ]->getItem( static_cast< uint8_t >( type ) - 1 );
+  const auto slot = static_cast< uint8_t >( type ) - 1;
+  auto currItem = m_storageMap[ Currency ]->getItem( slot );
 
   if( !currItem )
     return;
@@ -389,22 +386,7 @@ void Player::removeCurrency( Common::CurrencyType type, uint32_t amount )
     currItem->setStackSize( currentAmount - amount );
   writeCurrencyItem( type );
 
-  auto seq = getNextInventorySequence();
-
-  auto invUpdate = makeZonePacket< FFXIVIpcItemOperation >( getId() );
-  invUpdate->data().contextId = seq;
-  invUpdate->data().srcStorageId = Common::InventoryType::Currency;
-  invUpdate->data().srcStack = currItem->getStackSize();
-  invUpdate->data().srcContainerIndex = static_cast< int16_t >( type ) - 1;
-  invUpdate->data().srcCatalogId = currItem->getId();
-  invUpdate->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invUpdate );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-  invTransFinPacket->data().contextId = seq;
-  invTransFinPacket->data().operationId = seq;
-  invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invTransFinPacket );
+  sendItemChange( *this, Currency, slot, *currItem );
 }
 
 
@@ -412,22 +394,7 @@ namespace
 {
   void sendCrystalUpdate( Entity::Player& player, const Sapphire::Item& item )
   {
-    const auto seq = player.getNextInventorySequence();
-    auto pUpdate = makeZonePacket< FFXIVIpcItemOperation >( player.getId() );
-    pUpdate->data().contextId = seq;
-    pUpdate->data().srcStorageId = Crystal;
-    pUpdate->data().srcStack = item.getStackSize();
-    pUpdate->data().srcContainerIndex = Inventory::crystalSlot( item.getId() );
-    pUpdate->data().srcEntity = player.getId();
-    pUpdate->data().srcCatalogId = item.getId();
-    pUpdate->data().operationType = ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-    server().queueForPlayer( player.getCharacterId(), pUpdate );
-
-    auto pBatch = makeZonePacket< FFXIVIpcItemOperationBatch >( player.getId() );
-    pBatch->data().contextId = seq;
-    pBatch->data().operationId = seq;
-    pBatch->data().operationType = pUpdate->data().operationType;
-    server().queueForPlayer( player.getCharacterId(), pBatch );
+    sendItemChange( player, Crystal, Inventory::crystalSlot( item.getId() ), item );
   }
 }// namespace
 
@@ -694,7 +661,7 @@ bool Player::canReceiveItems( const std::map< uint32_t, uint32_t >& items )
 }
 
 
-ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool silent, bool canMerge )
+ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool silent, bool canMerge, const Item* soldEquipment )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto itemInfo = exdData.getRow< Excel::Item >( catalogId );
@@ -792,21 +759,14 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
         item->setStackSize( newStackSize );
         writeItem( item );
 
-        auto seq = getNextInventorySequence();
-
-        auto slotUpdate = std::make_shared< UpdateInventorySlotPacket >( getId(), slot, bag, *item, seq );
-        server().queueForPlayer( getCharacterId(), slotUpdate );
-
-        auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-        invTransFinPacket->data().contextId = seq;
-        invTransFinPacket->data().operationId = seq;
-        invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-        server().queueForPlayer( getCharacterId(), invTransFinPacket );
+        if( !silent )
+          sendItemChange( *this, bag, slot, *item );
 
         // return existing stack if we have no overflow - items fit into a preexisting stack
         if( quantity == 0 )
         {
-          server().queueForPlayer( getCharacterId(), makeActorControlSelf( getId(), ItemObtainIcon, catalogId, originalQuantity ) );
+          if( !silent )
+            server().queueForPlayer( getCharacterId(), makeActorControlSelf( getId(), ItemObtainIcon, catalogId, originalQuantity ) );
           return item;
         }
 
@@ -824,8 +784,19 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
     return nullptr;
 
   auto item = createItem( catalogId, quantity, isHq );
-  // todo: this is erroneous and i will come back to it shortly
-  item->setHq( isHq );
+  if( !item )
+    return nullptr;
+  if( soldEquipment && soldEquipment->getId() == catalogId && item->getMaxStackSize() == 1 )
+  {
+    // Keep the new database identity but restore the original gear before the first slot update.
+    item->setDurability( soldEquipment->getDurability() );
+    item->setSpiritbond( soldEquipment->getSpiritbond() );
+    item->setStain( soldEquipment->getStain() );
+    item->setPattern( soldEquipment->getPattern() );
+    item->setReservedFlag( soldEquipment->getReservedFlag() );
+    item->materia = soldEquipment->materia;
+    writeItem( item );
+  }
 
   auto storage = m_storageMap[ freeBagSlot.first ];
   storage->setItem( freeBagSlot.second, item );
@@ -834,24 +805,7 @@ ItemPtr Player::addItem( uint32_t catalogId, uint32_t quantity, bool isHq, bool 
 
   if( !silent )
   {
-    auto seq = getNextInventorySequence();
-
-    // send inv update
-    auto invTransPacket = makeZonePacket< FFXIVIpcItemOperation >( getId() );
-    invTransPacket->data().contextId = seq;
-    invTransPacket->data().dstEntity = getId();
-    invTransPacket->data().dstStorageId = freeBagSlot.first;
-    invTransPacket->data().dstCatalogId = item->getId();
-    invTransPacket->data().dstStack = item->getStackSize();
-    invTransPacket->data().dstContainerIndex = freeBagSlot.second;
-    invTransPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_CREATEITEM;
-    server().queueForPlayer( getCharacterId(), invTransPacket );
-
-    auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-    invTransFinPacket->data().contextId = seq;
-    invTransFinPacket->data().operationId = seq;
-    invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_CREATEITEM;
-    server().queueForPlayer( getCharacterId(), invTransFinPacket );
+    sendItemChange( *this, freeBagSlot.first, freeBagSlot.second, *item, true );
     server().queueForPlayer( getCharacterId(), makeActorControlSelf( getId(), ItemObtainIcon, catalogId, originalQuantity ) );
   }
 
@@ -1322,16 +1276,16 @@ ItemPtr Player::dropInventoryItem( Sapphire::Common::InventoryType storageId, ui
   return item;
 }
 
-void Player::addSoldItem( uint32_t itemId, uint8_t stackSize )
+void Player::addSoldItem( SoldItem sale )
 {
   if( m_soldItems.size() >= 10 )
     m_soldItems.pop_back();
-  m_soldItems.emplace_front( itemId, stackSize );
+  m_soldItems.emplace_front( std::move( sale ) );
 }
 
-std::deque< std::pair< uint32_t, uint8_t > >* Player::getSoldItems()
+std::deque< Player::SoldItem >& Player::getSoldItems()
 {
-  return &m_soldItems;
+  return m_soldItems;
 }
 
 void Player::clearSoldItems()
@@ -1367,16 +1321,7 @@ void Player::insertInventoryItem( Common::InventoryType type, uint16_t slot, con
 {
   updateContainer( type, slot, item );
 
-  auto seq = getNextInventorySequence();
-
-  auto slotUpdate = std::make_shared< UpdateInventorySlotPacket >( getId(), slot, type, *item, seq );
-  server().queueForPlayer( getCharacterId(), slotUpdate );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( getId() );
-  invTransFinPacket->data().contextId = seq;
-  invTransFinPacket->data().operationId = seq;
-  invTransFinPacket->data().operationType = Common::ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( getCharacterId(), invTransFinPacket );
+  sendItemChange( *this, type, slot, *item );
 }
 
 bool Player::findFirstItemWithId( uint32_t catalogId, Inventory::InventoryContainerPair& location, std::initializer_list< InventoryType > bags )

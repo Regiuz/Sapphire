@@ -588,8 +588,7 @@ void Sapphire::InstanceContent::sendDutyComplete()
       const auto& reward = m_instanceConfiguration->data().Reward;
       if( reward.BeginnerBonusExp )
       {
-        const auto exp = playerMgr().onGainExp( *player, reward.BeginnerBonusExp );
-        World::OfflineParty::creditQuest( *player, exp );
+        playerMgr().onGainExp( *player, reward.BeginnerBonusExp );
       }
       if( reward.BeginnerBonusGil )
         player->addCurrency( Common::CurrencyType::Gil, reward.BeginnerBonusGil );

@@ -89,7 +89,7 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
         continue;
 
       ++called;
-      if( !pMember->isAlive() || pMember->isInCombat() || companion.earnedLevel < condition.LevelMin ||
+      if( !pMember->isAlive() || pMember->isInCombat() || player.getLevel() < condition.LevelMin ||
           ( !undersized && pMember->getItemLevel() < condition.ItemLevel ) )
         continue;
       if( add( *pMember ) )

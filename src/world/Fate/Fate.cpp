@@ -11,7 +11,6 @@
 #include <WorldServer.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
-#include <xiv_offline/OfflineParty.h>
 #include <xiv_offline/OfflineRules.h>
 
 using namespace Sapphire;
@@ -169,7 +168,6 @@ namespace Sapphire::World
     };
     const auto exp = scale( config().exp, rules.fateExp );
     const auto gained = Manager::playerMgr().onGainExp( player, exp );
-    OfflineParty::creditFate( player, exp );
     auto award = [ & ]( Common::CurrencyType type, uint32_t amount ) -> uint32_t {
       if( !amount )
         return 0;
