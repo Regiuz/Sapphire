@@ -18,6 +18,26 @@ The offline smoke suite passed with the following changes on 18 December 2026.
 
 **Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. The Golems Begone tests seed the active objective because prerequisite quest 67191 is still unavailable. The second speech target comes from scene data and needs a live check.
 
+### Solo quest battle follow-up
+
+The [quest timelines](../data/encounterTimelines/questbattles) now cover the seven missing battles in section 3 and the five partial Conjurer and White Mage encounters. Comparing those twelve definitions with [actors.csv](capture-audit/actors.csv) gives 175 matching layouts, including allies and helpers. Each matches the recorded maximum HP and faction. Six new territory files supply the missing placements. The CSV and numbered findings below retain the original audit values.
+
+| Battle | Entry and objective | On success |
+| --- | --- | --- |
+| Familiar Faces (107) | Use /lookout at the two marked locations. Protect Ronu Vanu and Alphinaud through the airship reinforcements. | Scene 5, then turn in |
+| Destruction in the Name of Justice (114) | Rescue three distinct NPCs. Close the void gates and clear their surviving summons. | Scene 20, then turn in |
+| A Journey of Purification (115) | Protect Eschiva and the two guards. Clear the dark sprite and its beasts. | Return to the field at sequence 3 |
+| Hands of Healing (134) | Restore two wounded targets across scene 10001, then defeat the dragon and zombies. | Scene 24, then field sequence 5 |
+| Heart of the Forest (76) | The destination now offers the fight. Defend the Mother Tree. | Turn in |
+| Fire and Blood (109) | Fight Charibert and reinforcements with Hilda and Alphinaud. | Turn in |
+| An Illuminati Incident (112) | Keep Brayflox alive through the goblin waves. The bombs expire independently. | Return to the field at sequence 2 |
+
+Trial by Water now includes the three recorded groups and four allies. Trial by Wind and Like Mother, Like Daughter end on the taint objective. In Nature's Embrace and Seer Folly include the missing allies and timed adds. Tactical Planning already matched the captured layouts and was left unchanged.
+
+[QuestTests.cpp](../tests/xiv_offline/QuestTests.cpp) exercises failure, cleanup, retry, actor HP, quest sequence changes, prompt cancellation, and post-duty interactions. The timeline tests manipulate HP and advance the clock. Playtest damage, skill rotations, timing and scene playback with the client. The three failure-only recordings (76, 109, 112) do not establish the final objectives or victory scenes. Their success paths are inferred. Hands of Healing uses health thresholds to approximate the observed dragon returns.
+
+The tests seed active quests. The quest coverage export still lists missing prerequisite scripts for Fire and Blood (67532), Familiar Faces (67179), Destruction in the Name of Justice (67217), A Journey of Purification (67255), and Hands of Healing (67260). Golems Begone, which precedes An Illuminati Incident, also has a missing prerequisite (67191). No prerequisite checks were relaxed.
+
 ## 1. Combat and instance movement
 
 ### Send the defeat notification before granting EXP

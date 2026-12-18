@@ -103,7 +103,10 @@ namespace Sapphire::World::Tests
     auto scene = [ & ]( uint16_t id ) {
       events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
     };
-    if( gladiator || !waves.empty() )
+    const bool classBattle = battleId == 17 || battleId == 54 || battleId == 56 || battleId == 75;
+    const bool recordedIntro = classBattle || battleId == 16 || battleId == 76 || battleId == 107 || battleId == 109 ||
+                               battleId == 112 || battleId == 114 || battleId == 115 || battleId == 134;
+    if( gladiator || ( !waves.empty() && !recordedIntro ) )
       events.checkEvent( *pPlayer, director );
     else
       scene( 1 );
@@ -146,9 +149,12 @@ namespace Sapphire::World::Tests
       for( const auto& npc : definition.participants )
       {
         auto pNpc = pEncounter->getBNpc( npc.layoutId );
+        if( !pNpc && ( battleId == 114 || battleId == 115 ) )
+          pNpc = pBattle->getActiveBNpcByLayoutId( npc.layoutId );
         if( !pNpc || !checked.insert( npc.layoutId ).second )
           continue;
-        if( !pNpc->getMaxHp() || ( npc.hp && pNpc->getMaxHp() != npc.hp ) )
+        if( !pNpc->getMaxHp() || ( npc.hp && pNpc->getMaxHp() != npc.hp ) ||
+            ( definition.instanceOwned && pNpc->getDirectorId() != director ) )
         {
           Logger::error( "{} layout {} expected {} HP, got {}", key, npc.layoutId, npc.hp, pNpc->getMaxHp() );
           validStats = false;
@@ -178,7 +184,183 @@ namespace Sapphire::World::Tests
       return true;
     };
     advance();
-    if( !waves.empty() )
+    if( classBattle )
+    {
+      const auto boss = battleId == 17 ? 3796294 : battleId == 54 ? 4261180 : battleId == 56 ? 4250414 : 4293124;
+      if( !actor( boss ) || !actor( boss )->hateListHasActor( pPlayer ) )
+        return failed( __LINE__ );
+      if( wipe )
+      {
+        pPlayer->setHp( 0 );
+        pBattle->onUpdate( now + 1 );
+      }
+      else
+      {
+        for( int i = 0; i < 105; ++i )
+          advance( 1000 );
+        // The taint is the objective in Wind Trial and Like Mother, Like Daughter.
+        // Their captures end with several live adds.
+        if( battleId == 17 || battleId == 75 )
+          for( const auto& npc : definition.participants )
+            if( auto enemy = actor( npc.layoutId ); enemy && npc.type == Common::BNpcType::Enemy && npc.layoutId != boss )
+              enemy->setHp( 0 );
+        advance();
+        if( pBattle->getState() != Event::Director::DutyInProgress )
+          return failed( __LINE__ );
+        actor( boss )->setHp( 0 );
+        advance();
+      }
+    }
+    else if( battleId == 134 )
+    {
+      auto ether = actor( 5887863 );
+      if( !ether || ether->getHp() != 752 || !ether->isFriendly( *pPlayer ) || actor( 5888386 ) )
+        return failed( __LINE__ );
+      if( wipe )
+      {
+        ether->setHp( 0 );
+        advance();
+      }
+      else
+      {
+        for( auto percent : { 35, 75 } )
+        {
+          if( !defeat( { 5886546 } ) )
+            return failed( __LINE__ );
+          ether->setHp( 752 * percent );
+          advance();
+          if( !actor( 5886546 ) || !actor( 5886546 )->isAlive() ||
+              !defeat( { 5922857, 5922858, 5922859 } ) || actor( 5888386 ) )
+            return failed( __LINE__ );
+        }
+        ether->setHp( ether->getMaxHp() );
+        advance();
+        if( !pPlayer->getEvent( director ) || actor( 5888386 ) )
+          return failed( __LINE__ );
+        scene( 10001 );
+        advance();
+        ether = actor( 5888386 );
+        if( !ether || ether->getHp() != 752 || actor( 5887863 ) )
+          return failed( __LINE__ );
+        for( auto percent : { 15, 55 } )
+        {
+          ether->setHp( 752 * percent );
+          advance();
+          if( !defeat( { 5958840, 5911561, 5887861, 5887860, 5887859 } ) )
+            return failed( __LINE__ );
+        }
+        ether->setHp( 75199 );
+        advance();
+        if( actor( 5887930 ) || pBattle->getState() != Event::Director::DutyInProgress || !defeat( { 5886546 } ) )
+          return failed( __LINE__ );
+        ether->setHp( 75200 );
+        advance();
+        if( !defeat( { 5887930, 5888028 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( pBattle->getState() != Event::Director::DutyInProgress || !defeat( { 5886546 } ) )
+          return failed( __LINE__ );
+        advance();
+      }
+    }
+    else if( battleId == 114 )
+    {
+      if( !defeat( { 5874137, 5874136, 5874139 } ) )
+        return failed( __LINE__ );
+      advance();
+      advance();
+      advance( 10000 );
+      if( !actor( 5874291 ) || pEncounter->hasLivingSpawn( 5887399 ) )
+        return failed( __LINE__ );
+      advance( 1500 );
+      if( !pEncounter->hasLivingSpawn( 5887399 ) || !pEncounter->hasLivingSpawn( 5887400 ) )
+        return failed( __LINE__ );
+      if( wipe )
+      {
+        pPlayer->setHp( 0 );
+        pBattle->onUpdate( now + 1 );
+      }
+      else
+      {
+        actor( 5874291 )->setHp( 0 );
+        advance( 24000 );
+        if( !defeat( { 5874292, 5874290, 5874143 } ) )
+          return failed( __LINE__ );
+        advance();
+        if( actor( 5874590 ) )
+          return failed( __LINE__ );
+        size_t puddings = 0;
+        for( const auto& [ id, npc ] : pBattle->getBNpcs() )
+          if( npc->getLayoutId() == 5887399 || npc->getLayoutId() == 5887400 )
+          {
+            ++puddings;
+            npc->setHp( 0 );
+          }
+        if( puddings != 3 )
+          return failed( __LINE__ );
+        advance();
+        advance();
+        advance( 11500 );
+        if( !defeat( { 5874592, 5874591, 5874590, 5874296, 5874293 } ) )
+          return failed( __LINE__ );
+        for( auto layout : { 5887401, 5887402, 5887403 } )
+        {
+          auto gargoyle = pBattle->getActiveBNpcByLayoutId( layout );
+          if( !gargoyle )
+            return failed( __LINE__ );
+          gargoyle->setHp( 0 );
+        }
+        advance();
+      }
+    }
+    else if( battleId == 107 || battleId == 109 || battleId == 112 || battleId == 115 )
+    {
+      const auto protect = battleId == 107 ? 5862336 : battleId == 109 ? 5866565 : battleId == 112 ? 5886492 : 5867712;
+      if( !actor( protect ) || !actor( protect )->isFriendly( *pPlayer ) )
+        return failed( __LINE__ );
+      if( wipe )
+      {
+        actor( protect )->setHp( 0 );
+        advance();
+      }
+      else
+      {
+        for( int i = 0; i < 125; ++i )
+        {
+          advance( 1000 );
+          if( pBattle->getState() != Event::Director::DutyInProgress )
+            return failed( __LINE__ );
+          if( battleId == 112 && i == 50 && !actor( 5886511 ) )
+            return failed( __LINE__ );
+        }
+        if( battleId == 112 && actor( 5886511 ) )
+          return failed( __LINE__ );
+        for( const auto& npc : definition.participants )
+          if( auto enemy = actor( npc.layoutId ); enemy && npc.type == Common::BNpcType::Enemy )
+          {
+            if( !enemy->hateListHasActor( pPlayer ) )
+              return failed( __LINE__ );
+            enemy->setHp( 0 );
+          }
+        if( battleId == 115 )
+        {
+          advance();
+          if( pBattle->getState() != Event::Director::DutyInProgress )
+            return failed( __LINE__ );
+          size_t beasts = 0;
+          for( const auto& [ id, npc ] : pBattle->getBNpcs() )
+            if( npc->getTriggerOwnerId() == actor( 5867781 )->getId() )
+            {
+              ++beasts;
+              npc->setHp( 0 );
+            }
+          if( beasts != 8 )
+            return failed( __LINE__ );
+        }
+        advance();
+      }
+    }
+    else if( !waves.empty() )
     {
       size_t seen = 0;
       size_t allies = 0;
@@ -591,7 +773,7 @@ namespace Sapphire::World::Tests
     {
       if( pBattle->getState() != Event::Director::DutyFinished || !pPlayer->getEvent( director ) )
         return failed( __LINE__ );
-      if( waves.empty() )
+      if( ( waves.empty() && !recordedIntro ) || classBattle || battleId == 16 || battleId == 107 || battleId == 114 || battleId == 134 )
         scene( 60001 );
       // Exercise the completion callback without queuing a world transfer for the test player.
       if( !pPlayer->getEvent( director ) || !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != ( expectedSequence ? expectedSequence : entry + 1 ) )
@@ -599,7 +781,7 @@ namespace Sapphire::World::Tests
       events.eventFinish( *pPlayer, director, 1 );
     }
     pBattle->onLeaveTerritory( *pPlayer );
-    if( waves.empty() && !wipe && !grotto && !sultantree && !spirithold && !gladiator )
+    if( waves.empty() && !recordedIntro && !wipe && !grotto && !sultantree && !spirithold && !gladiator )
     {
       const uint16_t territory = copper ? 130 : inferno ? 146
                                                         : 148;
@@ -775,12 +957,21 @@ namespace Sapphire::World::Tests
       { 65592, 8, "LancersTrial", 1, 2, { { 3793627 }, { 3793628 }, { 3793632 } } },
       { 65975, 9, "RescueThibain", 1, 2, { { 3818776, 3818777 }, { 3818778, 3818779 } } },
       { 65975, 10, "ProofofMight", 2, 255, { { 4312452, 4312453 }, { 3818846 } } },
-      { 65628, 16, "TrialbyWater", 6, 7, { { 3875540, 3879109 }, { 4263967 } } },
-      { 65977, 17, "InNaturesEmbrace", 7, 255, { { 4273807, 4273810 }, { 3796294 } } },
-      { 65627, 54, "WindTrial", 4, 5, { { 4248510 }, { 4261180 } } },
+      { 65628, 16, "TrialbyWater", 6, 7, { { 3905947, 3879109, 3875540 }, { 4263967, 4263918, 4263917, 3905948 },
+                                            { 4263970, 4263936, 4263935, 4263934, 4263969 } } },
+      { 66620, 76, "HeartoftheForest", 1, 255, { { 4290111, 4290109, 4290106, 4290095, 4290094, 4290093 },
+          { 4292767, 4292766, 4292765 }, { 4292908, 4292907, 4292906 }, { 4290120, 4290117, 4290128, 4290126 } } },
+      { 67180, 107, "FamiliarFaces", 2, 255, {} },
+      { 67175, 109, "FireandBlood", 4, 255, {} },
+      { 67193, 112, "AnIlluminatiIncident", 1, 2, {} },
+      { 67218, 114, "DestructionintheNameofJustice", 5, 255, {} },
+      { 67256, 115, "AJourneyofPurification", 2, 3, {} },
+      { 67261, 134, "HandsofHealing", 4, 5, {} },
+      { 65977, 17, "InNaturesEmbrace", 7, 255, {} },
+      { 65627, 54, "WindTrial", 4, 5, {} },
       { 65592, 55, "LanceofDestiny", 5, 255, { { 4248928, 4248929 }, { 4248927 } } },
-      { 65976, 56, "LikeMotherLikeDaughter", 3, 4, { { 4249083, 4249087 }, { 4249132 } } },
-      { 66615, 75, "SeerFolly", 1, 255, { { 4293124 }, { 4293129, 4293131 }, { 4293151 } } },
+      { 65976, 56, "LikeMotherLikeDaughter", 3, 4, {} },
+      { 66615, 75, "SeerFolly", 1, 255, {} },
     };
     for( const auto& battle : training )
     {
@@ -1140,6 +1331,76 @@ namespace Sapphire::World::Tests
         events.checkEvent( *pPlayer, eventId );
       return played;
     };
+    // Resolve the actual field layouts and decline each solo battle twice.
+    struct BattlePrompt
+    {
+      uint32_t questId;
+      uint8_t sequence;
+      uint32_t layout;
+      uint16_t scene;
+    };
+    for( const auto& prompt : { BattlePrompt{ 66620, 1, 4307312, 3 }, BattlePrompt{ 67175, 4, 5864722, 14 },
+                                BattlePrompt{ 67193, 1, 5860084, 4 }, BattlePrompt{ 67256, 2, 5889990, 3 },
+                                BattlePrompt{ 67261, 4, 5890302, 13 }, BattlePrompt{ 67218, 5, 5854900, 15 } } )
+    {
+      quest = World::Quest( static_cast< uint16_t >( prompt.questId ), prompt.sequence, 0 );
+      for( int attempt = 0; attempt < 2; ++attempt )
+      {
+        const bool prelude = prompt.questId == 67218;
+        if( !interact( prompt.layout, prelude ? 14 : prompt.scene ) )
+        {
+          Logger::error( "Missing quest {} prompt at layout {}", prompt.questId, prompt.layout );
+          return false;
+        }
+        if( prelude )
+        {
+          auto event = pPlayer->getEvent( prompt.questId );
+          if( !event || !event->acceptsReturn( prompt.scene ) )
+            return false;
+          events.handleReturnEventScene( *pPlayer, prompt.questId, prompt.scene, 0, 1, { 0 } );
+        }
+        if( quest.getSeq() != prompt.sequence || pPlayer->getEvent( prompt.questId ) )
+          return false;
+      }
+    }
+    quest = World::Quest( 1644, 1, 0 );
+    const auto oldPosition = pPlayer->getPos();
+    const auto oldTerritory = pPlayer->getTerritoryTypeId();
+    auto lookout = [ & ]( uint8_t emote, uint16_t scene ) {
+      events.eventStart( *pPlayer, pPlayer->getId(), 67180, Event::EventHandler::Emote, 0, emote );
+      scripts.onEmote( *pPlayer, pPlayer->getId(), 67180, emote );
+      events.checkEvent( *pPlayer, 67180 );
+      auto event = pPlayer->getEvent( 67180 );
+      if( !scene )
+        return !event;
+      if( !event || !event->acceptsReturn( scene ) )
+      {
+        Logger::error( "Familiar Faces expected lookout scene {}", scene );
+        return false;
+      }
+      events.handleReturnEventScene( *pPlayer, 67180, scene, 0, 1, { 0 } );
+      return !pPlayer->getEvent( 67180 );
+    };
+    pPlayer->setTerritoryTypeId( 401 );
+    pPlayer->setPos( { -704.988f, -61.014f, 113.623f } );
+    if( !lookout( 11, 0 ) || !lookout( 22, 4 ) || quest.getSeq() != 2 || !lookout( 22, 0 ) )
+      return false;
+    pPlayer->setPos( { -761.805f, -37.771f, 77.626f } );
+    if( !lookout( 22, 10 ) || quest.getSeq() != 2 )
+      return false;
+    pPlayer->setTerritoryTypeId( oldTerritory );
+    pPlayer->setPos( oldPosition );
+    quest = World::Quest( 1720, 3, 0 );
+    if( !interact( 5890011, 15 ) || quest.getSeq() != 255 )
+      return false;
+    quest = World::Quest( 1725, 5, 0 );
+    if( !interact( 5890308, 21 ) || quest.getSeq() != 6 || !interact( 5890308, 24 ) || quest.getSeq() != 255 )
+      return false;
+    quest = World::Quest( 1657, 2, 0 );
+    if( !interact( 5860088, 7 ) || quest.getSeq() != 255 )
+      return false;
+    Logger::info( "Recorded solo battle prompts, retries and field follow-ups passed" );
+
     // Leia's Legacy reuses the first interview bit for Kuplu Kopo before and after the battle.
     quest = World::Quest( 161, 1, 0 );
     if( !interact( 1146387, 3 ) || !interact( 1146387, 3 ) || quest.getUI8AL() != 1 ||

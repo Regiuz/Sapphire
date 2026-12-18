@@ -10,35 +10,37 @@
   "actors": [
     {
       "id": 1,
-      "name": "Banemite1",
+      "name": "Rayao01",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4293124,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293115,
+      "hp": 2251,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "friendly": true
     },
     {
       "id": 2,
-      "name": "Lindwurm2",
+      "name": "Arun01",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
-      "layoutId": 4293129,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293116,
+      "hp": 2388,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "friendly": true
     },
     {
       "id": 3,
-      "name": "Lindwurm3",
+      "name": "Banemite",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
-      "layoutId": 4293131,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293124,
+      "hp": 6384,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -46,11 +48,107 @@
     },
     {
       "id": 4,
-      "name": "WaterSprite4",
+      "name": "1Rpt01",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293129,
+      "hp": 410,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "1Fly01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293133,
+      "hp": 70,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "1Fly02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Banemite"},
+      "layoutId": 4293134,
+      "hp": 70,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "2Rpt01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Slugs"},
+      "layoutId": 4293148,
+      "hp": 410,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "2Fly01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Slugs"},
+      "layoutId": 4293146,
+      "hp": 70,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "2Slug01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Slugs"},
+      "layoutId": 4293144,
+      "hp": 117,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "3Rpt01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "WaterSprite"},
+      "layoutId": 4293155,
+      "hp": 410,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "3Fly01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "WaterSprite"},
+      "layoutId": 4293153,
+      "hp": 70,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "3WaterErmnt01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "WaterSprite"},
       "layoutId": 4293151,
-      "hp": 0,
+      "hp": 164,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -74,41 +172,86 @@
               "instance": "duty",
               "function": "wave",
               "args": {
-                "event": "Wave1",
-                "engage": {"Banemite1": ["player"]}
+                "event": "Banemite",
+                "engage": {
+                  "Banemite": ["player", "Rayao01", "Arun01"],
+                  "1Rpt01": ["Rayao01", "player", "Arun01"],
+                  "1Fly01": ["Arun01", "player", "Rayao01"],
+                  "1Fly02": ["player", "Rayao01", "Arun01"],
+                  "Rayao01": ["Banemite", "1Rpt01", "1Fly01", "1Fly02"],
+                  "Arun01": ["1Rpt01", "1Fly01", "1Fly02", "Banemite"]
+                }
               }
             }
           }
         ],
         "onExit": [],
-        "schedules": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Rayao01 healing",
+            "description": "Rayao01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Rayao01", "targets": ["player", "Rayao01", "Arun01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "Arun01 healing",
+            "description": "Arun01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Arun01", "targets": ["player", "Rayao01", "Arun01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
         "triggers": [
           {
             "id": 1,
             "enabled": true,
             "condition": "allDefeated",
-            "paramData": {"actors": ["Banemite1"]},
+            "paramData": {"actors": ["Rayao01"]},
             "action": {
               "type": "fireTimepoint",
-              "timepoint": {
-                "type": "mechanic",
-                "startTime": 0,
-                "data": {
-                  "instance": "duty",
-                  "function": "wave",
-                  "args": {
-                    "event": "Wave2",
-                    "engage": {"Lindwurm2": ["player"], "Lindwurm3": ["player"]}
-                  }
-                }
-              }
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
             }
           },
           {
             "id": 2,
             "enabled": true,
             "condition": "allDefeated",
-            "paramData": {"actors": ["Lindwurm2", "Lindwurm3"]},
+            "paramData": {"actors": ["Arun01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 28000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -118,18 +261,24 @@
                   "instance": "duty",
                   "function": "wave",
                   "args": {
-                    "event": "Wave3",
-                    "engage": {"WaterSprite4": ["player"]}
+                    "event": "Slugs",
+                    "engage": {
+                      "2Rpt01": ["Rayao01", "player", "Arun01"],
+                      "2Fly01": ["Arun01", "player", "Rayao01"],
+                      "2Slug01": ["player", "Rayao01", "Arun01"],
+                      "Rayao01": ["2Rpt01", "2Fly01", "2Slug01"],
+                      "Arun01": ["2Fly01", "2Slug01", "2Rpt01"]
+                    }
                   }
                 }
               }
             }
           },
           {
-            "id": 3,
+            "id": 4,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["WaterSprite4"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 65000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -137,14 +286,52 @@
                 "startTime": 0,
                 "data": {
                   "instance": "duty",
-                  "function": "finish",
-                  "args": {"scene": 0}
+                  "function": "wave",
+                  "args": {
+                    "event": "WaterSprite",
+                    "engage": {
+                      "3Rpt01": ["player", "Rayao01", "Arun01"],
+                      "3Fly01": ["Rayao01", "player", "Arun01"],
+                      "3WaterErmnt01": ["Arun01", "player", "Rayao01"],
+                      "Rayao01": ["3Rpt01", "3Fly01", "3WaterErmnt01"],
+                      "Arun01": ["3Fly01", "3WaterErmnt01", "3Rpt01"]
+                    }
+                  }
                 }
               }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["Banemite", "1Rpt01", "1Fly01", "1Fly02", "2Rpt01", "2Fly01", "2Slug01", "3Rpt01", "3Fly01", "3WaterErmnt01"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 5}}}
             }
           }
         ]
       }
     ]
-  }
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 1422, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1423, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 11, "actionId": 697, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 11, "actionId": 701, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 40, "actionId": 381, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 40, "actionId": 1166, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 130, "actionId": 318, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 56, "actionId": 1016, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 11, "autoAttackId": 870, "range": 3},
+    {"nameId": 130, "autoAttackId": 870, "range": 3},
+    {"nameId": 201, "autoAttackId": 872, "range": 3},
+    {"nameId": 40, "autoAttackId": 872, "range": 3}
+  ]
 }

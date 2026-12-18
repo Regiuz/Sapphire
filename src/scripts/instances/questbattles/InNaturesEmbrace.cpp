@@ -25,7 +25,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
-    instance.setTimeline( "questbattles/InNaturesEmbrace", 0 );
+    instance.setTimeline( "questbattles/InNaturesEmbrace", 1 );
     instance.addEObj( "Blueflame", 2001709, 0, 4127684, 4, { 212.863602f, 76.055717f, -263.921509f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2001710, 4127721, 4127718, 5, { 243.772705f, 76.571930f, -296.237213f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -140,7 +140,7 @@ public:
 
   void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-    player.setPos( { 328.255f, 4.356f, -89.760f } );
+    player.setPos( { 319.147f, 4.355f, -82.162f } );
   }
 
   void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override

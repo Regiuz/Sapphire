@@ -291,6 +291,9 @@ namespace Sapphire::World::Encounter
     pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( invincibility ) );
     if( hp )
       pBNpc->setEncounterHp( hp );
+    // Healing objectives must already be wounded in the first spawn packet.
+    if( create && defined && it->initialHp )
+      pBNpc->setHp( it->initialHp );
     if( !pPos )
     {
       auto position = m_definition.spawnPositions.find( layoutId );
@@ -360,6 +363,22 @@ namespace Sapphire::World::Encounter
       if( actor.layoutId == layout )
         return actor.onDefeat;
     return {};
+  }
+
+  bool Encounter::hasLivingSpawn( uint32_t layoutId ) const
+  {
+    for( const auto& [ key, slots ] : m_spawnSlots )
+    {
+      if( key.second != layoutId )
+        continue;
+      for( auto id : slots )
+      {
+        auto pChild = m_pTeri->getActiveBNpcByEntityId( id );
+        if( pChild && pChild->isAlive() && pChild->getTriggerOwnerId() == key.first )
+          return true;
+      }
+    }
+    return false;
   }
 
   void Encounter::spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner )
@@ -434,6 +453,8 @@ namespace Sapphire::World::Encounter
       if( it->hp )
         pChild->setEncounterHp( it->hp );
       pChild->setFateId( m_definition.fate.id );
+      if( m_definition.instanceOwned && m_pDirector )
+        pChild->setDirectorId( m_pDirector->getDirectorId() );
       pChild->resetFlags( it->flags );
       m_pTeri->pushActor( pChild );
       slots[ slot ] = pChild->getId();

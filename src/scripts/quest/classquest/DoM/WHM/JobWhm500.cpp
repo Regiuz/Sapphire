@@ -88,13 +88,13 @@ public:
       }
       case Eobject0:
       {
+        if( quest.getSeq() != Seq1 )
+          break;
         eventMgr().eventActionStart(
                 player, getId(), EventActionQuietLong,
-                [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                  //TODO: Selecting "Procede" causes the game to fade out, so if we don't send the player to an instance it soft-locks them.
-                  //Scene00003( quest, player );
-                  Scene00002( quest, player );//Empty Scene used as temporary solution
-                  
+                [ this ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
+                  if( auto current = player.getQuest( eventId ); current && current->getSeq() == Seq1 )
+                    Scene00003( *current, player );
                 },
                 nullptr, 0 );
         break;
@@ -135,20 +135,6 @@ private:
 
   //////////////////////////////////////////////////////////////////////
 
-  void Scene00002( World::Quest& quest, Entity::Player& player )
-  {
-    eventMgr().playQuestScene( player, getId(), 2, NONE, bindSceneReturn( &JobWhm500::Scene00002Return ) );
-  }
-
-  void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
-  {
-    playerMgr().sendUrgent( player, "QuestBattle content is currently broken. The fight has been skipped for you." );
-    quest.setSeq( SeqFinish );
-    eventMgr().sendEventNotice( player, getId(), 0, 0 );
-  }
-
-  //////////////////////////////////////////////////////////////////////
-
   void Scene00003( World::Quest& quest, Entity::Player& player )
   {
     eventMgr().playQuestScene( player, getId(), 3, HIDE_HOTBAR, bindSceneReturn( &JobWhm500::Scene00003Return ) );
@@ -156,9 +142,9 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if (result.getResult(0) == 1) {
-      //TODO: QuestBattle content
-
+    if( quest.getSeq() == Seq1 && result.errorCode == Common::EVENT_SCENE_SUCCESS &&
+        result.numOfResults && result.getResult( 0 ) == 1 )
+    {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 
       eventMgr().eventFinish( player, result.eventId, 0 );

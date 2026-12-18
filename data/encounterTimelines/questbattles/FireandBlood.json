@@ -1,0 +1,290 @@
+{
+  "version": 31,
+  "key": "FireandBlood",
+  "name": "Fire and Blood",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Alphinaud",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5866564,
+      "hp": 34207,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Hilda",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5866565,
+      "hp": 34207,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "P1Charibert",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5866560,
+      "hp": 91265,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "P1ZakoGen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5866561,
+      "hp": 5746,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "P1ZakoJu1",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5866562,
+      "hp": 6841,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "P1ZakoJu2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Charibert"},
+      "layoutId": 5877278,
+      "hp": 6841,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "P2CZakoKen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "TempleKnights"},
+      "layoutId": 5866569,
+      "hp": 9167,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "P2CZakoYari",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "TempleKnights"},
+      "layoutId": 5866568,
+      "hp": 7936,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "P2BZakoKen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "TempleKnights"},
+      "layoutId": 5866572,
+      "hp": 9167,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "P2BZakoYari",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "TempleKnights"},
+      "layoutId": 5866571,
+      "hp": 7936,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "P2AZakoJu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "TempleKnights"},
+      "layoutId": 5875773,
+      "hp": 5746,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Fire and Blood",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Charibert",
+                "engage": {
+                  "P1Charibert": ["player", "Alphinaud", "Hilda"],
+                  "P1ZakoGen": ["Alphinaud", "player", "Hilda"],
+                  "P1ZakoJu1": ["Hilda", "player", "Alphinaud"],
+                  "P1ZakoJu2": ["player", "Alphinaud", "Hilda"],
+                  "Alphinaud": ["P1Charibert", "P1ZakoGen", "P1ZakoJu1", "P1ZakoJu2"],
+                  "Hilda": ["P1ZakoGen", "P1ZakoJu1", "P1ZakoJu2", "P1Charibert"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Alphinaud healing",
+            "description": "Alphinaud healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Alphinaud", "targets": ["player", "Alphinaud", "Hilda"], "belowPercent": 70, "actionId": 190}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Alphinaud"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Hilda"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 71000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "TempleKnights",
+                    "engage": {
+                      "P2CZakoKen": ["Alphinaud", "player", "Hilda"],
+                      "P2CZakoYari": ["Hilda", "player", "Alphinaud"],
+                      "P2BZakoKen": ["player", "Alphinaud", "Hilda"],
+                      "P2BZakoYari": ["Alphinaud", "player", "Hilda"],
+                      "P2AZakoJu": ["Hilda", "player", "Alphinaud"],
+                      "Alphinaud": ["P2CZakoKen", "P2CZakoYari", "P2BZakoKen", "P2BZakoYari", "P2AZakoJu"],
+                      "Hilda": ["P2CZakoYari", "P2BZakoKen", "P2BZakoYari", "P2AZakoJu", "P2CZakoKen"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "P1Charibert",
+                "P1ZakoGen",
+                "P1ZakoJu1",
+                "P1ZakoJu2",
+                "P2CZakoKen",
+                "P2CZakoYari",
+                "P2BZakoKen",
+                "P2BZakoYari",
+                "P2AZakoJu"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 4142, "actionId": 3791, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 2077, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4143, "actionId": 141, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4130, "actionId": 163, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4144, "actionId": 2866, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 2080, "actionId": 477, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 2076, "actionId": 9, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 4142, "autoAttackId": 966, "range": 3},
+    {"nameId": 4144, "autoAttackId": 873, "range": 20},
+    {"nameId": 2080, "autoAttackId": 871, "range": 3},
+    {"nameId": 2076, "autoAttackId": 870, "range": 3}
+  ]
+}

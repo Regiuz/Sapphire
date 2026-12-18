@@ -1,0 +1,409 @@
+{
+  "version": 31,
+  "key": "DestructionintheNameofJustice",
+  "name": "Destruction in the Name of Justice",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "P1BlmA02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Mages"},
+      "layoutId": 5874137,
+      "hp": 6810,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "P1BlmA01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Mages"},
+      "layoutId": 5874136,
+      "hp": 6810,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "P1BlmB01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Mages"},
+      "layoutId": 5874139,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "P2Gate02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Puddings"},
+      "layoutId": 5874292,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P2Gate02",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P2Purin02",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [
+                {"type": "bNpcSpawner", "startTime": 11000, "data": {"spawnActor": "P2Purin02", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 34000, "data": {"spawnActor": "P2Purin02", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 64000, "data": {"spawnActor": "P2Purin02", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 94000, "data": {"spawnActor": "P2Purin02", "count": 1, "maxCount": 4}}
+              ]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "P2Gate01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Puddings"},
+      "layoutId": 5874291,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P2Gate01",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P2Purin01",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [
+                {"type": "bNpcSpawner", "startTime": 11000, "data": {"spawnActor": "P2Purin01", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 34000, "data": {"spawnActor": "P2Purin01", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 64000, "data": {"spawnActor": "P2Purin01", "count": 1, "maxCount": 4}},
+                {"type": "bNpcSpawner", "startTime": 94000, "data": {"spawnActor": "P2Purin01", "count": 1, "maxCount": 4}}
+              ]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "P2BlmB02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Puddings"},
+      "layoutId": 5874290,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "P2BlmB01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Puddings"},
+      "layoutId": 5874143,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "P3Gate03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gargoyles"},
+      "layoutId": 5874592,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P3Gate03",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P3Gargoyle03",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [{"type": "bNpcSpawner", "startTime": 11000, "data": {"spawnActor": "P3Gargoyle03", "count": 1, "maxCount": 1}}]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "P3Gate02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gargoyles"},
+      "layoutId": 5874591,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P3Gate02",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P3Gargoyle02",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [{"type": "bNpcSpawner", "startTime": 11000, "data": {"spawnActor": "P3Gargoyle02", "count": 1, "maxCount": 1}}]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "P3Gate01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gargoyles"},
+      "layoutId": 5874590,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P3Gate01",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P3Gargoyle01",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [{"type": "bNpcSpawner", "startTime": 11000, "data": {"spawnActor": "P3Gargoyle01", "count": 1, "maxCount": 1}}]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "P3BlmB01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gargoyles"},
+      "layoutId": 5874296,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "P3BlmA01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gargoyles"},
+      "layoutId": 5874293,
+      "hp": 6810,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "P2Purin01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5887399,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "P2Purin02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5887400,
+      "hp": 4202,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "P3Gargoyle01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5887401,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "P3Gargoyle02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5887402,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "P3Gargoyle03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5887403,
+      "hp": 3043,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Destruction in the Name of Justice",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {"event": "Mages", "engage": {"P1BlmA02": ["player"], "P1BlmA01": ["player"], "P1BlmB01": ["player"]}}
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["P1BlmA02", "P1BlmA01", "P1BlmB01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Puddings",
+                    "engage": {"P2Gate02": ["player"], "P2Gate01": ["player"], "P2BlmB02": ["player"], "P2BlmB01": ["player"]}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["P2Gate02", "P2Gate01", "P2BlmB02", "P2BlmB01"], "summons": ["P2Purin01", "P2Purin02"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Gargoyles",
+                    "engage": {"P3Gate03": ["player"], "P3Gate02": ["player"], "P3Gate01": ["player"], "P3BlmB01": ["player"], "P3BlmA01": ["player"]}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["P3Gate03", "P3Gate02", "P3Gate01", "P3BlmB01", "P3BlmA01"],
+              "summons": ["P3Gargoyle01", "P3Gargoyle02", "P3Gargoyle03"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 20}}}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 4173, "actionId": 144, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4174, "actionId": 152, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4174, "actionId": 141, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4173, "actionId": 141, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4173, "actionId": 152, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4175, "actionId": 416, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4176, "actionId": 739, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [{"nameId": 4175, "autoAttackId": 872, "range": 3}, {"nameId": 4176, "autoAttackId": 870, "range": 3}]
+}

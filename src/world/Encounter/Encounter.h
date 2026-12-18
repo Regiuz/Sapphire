@@ -193,6 +193,7 @@ namespace Sapphire::World::Encounter
     bool reserveLayout{ false };
     FateDefeat onDefeat;
     bool priorityTarget{ false };
+    uint32_t initialHp{ 0 };
   };
 
   struct EncounterWave {
@@ -344,6 +345,7 @@ namespace Sapphire::World::Encounter
                                       const Common::Vector3* pPos = nullptr, float rot = 0.f );
     FateDefeat onParticipantDefeated( Entity::BNpc& npc );
     void spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner );
+    bool hasLivingSpawn( uint32_t layoutId ) const;
     void notifyEvent( const std::string& event, Entity::CharaPtr pInstigator = nullptr );
     void removeBNpc( uint32_t layoutId );
 

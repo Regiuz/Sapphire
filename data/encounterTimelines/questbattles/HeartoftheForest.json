@@ -1,0 +1,478 @@
+{
+  "version": 31,
+  "key": "HeartoftheForest",
+  "name": "Heart of the Forest",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Arun01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290083,
+      "hp": 16251,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Rayao01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290082,
+      "hp": 16251,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Atowa01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290072,
+      "hp": 16251,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "MotherTree",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290091,
+      "hp": 54120,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 5,
+      "name": "1Crab03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290111,
+      "hp": 642,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "1Crab01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290109,
+      "hp": 642,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "1Crab02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290106,
+      "hp": 642,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "1Trent03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290095,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "1Trent02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290094,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "1Trent01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treants"},
+      "layoutId": 4290093,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "2Otyu03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ochu"},
+      "layoutId": 4292767,
+      "hp": 1361,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "2Otyu01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ochu"},
+      "layoutId": 4292766,
+      "hp": 1361,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "2Otyu02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ochu"},
+      "layoutId": 4292765,
+      "hp": 1361,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "3Trent03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ancients"},
+      "layoutId": 4292908,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "3Trent02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ancients"},
+      "layoutId": 4292907,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "3Trent01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Ancients"},
+      "layoutId": 4292906,
+      "hp": 861,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "3TreeAnger03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Anger"},
+      "layoutId": 4290120,
+      "hp": 138,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "3TreeAnger01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Anger"},
+      "layoutId": 4290117,
+      "hp": 138,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "3TreeAnger10",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Anger"},
+      "layoutId": 4290128,
+      "hp": 138,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "3TreeAnger08",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Anger"},
+      "layoutId": 4290126,
+      "hp": 138,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Heart of the Forest",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Treants",
+                "engage": {
+                  "1Crab03": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                  "1Crab01": ["Arun01", "player", "Rayao01", "Atowa01"],
+                  "1Crab02": ["Rayao01", "player", "Arun01", "Atowa01"],
+                  "1Trent03": ["Atowa01", "player", "Arun01", "Rayao01"],
+                  "1Trent02": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                  "1Trent01": ["Arun01", "player", "Rayao01", "Atowa01"],
+                  "Arun01": ["1Crab03", "1Crab01", "1Crab02", "1Trent03", "1Trent02", "1Trent01"],
+                  "Rayao01": ["1Crab01", "1Crab02", "1Trent03", "1Trent02", "1Trent01", "1Crab03"],
+                  "Atowa01": ["1Crab02", "1Trent03", "1Trent02", "1Trent01", "1Crab03", "1Crab01"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Arun01 healing",
+            "description": "Arun01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Arun01", "targets": ["player", "Arun01", "Rayao01", "Atowa01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "Rayao01 healing",
+            "description": "Rayao01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Rayao01", "targets": ["player", "Arun01", "Rayao01", "Atowa01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "name": "Atowa01 healing",
+            "description": "Atowa01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Atowa01", "targets": ["player", "Arun01", "Rayao01", "Atowa01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["MotherTree"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["1Crab03", "1Crab01", "1Crab02", "1Trent03", "1Trent02", "1Trent01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Ochu",
+                    "engage": {
+                      "2Otyu03": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "2Otyu01": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "2Otyu02": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "Arun01": ["2Otyu03", "2Otyu01", "2Otyu02"],
+                      "Rayao01": ["2Otyu01", "2Otyu02", "2Otyu03"],
+                      "Atowa01": ["2Otyu02", "2Otyu03", "2Otyu01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["2Otyu03", "2Otyu01", "2Otyu02"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Ancients",
+                    "engage": {
+                      "3Trent03": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "3Trent02": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "3Trent01": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "Arun01": ["3Trent03", "3Trent02", "3Trent01"],
+                      "Rayao01": ["3Trent02", "3Trent01", "3Trent03"],
+                      "Atowa01": ["3Trent01", "3Trent03", "3Trent02"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["3Trent03", "3Trent02", "3Trent01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Anger",
+                    "engage": {
+                      "3TreeAnger03": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "3TreeAnger01": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "3TreeAnger10": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "3TreeAnger08": ["MotherTree", "player", "Arun01", "Rayao01", "Atowa01"],
+                      "Arun01": ["3TreeAnger03", "3TreeAnger01", "3TreeAnger10", "3TreeAnger08"],
+                      "Rayao01": ["3TreeAnger01", "3TreeAnger10", "3TreeAnger08", "3TreeAnger03"],
+                      "Atowa01": ["3TreeAnger10", "3TreeAnger08", "3TreeAnger03", "3TreeAnger01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["3TreeAnger03", "3TreeAnger01", "3TreeAnger10", "3TreeAnger08"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 0, "requireAlive": "MotherTree"}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 1452, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1422, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1423, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1927, "actionId": 440, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1929, "actionId": 907, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1451, "actionId": 1341, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 213, "actionId": 1308, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 1927, "autoAttackId": 872, "range": 3},
+    {"nameId": 1929, "autoAttackId": 870, "range": 3},
+    {"nameId": 213, "autoAttackId": 872, "range": 3}
+  ]
+}

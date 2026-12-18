@@ -22,6 +22,9 @@ public:
       return;
 
     auto pPlayer = pBattle->getPlayerPtr();
+    if( args.contains( "alsoSpawn" ) )
+      for( const auto& event : args.at( "alsoSpawn" ) )
+        pEncounter->notifyEvent( event.get< std::string >(), pPlayer );
     pEncounter->notifyEvent( args.at( "event" ).get< std::string >(), pPlayer );
 
     // Resolve both sides after the whole wave has spawned. A reinforcement can

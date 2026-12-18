@@ -1,0 +1,392 @@
+{
+  "version": 31,
+  "key": "FamiliarFaces",
+  "name": "Familiar Faces",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Alphinaud",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862338,
+      "hp": 57058,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "RonuVanu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862336,
+      "hp": 16092,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "CenturioBoss",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862331,
+      "hp": 34207,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Sword0102",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862332,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Sword0103",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862333,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Sword0104",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862334,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Magic0105",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Centurion"},
+      "layoutId": 5862335,
+      "hp": 3981,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Carbuncle",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Summon"},
+      "layoutId": 5878644,
+      "hp": 13683,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 9,
+      "name": "Airship0201",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Airship"},
+      "layoutId": 5864438,
+      "hp": 28460,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Sword0202",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Airship"},
+      "layoutId": 5864439,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Sword0203",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Airship"},
+      "layoutId": 5864440,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Sword0204",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Airship"},
+      "layoutId": 5864441,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Magic0205",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Airship"},
+      "layoutId": 5864442,
+      "hp": 3981,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Sword0301",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Reinforcements"},
+      "layoutId": 5864443,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Sword0302",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Reinforcements"},
+      "layoutId": 5864444,
+      "hp": 6033,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Familiar Faces",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Centurion",
+                "engage": {
+                  "CenturioBoss": ["player", "Alphinaud"],
+                  "Sword0102": ["RonuVanu", "player", "Alphinaud"],
+                  "Sword0103": ["Alphinaud", "player"],
+                  "Sword0104": ["player", "Alphinaud"],
+                  "Magic0105": ["RonuVanu", "player", "Alphinaud"],
+                  "Alphinaud": ["CenturioBoss", "Sword0102", "Sword0103", "Sword0104", "Magic0105"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Alphinaud healing",
+            "description": "Alphinaud healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Alphinaud", "targets": ["player", "RonuVanu", "Alphinaud", "Carbuncle"], "belowPercent": 70, "actionId": 190}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["RonuVanu"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Alphinaud"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 34000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {"event": "Summon", "engage": {"Carbuncle": ["CenturioBoss", "Sword0102", "Sword0103", "Sword0104", "Magic0105"]}}
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 54000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Airship",
+                    "engage": {
+                      "Airship0201": ["player", "Alphinaud", "Carbuncle"],
+                      "Sword0202": ["Alphinaud", "player", "Carbuncle"],
+                      "Sword0203": ["Carbuncle", "player", "Alphinaud"],
+                      "Sword0204": ["player", "Alphinaud", "Carbuncle"],
+                      "Magic0205": ["Alphinaud", "player", "Carbuncle"],
+                      "Alphinaud": ["Airship0201", "Sword0202", "Sword0203", "Sword0204", "Magic0205"],
+                      "Carbuncle": ["Sword0202", "Sword0203", "Sword0204", "Magic0205", "Airship0201"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 93000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Reinforcements",
+                    "engage": {
+                      "Sword0301": ["Alphinaud", "player", "Carbuncle"],
+                      "Sword0302": ["player", "Alphinaud", "Carbuncle"],
+                      "Alphinaud": ["Sword0301", "Sword0302"],
+                      "Carbuncle": ["Sword0302", "Sword0301"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 6,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "CenturioBoss",
+                "Sword0102",
+                "Sword0103",
+                "Sword0104",
+                "Magic0105",
+                "Airship0201",
+                "Sword0202",
+                "Sword0203",
+                "Sword0204",
+                "Magic0205",
+                "Sword0301",
+                "Sword0302"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 5, "requireAlive": "RonuVanu"}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 4148, "actionId": 9, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4148, "actionId": 11, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 2234, "actionId": 9, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 2234, "actionId": 11, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4147, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4130, "actionId": 163, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4145, "actionId": 4007, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4145, "actionId": 4790, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4149, "actionId": 4368, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 4148, "autoAttackId": 870, "range": 3},
+    {"nameId": 2234, "autoAttackId": 870, "range": 3},
+    {"nameId": 4145, "autoAttackId": 870, "range": 3},
+    {"nameId": 4149, "autoAttackId": 872, "range": 3}
+  ]
+}

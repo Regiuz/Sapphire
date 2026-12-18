@@ -40,7 +40,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
-    instance.setTimeline( "questbattles/SeerFolly", 0 );
+    instance.setTimeline( "questbattles/SeerFolly", 1 );
     instance.addEObj( "unknown_0", 2005192, 5760474, 5766960, 4, { -51.493111f, 0.309087f, 71.436897f }, 1.000000f, -0.000006f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138425, 4138424, 5, { -51.452221f, -36.919319f, 313.645203f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -212,7 +212,7 @@ public:
 
   void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-    player.setPos( { -292.584f, 20.138f, 137.314f } );
+    player.setPos( { -284.579f, 19.839f, 119.847f } );
   }
 
   void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override

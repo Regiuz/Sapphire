@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class FamiliarFaces : public Sapphire::ScriptAPI::QuestBattleScript
+class FamiliarFaces : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_COMPANION_ALPHINAUD = 5862338;
@@ -43,11 +42,12 @@ private:
   static constexpr auto BNPCSTATE_SCARED = 123;
 
 public:
-  FamiliarFaces() : Sapphire::ScriptAPI::QuestBattleScript( 107 )
+  FamiliarFaces() : TimelineQuestBattle( 107, "FamiliarFaces", { -763.013f, -36.556f, 55.739f }, 2, 255, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "ClanHuntboard", 2005909, 5863338, 5892509, 4, { 73.908386f, 24.322830f, 22.067520f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_0", 2000608, 5105673, 5836320, 4, { 84.499992f, 24.124950f, 22.859011f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2000608, 5048108, 5836321, 4, { 97.900009f, 24.465071f, -4.244444f }, 1.000000f, 0.000000f, 0); 

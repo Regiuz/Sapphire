@@ -322,6 +322,11 @@ namespace Sapphire::World::Encounter
         def.spawnPositions.emplace( npc.layoutId, point( binding.at( "position" ) ) );
       if( !def.ambient || actor.at( "hp" ) != 0 )
         npc.hp = positive( actor.at( "hp" ) );
+      if( actor.contains( "initialHp" ) )
+      {
+        npc.initialHp = positive( actor.at( "initialHp" ) );
+        require( npc.initialHp <= npc.hp, "Initial HP exceeds actor maximum" );
+      }
       npc.spawnEvent = binding.value( "spawnEvent", std::string{} );
       npc.despawnEvent = binding.value( "despawnEvent", std::string{} );
       npc.targetInstigator = binding.value( "targetInstigator", false );

@@ -1,7 +1,7 @@
 {
   "version": 31,
   "key": "LikeMotherLikeDaughter",
-  "name": "Like Mother Like Daughter",
+  "name": "Like Mother, Like Daughter",
   "arena": {"type": "territory"},
   "completion": {"type": "ambient"},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
@@ -10,35 +10,173 @@
   "actors": [
     {
       "id": 1,
-      "name": "MudPie1",
+      "name": "Wulfiue",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4249083,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249072,
+      "hp": 1063,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "friendly": true
     },
     {
       "id": 2,
-      "name": "MudPie2",
+      "name": "Nolanel",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4249087,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249073,
+      "hp": 1221,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Joacin",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249074,
+      "hp": 1387,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "Prin101",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249083,
+      "hp": 455,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
-      "id": 3,
-      "name": "MudPiePrincess3",
+      "id": 5,
+      "name": "Prin102",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249087,
+      "hp": 455,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Prin103",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4249088,
+      "hp": 455,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "TaintedEarth",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "MudPies"},
+      "layoutId": 4250414,
+      "hp": 2278,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Tree201",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treant"},
+      "layoutId": 4249097,
+      "hp": 949,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Yamane201",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Treant"},
+      "layoutId": 4249106,
+      "hp": 267,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "ElementalThunder",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Elementals"},
+      "layoutId": 4249116,
+      "hp": 1899,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 11,
+      "name": "ElementalWind",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Elementals"},
+      "layoutId": 4249117,
+      "hp": 1899,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 12,
+      "name": "ElementalWater",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Elementals"},
+      "layoutId": 4249119,
+      "hp": 1899,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 13,
+      "name": "Tree301",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Elementals"},
+      "layoutId": 4250514,
+      "hp": 949,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "MudPiePrincess",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Princess"},
       "layoutId": 4249132,
-      "hp": 0,
+      "hp": 2013,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -53,7 +191,7 @@
     "phases": [
       {
         "id": 1,
-        "name": "Like Mother Like Daughter",
+        "name": "Like Mother, Like Daughter",
         "onEnter": [
           {
             "type": "mechanic",
@@ -62,20 +200,124 @@
               "instance": "duty",
               "function": "wave",
               "args": {
-                "event": "Wave1",
-                "engage": {"MudPie1": ["player"], "MudPie2": ["player"]}
+                "event": "MudPies",
+                "engage": {
+                  "Prin101": ["Wulfiue", "player", "Nolanel", "Joacin"],
+                  "Prin102": ["Nolanel", "player", "Wulfiue", "Joacin"],
+                  "Prin103": ["Joacin", "player", "Wulfiue", "Nolanel"],
+                  "TaintedEarth": ["Wulfiue", "player", "Nolanel", "Joacin"],
+                  "Wulfiue": ["Prin101", "Prin102", "Prin103", "TaintedEarth"],
+                  "Nolanel": ["Prin102", "Prin103", "TaintedEarth", "Prin101"],
+                  "Joacin": ["Prin103", "TaintedEarth", "Prin101", "Prin102"]
+                }
               }
             }
           }
         ],
         "onExit": [],
-        "schedules": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Wulfiue healing",
+            "description": "Wulfiue healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Wulfiue", "targets": ["player", "Wulfiue", "Nolanel", "Joacin"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "Nolanel healing",
+            "description": "Nolanel healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Nolanel", "targets": ["player", "Wulfiue", "Nolanel", "Joacin"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "name": "Joacin healing",
+            "description": "Joacin healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Joacin", "targets": ["player", "Wulfiue", "Nolanel", "Joacin"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "ElementalWind healing",
+            "description": "ElementalWind healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "ElementalWind", "targets": ["player", "Wulfiue", "Nolanel", "Joacin"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "name": "ElementalWater healing",
+            "description": "ElementalWater healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "ElementalWater", "targets": ["player", "Wulfiue", "Nolanel", "Joacin"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
         "triggers": [
           {
             "id": 1,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["MudPie1", "MudPie2"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 30000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -85,8 +327,14 @@
                   "instance": "duty",
                   "function": "wave",
                   "args": {
-                    "event": "Wave2",
-                    "engage": {"MudPiePrincess3": ["player"]}
+                    "event": "Treant",
+                    "engage": {
+                      "Tree201": ["Nolanel", "player", "Wulfiue", "Joacin"],
+                      "Yamane201": ["player", "Wulfiue", "Nolanel", "Joacin"],
+                      "Wulfiue": ["Tree201", "Yamane201"],
+                      "Nolanel": ["Yamane201", "Tree201"],
+                      "Joacin": ["Tree201", "Yamane201"]
+                    }
                   }
                 }
               }
@@ -95,8 +343,8 @@
           {
             "id": 2,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["MudPiePrincess3"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 45000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -104,14 +352,80 @@
                 "startTime": 0,
                 "data": {
                   "instance": "duty",
-                  "function": "finish",
-                  "args": {"scene": 0}
+                  "function": "wave",
+                  "args": {
+                    "event": "Elementals",
+                    "engage": {
+                      "Tree301": ["player", "Wulfiue", "Nolanel", "Joacin", "ElementalThunder", "ElementalWind", "ElementalWater"],
+                      "Wulfiue": ["Tree301"],
+                      "Nolanel": ["Tree301"],
+                      "Joacin": ["Tree301"],
+                      "ElementalThunder": ["Tree301"],
+                      "ElementalWind": ["Tree301"],
+                      "ElementalWater": ["Tree301"]
+                    }
+                  }
                 }
               }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 79000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Princess",
+                    "engage": {
+                      "MudPiePrincess": ["player", "Wulfiue", "Nolanel", "Joacin", "ElementalThunder", "ElementalWind", "ElementalWater"],
+                      "Wulfiue": ["MudPiePrincess"],
+                      "Nolanel": ["MudPiePrincess"],
+                      "Joacin": ["MudPiePrincess"],
+                      "ElementalThunder": ["MudPiePrincess"],
+                      "ElementalWind": ["MudPiePrincess"],
+                      "ElementalWater": ["MudPiePrincess"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["TaintedEarth"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 7}}}
             }
           }
         ]
       }
     ]
-  }
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 1426, "actionId": 121, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1919, "actionId": 416, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1920, "actionId": 440, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1921, "actionId": 373, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 117, "actionId": 144, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 115, "actionId": 121, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 56, "actionId": 1016, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 1919, "autoAttackId": 970, "range": 3},
+    {"nameId": 1920, "autoAttackId": 872, "range": 3},
+    {"nameId": 1921, "autoAttackId": 872, "range": 3},
+    {"nameId": 1923, "autoAttackId": 970, "range": 3}
+  ]
 }

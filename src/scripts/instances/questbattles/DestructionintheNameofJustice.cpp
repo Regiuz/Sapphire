@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class DestructionintheNameofJustice : public Sapphire::ScriptAPI::QuestBattleScript
+class DestructionintheNameofJustice : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_P1_BLM_A_01 = 5874136;
@@ -39,11 +38,12 @@ private:
   static constexpr auto LOC_ACTION_2 = 1014;
 
 public:
-  DestructionintheNameofJustice() : Sapphire::ScriptAPI::QuestBattleScript( 114 )
+  DestructionintheNameofJustice() : TimelineQuestBattle( 114, "DestructionintheNameofJustice", { -70.082f, 98.045f, 203.262f }, 5, 255, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Suspiciousfootprints", 2005711, 0, 5888470, 4, { 82.444458f, 107.886101f, -169.604095f }, 1.000000f, 0.000048f, 0); 
     instance.addEObj( "Suspiciousfootprints_1", 2005712, 0, 5888471, 4, { 64.984627f, 117.230598f, -261.106598f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Suspiciousfootprints_2", 2005713, 0, 5888472, 4, { 82.783508f, 122.409897f, -337.033386f }, 1.000000f, 0.000000f, 0); 

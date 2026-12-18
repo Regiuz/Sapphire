@@ -50,6 +50,20 @@ namespace Sapphire::World::Encounter
         throw std::invalid_argument( "allDefeated requires battle NPCs" );
       m_layouts.push_back( actor.getLayoutId() );
     }
+
+    // Killing a summoner early prevents future spawns. Only existing summons
+    // need to be defeated, including multiple copies of the same layout.
+    const auto& params = json.at( "paramData" );
+    if( params.contains( "summons" ) )
+    {
+      for( const auto& name : params.at( "summons" ).get< std::vector< std::string > >() )
+      {
+        const auto& actor = actors.at( name );
+        if( actor.getType() != TimelineActorType::BattleNpc || !actor.m_spawnTemplate )
+          throw std::invalid_argument( "allDefeated summons require spawn templates" );
+        m_summons.push_back( actor.getLayoutId() );
+      }
+    }
   }
 
   bool ConditionAllDefeated::isConditionMet( PhaseState& state, TimelinePack& pack, EncounterPtr pEncounter, uint64_t time ) const
@@ -61,6 +75,9 @@ namespace Sapphire::World::Encounter
       if( !pNpc || pNpc->isAlive() )
         return false;
     }
+    for( auto layout : m_summons )
+      if( pEncounter->hasLivingSpawn( layout ) )
+        return false;
     return true;
   }
 

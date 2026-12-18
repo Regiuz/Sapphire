@@ -1,7 +1,7 @@
 {
   "version": 31,
   "key": "TrialbyWater",
-  "name": "Trialby Water",
+  "name": "Trial by Water",
   "arena": {"type": "territory"},
   "completion": {"type": "ambient"},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
@@ -10,35 +10,195 @@
   "actors": [
     {
       "id": 1,
-      "name": "YoungAntelopeStag1",
+      "name": "Arc01",
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 3875540,
-      "hp": 0,
+      "layoutId": 3914511,
+      "hp": 995,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "friendly": true
     },
     {
       "id": 2,
-      "name": "YoungAntelopeStag2",
+      "name": "Lnc03",
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 3879109,
-      "hp": 0,
+      "layoutId": 4263915,
+      "hp": 1244,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Lnc02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4263914,
+      "hp": 1244,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "Lnc01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 3905949,
+      "hp": 1244,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 5,
+      "name": "1Yk03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 3905947,
+      "hp": 606,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
-      "id": 3,
-      "name": "WaterSprite3",
+      "id": 6,
+      "name": "1Yk02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 3879109,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "1Yk01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 3875540,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "2WaterSprit01",
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
       "layoutId": 4263967,
-      "hp": 0,
+      "hp": 146,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "2Yk03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4263918,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "2Yk02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4263917,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "2Yk01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 3905948,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "3WaterSprit02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4263970,
+      "hp": 146,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "3Yk03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4263936,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "3Yk02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4263935,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "3Yk01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4263934,
+      "hp": 606,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "3WaterSprit01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4263969,
+      "hp": 146,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -53,7 +213,7 @@
     "phases": [
       {
         "id": 1,
-        "name": "Trialby Water",
+        "name": "Trial by Water",
         "onEnter": [
           {
             "type": "mechanic",
@@ -63,7 +223,15 @@
               "function": "wave",
               "args": {
                 "event": "Wave1",
-                "engage": {"YoungAntelopeStag1": ["player"], "YoungAntelopeStag2": ["player"]}
+                "engage": {
+                  "1Yk03": ["Lnc03", "player", "Arc01", "Lnc02", "Lnc01"],
+                  "1Yk02": ["Lnc02", "player", "Arc01", "Lnc03", "Lnc01"],
+                  "1Yk01": ["Lnc01", "player", "Arc01", "Lnc03", "Lnc02"],
+                  "Arc01": ["1Yk03", "1Yk02", "1Yk01"],
+                  "Lnc03": ["1Yk02", "1Yk01", "1Yk03"],
+                  "Lnc02": ["1Yk01", "1Yk03", "1Yk02"],
+                  "Lnc01": ["1Yk03", "1Yk02", "1Yk01"]
+                }
               }
             }
           }
@@ -75,7 +243,7 @@
             "id": 1,
             "enabled": true,
             "condition": "allDefeated",
-            "paramData": {"actors": ["YoungAntelopeStag1", "YoungAntelopeStag2"]},
+            "paramData": {"actors": ["1Yk03", "1Yk02", "1Yk01"]},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -86,7 +254,16 @@
                   "function": "wave",
                   "args": {
                     "event": "Wave2",
-                    "engage": {"WaterSprite3": ["player"]}
+                    "engage": {
+                      "2WaterSprit01": ["Arc01", "player", "Lnc03", "Lnc02", "Lnc01"],
+                      "2Yk03": ["Lnc03", "player", "Arc01", "Lnc02", "Lnc01"],
+                      "2Yk02": ["Lnc02", "player", "Arc01", "Lnc03", "Lnc01"],
+                      "2Yk01": ["Lnc01", "player", "Arc01", "Lnc03", "Lnc02"],
+                      "Arc01": ["2WaterSprit01", "2Yk03", "2Yk02", "2Yk01"],
+                      "Lnc03": ["2Yk03", "2Yk02", "2Yk01", "2WaterSprit01"],
+                      "Lnc02": ["2Yk02", "2Yk01", "2WaterSprit01", "2Yk03"],
+                      "Lnc01": ["2Yk01", "2WaterSprit01", "2Yk03", "2Yk02"]
+                    }
                   }
                 }
               }
@@ -96,7 +273,7 @@
             "id": 2,
             "enabled": true,
             "condition": "allDefeated",
-            "paramData": {"actors": ["WaterSprite3"]},
+            "paramData": {"actors": ["2WaterSprit01", "2Yk03", "2Yk02", "2Yk01"]},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -104,14 +281,49 @@
                 "startTime": 0,
                 "data": {
                   "instance": "duty",
-                  "function": "finish",
-                  "args": {"scene": 0}
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "3WaterSprit02": ["player", "Arc01", "Lnc03", "Lnc02", "Lnc01"],
+                      "3Yk03": ["Arc01", "player", "Lnc03", "Lnc02", "Lnc01"],
+                      "3Yk02": ["Lnc03", "player", "Arc01", "Lnc02", "Lnc01"],
+                      "3Yk01": ["Lnc02", "player", "Arc01", "Lnc03", "Lnc01"],
+                      "3WaterSprit01": ["Lnc01", "player", "Arc01", "Lnc03", "Lnc02"],
+                      "Arc01": ["3WaterSprit02", "3Yk03", "3Yk02", "3Yk01", "3WaterSprit01"],
+                      "Lnc03": ["3Yk03", "3Yk02", "3Yk01", "3WaterSprit01", "3WaterSprit02"],
+                      "Lnc02": ["3Yk02", "3Yk01", "3WaterSprit01", "3WaterSprit02", "3Yk03"],
+                      "Lnc01": ["3Yk01", "3WaterSprit01", "3WaterSprit02", "3Yk03", "3Yk02"]
+                    }
+                  }
                 }
               }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["3WaterSprit02", "3Yk03", "3Yk02", "3Yk01", "3WaterSprit01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 7}}}
             }
           }
         ]
       }
     ]
-  }
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 142, "actionId": 321, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 622, "actionId": 866, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 621, "actionId": 97, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 56, "actionId": 1016, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 142, "autoAttackId": 872, "range": 3},
+    {"nameId": 622, "autoAttackId": 871, "range": 3},
+    {"nameId": 621, "autoAttackId": 873, "range": 20}
+  ]
 }

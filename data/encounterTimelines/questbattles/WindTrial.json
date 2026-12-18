@@ -10,23 +10,72 @@
   "actors": [
     {
       "id": 1,
-      "name": "WindSprite1",
+      "name": "TaintedWind",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4248510,
-      "hp": 0,
-      "flags": ["NoRoam", "NoDeaggro"],
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wind"},
+      "layoutId": 4261180,
+      "hp": 768,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
       "id": 2,
-      "name": "TaintedWindSprite2",
+      "name": "WindSprite1",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
-      "layoutId": 4261180,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wind"},
+      "layoutId": 4248510,
+      "hp": 31,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "WindSprite2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Sprites"},
+      "layoutId": 4261181,
+      "hp": 31,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "WindSprite3",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Sprites"},
+      "layoutId": 4261182,
+      "hp": 31,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Wulfiue",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Aid"},
+      "layoutId": 4248519,
+      "hp": 638,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 6,
+      "name": "Gale",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gale"},
+      "layoutId": 4248516,
+      "hp": 172,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -49,21 +98,38 @@
             "data": {
               "instance": "duty",
               "function": "wave",
-              "args": {
-                "event": "Wave1",
-                "engage": {"WindSprite1": ["player"]}
-              }
+              "args": {"event": "Wind", "engage": {"TaintedWind": ["player"], "WindSprite1": ["player"]}}
             }
           }
         ],
         "onExit": [],
-        "schedules": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Wulfiue healing",
+            "description": "Wulfiue healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Wulfiue", "targets": ["player", "Wulfiue"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
         "triggers": [
           {
             "id": 1,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["WindSprite1"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 18000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -72,10 +138,7 @@
                 "data": {
                   "instance": "duty",
                   "function": "wave",
-                  "args": {
-                    "event": "Wave2",
-                    "engage": {"TaintedWindSprite2": ["player"]}
-                  }
+                  "args": {"event": "Sprites", "engage": {"WindSprite2": ["player"], "WindSprite3": ["player"]}}
                 }
               }
             }
@@ -83,8 +146,8 @@
           {
             "id": 2,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["TaintedWindSprite2"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 29000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -92,14 +155,47 @@
                 "startTime": 0,
                 "data": {
                   "instance": "duty",
-                  "function": "finish",
-                  "args": {"scene": 0}
+                  "function": "wave",
+                  "args": {"event": "Aid", "engage": {"Wulfiue": ["TaintedWind", "WindSprite1", "WindSprite2", "WindSprite3"]}}
                 }
               }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 35000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {"event": "Gale", "engage": {"Gale": ["player", "Wulfiue"], "Wulfiue": ["Gale"]}}
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["TaintedWind"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 7}}}
             }
           }
         ]
       }
     ]
-  }
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 115, "actionId": 969, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1910, "actionId": 969, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ]
 }

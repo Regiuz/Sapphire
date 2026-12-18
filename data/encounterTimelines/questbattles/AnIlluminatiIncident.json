@@ -1,0 +1,675 @@
+{
+  "version": 31,
+  "key": "AnIlluminatiIncident",
+  "name": "An Illuminati Incident",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Brayflox",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886492,
+      "hp": 48255,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Alphinaud",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886496,
+      "hp": 48255,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Yshtola",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886497,
+      "hp": 53181,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "LeaderGoblin01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886499,
+      "hp": 108682,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "FighterGoblin02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886500,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "FighterGoblin03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886501,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "SniperGoblin04",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Goblins"},
+      "layoutId": 5886502,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Carbuncle",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Summon"},
+      "layoutId": 5886508,
+      "hp": 14491,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 9,
+      "name": "ObjSmallBomb01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886511,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "ObjSmallBomb02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886512,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "ObjSmallBomb03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886513,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "ObjSmallBomb04",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886514,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "ObjSmallBomb05",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886515,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "ObjSmallBomb06",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886516,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "ObjSmallBomb07",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886517,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "ObjSmallBomb08",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886518,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "ObjSmallBomb09",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886519,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "ObjSmallBomb10",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886520,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "ObjSmallBomb11",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Bombs", "despawnEvent": "ClearBombs"},
+      "layoutId": 5886521,
+      "hp": 1207535,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "FighterGoblin05",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Fighters"},
+      "layoutId": 5886545,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 21,
+      "name": "FighterGoblin06",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Fighters"},
+      "layoutId": 5886547,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 22,
+      "name": "SniperGoblin07",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Fighters"},
+      "layoutId": 5886548,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 23,
+      "name": "SniperGoblin08",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Fighters"},
+      "layoutId": 5886549,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 24,
+      "name": "FighterGoblin09",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gliders"},
+      "layoutId": 5886550,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 25,
+      "name": "GliderGoblin10",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gliders"},
+      "layoutId": 5886551,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 26,
+      "name": "GliderGoblin11",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Gliders"},
+      "layoutId": 5886552,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 27,
+      "name": "FighterGoblin12",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Snipers"},
+      "layoutId": 5886563,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 28,
+      "name": "SniperGoblin13",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Snipers"},
+      "layoutId": 5886564,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 29,
+      "name": "FighterGoblin14",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Snipers"},
+      "layoutId": 5886565,
+      "hp": 7680,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 30,
+      "name": "SniperGoblin15",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Snipers"},
+      "layoutId": 5886566,
+      "hp": 6520,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "An Illuminati Incident",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Goblins",
+                "engage": {
+                  "LeaderGoblin01": ["Brayflox", "player", "Alphinaud", "Yshtola"],
+                  "FighterGoblin02": ["player", "Brayflox", "Alphinaud", "Yshtola"],
+                  "FighterGoblin03": ["Yshtola", "player", "Brayflox", "Alphinaud"],
+                  "SniperGoblin04": ["Brayflox", "player", "Alphinaud", "Yshtola"],
+                  "Brayflox": ["LeaderGoblin01", "FighterGoblin02", "FighterGoblin03", "SniperGoblin04"],
+                  "Alphinaud": ["FighterGoblin02", "FighterGoblin03", "SniperGoblin04", "LeaderGoblin01"],
+                  "Yshtola": ["FighterGoblin03", "SniperGoblin04", "LeaderGoblin01", "FighterGoblin02"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Alphinaud healing",
+            "description": "Alphinaud healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Alphinaud", "targets": ["player", "Brayflox", "Alphinaud", "Yshtola"], "belowPercent": 70, "actionId": 190}
+                }
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "Yshtola healing",
+            "description": "Yshtola healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Yshtola", "targets": ["player", "Brayflox", "Alphinaud", "Yshtola"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Brayflox"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 19000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {"event": "Summon", "engage": {"Carbuncle": ["LeaderGoblin01", "FighterGoblin02", "FighterGoblin03", "SniperGoblin04"]}}
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 42000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Bombs",
+                    "engage": {
+                      "ObjSmallBomb01": ["player"],
+                      "ObjSmallBomb02": ["player"],
+                      "ObjSmallBomb03": ["player"],
+                      "ObjSmallBomb04": ["player"],
+                      "ObjSmallBomb05": ["player"],
+                      "ObjSmallBomb06": ["player"],
+                      "ObjSmallBomb07": ["player"],
+                      "ObjSmallBomb08": ["player"],
+                      "ObjSmallBomb09": ["player"],
+                      "ObjSmallBomb10": ["player"],
+                      "ObjSmallBomb11": ["player"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 51000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Fighters",
+                    "engage": {
+                      "FighterGoblin05": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "FighterGoblin06": ["Alphinaud", "player", "Brayflox", "Yshtola", "Carbuncle"],
+                      "SniperGoblin07": ["Yshtola", "player", "Brayflox", "Alphinaud", "Carbuncle"],
+                      "SniperGoblin08": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "Brayflox": ["FighterGoblin05", "FighterGoblin06", "SniperGoblin07", "SniperGoblin08"],
+                      "Alphinaud": ["FighterGoblin06", "SniperGoblin07", "SniperGoblin08", "FighterGoblin05"],
+                      "Yshtola": ["SniperGoblin07", "SniperGoblin08", "FighterGoblin05", "FighterGoblin06"],
+                      "Carbuncle": ["SniperGoblin08", "FighterGoblin05", "FighterGoblin06", "SniperGoblin07"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 66000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Gliders",
+                    "engage": {
+                      "FighterGoblin09": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "GliderGoblin10": ["player", "Brayflox", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "GliderGoblin11": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "Brayflox": ["FighterGoblin09", "GliderGoblin10", "GliderGoblin11"],
+                      "Alphinaud": ["GliderGoblin10", "GliderGoblin11", "FighterGoblin09"],
+                      "Yshtola": ["GliderGoblin11", "FighterGoblin09", "GliderGoblin10"],
+                      "Carbuncle": ["FighterGoblin09", "GliderGoblin10", "GliderGoblin11"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 6,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 69000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "wave", "args": {"event": "ClearBombs", "engage": {}}}
+              }
+            }
+          },
+          {
+            "id": 7,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 111000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Snipers",
+                    "engage": {
+                      "FighterGoblin12": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "SniperGoblin13": ["player", "Brayflox", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "FighterGoblin14": ["Brayflox", "player", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "SniperGoblin15": ["player", "Brayflox", "Alphinaud", "Yshtola", "Carbuncle"],
+                      "Brayflox": ["FighterGoblin12", "SniperGoblin13", "FighterGoblin14", "SniperGoblin15"],
+                      "Alphinaud": ["SniperGoblin13", "FighterGoblin14", "SniperGoblin15", "FighterGoblin12"],
+                      "Yshtola": ["FighterGoblin14", "SniperGoblin15", "FighterGoblin12", "SniperGoblin13"],
+                      "Carbuncle": ["SniperGoblin15", "FighterGoblin12", "SniperGoblin13", "FighterGoblin14"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 8,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "LeaderGoblin01",
+                "FighterGoblin02",
+                "FighterGoblin03",
+                "SniperGoblin04",
+                "FighterGoblin05",
+                "FighterGoblin06",
+                "SniperGoblin07",
+                "SniperGoblin08",
+                "FighterGoblin09",
+                "GliderGoblin10",
+                "GliderGoblin11",
+                "FighterGoblin12",
+                "SniperGoblin13",
+                "FighterGoblin14",
+                "SniperGoblin15"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 0, "requireAlive": "Brayflox"}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 4130, "actionId": 163, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 729, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 3761, "actionId": 5001, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 3599, "actionId": 1920, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 3600, "actionId": 4801, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4149, "actionId": 4368, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {
+      "nameId": 2667,
+      "actionId": 4022,
+      "range": 25,
+      "cooldownMs": 12000,
+      "initialDelayMs": 20000,
+      "targetSelf": true,
+      "once": true
+    },
+    {"nameId": 3601, "actionId": 405, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 1300, "autoAttackId": 870, "range": 3},
+    {"nameId": 3761, "autoAttackId": 5000, "range": 3},
+    {"nameId": 3599, "autoAttackId": 870, "range": 3},
+    {"nameId": 4149, "autoAttackId": 872, "range": 3},
+    {"nameId": 3601, "autoAttackId": 870, "range": 3}
+  ]
+}

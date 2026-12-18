@@ -1,0 +1,570 @@
+{
+  "version": 31,
+  "key": "HandsofHealing",
+  "name": "Hands of Healing",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RayaOSenna",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Companions"},
+      "layoutId": 5886556,
+      "hp": 24000,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "ARuhnSenna",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Companions"},
+      "layoutId": 5886558,
+      "hp": 24000,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Servant",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Companions"},
+      "layoutId": 5886561,
+      "hp": 32000,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "BattleHelper",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Companions"},
+      "layoutId": 5910322,
+      "hp": 16000,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled", "Untargetable", "Invisible", "Invincible"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "UndeadDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Dragon"},
+      "layoutId": 5886546,
+      "hp": 28800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Ether1",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstEther"},
+      "layoutId": 5887863,
+      "hp": 75200,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "initialHp": 752
+    },
+    {
+      "id": 7,
+      "name": "SklWave0101",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstSkeletons"},
+      "layoutId": 5922857,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "SklWave0102",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstSkeletons"},
+      "layoutId": 5922858,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "SklWave0103",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstSkeletons"},
+      "layoutId": 5922859,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Ether2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondEther"},
+      "layoutId": 5888386,
+      "hp": 75200,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "initialHp": 752
+    },
+    {
+      "id": 11,
+      "name": "SklWave0206",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondSkeletons"},
+      "layoutId": 5958840,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "SklWave0204",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondSkeletons"},
+      "layoutId": 5911561,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "SklWave0203",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondSkeletons"},
+      "layoutId": 5887861,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "SklWave0202",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondSkeletons"},
+      "layoutId": 5887860,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "SklWave0201",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondSkeletons"},
+      "layoutId": 5887859,
+      "hp": 160,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Wave02Zmb01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Zombies"},
+      "layoutId": 5887930,
+      "hp": 2560,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Wave02Zmb03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Zombies"},
+      "layoutId": 5888028,
+      "hp": 2560,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Hands of Healing",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "FirstEther",
+                "engage": {
+                  "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                  "RayaOSenna": ["UndeadDragon"],
+                  "ARuhnSenna": ["UndeadDragon"],
+                  "Servant": ["UndeadDragon"]
+                },
+                "alsoSpawn": ["Companions", "Dragon"]
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "RayaOSenna healing",
+            "description": "RayaOSenna healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {
+                    "caster": "RayaOSenna",
+                    "targets": ["player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                    "belowPercent": 70,
+                    "actionId": 120
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "ARuhnSenna healing",
+            "description": "ARuhnSenna healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {
+                    "caster": "ARuhnSenna",
+                    "targets": ["player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                    "belowPercent": 70,
+                    "actionId": 120
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["RayaOSenna"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["ARuhnSenna"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Ether1"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Ether2"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether1", "hpMin": 35, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "FirstSkeletons",
+                    "engage": {
+                      "SklWave0101": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0102": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0103": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["SklWave0101", "SklWave0102", "SklWave0103", "UndeadDragon"],
+                      "ARuhnSenna": ["SklWave0102", "SklWave0103", "UndeadDragon", "SklWave0101"],
+                      "Servant": ["SklWave0103", "UndeadDragon", "SklWave0101", "SklWave0102"]
+                    },
+                    "alsoSpawn": ["Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 6,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether1", "hpMin": 75, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "FirstSkeletons",
+                    "engage": {
+                      "SklWave0101": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0102": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0103": ["Ether1", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["SklWave0101", "SklWave0102", "SklWave0103", "UndeadDragon"],
+                      "ARuhnSenna": ["SklWave0102", "SklWave0103", "UndeadDragon", "SklWave0101"],
+                      "Servant": ["SklWave0103", "UndeadDragon", "SklWave0101", "SklWave0102"]
+                    },
+                    "alsoSpawn": ["Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 7,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether1", "hpMin": 100, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "intermission", "args": {"scene": 10001, "sequence": 3}}
+              }
+            }
+          },
+          {
+            "id": 8,
+            "enabled": true,
+            "condition": "directorSeqEquals",
+            "paramData": {"seq": 3},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "SecondEther",
+                    "engage": {
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["UndeadDragon"],
+                      "ARuhnSenna": ["UndeadDragon"],
+                      "Servant": ["UndeadDragon"]
+                    },
+                    "alsoSpawn": ["Companions", "Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 9,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether2", "hpMin": 15, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "SecondSkeletons",
+                    "engage": {
+                      "SklWave0206": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0204": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0203": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0202": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0201": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["SklWave0206", "SklWave0204", "SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon"],
+                      "ARuhnSenna": ["SklWave0204", "SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon", "SklWave0206"],
+                      "Servant": ["SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon", "SklWave0206", "SklWave0204"]
+                    },
+                    "alsoSpawn": ["Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 10,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether2", "hpMin": 55, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "SecondSkeletons",
+                    "engage": {
+                      "SklWave0206": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0204": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0203": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0202": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "SklWave0201": ["Ether2", "player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["SklWave0206", "SklWave0204", "SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon"],
+                      "ARuhnSenna": ["SklWave0204", "SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon", "SklWave0206"],
+                      "Servant": ["SklWave0203", "SklWave0202", "SklWave0201", "UndeadDragon", "SklWave0206", "SklWave0204"]
+                    },
+                    "alsoSpawn": ["Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 11,
+            "enabled": true,
+            "condition": "hpPctBetween",
+            "paramData": {"sourceActor": "Ether2", "hpMin": 100, "hpMax": 100},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Zombies",
+                    "engage": {
+                      "Wave02Zmb01": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "Wave02Zmb03": ["player", "RayaOSenna", "ARuhnSenna", "Servant"],
+                      "UndeadDragon": ["Servant", "player", "RayaOSenna", "ARuhnSenna"],
+                      "RayaOSenna": ["Wave02Zmb01", "Wave02Zmb03", "UndeadDragon"],
+                      "ARuhnSenna": ["Wave02Zmb03", "UndeadDragon", "Wave02Zmb01"],
+                      "Servant": ["UndeadDragon", "Wave02Zmb01", "Wave02Zmb03"]
+                    },
+                    "alsoSpawn": ["Dragon"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 12,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Wave02Zmb01", "Wave02Zmb03", "UndeadDragon"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 24, "requireAlive": "Ether2"}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 4185, "actionId": 4674, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4185, "actionId": 4681, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1422, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1423, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4184, "actionId": 75, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4187, "actionId": 4182, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 4185, "autoAttackId": 1461, "range": 3},
+    {"nameId": 4184, "autoAttackId": 871, "range": 3},
+    {"nameId": 4188, "autoAttackId": 872, "range": 3}
+  ]
+}

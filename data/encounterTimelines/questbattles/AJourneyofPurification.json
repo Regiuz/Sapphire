@@ -1,0 +1,307 @@
+{
+  "version": 31,
+  "key": "AJourneyofPurification",
+  "name": "A Journey of Purification",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Fortem01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867698,
+      "hp": 11666,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Fortem02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867702,
+      "hp": 11666,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Eschiva",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867712,
+      "hp": 11666,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "P1Wolf02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867754,
+      "hp": 8002,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "P1Wolf01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867745,
+      "hp": 8002,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "P1Wilddille02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867769,
+      "hp": 8292,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "P1Wilddille01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867767,
+      "hp": 8292,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "P1Darksprite01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Taint"},
+      "layoutId": 5867781,
+      "hp": 40207,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [
+        {
+          "id": 1,
+          "name": "P1Darksprite01",
+          "onEnter": [],
+          "onExit": [],
+          "triggers": [],
+          "schedules": [
+            {
+              "id": 1,
+              "name": "Summon P1WolfAdd01",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [
+                {"type": "bNpcSpawner", "startTime": 40000, "data": {"spawnActor": "P1WolfAdd01", "count": 1, "maxCount": 3}},
+                {"type": "bNpcSpawner", "startTime": 40000, "data": {"spawnActor": "P1WilddilleAdd01", "count": 1, "maxCount": 3}},
+                {"type": "bNpcSpawner", "startTime": 80000, "data": {"spawnActor": "P1WolfAdd01", "count": 1, "maxCount": 3}},
+                {"type": "bNpcSpawner", "startTime": 80000, "data": {"spawnActor": "P1WilddilleAdd01", "count": 1, "maxCount": 3}},
+                {"type": "bNpcSpawner", "startTime": 120000, "data": {"spawnActor": "P1WolfAdd01", "count": 1, "maxCount": 3}},
+                {"type": "bNpcSpawner", "startTime": 120000, "data": {"spawnActor": "P1WilddilleAdd01", "count": 1, "maxCount": 3}}
+              ]
+            },
+            {
+              "id": 2,
+              "name": "Summon P1GoobbueAdd01",
+              "description": "Reinforcements while the source survives",
+              "loopType": "none",
+              "loopCount": 0,
+              "timepoints": [
+                {"type": "bNpcSpawner", "startTime": 60000, "data": {"spawnActor": "P1GoobbueAdd01", "count": 1, "maxCount": 2}},
+                {"type": "bNpcSpawner", "startTime": 120000, "data": {"spawnActor": "P1GoobbueAdd01", "count": 1, "maxCount": 2}}
+              ]
+            }
+          ]
+        }
+      ],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "P1WolfAdd01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5867782,
+      "hp": 8002,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "P1WilddilleAdd01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5867793,
+      "hp": 8292,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "P1GoobbueAdd01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5867801,
+      "hp": 8870,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "A Journey of Purification",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Taint",
+                "engage": {
+                  "P1Wolf02": ["Fortem01", "player", "Fortem02", "Eschiva"],
+                  "P1Wolf01": ["Fortem01", "player", "Fortem02", "Eschiva"],
+                  "P1Wilddille02": ["Fortem02", "player", "Fortem01", "Eschiva"],
+                  "P1Wilddille01": ["Fortem02", "player", "Fortem01", "Eschiva"],
+                  "P1Darksprite01": ["Eschiva", "player", "Fortem01", "Fortem02"],
+                  "Fortem01": ["P1Wolf02", "P1Wolf01", "P1Wilddille02", "P1Wilddille01", "P1Darksprite01"],
+                  "Fortem02": ["P1Wolf01", "P1Wilddille02", "P1Wilddille01", "P1Darksprite01", "P1Wolf02"],
+                  "Eschiva": ["P1Wilddille02", "P1Wilddille01", "P1Darksprite01", "P1Wolf02", "P1Wolf01"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Eschiva healing",
+            "description": "Eschiva healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Eschiva", "targets": ["player", "Fortem01", "Fortem02", "Eschiva"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Fortem01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Fortem02"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Eschiva"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": ["P1Wolf02", "P1Wolf01", "P1Wilddille02", "P1Wilddille01", "P1Darksprite01"],
+              "summons": ["P1WolfAdd01", "P1WilddilleAdd01", "P1GoobbueAdd01"]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 0, "requireAlive": "Eschiva"}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 1990, "actionId": 9, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 1990, "actionId": 11, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4184, "actionId": 75, "range": 5, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 4181, "actionId": 510, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4182, "actionId": 936, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 445, "actionId": 1874, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 445, "actionId": 4366, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 4183, "actionId": 575, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ],
+  "combatProfiles": [
+    {"nameId": 1990, "autoAttackId": 870, "range": 3},
+    {"nameId": 4184, "autoAttackId": 871, "range": 3},
+    {"nameId": 4181, "autoAttackId": 870, "range": 3},
+    {"nameId": 4182, "autoAttackId": 870, "range": 3},
+    {"nameId": 4183, "autoAttackId": 872, "range": 3}
+  ]
+}

@@ -41,7 +41,7 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
-    instance.setTimeline( "questbattles/LikeMotherLikeDaughter", 0 );
+    instance.setTimeline( "questbattles/LikeMotherLikeDaughter", 1 );
     instance.addEObj( "Pollencluster", 2000129, 0, 2315601, 4, { -154.833298f, -0.625671f, 171.099396f }, 1.144348f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3715786, 4, { -151.751007f, 1.608049f, 145.860992f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138563, 4138562, 5, { -173.216400f, -3.430103f, 183.856796f }, 1.000000f, 0.000000f, 0); 
@@ -322,7 +322,7 @@ public:
 
   void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-    player.setPos( { 41.913f, 3.811f, 44.812f } );
+    player.setPos( { 33.686f, 3.115f, 34.990f } );
   }
 
   void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override

@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class FireandBlood : public Sapphire::ScriptAPI::QuestBattleScript
+class FireandBlood : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto CUT_SCENE_N_01 = 854;
@@ -37,11 +36,12 @@ private:
   static constexpr auto QIB_YELL_04 = 2662;
 
 public:
-  FireandBlood() : Sapphire::ScriptAPI::QuestBattleScript( 109 )
+  FireandBlood() : TimelineQuestBattle( 109, "FireandBlood", { 69.045f, 23.979f, 7.203f }, 4, 255, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Thalsscepter", 2003646, 0, 4620915, 4, { -270.088409f, 17.593571f, 31.956100f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2003695, 4617495, 4622404, 4, { -280.035614f, 17.622829f, 22.302071f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2003696, 4563389, 4622405, 4, { -286.231689f, 17.622749f, 20.657721f }, 1.000000f, 0.000000f, 0); 

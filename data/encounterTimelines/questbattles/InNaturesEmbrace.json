@@ -1,7 +1,7 @@
 {
   "version": 31,
   "key": "InNaturesEmbrace",
-  "name": "In Natures Embrace",
+  "name": "In Nature's Embrace",
   "arena": {"type": "territory"},
   "completion": {"type": "ambient"},
   "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
@@ -10,23 +10,24 @@
   "actors": [
     {
       "id": 1,
-      "name": "TaintedEarthSprite1",
+      "name": "Sylphie",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4273807,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Akoman"},
+      "layoutId": 3873175,
+      "hp": 2684,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
-      "subactors": []
+      "subactors": [],
+      "friendly": true
     },
     {
       "id": 2,
-      "name": "TaintedEarthSprite2",
+      "name": "Akoman",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
-      "layoutId": 4273810,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Akoman"},
+      "layoutId": 3796294,
+      "hp": 2216,
       "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
@@ -34,12 +35,48 @@
     },
     {
       "id": 3,
-      "name": "Akoman3",
+      "name": "TaintedEarth1",
       "type": "bnpc",
-      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
-      "layoutId": 3796294,
-      "hp": 0,
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "FirstTaint"},
+      "layoutId": 4273807,
+      "hp": 576,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Imp01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Imps"},
+      "layoutId": 4273820,
+      "hp": 559,
       "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Imp02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Imps"},
+      "layoutId": 4273821,
+      "hp": 559,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "TaintedEarth2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "SecondTaint"},
+      "layoutId": 4273810,
+      "hp": 576,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
@@ -53,7 +90,7 @@
     "phases": [
       {
         "id": 1,
-        "name": "In Natures Embrace",
+        "name": "In Nature's Embrace",
         "onEnter": [
           {
             "type": "mechanic",
@@ -61,21 +98,66 @@
             "data": {
               "instance": "duty",
               "function": "wave",
-              "args": {
-                "event": "Wave1",
-                "engage": {"TaintedEarthSprite1": ["player"], "TaintedEarthSprite2": ["player"]}
-              }
+              "args": {"event": "Akoman", "engage": {"Akoman": ["player", "Sylphie"], "Sylphie": ["Akoman"]}}
             }
           }
         ],
         "onExit": [],
-        "schedules": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Sylphie healing",
+            "description": "Sylphie healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Sylphie", "targets": ["player", "Sylphie"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
         "triggers": [
           {
             "id": 1,
             "enabled": true,
             "condition": "allDefeated",
-            "paramData": {"actors": ["TaintedEarthSprite1", "TaintedEarthSprite2"]},
+            "paramData": {"actors": ["Sylphie"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"failed": true}}}
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 24000},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {"event": "FirstTaint", "engage": {"TaintedEarth1": ["player", "Sylphie"], "Sylphie": ["TaintedEarth1"]}}
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 87000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -85,18 +167,18 @@
                   "instance": "duty",
                   "function": "wave",
                   "args": {
-                    "event": "Wave2",
-                    "engage": {"Akoman3": ["player"]}
+                    "event": "Imps",
+                    "engage": {"Imp01": ["player", "Sylphie"], "Imp02": ["Sylphie", "player"], "Sylphie": ["Imp01", "Imp02"]}
                   }
                 }
               }
             }
           },
           {
-            "id": 2,
+            "id": 4,
             "enabled": true,
-            "condition": "allDefeated",
-            "paramData": {"actors": ["Akoman3"]},
+            "condition": "encounterTimeElapsed",
+            "paramData": {"duration": 101000},
             "action": {
               "type": "fireTimepoint",
               "timepoint": {
@@ -104,14 +186,37 @@
                 "startTime": 0,
                 "data": {
                   "instance": "duty",
-                  "function": "finish",
-                  "args": {"scene": 0}
+                  "function": "wave",
+                  "args": {"event": "SecondTaint", "engage": {"TaintedEarth2": ["player", "Sylphie"], "Sylphie": ["TaintedEarth2"]}}
                 }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Akoman", "TaintedEarth1", "TaintedEarth2", "Imp01", "Imp02"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {"instance": "duty", "function": "finish", "args": {"scene": 7, "requireAlive": "Sylphie"}}
               }
             }
           }
         ]
       }
     ]
-  }
+  },
+  "instanceOwned": true,
+  "ambientActions": [
+    {"nameId": 596, "actionId": 127, "range": 25, "cooldownMs": 5000, "initialDelayMs": 3500},
+    {"nameId": 596, "actionId": 513, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 596, "actionId": 1127, "range": 5, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 628, "actionId": 121, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1930, "actionId": 142, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500},
+    {"nameId": 1930, "actionId": 146, "range": 25, "cooldownMs": 12000, "initialDelayMs": 3500}
+  ]
 }

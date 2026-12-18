@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class HeartoftheForest : public Sapphire::ScriptAPI::QuestBattleScript
+class HeartoftheForest : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_ATOWA_01 = 4290072;
@@ -57,11 +56,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3656;
 
 public:
-  HeartoftheForest() : Sapphire::ScriptAPI::QuestBattleScript( 76 )
+  HeartoftheForest() : TimelineQuestBattle( 76, "HeartoftheForest", { -318.231f, 21.200f, 173.089f }, 1, 255, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2005192, 5760474, 5766960, 4, { -51.493111f, 0.309087f, 71.436897f }, 1.000000f, -0.000006f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138425, 4138424, 5, { -51.452221f, -36.919319f, 313.645203f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 

@@ -97,6 +97,7 @@ namespace Sapphire::World::Encounter
 
   private:
     std::vector< uint32_t > m_layouts;
+    std::vector< uint32_t > m_summons;
   };
 
   class ConditionPlayerStatus : public TriggerCondition

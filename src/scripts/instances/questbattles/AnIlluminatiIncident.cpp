@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class AnIlluminatiIncident : public Sapphire::ScriptAPI::QuestBattleScript
+class AnIlluminatiIncident : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_COMPANION_BRAYFLOX = 5886492;
@@ -79,11 +78,12 @@ private:
   static constexpr auto NPC_YELL_YSHTOLA_VOICE_005 = 3488;
 
 public:
-  AnIlluminatiIncident() : Sapphire::ScriptAPI::QuestBattleScript( 112 )
+  AnIlluminatiIncident() : TimelineQuestBattle( 112, "AnIlluminatiIncident", { 347.362f, 77.636f, -6.813f }, 1, 2, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 3909641, 4324057, 4, { 25.295130f, -5.799999f, -3.123501f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2000608, 3909640, 4324063, 4, { 27.000000f, -5.799999f, -28.538910f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Mormosurn", 2001471, 0, 4033684, 4, { 100.938400f, -24.093990f, 257.007599f }, 0.991760f, 0.000048f, 0); 

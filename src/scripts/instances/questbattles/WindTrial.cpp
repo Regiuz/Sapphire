@@ -13,12 +13,12 @@ public:
 
   void onInit( QuestBattle& instance ) override
   {
-    instance.setTimeline( "questbattles/WindTrial", 0 );
+    instance.setTimeline( "questbattles/WindTrial", 1 );
   }
 
   void onPlayerSetup( QuestBattle& instance, Entity::Player& player ) override
   {
-    player.setPos( { -514.178f, 6.000f, 27.721f } );
+    player.setPos( { -509.700f, 6.584f, 39.447f } );
   }
 
   void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
