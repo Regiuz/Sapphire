@@ -50,6 +50,7 @@ namespace Sapphire::Entity
     using ClassList = std::array< uint16_t, Common::ARRSIZE_CLASSJOB >;
     using ExpList = std::array< uint32_t, Common::ARRSIZE_CLASSJOB >;
     using BorrowAction = std::array< uint32_t, Common::ARRSIZE_BORROWACTION >;
+    using PhysicalBonus = std::array< uint8_t, 6 >;
 
     struct AchievementData {
       std::array< uint8_t, 2048 / 8 > unlockList;
@@ -449,6 +450,9 @@ namespace Sapphire::Entity
     void setBorrowAction( uint8_t slot, uint32_t action );
 
     BorrowAction& getBorrowAction();
+    const PhysicalBonus& getPhysicalBonus() const;
+    bool allocateAttribute( uint32_t job, uint32_t index, uint32_t amount );
+    bool resetAttributes();
 
     /*! learn a song / update the unlock bitmask. */
     void learnSong( uint8_t songId, uint32_t itemId );
@@ -505,6 +509,7 @@ namespace Sapphire::Entity
 
     /*! get the spawn id mapped to a specific actorId */
     bool canSpawnGroup( size_t count ) const;
+    bool hasSpawnedActor( uint32_t actorId ) const;
     uint8_t getSpawnIdForActorId( uint32_t actorId, uint8_t ordinal = 0 );
 
     /*! frees the spawnId assigned to the given actor */
@@ -798,6 +803,8 @@ namespace Sapphire::Entity
     Common::HuntingLogEntry& getHuntingLogEntry( uint8_t index );
 
     uint64_t getPartyId() const;
+    bool markTarget( uint32_t index, uint64_t target );
+    void clearTargetMarks( uint32_t removedId = 0 );
     void setPartyId( uint64_t partyId );
 
     FriendListIDVec& getFriendListId();
@@ -992,6 +999,10 @@ namespace Sapphire::Entity
     std::array< Common::HuntingLogEntry, Common::ARRSIZE_MONSTERNOTE > m_huntingLogEntries{};
 
     std::array< BorrowAction, Common::ARRSIZE_CLASSJOB > m_borrowActions{};
+    std::array< PhysicalBonus, Common::ARRSIZE_CLASSJOB > m_physicalBonuses{};
+    void refreshAttributes();
+    std::array< uint32_t, 14 > m_targetMarks{};
+    void applyTargetMark( uint32_t sender, uint32_t index, uint32_t target );
 
     FriendListIDVec m_friendList{};
     FriendListDataVec m_friendInviteList{};

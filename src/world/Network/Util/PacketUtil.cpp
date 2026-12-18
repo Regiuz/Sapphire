@@ -316,6 +316,8 @@ void Util::Packet::sendChangeClass( Entity::Player& player )
   classInfo->data().Login = player.isLogin() ? 1 : 0;
   static_assert( sizeof( classInfo->data().BorrowAction ) == sizeof( borrowAction ) );
   std::memcpy( classInfo->data().BorrowAction, borrowAction.data(), sizeof( borrowAction ) );
+  const auto& bonus = player.getPhysicalBonus();
+  std::copy( bonus.begin(), bonus.end(), classInfo->data().PhysicalBonus );
   server().queueForPlayer( player.getCharacterId(), classInfo );
 }
 

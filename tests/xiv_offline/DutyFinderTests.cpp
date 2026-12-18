@@ -1,9 +1,11 @@
 #include "TestSuites.h"
+#include <fstream>
 
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
 #include <Service.h>
 #include <Util/Util.h>
+#include <Util/UtilMath.h>
 #include "Actor/Player.h"
 #include "ContentFinder/ContentFinder.h"
 #include "Manager/PartyMgr.h"
@@ -11,6 +13,10 @@
 #include "Manager/PlayerMgr.h"
 #include "Manager/TaskMgr.h"
 #include "Manager/TerritoryMgr.h"
+#include "Manager/WarpMgr.h"
+#include "Actor/EventObject.h"
+#include "Actor/BNpc.h"
+#include "Encounter/Encounter.h"
 #include "Territory/InstanceContent.h"
 #include "xiv_offline/OfflineDuty.h"
 #include "xiv_offline/OfflineParty.h"
@@ -230,6 +236,42 @@ bool Tests::testDutyFinder( Entity::Player& player )
       return false;
   }
   Logger::info( "Duty transfer and level sync passed" );
+  auto& roster = rosters.at( player.getCharacterId() );
+  const auto admitted = roster.dutySlots;
+  unsigned savedLevel = 0;
+  if( !( std::ifstream( path + ".level" ) >> savedLevel ) || savedLevel != player.getLevel() )
+    return false;
+  size_t reserve = 0;
+  while( reserve < team.size() && !( admitted & ( 1u << reserve ) ) )
+    ++reserve;
+  if( reserve == team.size() )
+    return false;
+  // Launcher edits made during a duty must wait until exit, even across a wipe.
+  team[ reserve ].active = false;
+  persist( path + ".party", Common::OfflineRoster::write( team ) );
+  auto checkFormation = [&]() {
+    size_t present = 0;
+    for( size_t i = 0; i < roster.companions.size(); ++i )
+    {
+      auto& slot = roster.companions[ i ];
+      auto member = slot.pActor;
+      if( !( admitted & ( 1u << i ) ) )
+      {
+        if( member )
+          return false;
+        continue;
+      }
+      if( !member || !member->isAlive() || !slot.visible || !player.hasSpawnedActor( member->getId() ) ||
+          !member->getInRangePlayerIds().count( player.getCharacterId() ) ||
+          !member->hasCondition( Common::PlayerCondition::BoundByDuty ) ||
+          member->getBoundEncounterId() || Common::Util::distance( player.getPos(), member->getPos() ) > 12.f )
+        return false;
+      ++present;
+    }
+    return present == 3;
+  };
+  if( !checkFormation() )
+    return false;
 
   const auto now = Common::Util::getTimeMs();
   auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -244,6 +286,22 @@ bool Tests::testDutyFinder( Entity::Player& player )
     Logger::error( "Duty did not start with one client and three companions" );
     return false;
   }
+  // Simulate one missing party link and a fallen ally far from the entrance.
+  bool removed = false;
+  for( auto& slot : roster.companions )
+    if( auto member = slot.pActor )
+    {
+      if( !removed )
+      {
+        parties.onKick( *member, player );
+        removed = true;
+      }
+      else
+      {
+        member->Chara::setPos( { 100.f, 0.f, 100.f }, false );
+        member->die();
+      }
+    }
   player.die();
   pInstance->updateState( now + 2000 );
   pInstance->updateState( now + 10000 );
@@ -254,17 +312,74 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   pInstance->updateState( now + 14100 );
   pInstance->updateState( now + 17200 );
+  // The world keeps ticking during the one-second transfer delay.
+  OfflineParty::update( player, 2250 );
+  for( const auto& slot : roster.companions )
+    if( slot.pActor && ( slot.visible || player.hasSpawnedActor( slot.pActor->getId() ) ||
+                         Common::Util::distance( slot.pActor->getPos(), player.getPos() ) > 0.1f ) )
+      return false;
   move();
-  player.setLoadingComplete( true );
-  player.setDirectorInitialized( true );
-  player.removeCondition( Common::PlayerCondition::BetweenAreas );
+  // An in-zone return keeps the original director. No second init, entry
+  // scene or coffer replay should be necessary to release the party.
+  if( !player.isDirectorInitialized() || !player.isLoadingComplete() ||
+      !pInstance->getEObjByName( "Entrance" )->getPermissionInvisibility() ||
+      pInstance->getEncounter( "Denn" )->getStatus() != Encounter::EncounterStatus::UNINITIALIZED )
+    return false;
+  Common::Service< Manager::WarpMgr >::ref().finishWarp( player );
   OfflineParty::update( player, 2500 );
   pInstance->updateState( now + 22300 );
   if( !player.isAlive() || pInstance->getState() != InstanceContentState::DutyInProgress ||
       !pInstance->isPlayerBound( player.getId() ) || !player.hasCondition( Common::PlayerCondition::BoundByDuty ) ||
       player.getTerritoryId() != pInstance->getGuId() || pParty->PartyCount != 4 || progress.isCleared( 4 ) )
     return false;
-  Logger::info( "Duty start, resurrection window, wipe, re-entry and reservation passed" );
+  if( !checkFormation() )
+    return false;
+  for( const auto& slot : roster.companions )
+    if( slot.pActor )
+    {
+      player.freePlayerSpawnId( slot.pActor->getId() );
+      if( OfflineParty::canResolveAction( player, *slot.pActor ) )
+        return false;
+      break;
+    }
+  OfflineParty::update( player, 2750 );
+  if( !checkFormation() )
+    return false;
+  Logger::info( "Duty start, resurrection window, wipe, re-entry, lost spawn and reservation passed" );
+
+  // Repeat the wipe far enough from the entrance that the lock object
+  // has to stream in again. A previously activated boss must reset once.
+  auto denn = pInstance->getEncounter( "Denn" );
+  denn->init();
+  auto boss = denn->getBNpc( 3978771 );
+  if( !boss )
+    return false;
+  player.setPos( boss->getPos() );
+  boss->aggro( player.getAsPlayer() );
+  denn->update( now + 22500 );
+  if( denn->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    return false;
+  player.die();
+  pInstance->updateState( now + 23000 );
+  pInstance->updateState( now + 35000 );
+  pInstance->updateState( now + 35100 );
+  pInstance->updateState( now + 38200 );
+  move();
+  auto entrance = pInstance->getEObjByName( "Entrance" );
+  if( !player.isDirectorInitialized() || !player.hasCondition( Common::PlayerCondition::BetweenAreas ) ||
+      !entrance || entrance->getState() != 2 || entrance->isCollisionEnabled() ||
+      !entrance->getPermissionInvisibility() || Common::Util::distance( player.getPos(), entrance->getPos() ) > 1.f )
+    return false;
+  Common::Service< Manager::WarpMgr >::ref().finishWarp( player );
+  OfflineParty::update( player, 2900 );
+  pInstance->updateState( now + 43300 );
+  auto resetBoss = denn->getBNpc( 3978771 );
+  if( !resetBoss || resetBoss == boss || resetBoss->getHp() != resetBoss->getMaxHp() ||
+      denn->getStatus() != Encounter::EncounterStatus::IDLE || !player.isAlive() ||
+      player.hasCondition( Common::PlayerCondition::BetweenAreas ) || !checkFormation() ||
+      pInstance->getState() != InstanceContentState::DutyInProgress )
+    return false;
+  Logger::info( "Second wipe on Denn kept the director, unlocked the entrance and restored the party" );
 
   auto& players = Common::Service< Manager::PlayerMgr >::ref();
   players.onExitInstance( player );
@@ -276,6 +391,14 @@ bool Tests::testDutyFinder( Entity::Player& player )
   player.setLoadingComplete( true );
   player.removeCondition( Common::PlayerCondition::BetweenAreas );
   OfflineParty::update( player, 3000 );
+  if( roster.companions[ reserve ].pActor || pParty->PartyCount != 7 )
+    return false;
+  team[ reserve ].active = true;
+  persist( path + ".party", Common::OfflineRoster::write( team ) );
+  OfflineParty::update( player, 3600 );
+  if( !roster.companions[ reserve ].pActor || pParty->PartyCount != 8 )
+    return false;
+  Logger::info( "Deferred launcher reserve and rejoin after wipe passed" );
   mgr.removeTerritoryInstance( pInstance->getGuId() );
   Logger::info( "Duty exit, original roster and instance cleanup passed" );
 

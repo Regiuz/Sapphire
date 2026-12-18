@@ -512,8 +512,16 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
       examineHandler( player, data.Arg0 );
       break;
     }
-    case PacketCommand::MARKING: // Mark player
+    case PacketCommand::MARKING:
     {
+      if( inPacket.data.size() == sizeof( FFXIVARR_IPC_HEADER ) + sizeof( FFXIVIpcClientTrigger ) )
+        player.markTarget( data.Arg0, data.Target );
+      break;
+    }
+    case PacketCommand::PHYSICAL_BONUS:
+    {
+      if( inPacket.data.size() == sizeof( FFXIVARR_IPC_HEADER ) + sizeof( FFXIVIpcClientTrigger ) && !data.Arg2 )
+        player.allocateAttribute( data.Arg0, data.Arg1, data.Arg3 );
       break;
     }
     case PacketCommand::ACTIVE_TITLE: // Set player title

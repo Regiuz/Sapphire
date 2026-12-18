@@ -84,6 +84,7 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
   setZoneHandler( GMCommandName, "GMCommandName", &GameConnection::gmCommandNameHandler );
 
   setZoneHandler( Move, "Move", &GameConnection::moveHandler );
+  setZoneHandler( MovePvP, "MoveInstance", &GameConnection::moveHandler );
 
   setZoneHandler( TreasureCheckCommand, "TreasureCheckCommand", &GameConnection::treasureCheckCommand );
   setZoneHandler( SelectLootAction, "SelectLootAction", &GameConnection::selectLootAction );
@@ -97,6 +98,7 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
 
   setZoneHandler( StartTalkEvent, "StartTalkEvent", &GameConnection::eventHandlerTalk );
   setZoneHandler( StartEmoteEvent, "StartEmoteEvent", &GameConnection::eventHandlerEmote );
+  setZoneHandler( StartSayEvent, "StartSayEvent", &GameConnection::startEventSayHandler );
   setZoneHandler( StartWithinRangeEvent, "StartWithinRangeEvent", &GameConnection::eventHandlerWithinRange );
   setZoneHandler( StartOutsideRangeEvent, "StartOutsideRangeEvent", &GameConnection::eventHandlerOutsideRange );
   setZoneHandler( StartEnterTerritoryEvent, "StartEnterTerritoryEvent", &GameConnection::eventHandlerEnterTerritory );
@@ -263,7 +265,7 @@ void GameConnection::handleZonePacket( Packets::FFXIVARR_PACKET_RAW& pPacket )
     auto itStr = m_zoneHandlerStrMap.find( opcode );
     std::string name = itStr != m_zoneHandlerStrMap.end() ? itStr->second : "unknown";
     // dont display packet notification if it is a ping or pos update, don't want the spam
-    if( opcode != Sync && opcode != Client::Move )
+    if( opcode != Sync && opcode != Client::Move && opcode != Client::MovePvP )
       Logger::debug( "[{0}] Zone IPC : {1} ( {2:04X} )", m_pSession->getId(), name, opcode );
 
     ( this->*( it->second ) )( pPacket, *m_pSession->getPlayer() );

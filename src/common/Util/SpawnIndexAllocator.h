@@ -45,6 +45,11 @@ namespace Sapphire::Common::Util
       return index;
     }
 
+    bool hasAllocation( ActorIdType actorId ) const
+    {
+      return m_actorIdToAllocatedMap.count( actorId ) != 0;
+    }
+
     bool hasCapacity( size_t count ) const
     {
       return count <= m_availableIds.size();

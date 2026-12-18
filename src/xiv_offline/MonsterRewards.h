@@ -9,15 +9,18 @@ namespace Sapphire::World
   inline uint32_t monsterBaseExp( const Entity::BNpc& npc )
   {
     auto& data = Common::Service< Data::ExdData >::ref();
-    // Sastasha's client sheet gives a dungeon total but no per-kill breakdown.
-    // Estimate a full clear at ~70 ordinary kills, 5 shares for Chopper and
-    // 10 for Denn. Repeatable shade seekers keep their level-based reward.
+    // Keep the sheet-based estimate for unidentified kills. Repeatable
+    // shade seekers keep their level-based reward.
     if( npc.getTerritoryTypeId() == 157 && npc.getBNpcNameId() != 1209 )
     {
+      // Denn's source-linked award was 7,332 at +120%. The separate
+      // 3,400 first-clear reward is handled by the duty.
+      if( npc.getLayoutId() == 3978771 )
+        return 3333;
       auto dungeon = data.getRow< Excel::InstanceContent >( 4 );
       if( dungeon && dungeon->data().Reward.TotalExp )
       {
-        const uint32_t shares = npc.getLayoutId() == 4035011 ? 5 : npc.getLayoutId() == 3978771 ? 10 : 1;
+        const uint32_t shares = npc.getLayoutId() == 4035011 ? 5 : 1;
         return dungeon->data().Reward.TotalExp * shares / 100;
       }
     }

@@ -95,10 +95,11 @@ private:
 
   static void endDennIntro( InstanceContent& instance )
   {
-    if( instance.getCustomVar( DennIntro ) != 2 )
+    if( instance.getCustomVar( DennIntro ) == 1 && instance.getState() != InstanceContentState::DutyReset )
     {
       instance.setCustomVar( DennIntro, 2 );
       instance.getEncounter( "Reef" )->notifyEvent( "IntroFinished" );
+      instance.getEncounter( "Denn" )->init();
     }
   }
 
@@ -276,9 +277,6 @@ public:
       return;
 
     const auto status = instance.getEncounter( Encounters[ encounterId ] )->getStatus();
-    if( encounterId == ENCOUNTER_DENN && status != EncounterStatus::IDLE )
-      endDennIntro( instance );
-
     if( status != EncounterStatus::SUCCESS )
       return;
 
@@ -480,7 +478,6 @@ public:
       else if( val == ENCOUNTER_DENN )
       {
         instance.getEObjByName( "Shortcut" )->setPermissionInvisibility( 0 );
-        instance.getEncounter( "Denn" )->init();
         instance.getEncounter( "Reef" )->notifyEvent( "IntroStarted" );
       }
     }
@@ -497,24 +494,40 @@ public:
     }
   }
 
+  void onReset( InstanceContent& instance ) override
+  {
+    // The entrance shared group starts in vf_lock_on. Keep it unlocked
+    // when it streams back in after a return from the final room.
+    auto entrance = instance.getEObjByName( "Entrance" );
+    entrance->setState( 2 );
+    entrance->setCollisionEnabled( false );
+    if( instance.getCustomVar( DennIntro ) == 1 )
+      instance.setCustomVar( DennIntro, 0 );
+  }
+
   void onEnterEventRange( InstanceContent& instance, Entity::Player& player, const InstanceObjectCache::GimmickRect& gimmickRect ) override
   {
     if( gimmickRect.header.InstanceID != 4069552 || instance.getCustomVar( CurrEncounterId ) != ENCOUNTER_DENN ||
-        instance.getCustomVar( DennIntro ) || instance.getEncounter( "Denn" )->getStatus() != EncounterStatus::IDLE )
+        instance.getCustomVar( DennIntro ) || instance.getState() == InstanceContentState::DutyReset ||
+        instance.getEncounter( "Denn" )->getStatus() != EncounterStatus::UNINITIALIZED )
       return;
 
-    for( const auto& [ id, pPlayer ] : instance.getPlayers() )
+    auto playIntro = [ & ]( Entity::Player& viewer )
     {
-      if( pPlayer->hasCondition( Common::PlayerCondition::WatchingCutscene ) || pPlayer->hasCondition( Common::PlayerCondition::InNpcEvent ) )
-        continue;
+      if( viewer.hasCondition( Common::PlayerCondition::WatchingCutscene ) || viewer.hasCondition( Common::PlayerCondition::InNpcEvent ) )
+        return;
 
       instance.setCustomVar( DennIntro, 1 );
-      eventMgr().eventStart( *pPlayer, pPlayer->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
-      eventMgr().playScene( *pPlayer, instance.getDirectorId(), 3, CONDITION_CUTSCENE, { 175, 1, 1 },
+      eventMgr().eventStart( viewer, viewer.getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
+      eventMgr().playScene( viewer, instance.getDirectorId(), 3, CONDITION_CUTSCENE, { 175, 1, 1 },
                             [ pInstance = instance.getAsInstanceContent() ]( Entity::Player&, const Event::SceneResult& ) {
                               endDennIntro( *pInstance );
                             } );
-    }
+    };
+    playIntro( player );
+    for( const auto& [ id, pPlayer ] : instance.getPlayers() )
+      if( id != player.getId() )
+        playIntro( *pPlayer );
   }
 };
 

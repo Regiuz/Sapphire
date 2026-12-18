@@ -14,6 +14,7 @@
 #include "Manager/TerritoryMgr.h"
 #include "Manager/EventMgr.h"
 #include "Manager/WarpMgr.h"
+#include "Network/Util/PacketUtil.h"
 #include "Actor/Player.h"
 #include "Actor/EventObject.h"
 
@@ -25,6 +26,7 @@
 #include "InstanceContent.h"
 #include "Dungeon.h"
 #include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/OfflineMode.h"
 #include "Network/PacketWrappers/UpdateContentPacket.h"
 #include "Action/Resurrection.h"
 #include "InstanceObjectCache.h"
@@ -199,7 +201,8 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
         for( auto& [ name, pEncounter ] : m_encounters )
         {
-          if( pEncounter->getStatus() != World::Encounter::EncounterStatus::SUCCESS )
+          if( pEncounter->getStatus() != World::Encounter::EncounterStatus::SUCCESS &&
+              pEncounter->getStatus() != World::Encounter::EncounterStatus::UNINITIALIZED )
             pEncounter->reset();
         }
 
@@ -214,24 +217,34 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         {
           auto pPlayer = playerIt.second;
 
-          World::OfflineParty::resetDuty( *pPlayer );
+          // Suspend companions until the return warp has completed.
+          pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
           pPlayer->removeSingleStatusEffectById( World::Action::Resurrection::PendingRaise );
           pPlayer->resetHp();
           pPlayer->resetMp();
           pPlayer->setStatus( Common::ActorStatus::Idle );
 
           movePlayerToEntrance( *pPlayer );
+          World::OfflineParty::resetDuty( *pPlayer );
 
           playerList.push_back( pPlayer );
         }
 
         for( const auto& pPlayer : playerList )
         {
-          warpMgr.requestMoveTerritory( *pPlayer, WarpType::WARP_TYPE_INSTANCE_CONTENT, getGuId(), pPlayer->getPos(), pPlayer->getRot() );
+          if( Common::isOfflineSession() )
+          {
+            // Return inside this duty. Re-entering the territory would clear
+            // the director, replay coffer notifications and wait for a new init.
+            Network::Util::Packet::sendHudParam( *pPlayer );
+            warpMgr.requestWarp( *pPlayer, WarpType::WARP_TYPE_EXIT_RANGE, pPlayer->getPos(), pPlayer->getRot() );
+          }
+          else
+            warpMgr.requestMoveTerritory( *pPlayer, WarpType::WARP_TYPE_INSTANCE_CONTENT, getGuId(), pPlayer->getPos(), pPlayer->getRot() );
         }
 
         if( m_pEntranceEObj )
-          m_pEntranceEObj->setPermissionInvisibility( 0 );
+          m_pEntranceEObj->setHidden( Common::isOfflineSession() );
 
         server.instanceEvents().reset.publish( { *this } );
 

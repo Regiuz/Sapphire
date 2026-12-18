@@ -327,6 +327,10 @@ namespace Sapphire::World::Encounter
       npc.targetInstigator = binding.value( "targetInstigator", false );
       npc.timelineOnly = binding.at( "activation" ) == "timeline";
       npc.remainOnSuccess = binding.value( "remainOnSuccess", false );
+      npc.followsBoss = binding.value( "followsBoss", false );
+      require( !npc.followsBoss || ( !def.retreatPhase.empty() && !npc.remainOnSuccess && !npc.timelineOnly &&
+                                     actor.at( "completionRole" ) == "supporting" ),
+               "Only an initial supporting actor can follow a retreating boss" );
       require( !npc.remainOnSuccess || ( !def.retreatPhase.empty() && actor.at( "completionRole" ) == "supporting" ),
                "Only supporting actors can remain after a retreat" );
       npc.priorityTarget = actor.value( "priorityTarget", false );

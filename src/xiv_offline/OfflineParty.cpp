@@ -495,7 +495,8 @@ namespace Sapphire::World::OfflinePartyDetail
     if( !OfflineParty::isCompanion( actor.getId() ) )
       return &actor == &owner;
     const auto& companion = state.companions[ actor.getId() - FIRST_COMPANION_ID ];
-    return companion.visible && companion.pActor.get() == &actor && companion.pActor->getPartyId() == state.party;
+    return companion.visible && companion.pActor.get() == &actor && companion.pActor->getPartyId() == state.party &&
+           owner.hasSpawnedActor( actor.getId() );
   }
 
   Entity::PlayerPtr selectRaiseTarget( const Roster& state, Entity::Player& owner, size_t index, uint64_t tickCount )
@@ -1447,6 +1448,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   state.nextUpdate = tickCount + CompanionReactions::updateInterval;
+  if( state.ownerLevel != owner.getLevel() && owner.getLevel() )
+  {
+    state.ownerLevel = owner.getLevel();
+    persist( partyFolder + std::to_string( owner.getCharacterId() ) + ".level", std::to_string( state.ownerLevel ) );
+  }
   LivingWorld::update( owner, tickCount );
   const bool pending = !owner.isAlive() && owner.hasStatusEffect( Action::Resurrection::PendingRaise );
   if( pending && !state.raiseOffered )
@@ -1479,6 +1485,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   }
 
   pruneDeparted( owner, state );
+  // Reloads of the same instance clear the viewer's spawn table without
+  // changing territory ID. Rebuild lost subscriptions before selecting targets.
+  for( auto& companion : state.companions )
+    if( companion.visible && companion.pActor && !owner.hasSpawnedActor( companion.pActor->getId() ) )
+    {
+      companion.detach();
+      companion.visible = false;
+    }
   if( tickCount >= state.nextRosterCheck )
   {
     state.nextRosterCheck = tickCount + 500;
@@ -2073,6 +2087,7 @@ bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
     return false;
 
   state.inDuty = true;
+  state.dutySlots = slots;
   state.reservedSlots = called & ~slots;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
@@ -2094,14 +2109,28 @@ void OfflineParty::resetDuty( Entity::Player& owner )
   auto& state = it->second;
   state.territory = 0;
   state.pNavigation.reset();
+  state.navigationPending = false;
+  state.nextUpdate = 0;
+  state.raiseOffered = false;
+  pruneDeparted( owner, state );
+  // Restore exactly the accepted duty lineup, including a member whose
+  // party link was lost. Keep the extra field members in reserve until exit.
+  for( size_t i = 0; i < state.companions.size(); ++i )
+    if( ( state.dutySlots & ( 1u << i ) ) && !state.companions[ i ].pActor && summon( owner, i ) )
+      state.companions[ i ].pActor->setCondition( Common::PlayerCondition::BoundByDuty );
   for( auto& companion : state.companions )
   {
     auto pMember = companion.pActor;
     if( !pMember )
       continue;
     companion.detach();
+    owner.freePlayerSpawnId( pMember->getId() );
+    companion.visible = false;
     companion.clearEffects();
     companion.raisePendingUntil = 0;
+    pMember->setBoundEncounterId( 0 );
+    pMember->Chara::setPos( owner.getPos(), false );
+    pMember->setRot( owner.getRot() );
     pMember->setStatus( Common::ActorStatus::Idle );
     pMember->resetHp();
     pMember->resetMp();
@@ -2118,6 +2147,7 @@ void OfflineParty::endDuty( Entity::Player& owner )
   auto& state = it->second;
   resetDuty( owner );
   state.inDuty = false;
+  state.dutySlots = 0;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
     if( auto pMember = state.companions[ i ].pActor )

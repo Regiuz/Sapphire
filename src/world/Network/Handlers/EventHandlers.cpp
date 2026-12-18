@@ -1,4 +1,5 @@
 #include <Common.h>
+#include <Util/UtilMath.h>
 #include <Exd/ExdData.h>
 #include <Network/CommonNetwork.h>
 #include <Network/GamePacket.h>
@@ -483,19 +484,34 @@ void Sapphire::Network::GameConnection::startEventSayHandler( const Packets::FFX
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
 
+  if( inPacket.data.size() != sizeof( FFXIVARR_IPC_HEADER ) + sizeof( FFXIVIpcStartSayEventHandler ) ||
+      !player.isAlive() || player.getEventCount() || player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
+    return;
   const auto packet = ZoneChannelPacket< FFXIVIpcStartSayEventHandler >( inPacket );
   const auto actorId = packet.data().targetId;
   const auto eventId = packet.data().handlerId;
   const auto sayId = packet.data().sayId;
 
-  std::string eventName = "onSay";
-  std::string objName = eventMgr.getEventName( eventId );
+  // Resolve the target layout and current objective before opening an event.
+  const auto slot = player.getQuestIndex( static_cast< uint16_t >( eventId ) );
+  if( ( eventId >> 16 ) != Event::EventHandler::Quest || slot < 0 )
+    return;
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto quest = exd.getRow< Excel::Quest >( eventId );
+  auto level = exd.getRow< Excel::Level >( static_cast< uint32_t >( actorId ) );
+  if( !quest || !level || level->data().TerritoryType != player.getTerritoryTypeId() )
+    return;
+  const auto& location = level->data();
+  const Common::Vector3 position{ location.TransX, location.TransY, location.TransZ };
+  if( Common::Util::distance( player.getPos(), position ) > 30.f )
+    return;
+  const auto seq = player.getQuestByIndex( slot ).getSeq();
+  const auto& listeners = quest->data().EventListener;
+  if( std::none_of( std::begin( listeners ), std::end( listeners ), [&]( const auto& entry ) {
+        return entry.Sequence == seq && entry.Event == Event::EventHandler::Say && entry.Listener == location.BaseId;
+      } ) )
+    return;
 
-  World::Manager::PlayerMgr::sendDebug( player, "Chara: {0} -> {1} \neventId: {2} ({3:08X})",
-                                        actorId, eventMgr.getActorBaseId( static_cast< uint32_t >( actorId ) ),
-                                        eventId, eventId );
-
-  World::Manager::PlayerMgr::sendDebug( player, "Calling: {0}.{1}", objName, eventName );
   eventMgr.eventStart( player, actorId, eventId, Event::EventHandler::Say, 0, 0 );
   scriptMgr.onSay( player, actorId, eventId, sayId );
 

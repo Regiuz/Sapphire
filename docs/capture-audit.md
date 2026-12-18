@@ -2,9 +2,21 @@
 
 **18 December 2026 · Static comparison with the local XIV Offline checkout**
 
-Start with kill notifications and the missing instance movement decoder. The first is a confirmed ordering difference that can be tested independently. The second affects the largest volume of recorded input and needs a controlled client test before changing any zone flags. Copperbell and Sastasha also have five combat actors with directly verifiable HP corrections.
+The numbered findings and CSV exports describe the checkout before the fixes below.
 
 [Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
+
+## Implementation and verification
+
+The offline smoke suite passed with the following changes on 18 December 2026.
+
+- **Defeat messages.** Death now queues defeat before reward callbacks. A test server traced one defeat, one source-linked EXP award and one total update in that order for both a direct kill and a periodic kill. A stay-alive hit gave no reward.
+- **Movement.** Both the 24-byte field and 40-byte instance formats update the current position. Tests distinguish current from predicted coordinates and reject truncated packets and non-finite positions. Zone initialization flags remain unchanged.
+- **Balance.** The three Copperbell gatekeepers now have 1,239 HP each and Madison's two first-encounter guards have 1,068 each. Denn awards an estimated 3,333 base EXP before local rates. The separate first-clear award, unidentified Sastasha kills and Ifrit helper remain unchanged.
+- **Sastasha.** The two Rambade recordings identify the parrot as BNpcName 108 in the third 32-bit field of NpcYell. The first fight uses escape line 922 and the second uses 923. The schedules approximate observed calls and the bird follows Madison at its original offset. Scene 3 now gates Denn's first spawn. Offline wipes keep the existing director and return the party within the same instance. A two-wipe test checks the entrance lock, party and boss reset with Denn engaged on the second attempt.
+- **Other packet handling.** The server handles quest speech, including Golems Begone, party target marks and class attribute allocation and reset. The launcher applies the new `PhysicalBonus` migration. ContentBonus uses the captured 16-byte size and a fixed offline role sample. It grants no roulette rewards.
+
+**Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. The Golems Begone tests seed the active objective because prerequisite quest 67191 is still unavailable. The second speech target comes from scene data and needs a live check.
 
 ## 1. Combat and instance movement
 

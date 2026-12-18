@@ -7,6 +7,7 @@
 #include <Database/DatabaseDef.h>
 #include <Inventory/Item.h>
 #include <Actor/BNpc.h>
+#include <AI/Controller/Controller.h>
 #include <Logging/Logger.h>
 #include <Service.h>
 #include <Util/Util.h>
@@ -15,6 +16,7 @@
 #include <Encounter/TimelinePack.h>
 #include <Encounter/TimelineActor.h>
 #include <Encounter/Timepoint.h>
+#include <Territory/InstanceObjectCache.h>
 #include <Exd/ExdData.h>
 #include <Manager/ActionMgr.h>
 #include <Manager/EventMgr.h>
@@ -576,6 +578,12 @@ namespace Sapphire::World::Tests
       return key && !key->getPermissionInvisibility() && Common::Util::distance( key->getPos(), deathPos ) < 0.01f;
     };
     auto pFirst = instance.getActiveBNpcByLayoutId( 3988325 );
+    for( auto layout : { 3981887u, 3981888u } )
+    {
+      auto guard = instance.getActiveBNpcByLayoutId( layout );
+      if( !guard || guard->getMaxHp() != 1068 )
+        return false;
+    }
     if( !pFirst )
       return false;
     pFirst->takeDamage( pFirst->getHp(), false );
@@ -644,8 +652,43 @@ namespace Sapphire::World::Tests
     if( !pCaptain->isAlive() || !pCaptain->hasFlag( Entity::Untargetable ) || pSecond->getStatus() != EncounterStatus::SUCCESS ||
         !runsAway( pCaptain ) )
       return false;
+    // Let the old fixed timeout expire with each captain still moving.
+    advance( 700 );
+    advance( 800 );
+    advance( 3000 );
     advance( 9000 );
-    if( instance.getActiveBNpcByLayoutId( 3988325 ) || instance.getActiveBNpcByLayoutId( 4035056 ) )
+    for( const auto& captain : { pFirst, pCaptain } )
+    {
+      const auto firstFight = captain == pFirst;
+      auto fight = instance.getEncounter( firstFight ? "Madison" : "Madison2" );
+      auto bird = fight->getBNpc( firstFight ? 4192074 : 4192083 );
+      if( !bird || bird->getBNpcNameId() != 108 || !bird->hasFlag( Entity::Untargetable ) ||
+          !fight->getTimelinePack()->isPhaseActive( "Madison Pet", "Run Away" ) ||
+          Common::Util::distance( bird->getPos(), bird->getSpawnPos() ) < 8.f ||
+          Common::Util::distance( bird->getPos(), captain->getPos() ) > 5.f )
+      {
+        Logger::error( "Madison {} lost his parrot during retreat", captain->getLayoutId() );
+        return false;
+      }
+      auto& route = captain->getController()->getPath();
+      if( route.m_points.empty() )
+        return false;
+      const auto end = route.m_points.back();
+      if( route.m_active && !instance.getActiveBNpcByLayoutId( captain->getLayoutId() ) )
+        return false;
+      for( uint64_t step = 1; route.m_active && step <= 500; ++step )
+      {
+        captain->update( start + 9000 + step * 100 );
+        instance.getNaviProvider()->update( 0.1f );
+      }
+      const auto distance = Common::Util::distance( captain->getPos(), end );
+      Logger::info( "Madison {} ended {} from final waypoint, active={}", captain->getLayoutId(), distance, route.m_active );
+      if( route.m_active || distance > 3.f )
+        return false;
+    }
+    advance( 9050 );
+    if( instance.getActiveBNpcByLayoutId( 3988325 ) || instance.getActiveBNpcByLayoutId( 4035056 ) ||
+        instance.getActiveBNpcByLayoutId( 4192074 ) || instance.getActiveBNpcByLayoutId( 4192083 ) )
       return false;
     for( auto layout : { 3988322, 3988323, 4087814, 4087815 } )
     {
@@ -659,8 +702,20 @@ namespace Sapphire::World::Tests
     Logger::info( "Madison crew, four hounds, enmity, reset and retreat passed" );
 
     auto pDenn = instance.getEncounter( "Denn" );
+    if( pDenn->getStatus() != EncounterStatus::UNINITIALIZED || instance.getActiveBNpcByLayoutId( 3978771 ) ||
+        !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
+      return false;
+    auto trigger = Common::Service< InstanceObjectCache >::ref().getGimmickRect( 157, 4069552 );
+    if( !trigger )
+      return false;
+    scripts.onEnterEventRange( instance, *pPlayer, *trigger );
+    advance( 9075 );
+    if( instance.getActiveBNpcByLayoutId( 3978771 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, director, 3, 0, 1, { 0 } );
+    events.checkEvent( *pPlayer, director );
     auto pBoss = pDenn->getBNpc( 3978771 );
-    if( !pBoss || pBoss->getAutoAttackId() != 871 || monsterBaseExp( *pBoss ) != 3087 )
+    if( !pBoss || pBoss->getAutoAttackId() != 871 || monsterBaseExp( *pBoss ) != 3333 )
       return false;
     // Denn uses demihuman skeleton 1007 (sheet row 11007). Move the target
     // during the chase to exercise both run speed and route refresh.
@@ -681,8 +736,9 @@ namespace Sapphire::World::Tests
       return false;
     Logger::info( "Sastasha monster, shade seeker, Chopper and Denn experience passed" );
     auto pTimeline = pDenn->getTimelinePack();
-    if( !pBoss || !pTimeline || !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
+    if( !pBoss || !pTimeline || instance.getActiveBNpcByLayoutId( 4334189 ) || instance.getActiveBNpcByLayoutId( 4334190 ) )
       return false;
+    Logger::info( "Both Madison parrots followed and Denn spawned after scene 3 returned" );
     // Idle must only replace the two active animation bits, preserving independent flags.
     auto pGrate = instance.getEObjByName( "Unnaturalripples" );
     pGrate->setAnimation( 0x10 );
@@ -922,6 +978,13 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( name == "copperbell" && key == "Gatekeepers" )
+          for( auto layout : { 4021731u, 4021732u, 4021733u } )
+          {
+            auto guard = pFight->getBNpc( layout );
+            if( !guard || guard->getMaxHp() != 1239 || guard->getHp() != 1239 )
+              return failed( __LINE__ );
+          }
         if( name == "tamtara" && key == "Galvanth" && !testGalvanthActions( pFight->getBNpc( 1332316 ) ) )
           return failed( __LINE__ );
         if( name == "tamtara" && key == "RitualOne" )

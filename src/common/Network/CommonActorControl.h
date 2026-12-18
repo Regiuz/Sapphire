@@ -35,6 +35,9 @@ namespace Sapphire::Network::ActorControl
     LevelUpEffect = 0x0A,
 
     ExpChainMsg = 0x0C,
+    ResetPhysicalBonus = 0x1C,
+    SetPhysicalBonus = 0x1D,
+    TargetMark = 0x1F6,
     HpSetStat = 0x0D,
     DeathAnimation = 0x0E,
     CastInterrupt = 0x0F,

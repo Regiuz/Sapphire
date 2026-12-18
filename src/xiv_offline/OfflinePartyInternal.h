@@ -69,8 +69,10 @@ namespace Sapphire::World::OfflinePartyDetail
     bool raiseOffered = false;
     bool loaded = false;
     int lastJob = -1;
+    uint8_t ownerLevel = 0;
     uint8_t levelCap = 0;
     bool inDuty = false;
+    uint8_t dutySlots = 0;
     uint8_t reservedSlots = 0;
   };
 

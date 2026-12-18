@@ -21,6 +21,8 @@
 #include <Manager/PlayerMgr.h>
 #include <Manager/MapMgr.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
+#include <Network/GameConnection.h>
+#include <Network/Hive.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Manager/TaskMgr.h>
@@ -1615,21 +1617,45 @@ namespace Sapphire::World::Tests
     auto finishTalk = [ & ]( uint32_t actor, uint16_t scene ) {
       return quest.getSeq() == 255 && interact( actor, scene ) && !pPlayer->getEventCount();
     };
-    auto say = [ & ]( uint32_t phrase, uint16_t scene ) {
-      events.eventStart( *pPlayer, 4633435, 66964, Event::EventHandler::Say, 0, 0 );
-      scripts.onSay( *pPlayer, 4633435, 66964, phrase );
-      auto pEvent = pPlayer->getEvent( 66964 );
-      const bool played = pEvent && pEvent->hasPlayedScene();
-      if( played )
-        events.handleReturnEventScene( *pPlayer, 66964, scene, 0, 0, {} );
-      else
-        events.checkEvent( *pPlayer, 66964 );
-      return played;
+    Network::GameConnection sayConnection( std::make_shared< Network::Hive >(), nullptr );
+    auto sayAt = [ & ]( uint32_t id, uint32_t actor, uint32_t phrase, uint16_t scene ) {
+      auto layout = exd.getRow< Excel::Level >( actor );
+      if( !layout )
+        return false;
+      const auto& location = layout->data();
+      pPlayer->setTerritoryTypeId( location.TerritoryType );
+      pPlayer->setPos( { location.TransX, location.TransY, location.TransZ }, false );
+      Network::Packets::FFXIVARR_PACKET_RAW packet{};
+      const uint32_t args[] = { actor, 1, id, phrase };
+      const auto header = sizeof( Network::Packets::FFXIVARR_IPC_HEADER );
+      packet.data.resize( header + sizeof( args ) );
+      packet.data[ 2 ] = 0xc9;
+      packet.data[ 3 ] = 1;
+      std::memcpy( packet.data.data() + header, args, sizeof( args ) );
+      sayConnection.startEventSayHandler( packet, *pPlayer );
+      auto event = pPlayer->getEvent( id );
+      if( !event || !event->hasPlayedScene() || !event->acceptsReturn( scene ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+      return true;
     };
+    const auto savedPosition = pPlayer->getPos();
+    const auto savedType = pPlayer->getTerritoryTypeId();
+    pPlayer->setHp( 1 );
+    quest = World::Quest( 67192 & 0xffff, 2, 0 );
+    if( sayAt( 67192, 5863813, 0, 12 ) || sayAt( 67192, 5863980, 1, 12 ) ||
+        !sayAt( 67192, 5917327, 1, 14 ) || quest.getUI8AL() != 1 ||
+        sayAt( 67192, 5917327, 1, 14 ) || !sayAt( 67192, 5863980, 0, 12 ) ||
+        quest.getSeq() != 255 || sayAt( 67192, 5863980, 0, 12 ) || pPlayer->getEventCount() )
+      return failed( __LINE__ );
+    Logger::info( "Golems Begone say packet, target, phrase and duplicate checks passed" );
+    auto say = [ & ]( uint32_t phrase, uint16_t scene ) { return sayAt( 66964, 4633435, phrase, scene ); };
     if( !start( 66964, 1144288 ) || !interact( 4633435, 2 ) || say( 1, 6 ) || !say( 0, 4 ) ||
         !say( 1, 6 ) || !interact( 4633435, 7 ) || !say( 2, 9 ) || !trade( 4633435, 10 ) ||
         quest.getUI8BH() || !say( 3, 13 ) || !finishTalk( 1144288, 14 ) )
       return failed( __LINE__ );
+    pPlayer->setTerritoryTypeId( savedType );
+    pPlayer->setPos( savedPosition, false );
     quest = World::Quest( 673, 0, 0 );
     if( !interact( 4082255, 0, 1 ) || !finishTalk( 1673081, 1 ) )
       return failed( __LINE__ );

@@ -195,6 +195,14 @@ void ItemAction::execute()
       handleVFXItem();
       break;
 
+    case Common::ItemActionResetAttributes:
+      if( std::none_of( pPlayer->getPhysicalBonus().begin(), pPlayer->getPhysicalBonus().end(),
+                        []( uint8_t amount ) { return amount != 0; } ) )
+        return;
+      handleVFXItem();
+      pPlayer->resetAttributes();
+      break;
+
     case Common::ItemActionMount:
       if( pPlayer->hasMount( m_itemAction->data().Calcu0Arg[ 0 ] ) )
         return;
@@ -322,8 +330,13 @@ void ItemAction::applyBonuses( Entity::Player& player )
 void ItemAction::handleVFXItem()
 {
   Common::CalcResultParam effect{};
-  effect.Type = Common::CalcResultType::TypeCheckBarrier;
-  effect.Value = m_itemAction->data().Calcu0Arg[ 0 ];
+  if( m_itemAction->data().Action == Common::ItemActionResetAttributes )
+    effect.Type = Common::CalcResultType::TypeCalcId;
+  else
+  {
+    effect.Type = Common::CalcResultType::TypeCheckBarrier;
+    effect.Value = m_itemAction->data().Calcu0Arg[ 0 ];
+  }
 
   auto effectPacket = std::make_shared< EffectPacket >( getSourceChara()->getId(), getSourceChara()->getId(), getId() );
   effectPacket->data().ActionKind = m_actionKind;

@@ -314,7 +314,7 @@ bool Player::loadAchievements()
 bool Player::loadClassData()
 {
   auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
-  // ClassIdx, Exp, Lvl, BorrowAction
+  // ClassIdx, Exp, Lvl, BorrowAction, PhysicalBonus
   auto stmt = db.getPreparedStatement( Db::ZoneDbStatements::CHARA_CLASS_SEL );
   stmt->setUInt64( 1, m_characterId );
   auto res = db.query( stmt );
@@ -330,6 +330,11 @@ bool Player::loadClassData()
     auto exp = res->getUInt( 2 );
     auto lvl = res->getUInt8( 3 );
     auto borrowAction = res->getBlobVector( "BorrowAction" );
+    auto points = res->getBlobVector( "PhysicalBonus" );
+    auto& bonus = m_physicalBonuses[ index ];
+    bonus.fill( 0 );
+    if( points.size() == bonus.size() )
+      std::copy( points.begin(), points.end(), bonus.begin() );
 
     m_classArray[ index ] = lvl;
     m_expArray[ index ] = exp;
@@ -560,7 +565,7 @@ void Player::updateDbClass() const
   uint8_t classJobIndex = exdData.getRow< Excel::ClassJob >( static_cast<uint8_t>( getClass() ) )->data().WorkIndex;
   auto& borrowAction = m_borrowActions[ classJobIndex ];
 
-  //Exp = ?, Lvl = ?, BorrowAction = ? WHERE CharacterId = ? AND ClassIdx = ?
+  const auto& bonus = m_physicalBonuses[ classJobIndex ];
   auto stmtS = db.getPreparedStatement( Db::CHARA_CLASS_UP );
   stmtS->setInt( 1, getCurrentExp() );
   stmtS->setInt( 2, getLevel() );
@@ -568,9 +573,10 @@ void Player::updateDbClass() const
   std::vector< uint8_t > borrowActionVec( sizeof( borrowAction ) );
   std::memcpy( borrowActionVec.data(), borrowAction.data(), borrowActionVec.size() );
   stmtS->setBinary( 3, borrowActionVec );
-
-  stmtS->setUInt64( 4, m_characterId );
-  stmtS->setInt( 5, classJobIndex );
+  std::vector< uint8_t > bonusVec( bonus.begin(), bonus.end() );
+  stmtS->setBinary( 4, bonusVec );
+  stmtS->setUInt64( 5, m_characterId );
+  stmtS->setInt( 6, classJobIndex );
   db.execute( stmtS );
 }
 

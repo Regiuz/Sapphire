@@ -1541,16 +1541,22 @@ namespace Sapphire::World::Encounter
           return false;
         }
 
-        auto pPacket = Network::Packets::makeZonePacket< Network::Packets::WorldPackets::Server::FFXIVIpcNpcYell >( pActor->getId() );
-        auto& data = pPacket->data();
-        data.ActorId = pActor->getId();
-        data.NpcYellRowId = pNpcYellData->m_npcYellId;
-        data.Params[ 0 ] = pNpcYellData->m_params[ 0 ];
-        data.Params[ 1 ] = pNpcYellData->m_params[ 1 ];
-        data.Params[ 2 ] = pNpcYellData->m_params[ 2 ];
-        data.Params[ 3 ] = pNpcYellData->m_params[ 3 ];
-
-        Manager::server().queueForPlayers( pActor->getInRangePlayerIds( true ), pPacket );
+        // The recipient is the packet actor. The speaker and its BNpcName
+        // are carried in the payload, even when the actor has no nameplate.
+        for( auto characterId : pActor->getInRangePlayerIds( true ) )
+        {
+          auto player = Manager::playerMgr().findPlayer( characterId );
+          if( !player )
+            continue;
+          auto pPacket = Network::Packets::makeZonePacket< Network::Packets::WorldPackets::Server::FFXIVIpcNpcYell >( player->getId() );
+          auto& data = pPacket->data();
+          data.ActorId = pActor->getId();
+          data.NpcYellRowId = pNpcYellData->m_npcYellId;
+          std::copy_n( pNpcYellData->m_params, 4, data.Params );
+          if( pActor->isBattleNpc() )
+            data.UnknownId = pActor->getAsBNpc()->getBNpcNameId();
+          Manager::server().queueForPlayer( characterId, pPacket );
+        }
       }
       break;
       default:

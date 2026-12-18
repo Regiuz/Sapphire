@@ -267,7 +267,7 @@ namespace Sapphire::Entity
 
     void setInvincibilityType( Common::InvincibilityType type );
 
-    void die();
+    void die( uint32_t killerId = Common::INVALID_GAME_OBJECT_ID, bool periodic = false );
 
     uint64_t getLastAttack() const;
 
@@ -305,7 +305,8 @@ namespace Sapphire::Entity
     void setFateId( uint16_t id ) { m_fateId = id; }
     bool canInteractWithFate( const Chara& target ) const;
 
-    virtual void takeDamage( uint32_t damage, bool broadcastUpdate = true );
+    virtual void takeDamage( uint32_t damage, bool broadcastUpdate = true,
+                             uint32_t sourceId = Common::INVALID_GAME_OBJECT_ID, bool periodic = false );
 
     virtual void heal( uint32_t amount, bool broadcastUpdate = true );
 

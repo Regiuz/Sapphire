@@ -463,35 +463,58 @@
         {
           "id": 1,
           "name": "Setup Phase",
-          "onEnter": [
-            {
-              "data": {
-                "flags": 364,
-                "flagsMask": 4294967295,
-                "invulnType": 3,
-                "targetActor": ""
-              },
-              "description": "",
-              "id": 1,
-              "startTime": 0,
-              "type": "bNpcFlags"
-            }
-          ],
+          "onEnter": [{"data": {"flags": 364, "flagsMask": 4294967295, "invulnType": 3, "targetActor": ""}, "description": "", "id": 1, "startTime": 0, "type": "bNpcFlags"}],
           "onExit": [],
           "schedules": [],
+          "triggers": [
+            {"action": {"phaseId": 2, "timepoint": null, "type": "transitionPhase"}, "condition": "combatState", "description": "", "enabled": true, "id": 1, "paramData": {"combatState": 1, "sourceActor": "Captain Madison"}},
+            {"action": {"phaseId": 3, "timepoint": null, "type": "transitionPhase"}, "condition": "phaseActive", "description": "", "enabled": true, "id": 4, "paramData": {"phaseId": 4, "sourceActor": "Captain Madison"}}
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Combat Phase",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 2, "name": "Parrot calls", "description": "", "loopCount": 1, "loopType": "none",
+              "timepoints": [
+                {"data": {"npcYellId": 918, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 1, "startTime": 2000, "type": "npcYell"},
+                {"data": {"npcYellId": 919, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 2, "startTime": 3000, "type": "npcYell"},
+                {"data": {"npcYellId": 920, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 3, "startTime": 4000, "type": "npcYell"},
+                {"data": {"npcYellId": 921, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 4, "startTime": 8000, "type": "npcYell"},
+                {"data": {"npcYellId": 919, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 5, "startTime": 9000, "type": "npcYell"},
+                {"data": {"npcYellId": 919, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 6, "startTime": 12000, "type": "npcYell"},
+                {"data": {"npcYellId": 920, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 7, "startTime": 25000, "type": "npcYell"},
+                {"data": {"npcYellId": 920, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 8, "startTime": 31000, "type": "npcYell"}
+              ]
+            }
+          ],
+          "triggers": [
+            {"action": {"phaseId": 3, "timepoint": null, "type": "transitionPhase"}, "condition": "phaseActive", "description": "", "enabled": true, "id": 5, "paramData": {"phaseId": 4, "sourceActor": "Captain Madison"}}
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Run Away",
+          "onEnter": [],
+          "onExit": [],
+          "schedules": [
+            {
+              "id": 1, "name": "Parrot calls", "description": "", "loopCount": 1, "loopType": "none",
+              "timepoints": [
+                {"data": {"npcYellId": 923, "params": [0], "talkerActorName": "Madison Pet"}, "description": "", "id": 1, "startTime": 2000, "type": "npcYell"}
+              ]
+            }
+          ],
           "triggers": []
         }
       ],
       "subactors": [],
       "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "flags": [
-        "NoRoam",
-        "Untargetable"
-      ],
+      "binding": { "source": "definition", "activation": "initial", "followsBoss": true },
+      "flags": ["NoRoam", "Untargetable", "Invincible", "AutoAttackDisabled"],
       "completionRole": "supporting"
     }
   ],

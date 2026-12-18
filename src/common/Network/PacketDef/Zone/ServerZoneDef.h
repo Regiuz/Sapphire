@@ -1703,7 +1703,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   struct FFXIVIpcContentBonus : FFXIVIpcBasePacket< ContentBonus >
   {
     // Ordered by roulette id
-    uint8_t bonusRoles[8];
+    uint8_t bonusRoles[10];
+    uint8_t reserved[6];
   };
 
   /**

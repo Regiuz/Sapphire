@@ -5,6 +5,7 @@
 #include <Exd/ExdData.h>
 
 #include <cmath>
+#include <numeric>
 #include <utility>
 #include <Service.h>
 
@@ -22,6 +23,7 @@
 #include "Manager/MgrUtil.h"
 #include "Manager/ActionMgr.h"
 #include "Action/ItemAction.h"
+#include "xiv_offline/OfflineParty.h"
 
 #include "Territory/InstanceContent.h"
 #include "Territory/InstanceObjectCache.h"
@@ -365,6 +367,21 @@ void Player::calculateStats()
   auto mnd = static_cast< uint32_t >( base * ( static_cast< float >( classInfo->data().MND ) / 100 ) ) + tribeInfo->data().MND;
   auto pie = static_cast< uint32_t >( base * ( static_cast< float >( classInfo->data().PIE ) / 100 ) ) + tribeInfo->data().PIE;
 
+  // Class and job share a work index. Level sync limits the effective
+  // allocation without changing the saved values.
+  const auto& bonus = getPhysicalBonus();
+  uint32_t remaining = paramGrowthInfo->data().PhysicalBonus;
+  auto applied = [ & ]( size_t index ) {
+    auto amount = std::min< uint32_t >( remaining, bonus[ index ] );
+    remaining -= amount;
+    return amount;
+  };
+  str += applied( 0 );
+  dex += applied( 1 );
+  vit += applied( 2 );
+  inte += applied( 3 );
+  mnd += applied( 4 );
+  pie += applied( 5 );
   setStatValue( BaseParam::Strength, str );
   setStatValue( BaseParam::Dexterity, dex );
   setStatValue( BaseParam::Vitality, vit );
@@ -491,6 +508,11 @@ static uint64_t spawnKey( uint32_t parentId, uint8_t ordinal )
   return ( static_cast< uint64_t >( ordinal ) << 32 ) | parentId;
 }
 
+bool Player::hasSpawnedActor( uint32_t actorId ) const
+{
+  return m_actorSpawnIndexAllocator.hasAllocation( spawnKey( actorId, 0 ) );
+}
+
 uint8_t Player::getSpawnIdForActorId( uint32_t actorId, uint8_t ordinal )
 {
   auto index = m_actorSpawnIndexAllocator.getNextFreeSpawnIndex( spawnKey( actorId, ordinal ) );
@@ -613,6 +635,60 @@ Player::BorrowAction& Player::getBorrowAction()
   auto& exdData = Common::Service< Data::ExdData >::ref();
   uint8_t classJobIndex = exdData.getRow< Excel::ClassJob >( static_cast<uint8_t>( getClass() ) )->data().WorkIndex;
   return m_borrowActions[ classJobIndex ];
+}
+
+const Player::PhysicalBonus& Player::getPhysicalBonus() const
+{
+  static const PhysicalBonus empty{};
+  const auto job = Common::Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( static_cast< uint8_t >( getClass() ) );
+  if( !job || job->data().WorkIndex < 0 || job->data().WorkIndex >= m_physicalBonuses.size() )
+    return empty;
+  return m_physicalBonuses[ job->data().WorkIndex ];
+}
+
+void Player::refreshAttributes()
+{
+  calculateStats();
+  Network::Util::Packet::sendBaseParams( *this );
+  Network::Util::Packet::sendStatusUpdate( *this );
+  Network::Util::Packet::sendHudParam( *this );
+  if( getCharacterId() && !World::OfflineParty::isCompanion( getId() ) )
+    updateDbClass();
+}
+
+bool Player::allocateAttribute( uint32_t jobId, uint32_t index, uint32_t amount )
+{
+  if( jobId != static_cast< uint8_t >( getClass() ) || !amount || index >= PhysicalBonus{}.size() ||
+      getRole() == Role::None || getRole() == Role::Crafter || getRole() == Role::Gatherer )
+    return false;
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto job = exd.getRow< Excel::ClassJob >( jobId );
+  if( !job || job->data().WorkIndex < 0 || job->data().WorkIndex >= m_physicalBonuses.size() )
+    return false;
+  auto& bonus = m_physicalBonuses[ job->data().WorkIndex ];
+  auto growth = exd.getRow< Excel::ParamGrow >( getLevel() );
+  if( !growth || amount > growth->data().PhysicalBonusLimit ||
+      amount + bonus[ index ] > growth->data().PhysicalBonusLimit ||
+      amount + std::accumulate( bonus.begin(), bonus.end(), 0u ) > growth->data().PhysicalBonus )
+    return false;
+
+  bonus[ index ] += static_cast< uint8_t >( amount );
+  Network::Util::Packet::sendActorControlSelf( *this, getId(), SetPhysicalBonus, jobId, index, bonus[ index ] );
+  refreshAttributes();
+  return true;
+}
+
+bool Player::resetAttributes()
+{
+  const auto& points = getPhysicalBonus();
+  if( std::none_of( points.begin(), points.end(), []( uint8_t value ) { return value != 0; } ) )
+    return false;
+  const auto id = static_cast< uint8_t >( getClass() );
+  const auto job = Common::Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( id );
+  m_physicalBonuses[ job->data().WorkIndex ].fill( 0 );
+  Network::Util::Packet::sendActorControlSelf( *this, getId(), ResetPhysicalBonus, id );
+  refreshAttributes();
+  return true;
 }
 
 void Player::learnSong( uint8_t songId, uint32_t itemId )
@@ -1730,7 +1806,49 @@ uint64_t Player::getPartyId() const
 
 void Player::setPartyId( uint64_t partyId )
 {
+  if( m_partyId != partyId )
+    clearTargetMarks();
   m_partyId = partyId;
+}
+
+void Player::applyTargetMark( uint32_t sender, uint32_t index, uint32_t target )
+{
+  auto send = [ & ]( uint32_t slot, uint32_t actor, uint32_t marker ) {
+    m_targetMarks[ slot ] = actor;
+    Network::Util::Packet::sendActorControlTarget( *this, getId(), TargetMark, slot, marker,
+                                                   0, 0, actor ? actor : INVALID_GAME_OBJECT_ID );
+  };
+  if( target )
+    for( uint32_t slot = 0; slot < m_targetMarks.size(); ++slot )
+      if( slot != index && m_targetMarks[ slot ] == target )
+        send( slot, 0, INVALID_GAME_OBJECT_ID );
+  send( index, target, sender );
+}
+
+bool Player::markTarget( uint32_t index, uint64_t target )
+{
+  if( index >= m_targetMarks.size() || target > UINT32_MAX )
+    return false;
+  const auto actor = target == INVALID_GAME_OBJECT_ID ? 0u : static_cast< uint32_t >( target );
+  if( !target || ( actor && !lookupTargetById( actor, true ) ) )
+    return false;
+  applyTargetMark( getId(), index, actor );
+  if( getPartyId() )
+  {
+    auto zone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
+    if( zone )
+      for( const auto& [ id, member ] : zone->getPlayers() )
+        if( id != getId() && member->getPartyId() == getPartyId() )
+          member->applyTargetMark( getId(), index, actor );
+  }
+  return true;
+}
+
+void Player::clearTargetMarks( uint32_t removedId )
+{
+  for( uint32_t slot = 0; slot < m_targetMarks.size(); ++slot )
+    if( m_targetMarks[ slot ] && ( !removedId || m_targetMarks[ slot ] == removedId ) )
+      applyTargetMark( INVALID_GAME_OBJECT_ID, slot, 0 );
 }
 
 Player::FriendListIDVec& Player::getFriendListId()

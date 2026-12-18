@@ -1122,6 +1122,7 @@ namespace Sapphire::Common
     ItemActionVFX = 852,
     ItemActionCompanion = 853,
     ItemActionVFX2 = 944,
+    ItemActionResetAttributes = 1054,
     ItemActionMount = 1322,
     ItemActionSong = 5845,
   };

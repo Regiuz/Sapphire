@@ -22,6 +22,8 @@
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
 #include <Network/CommonActorControl.h>
+#include <Network/GameConnection.h>
+#include <Network/Hive.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include "OfflineRoster.h"
 #include "OfflineGear.h"
@@ -284,6 +286,41 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   Logger::info( "Play Guide login and subsequent area-change flags passed" );
 
+  {
+    using namespace Sapphire::Network::Packets;
+    Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    FFXIVARR_PACKET_RAW packet{};
+    const auto header = sizeof( FFXIVARR_IPC_HEADER );
+    packet.data.resize( header + 40 );
+    packet.data[ 2 ] = 0x78;
+    packet.data[ 3 ] = 0x02;
+    const float directions[] = { 0.75f, 1.25f, -1.5f };
+    const float positions[] = { start.x + 1.f, start.y, start.z, start.x + 5.f, start.y, start.z };
+    std::memcpy( packet.data.data() + header, directions, sizeof( directions ) );
+    std::memcpy( packet.data.data() + header + 16, positions, sizeof( positions ) );
+    connection.moveHandler( packet, *pOwner );
+    if( pOwner->getPos().x != positions[ 0 ] || pOwner->getPos().z != start.z || pOwner->getRot() != directions[ 0 ] )
+      return false;
+    packet.data.resize( header + 24 );
+    std::memcpy( packet.data.data() + header + 12, positions + 3, 12 );
+    connection.moveHandler( packet, *pOwner );
+    if( pOwner->getPos().x != positions[ 0 ] )
+      return false;
+    packet.data[ 2 ] = 0x9a;
+    packet.data[ 3 ] = 1;
+    connection.moveHandler( packet, *pOwner );
+    if( pOwner->getPos().x != positions[ 3 ] || pOwner->getPos().z != start.z )
+      return false;
+    const float invalid = std::numeric_limits< float >::quiet_NaN();
+    std::memcpy( packet.data.data() + header + 12, &invalid, sizeof( invalid ) );
+    connection.moveHandler( packet, *pOwner );
+    if( pOwner->getPos().x != positions[ 3 ] )
+      return false;
+    pOwner->setPos( start, false );
+    pOwner->setRot( 0 );
+    Logger::info( "Instance and field movement, prediction, short packets and NaN checks passed" );
+  }
+
   playerMgr.m_playerMapById[ pOwner->getId() ] = pOwner;
   if( !testPlayerConditions( *pOwner ) )
     return false;
@@ -430,6 +467,12 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   auto pMob = std::make_shared< TestEnemy >();
+  if( !pOwner->markTarget( 0, pOwner->getId() ) || pOwner->m_targetMarks[ 0 ] != pOwner->getId() ||
+      !pOwner->markTarget( 13, pOwner->getId() ) || pOwner->m_targetMarks[ 0 ] ||
+      pOwner->m_targetMarks[ 13 ] != pOwner->getId() || pOwner->markTarget( 14, pOwner->getId() ) ||
+      !pOwner->markTarget( 13, Common::INVALID_GAME_OBJECT_ID ) || pOwner->m_targetMarks[ 13 ] )
+    return false;
+  Logger::info( "Target marker set, replace and clear passed" );
   pMob->setTerritoryId( pOwner->getTerritoryId() );
   pMob->setPos( start, false );
   credit( *pOwner, *pMob );
@@ -1618,6 +1661,19 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       pOwner->getCurrency( Common::CurrencyType::Gil ) != OfflineRules::get().monsterGil )
     return false;
   Logger::info( "One-hit kill awarded level-based field EXP and gil exactly once" );
+  right->hateListClear();
+  right->resetHp();
+  right->setInvincibilityType( Common::InvincibilityStayAlive );
+  const auto beforeTick = pOwner->getCurrentExp();
+  Entity::applyCombatDamage( *right, pOwner, right->getHp(), 1, true, true );
+  if( right->getHp() != 1 || pOwner->getCurrentExp() != beforeTick )
+    return false;
+  right->setInvincibilityType( Common::InvincibilityNone );
+  Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
+  Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
+  if( right->isAlive() || pOwner->getCurrentExp() != beforeTick + OfflineRules::scale( base, OfflineRules::get().monsterExp ) )
+    return false;
+  Logger::info( "Periodic kill respected stay-alive and awarded EXP once" );
   for( const auto& add : { left, right } )
   {
     add->hateListClear();

@@ -408,6 +408,10 @@ void Territory::pushActor( const Entity::GameObjectPtr& pActor )
 
 void Territory::removeActor( const Entity::GameObjectPtr& pActor )
 {
+  if( pActor->isChara() )
+    for( const auto& [ id, player ] : m_playerMap )
+      player->clearTargetMarks( id == pActor->getId() ? 0 : pActor->getId() );
+
   auto cellId = pActor->getCellId();
   CellPtr pCell = getCellPtr( cellId.x, cellId.y );
   if( pCell && pCell->hasActor( pActor ) )

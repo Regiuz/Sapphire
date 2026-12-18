@@ -46,6 +46,23 @@ namespace Sapphire::World::Tests
         tasks.update( now + 301 );
       };
 
+      const auto job = static_cast< uint32_t >( player.getClass() );
+      const auto strengthBefore = player.getStatValue( BaseParam::Strength );
+      if( player.allocateAttribute( job + 1, 0, 1 ) || player.allocateAttribute( job, 6, 1 ) ||
+          player.allocateAttribute( job, 0, UINT32_MAX ) || !player.allocateAttribute( job, 0, 25 ) ||
+          !player.allocateAttribute( job, 0, 5 ) || player.allocateAttribute( job, 2, 1 ) ||
+          player.getStatValue( BaseParam::Strength ) != strengthBefore + 30 || player.getPhysicalBonus()[ 0 ] != 30 )
+        return false;
+      player.setHp( 1 );
+      if( !player.addItem( 5881 ) )
+        return false;
+      use( 5881 );
+      if( player.getPhysicalBonus()[ 0 ] || player.getStatValue( BaseParam::Strength ) != strengthBefore ||
+          !player.getSlotsOfItemsInInventory( 5881 ).empty() || player.resetAttributes() )
+        return false;
+      player.resetRecastGroups();
+      Logger::info( "Class point budget, stat refresh and reset item passed" );
+
       const auto [ bag, slot ] = player.getFreeBagSlot();
       auto pNormal = player.addItem( 4551, 1, false, true, false );
       auto pHigh = player.addItem( 4551, 2, true );

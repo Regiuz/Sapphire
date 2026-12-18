@@ -182,6 +182,7 @@ namespace Sapphire::World::Encounter
     uint32_t flags;
     EncounterBNpcCompletionRole completionRole;
     bool remainOnSuccess{ false };
+    bool followsBoss{ false };
     bool timelineOnly{ false };
     std::string spawnEvent;
     std::string despawnEvent;

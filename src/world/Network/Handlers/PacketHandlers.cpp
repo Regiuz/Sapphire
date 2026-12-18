@@ -9,6 +9,7 @@
 #include <Util/Util.h>
 
 #include <unordered_map>
+#include <cmath>
 #include <Network/PacketDef/Zone/ClientZoneDef.h>
 #include <Service.h>
 
@@ -164,8 +165,38 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
 {
   if( player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
     return;
-  const auto updatePositionPacket = ZoneChannelPacket< Client::FFXIVIpcUpdatePosition >( inPacket );
-  auto& data = updatePositionPacket.data();
+  using MoveData = Client::FFXIVIpcUpdatePosition;
+  using InstanceMove = Client::FFXIVIpcUpdatePositionInstance;
+  static_assert( sizeof( MoveData ) == 24 && sizeof( InstanceMove ) == 40 );
+  if( inPacket.data.size() < sizeof( FFXIVARR_IPC_HEADER ) )
+    return;
+  const auto length = inPacket.data.size() - sizeof( FFXIVARR_IPC_HEADER );
+  MoveData data{};
+  FFXIVARR_IPC_HEADER header{};
+  std::memcpy( &header, inPacket.data.data(), sizeof( header ) );
+  if( header.type == Client::MovePvP )
+  {
+    if( length != sizeof( InstanceMove ) )
+      return;
+    const auto packet = ZoneChannelPacket< InstanceMove >( inPacket );
+    const auto& instance = packet.data();
+    // Both formats share the movement pipeline. Never advance to the prediction.
+    data.dir = instance.dir;
+    data.dirBeforeSlip = instance.dirBeforeSlip;
+    data.pos = instance.pos;
+    data.flag = instance.flag;
+    data.flag2 = instance.flag2;
+    data.flag_unshared = instance.flag_unshared;
+  }
+  else
+  {
+    if( header.type != Client::Move || length != sizeof( MoveData ) )
+      return;
+    data = ZoneChannelPacket< MoveData >( inPacket ).data();
+  }
+  if( !std::isfinite( data.dir ) || !std::isfinite( data.pos.x ) ||
+      !std::isfinite( data.pos.y ) || !std::isfinite( data.pos.z ) )
+    return;
 
   bool bPosChanged = true;
   if( data.pos.x == player.getPos().x && data.pos.y == player.getPos().y && data.pos.z == player.getPos().z )

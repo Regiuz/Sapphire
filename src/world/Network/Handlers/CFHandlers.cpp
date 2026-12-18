@@ -40,6 +40,11 @@ void Sapphire::Network::GameConnection::cfRequestPenalties( const Packets::FFXIV
 void Sapphire::Network::GameConnection::requestBonus( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
   auto inNeedsPacket = makeZonePacket< Server::FFXIVIpcContentBonus >( player.getId() );
+  // 3.3 role indicators observed in the offline reference captures. There
+  // is no live matchmaking population from which to compute shortages.
+  static_assert( sizeof( Server::FFXIVIpcContentBonus ) == 16 );
+  constexpr uint8_t roles[] = { 1, 1, 1, 1, 1, 1, 0, 1, 1, 0 };
+  std::copy( std::begin( roles ), std::end( roles ), inNeedsPacket->data().bonusRoles );
   queueOutPacket( inNeedsPacket );
 }
 

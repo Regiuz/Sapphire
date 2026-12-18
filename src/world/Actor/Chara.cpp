@@ -307,7 +307,7 @@ void Chara::setStatus( ActorStatus status )
 Performs necessary steps to mark an actor dead.
 Sets hp/mp/tp, sets status, plays animation and fires onDeath event
 */
-void Chara::die()
+void Chara::die( uint32_t killerId, bool periodic )
 {
   // dont keep dying
   if( m_status == ActorStatus::Dead )
@@ -317,6 +317,12 @@ void Chara::die()
   m_hp = 0;
   m_mp = 0;
   m_tp = 0;
+
+  // Defeat is sent on the victim before onDeath grants kill EXP.
+  // Scripted removals without a damage source remain silent.
+  if( isBattleNpc() && killerId != INVALID_GAME_OBJECT_ID )
+    Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), DefeatMsg,
+                                             periodic ? INVALID_GAME_OBJECT_ID : killerId, killerId );
 
   // fire onDeath event
   onDeath();
@@ -473,7 +479,7 @@ magical dmg and take status effects into account
 
 \param amount of damage to be taken
 */
-void Chara::takeDamage( uint32_t damage, bool broadcastUpdate )
+void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId, bool periodic )
 {
   // dont keep dying
   if( m_status == ActorStatus::Dead )
@@ -491,7 +497,7 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate )
     {
       case InvincibilityNone:
         setHp( 0 );
-        die();
+        die( sourceId, periodic );
         break;
       case InvincibilityRefill:
         resetHp();

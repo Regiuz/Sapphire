@@ -878,10 +878,41 @@ namespace Sapphire::World::Encounter
     auto dt = currTime - m_lastTick;
     auto dtRange = currTime - m_lastRangeTick;
 
+    // Keep flying attendants at their authored offset, including height.
+    // A ground path would pull them down to the navmesh during the escape.
+    if( !m_definition.retreatPhase.empty() && m_bossBnpcs.size() == 1 )
+    {
+      const auto& boss = m_bossBnpcs.begin()->second;
+      for( const auto& actor : m_definition.participants )
+      {
+        if( !actor.followsBoss )
+          continue;
+        if( auto follower = getBNpc( actor.layoutId ) )
+        {
+          const auto pos = boss->getPos() + ( follower->getSpawnPos() - boss->getSpawnPos() );
+          if( Common::Util::distance( pos, follower->getPos() ) > 0.05f )
+          {
+            follower->setRot( boss->getRot() );
+            follower->setPos( pos );
+          }
+        }
+      }
+    }
+
     if( m_status == EncounterStatus::UNINITIALIZED || m_status == EncounterStatus::SUCCESS )
     {
+      // The retreat phase includes dialogue after the arena has unsealed.
+      if( m_retreatEnd )
+        m_pTimeline->update( currTime );
       if( m_retreatEnd && currTime >= m_retreatEnd )
       {
+        // A successful encounter releases its arena immediately. A fleeing
+        // boss still needs time to finish the route, especially after a slow
+        // start. Bound the wait in case a waypoint is unreachable.
+        if( currTime - m_retreatEnd < 60000 )
+          for( const auto& [ id, boss ] : m_bossBnpcs )
+            if( auto controller = boss->getController(); controller && boss->isAlive() && controller->getPath().m_active )
+              return;
         removeBNpcs( true );
         m_retreatEnd = 0;
       }
@@ -1056,6 +1087,13 @@ namespace Sapphire::World::Encounter
 
     for( auto it = m_bnpcs.begin(); it != m_bnpcs.end(); )
     {
+      if( !removeBoss && m_retreatEnd && std::any_of( m_definition.participants.begin(), m_definition.participants.end(),
+          [ & ]( const auto& actor ) { return actor.followsBoss && actor.layoutId == it->first; } ) )
+      {
+        it->second->setState( Entity::BNpcState::Retreat );
+        ++it;
+        continue;
+      }
       if( !m_bossBnpcs.count( it->second->getId() ) )
       {
         if( it->second->getBoundEncounterId() == m_id )
