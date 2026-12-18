@@ -11,6 +11,7 @@
 #include <Service.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
+#include <WorldServer.h>
 
 #include <algorithm>
 #include <fstream>
@@ -364,13 +365,19 @@ namespace Sapphire::World::Workshop
       return ( prices[ band ] * ( fullCondition - durability ) + fullCondition - 1 ) / fullCondition;
     }
 
-    bool useDarkMatter( Entity::Player& player, const Excel::Item& item )
+    bool hasCraftLevel( const Entity::Player& player, const Excel::Item& item, uint8_t allowance )
     {
       if( item.Repair < static_cast< uint8_t >( Common::ClassJob::Carpenter ) ||
           item.Repair > static_cast< uint8_t >( Common::ClassJob::Culinarian ) )
         return false;
+
       const auto level = player.getLevelForClass( static_cast< Common::ClassJob >( item.Repair ) );
-      if( !level || level + 10 < item.EquipLevel )
+      return level && level + allowance >= item.EquipLevel;
+    }
+
+    bool useDarkMatter( Entity::Player& player, const Excel::Item& item )
+    {
+      if( !hasCraftLevel( player, item, 10 ) )
         return false;
       constexpr int32_t grades[]{ 5594, 5595, 5596, 5597, 5598, 10386 };
       auto it = std::find( std::begin( grades ), std::end( grades ), item.RepairItem );
@@ -424,6 +431,11 @@ namespace Sapphire::World::Workshop
       auto pRow = exd().getRow< Excel::Item >( pGear->getId() );
       if( !pRow || !pRow->data().MateriaSocket || pRow->data().EquipPvPRank )
         return reply( player, "This item cannot be melded here." );
+      if( !player.hasReward( Common::UnlockEntry::MateriaMelding ) )
+        return reply( player, "Complete Waking the Spirit to unlock materia melding." );
+      if( !hasCraftLevel( player, pRow->data(), 0 ) )
+        return reply( player, "The corresponding crafting class must reach the equipment level." );
+
       auto& sockets = pGear->materia;
       const auto count = std::min< size_t >( sockets.size(), pRow->data().MateriaSocket );
       auto end = sockets.begin() + count;
@@ -442,11 +454,24 @@ namespace Sapphire::World::Workshop
           constexpr uint16_t minimumLevel[] = { 15, 30, 45, 55, 160 };
           if( pGear->getItemLevel() < minimumLevel[ grade ] )
             return reply( player, "The equipment level is too low for this materia." );
-          if( !player.removeItem( material, 1 ) )
+          // Before Stormblood a higher grade of carbonized matter could substitute.
+          constexpr uint32_t catalysts[]{ 5599, 5600, 5601, 5602, 5603 };
+          auto catalyst = std::find_if( std::begin( catalysts ) + grade, std::end( catalysts ), [ & ]( uint32_t id ) {
+            return stock( player, id ) != 0;
+          } );
+          if( catalyst == std::end( catalysts ) )
+            return reply( player, "Requires grade " + std::to_string( grade + 1 ) + " or higher carbonized matter." );
+          if( !player.removeItem( *catalyst, 1 ) )
             return;
+          if( !player.removeItem( material, 1 ) )
+          {
+            player.addItem( *catalyst, 1 );
+            return;
+          }
           *socket = { static_cast< uint16_t >( type ), grade };
           player.writeItem( pGear );
           refresh( player );
+          Common::Service< WorldServer >::ref().playerEvents().materiaMelded.publish( { player, pGear->getId(), material } );
           return;
         }
       }

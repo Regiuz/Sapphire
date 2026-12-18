@@ -403,7 +403,7 @@ void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) co
     player.autoAttack( pTarget->getAsChara() );
 }
 
-uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
+uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, uint32_t sourceId )
 {
   uint32_t currentExp = player.getCurrentExp();
   exp = std::min( exp, UINT32_MAX - currentExp );
@@ -442,7 +442,7 @@ uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp )
 
   player.setCurrentExp( exp );
 
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp );
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp, 0, sourceId );
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, player.getCurrentExp() );
   return gainedExp;
 }

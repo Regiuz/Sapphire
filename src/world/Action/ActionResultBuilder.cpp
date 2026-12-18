@@ -3,6 +3,7 @@
 #include "ActionResult.h"
 
 #include <Actor/Player.h>
+#include <Actor/BNpc.h>
 #include <Math/CalcStats.h>
 
 #include <Network/PacketWrappers/EffectPacket.h>
@@ -100,6 +101,23 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     amount = static_cast< uint32_t >( amount * std::max( 0.f, damagingTarget->getModifier( Common::ParamModifier::DamageTakenPercent ) ) );
   nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier );
   addResultToActor( damagingTarget, nextResult );
+
+  // Drain Touch pairs the post-mitigation hit and recovery in one result.
+  if( m_actionId == 988 && amount )
+    heal( damagingTarget, m_sourceChara, std::min( amount, damagingTarget->getHp() ) / 4,
+          Common::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
+
+  // Enthunder is a separate lightning hit. A block on the weapon swing
+  // does not block the magic component.
+  auto npc = m_sourceChara->getAsBNpc();
+  if( npc && m_actionId == npc->getAutoAttackId() && npc->hasStatusEffect( 208 ) && damagingTarget->isPlayer() )
+  {
+    const auto magic = static_cast< uint8_t >( Common::ActionType::Magical );
+    const auto bonus = Math::CalcStats::calcBNpcDamageTaken( *npc, *damagingTarget->getAsPlayer(), 25, magic );
+    auto lightning = make_ActionResult( m_sourceChara, damagingTarget );
+    lightning->damage( bonus, Common::TypeDamageHp, magic, flag, m_aggroModifier );
+    addResultToActor( damagingTarget, lightning );
+  }
 }
 
 void ActionResultBuilder::startCombo( Entity::CharaPtr& target, uint16_t actionId )

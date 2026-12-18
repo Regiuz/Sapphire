@@ -174,7 +174,7 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       sendDutyCommence();
 
       if( m_pEntranceEObj )
-        m_pEntranceEObj->setPermissionInvisibility( 1 );
+        m_pEntranceEObj->setHidden( true );
       setState( InstanceContentState::DutyInProgress );
 
       break;
@@ -251,7 +251,7 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       }
 
       if( m_pEntranceEObj )
-        m_pEntranceEObj->setPermissionInvisibility( 1 );
+        m_pEntranceEObj->setHidden( true );
       sendForward();
 
       setState( InstanceContentState::DutyInProgress );

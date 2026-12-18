@@ -35,6 +35,25 @@ In a retreat encounter, set `binding.remainOnSuccess` on a supporting actor that
 
 The Sastasha [Chopper casts](https://www.youtube.com/watch?v=UKt8rJMzlpA&t=436s) are about twelve seconds apart. [Madison's hounds](https://www.youtube.com/watch?v=UKt8rJMzlpA&t=806s) continue fighting past his retreat. The recording and the supplied combat capture are from later versions. The 3.3 Action sheet provides the targeting, cast times and recasts. The schedules, the Shalloweye's low-health trigger and the preferred ranged distance are estimates. Weapon attacks 870 through 873 retain the previous base swing potency.
 
+### The Tam-Tara Deepcroft
+
+The supplied 3.35 run in territory 164 contains 136 enemy Create packets (0x190) for 74 distinct actors. Count each actor once even when it leaves and re-enters view. The following values come from max HP on creation and 68 kill awards in GainExpMsg (0x143, control 7). The server estimates base EXP by dividing each award by its bonus multiplier and rounding to the nearest integer. Apply local rates only after that step.
+
+| Enemy | HP | Kills | Recorded EXP per kill | Estimated base EXP |
+| --- | ---: | ---: | ---: | ---: |
+| Roaming enemies and rosary guards | 1,155 | 41 | 1,041 (+170%) | 386 |
+| Gravediggers | 577 | 9 | 1,041 (+170%) | 386 |
+| Priests, Octavel and imps | 516 | 7 | 166 (+170%) | 61 |
+| Summoned skeletons and mitelings | 172 | 7 | 166 (+170%) | 61 |
+| Void Soulcounters | 4,128 | 3 | 2,080 (+170%) | 770 |
+| Galvanth | 6,329 | 1 | 5,449 (+135%) | 2,319 |
+
+The separate 3,500 EXP award has no enemy source. Five croftlights and one roaming miteling survived. Croftlight spell selection and rewards are inferred. Roaming and summoned mitelings share name ID 111, so use base IDs 1350 and 127 to distinguish them. In [Deepcroft.json](../data/encounterTimelines/dungeons/tamtara/Deepcroft.json), `roamingHp` only applies to ambient spawns. Scripted actors set their own HP.
+
+The first ritual unlocks the shortcut. Using its orb then removes the exit wall. The two final orbs each produce a Director update (0x226). The entry walls begin hidden with permission mask 7, become solid during lockout and reopen on victory or reset. The [route](../data/encounterTimelines/dungeons/tamtara/route.json) keeps interaction checks active while objectives are visible.
+
+The [Galvanth timeline](../data/encounterTimelines/dungeons/tamtara/Galvanth.json) approximates wave thresholds from the nearest HP updates. Imps channel to the current boss actor. Drain Touch heals a quarter of damage dealt, rounded down. Cast durations follow 0x196, while recasts and damage potencies are estimates from one party's fight. Mind Blast missed the party in this recording.
+
 Each rule accepts either an `actionId` or a repeating `rotation` of action IDs.
 For example, the following rule starts a three-step melee rotation.
 
@@ -49,7 +68,11 @@ eligible time per rule. Only an accepted action advances the rotation.
 The interval is at least the action sheet recast. The normal action manager
 handles costs, casts, interrupts and effects.
 
-An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each clam opens every 11 seconds, remains vulnerable for four seconds and stops on death. Each clam uses a single spawner with four position offsets and no subactors. This timepoint releases up to two seekers on opening.
+An infinite schedule can set `loopIntervalMs` to repeat on a fixed clock. Timepoints use offsets within the interval. A late tick skips missed cycles. Each Sastasha clam opens for seven seconds and closes for four. It stays closed after death.
+
+The 3.3 shell asset assigns timeline members 7, 8, 5, 4 and 6 to the first five `SGSettings` slots. Mask 21 opens the shell, starts the glow and plays the spawn pulse. Mask 10 closes the shell and stops the glow. The hidden door after Chopper uses the shared group's door state (3 closed, 2 open) alongside server collision.
+
+Each clam uses a single spawner with four position offsets and no subactors. This timepoint releases up to two seekers on opening.
 
 ```json
 {
@@ -148,6 +171,12 @@ unverified. In particular, the final wave of Lord of the Inferno uses a
 60-second survival window or an earlier clear of the escort. The
 [quest guide](https://www.thonky.com/final-fantasy-xiv/quests/lord-of-the-inferno)
 indicates that Highcant can be ignored.
+
+## Action targets
+
+Scheduled actions default to `"target": "highestEnmity"`. Use `"target": "randomPlayer"` to aim at one living player on the caster's hate list within the action range and instance. This includes virtual party members. The selection applies to one cast and preserves the hate order. Self casts use `"targetSelf": true` alone. Combining that option with an explicit target fails validation.
+
+[Titan's Landslide](https://ffxiv.guide/arr/titan) and [Aiatar's ranged poison](https://forum.square-enix.com/ffxiv/threads/76821) use this selection. The target rule alone does not implement a persistent poison pool or healing in that pool.
 
 ## Object phases and encounter rules
 

@@ -150,7 +150,7 @@
       "cooldownMs": 12300,
       "range": 28,
       "fallbackPotency": 185,
-      "targetSelf": false
+      "target": "randomPlayer"
     },
     {
       "nameId": 1801,
@@ -166,7 +166,7 @@
       "cooldownMs": 14500,
       "range": 25,
       "fallbackPotency": 165,
-      "targetSelf": false,
+      "target": "randomPlayer",
       "hpMax": 50
     },
     {

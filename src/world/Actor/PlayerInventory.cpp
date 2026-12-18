@@ -38,6 +38,35 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 
 
+bool Player::isClassJobUnlocked( ClassJob classJob ) const
+{
+  auto pJob = Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( static_cast< uint8_t >( classJob ) );
+  if( !pJob )
+    return false;
+
+  const auto& job = pJob->data();
+  if( job.WorkIndex < 0 || job.WorkIndex >= ARRSIZE_CLASSJOB || !m_classArray[ job.WorkIndex ] )
+    return false;
+
+  // A class and its jobs can share a work index, but each job has its own soul crystal.
+  if( !job.JobCrystalItemId )
+    return true;
+
+  for( const auto type : { GearSet0, ArmorySoulCrystal, Bag0, Bag1, Bag2, Bag3 } )
+  {
+    auto it = m_storageMap.find( type );
+    if( it == m_storageMap.end() || !it->second )
+      continue;
+
+    for( const auto& [ slot, pItem ] : it->second->getItemMap() )
+    {
+      if( pItem && pItem->getId() == job.JobCrystalItemId )
+        return true;
+    }
+  }
+  return false;
+}
+
 void Player::initInventory()
 {
   const uint8_t inventorySize = 25;

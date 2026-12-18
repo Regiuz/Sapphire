@@ -1,6 +1,12 @@
-# Central Shroud FATEs
+# Regional FATEs
 
 The server discovers version 31 encounters under `data/encounterTimelines/fates/<territory internal name>/`. Central Shroud is territory 148, folder `f1f1`. Reconfigure CMake after changing data so the runtime copy is up to date.
+
+## Regional boss encounters
+
+The six La Noscea rotations contain 18 additional boss FATEs. Western, Central, Eastern and Southern Thanalan contain 12. Each uses the 3.3 Fate row, the planevent range cylinder, and the BNpc layout from the same layer. The director spawns the encounter boss and tracks its HP. The regional test loads every file, activates each boss, checks its position against the arena, records its death and verifies removal.
+
+These are initial boss timelines. Timers, HP, reward amounts and concurrent event limits use Sapphire's existing regional estimates. Special adds, chains and boss action schedules still need individual verification. The two Middle La Noscea encounters cover the named targets only.
 
 ## Rotation and ownership
 

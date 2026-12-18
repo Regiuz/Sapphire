@@ -13,6 +13,7 @@
 #include <Network/PacketWrappers/ActorControlSelfPacket.h>
 #include <Network/PacketWrappers/ActorControlTargetPacket.h>
 #include <Network/PacketWrappers/HudParamPacket.h>
+#include <Network/PacketWrappers/HateListPacket.h>
 #include <Network/PacketWrappers/ModelEquipPacket.h>
 #include <Network/PacketWrappers/ConditionPacket.h>
 #include <Network/PacketWrappers/RecastGroupPacket.h>
@@ -213,23 +214,21 @@ void Util::Packet::sendHateList( Entity::Player& player )
 {
   auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
 
-  auto hateListPacket = makeZonePacket< FFXIVIpcHateList >( player.getId() );
-  auto hateRankPacket = makeZonePacket< FFXIVIpcHaterList >( player.getId() );
-
-  auto actorIdToHateSlotMap = player.getActorIdToHateSlotMap();
-
-  hateListPacket->data().Count = static_cast< uint8_t >( actorIdToHateSlotMap.size() );
-
-  hateRankPacket->data().Count = static_cast< uint8_t >( actorIdToHateSlotMap.size() );
-  auto it = actorIdToHateSlotMap.begin();
-
   auto zone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
   if( !zone )
     return;
 
-  for( int32_t i = 0; it != actorIdToHateSlotMap.end(); ++it, ++i )
+  auto hateRankPacket = makeZonePacket< FFXIVIpcHaterList >( player.getId() );
+  auto& attackers = hateRankPacket->data();
+  attackers.Count = 0;
+  const auto& slots = player.getActorIdToHateSlotMap();
+  auto target = slots.count( player.getTargetId() ) ? zone->getActiveBNpcByEntityId( player.getTargetId() ) : nullptr;
+  auto hateListPacket = makeHateList( player.getId(), target.get() );
+  for( const auto& [ id, slot ] : slots )
   {
-    auto pBNpc = zone->getActiveBNpcByEntityId( it->first );
+    if( attackers.Count == std::size( attackers.List ) )
+      break;
+    auto pBNpc = zone->getActiveBNpcByEntityId( id );
     if( !pBNpc )
       continue;
 
@@ -239,11 +238,9 @@ void Util::Packet::sendHateList( Entity::Player& player )
 
     auto hatePercent = ( static_cast< float >( hateValue ) / static_cast< float >( pBNpc->hateListGetHighestValue() ) ) * 100.f;
 
-    hateListPacket->data().List[ i ].Id = player.getId();
-    hateListPacket->data().List[ i ].Value = hateValue;
-
-    hateRankPacket->data().List[ i ].Id = it->first;
-    hateRankPacket->data().List[ i ].Rate = static_cast< uint8_t >( hatePercent );
+    auto& entry = attackers.List[ attackers.Count++ ];
+    entry.Id = id;
+    entry.Rate = static_cast< uint8_t >( hatePercent );
   }
 
   server().queueForPlayer( player.getCharacterId(), { hateListPacket, hateRankPacket } );
@@ -317,7 +314,8 @@ void Util::Packet::sendChangeClass( Entity::Player& player )
   classInfo->data().Lv = player.getLevel();
   classInfo->data().Lv1 = player.getEffectiveLevel();
   classInfo->data().Login = player.isLogin() ? 1 : 0;
-  memcpy( &classInfo->data().BorrowAction[ 0 ], borrowAction.data(), borrowAction.size() * 4 );
+  static_assert( sizeof( classInfo->data().BorrowAction ) == sizeof( borrowAction ) );
+  std::memcpy( classInfo->data().BorrowAction, borrowAction.data(), sizeof( borrowAction ) );
   server().queueForPlayer( player.getCharacterId(), classInfo );
 }
 

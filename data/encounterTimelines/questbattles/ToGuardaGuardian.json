@@ -396,8 +396,8 @@
                       "Reserve2": ["Galfrid", "Miraudont"],
                       "Reserve3": ["player", "Miraudont"],
                       "Reserve4": ["player", "Miraudont"],
-                      "Reserve5": ["player", "Miraudont"],
-                      "Reserve6": ["player", "Miraudont"]
+                      "Reserve5": ["Bow", "player", "Miraudont"],
+                      "Reserve6": ["Lance", "player", "Miraudont"]
                     }
                   }
                 }

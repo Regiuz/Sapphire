@@ -79,6 +79,8 @@ private:
 
   struct Key {
     uint32_t guard;
+    uint32_t baseId;
+    uint32_t layoutId;
     const char* object;
     const char* door;
     uint32_t item;
@@ -87,9 +89,9 @@ private:
   };
 
   static constexpr Key Keys[] = {
-          { 3981878, "Captainsquarterskey", "Captainsquarters", 2000512, 668, QuartersKey },
-          { 3282344, "WaveriderGatekey", "WaveriderGate", 2000513, 671, GateKey },
-          { 0, "KeytotheHole", "TheHole", 2000514, 669, HoleKey } };
+          { 3981878, 2000250, 4192068, "Captainsquarterskey", "Captainsquarters", 2000512, 668, QuartersKey },
+          { 3282344, 2000255, 3332312, "WaveriderGatekey", "WaveriderGate", 2000513, 671, GateKey },
+          { 0, 2000256, 3332313, "KeytotheHole", "TheHole", 2000514, 669, HoleKey } };
 
   static void endDennIntro( InstanceContent& instance )
   {
@@ -141,7 +143,7 @@ public:
     // States -> out (mask: 1) in (mask: 2)
     pEObj->setPermissionInvisibility( 7 );
 
-    pEObj = instance.addEObj( "Hiddendoor", 2000217, 3653517, 3280959, 4, { 59.000000f, 32.000000f, -35.000000f }, 1.000000f, -2.007129f, 0 );
+    pEObj = instance.addEObj( "Hiddendoor", 2000217, 3653517, 3280959, eDoorState::Closed, { 59.000000f, 32.000000f, -35.000000f }, 1.000000f, -2.007129f, 0 );
     pEObj->addCollisionBox( { 0.000000, 7.016666, 0.053328 }, { 0.000000, -0.000000, 0.000000 }, 8.800000, 7.718333, 0.738304 );
     pEObj->setCollisionEnabled( true );
     pEObj->toggleNameHidden( true );
@@ -174,26 +176,23 @@ public:
     // States -> vf_htras1_on (mask: 1) vf_htras1_of (mask: 2)
 
     pEObj = instance.addEObj( "Giantclam", 2000222, 4208408, 3284776, 4, { 181.170303f, 32.104599f, -128.069000f }, 0.991789f, -0.862350f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
-
-    pEObj = instance.addEObj( "WaveriderGatekey", 2000255, 0, 3332312, 4, { -95.515343f, 20.000000f, 177.197800f }, 1.000000f, 0.000000f, 0 );
-
-    pEObj = instance.addEObj( "KeytotheHole", 2000256, 0, 3332313, 4, { -38.076599f, 17.232731f, 158.839401f }, 0.991760f, 1.561760f, 0 );
+    // All six shells use the 3.3 SGSettings slots: open 1, close 2, glow 4, glow off 8, pulse 16.
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "sgbg_s1d1_p1_shel1", 2000260, 4208409, 3424283, 4, { 166.318695f, 30.735420f, -128.312103f }, 0.991789f, 0.481030f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "sgbg_s1d1_p1_shel1_1", 2000261, 4208410, 3425471, 4, { 158.800598f, 28.586321f, -76.340927f }, 0.991789f, 1.471638f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "sgbg_s1d1_p1_shel1_2", 2000262, 4208411, 3425472, 4, { 125.463402f, 29.260550f, -51.934608f }, 0.991789f, -0.375975f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "sgbg_s1d1_p1_shel1_3", 2000263, 4208412, 3425473, 4, { 126.070198f, 28.913260f, -99.908722f }, 1.000000f, 0.020540f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "sgbg_s1d1_p1_shel1_4", 2000264, 4208413, 3425474, 4, { 97.055313f, 27.081551f, -70.264381f }, 0.991789f, -0.618915f, 0 );
-    // States -> vf_kai_off (mask: 1) vf_kai_on (mask: 2) vf_kai_pop (mask: 4) close_open (mask: 8) open_close (mask: 16)
+    pEObj->toggleNameHidden( true );
 
     pEObj = instance.addEObj( "Unnaturalripples", 2000405, 3992454, 3741845, 4, { -301.973206f, 6.500000f, 300.029388f }, 0.991789f, 0.000048f, 0 );
     // States -> open (mask: 1) close (mask: 2) vfx_on (mask: 4) vfx_off (mask: 8)
@@ -249,14 +248,13 @@ public:
     pEObj->addCollisionBox( { 2.100000, 2.000000, -2.100000 }, { 0.000000, -0.785398, 0.000000 }, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -2.100000, 2.000000, 2.100000 }, { 0.000000, -0.785398, 0.000000 }, 1.400000, 4.000000, 0.250000 );
 
-    pEObj = instance.addEObj( "Captainsquarterskey", 2000250, 0, 4192068, 4, { -100.625000f, 15.600010f, 137.150696f }, 1.000000f, 0.000000f, 0 );
-
     pEObj = instance.addEObj( "sgpl_s1d1_sghit_ctrl", 2000223, 4200832, 4200772, 4, { -24.018980f, 18.475060f, 111.404900f }, 1.000000f, 0.000000f, 0 );
     pEObj->addCollisionBox( { 0.000000, 0.000000, 0.000000 }, { 0.000000, 0.000000, 0.000000 }, 1.000000, 1.000000, 1.000000 );
 
 
     for( const auto& key : Keys )
-      instance.getEObjByName( key.object )->setPermissionInvisibility( 1 );
+      if( !key.guard )
+        instance.addEObj( key.object, key.baseId, 0, key.layoutId, 4, { -38.076599f, 17.232731f, 158.839401f }, 0.991760f, 1.561760f, 1 );
     instance.getEObjByName( "Exit" )->setPermissionInvisibility( 1 );
 
     for( const auto& key : Encounters )
@@ -304,11 +302,10 @@ public:
     const auto layout = chara.getAsBNpc()->getLayoutId();
     for( const auto& key : Keys )
     {
-      if( key.guard && layout == key.guard && !instance.getCustomVar( key.acquired ) )
+      if( key.guard && layout == key.guard && !instance.getCustomVar( key.acquired ) && !instance.getEObjByName( key.object ) )
       {
-        auto pKey = instance.getEObjByName( key.object );
-        pKey->setPos( chara.getPos() );
-        pKey->setPermissionInvisibility( 0 );
+        // Send the death position in CreateObject, even for players already in range.
+        instance.addEObj( key.object, key.baseId, 0, key.layoutId, 4, chara.getPos(), 1.f, 0.f, 0 );
         for( const auto& [ id, pPlayer ] : instance.getPlayers() )
           instance.sendEventLogMessage( *pPlayer, instance, 2069, { chara.getAsBNpc()->getBNpcNameId(), key.item } );
       }
@@ -419,7 +416,9 @@ public:
               return;
             pInstance->getEObjByName( "Inconspicuousswitch" )->setPermissionInvisibility( 1 );
             auto pDoor = pInstance->getEObjByName( "Hiddendoor" );
-            pDoor->setPermissionInvisibility( 7 );
+            // The rock wall has a door controller and no numbered animation slots.
+            pDoor->setState( eDoorState::Open );
+            pDoor->setPermissionInvisibility( 1 );
             pDoor->setCollisionEnabled( false );
             pInstance->setVar( 0, Seq2 );
             pInstance->setCustomVar( CurrEncounterId, ENCOUNTER_RAMBADE );

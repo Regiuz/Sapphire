@@ -16,6 +16,7 @@
 #include "QuestMgr.h"
 
 #include "Actor/Player.h"
+#include "Inventory/Crystal.h"
 #include "Actor/BNpc.h"
 #include "Manager/TerritoryMgr.h"
 #include "Territory/Territory.h"
@@ -103,6 +104,12 @@ bool QuestMgr::prepareQuestRewards( Entity::Player& player, uint16_t questId, ui
   {
     if( reward.Item[ i ] && reward.ItemNum[ i ] )
       items[ reward.Item[ i ] ] += reward.ItemNum[ i ];
+  }
+  // Quest.CrystalType already holds Item IDs, not the one-based CrystalType enum.
+  for( size_t i = 0; i < std::size( reward.CrystalType ); ++i )
+  {
+    if( Inventory::isCrystal( reward.CrystalType[ i ] ) && reward.CrystalNum[ i ] )
+      items[ reward.CrystalType[ i ] ] += reward.CrystalNum[ i ];
   }
   for( size_t i = 0; i < std::size( reward.OptionalItem ); ++i )
   {

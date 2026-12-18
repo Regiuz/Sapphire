@@ -115,8 +115,11 @@ bool Tests::testDutyFinder( Entity::Player& player )
   if( finder.isQueued( player ) )
     return false;
   finder.registerContentRequest( player, 157, 1 );
+  if( !player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) )
+    return false;
   finder.update();
-  if( !finder.isQueued( player ) || !player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
+  if( !finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) ||
+      player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
     return false;
   finder.withdraw( player );
   finder.accept( player );
@@ -192,10 +195,16 @@ bool Tests::testDutyFinder( Entity::Player& player )
   OfflineParty::handleCommand( player, "!vparty call 5" );
   finder.registerContentsRequest( player, { 0, 161, 157 } );
   finder.update();
+  if( !finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) ||
+      player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
+    return false;
   finder.accept( player );
+  if( !player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
+    return false;
   finder.accept( player );
   finder.update();
-  if( finder.isQueued( player ) || !player.hasCondition( Common::PlayerCondition::BetweenAreas ) || pParty->PartyCount != 4 )
+  if( finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDuty ) ||
+      !player.hasCondition( Common::PlayerCondition::BetweenAreas ) || pParty->PartyCount != 4 )
     return false;
   OfflineParty::handleCommand( player, "!vparty call" );
   if( pParty->PartyCount != 4 )

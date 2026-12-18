@@ -63,10 +63,15 @@ namespace Sapphire::World::Manager
   bool FateSmokeTest::run( Sapphire::Territory& territory )
   {
     auto pMgr = territory.getFateMgr();
-    size_t expected = 0;
-    for( const auto& file : std::filesystem::directory_iterator( "data/encounterTimelines/fates/" + territory.getInternalName() ) )
-      if( file.path().extension() == ".json" )
-        ++expected;
+    auto definitionCount = []( const std::string& zone )
+    {
+      size_t count = 0;
+      for( const auto& file : std::filesystem::directory_iterator( "data/encounterTimelines/fates/" + zone ) )
+        if( file.path().extension() == ".json" )
+          ++count;
+      return count;
+    };
+    const auto expected = definitionCount( territory.getInternalName() );
     Encounter::EncounterDefinition variant;
     if( !pMgr || pMgr->m_fates.size() != expected || !territory.getPlayers().empty() ||
         !pMgr->m_fates.count( 604 ) || !testFateDefinition( pMgr->m_fates.at( 604 ).definition.timeline, variant ) )
@@ -90,11 +95,11 @@ namespace Sapphire::World::Manager
     const auto now = Common::Util::getTimeMs();
     const auto baseline = territory.getBNpcs().size();
 
-    for( uint16_t area : { 152, 153, 154 } )
+    for( uint16_t area : { 134, 135, 137, 138, 139, 140, 141, 145, 146, 152, 153, 154, 180 } )
     {
       auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByTypeId( area );
       auto pRotation = pZone ? pZone->getFateMgr() : nullptr;
-      if( !pRotation || pRotation->m_fates.size() < 4 )
+      if( !pRotation || pRotation->m_fates.empty() || pRotation->m_fates.size() != definitionCount( pZone->getInternalName() ) )
         return false;
       pPlayer->setTerritoryId( pZone->getGuId() );
       const auto count = pZone->getBNpcs().size();
@@ -102,7 +107,7 @@ namespace Sapphire::World::Manager
       {
         if( !fate.config().trackHpLayout )
           continue;
-        Logger::info( "Testing Shroud FATE {} in {}", id, area );
+        Logger::info( "Testing regional FATE {} in {}", id, area );
         pRotation->activate( fate, now );
         auto pBoss = fate.pEncounter ? fate.pEncounter->getBNpc( fate.config().trackHpLayout ) : nullptr;
         if( !pBoss || pBoss->getFateId() != id || !pBoss->isAlive() )

@@ -12,6 +12,7 @@
     "type": "allRequiredDefeated"
   },
   "linkParticipants": true,
+  "instanceOwned": true,
   "lockout": {
     "enabled": false,
     "delayMs": 15000,
@@ -30,7 +31,7 @@
         "activation": "initial"
       },
       "layoutId": 2373665,
-      "hp": 320,
+      "hp": 1155,
       "flags": [
         "NoRoam"
       ],
@@ -48,7 +49,7 @@
         "activation": "initial"
       },
       "layoutId": 2373666,
-      "hp": 320,
+      "hp": 1155,
       "flags": [
         "NoRoam"
       ],
@@ -66,7 +67,7 @@
         "activation": "initial"
       },
       "layoutId": 2373667,
-      "hp": 320,
+      "hp": 1155,
       "flags": [
         "NoRoam"
       ],
@@ -84,7 +85,7 @@
         "activation": "initial"
       },
       "layoutId": 2380947,
-      "hp": 320,
+      "hp": 1155,
       "flags": [
         "NoRoam"
       ],

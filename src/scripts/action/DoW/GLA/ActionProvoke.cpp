@@ -24,10 +24,15 @@ public:
     auto pTarget = action.getHitChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    if( !pTarget || !pActionBuilder || pTarget->isFriendly( *pSource ) )
+    if( !pTarget || !pTarget->isBattleNpc() || !pActionBuilder || pTarget->isFriendly( *pSource ) )
       return;
 
-    pTarget->getAsBNpc()->hateListAdd( pSource, ( pTarget->getAsBNpc()->hateListGetHighestValue() + 1 ) );
+    // Provoke puts the caster one point above the leader, including on a repeat pull.
+    auto enemy = pTarget->getAsBNpc();
+    const auto gap = enemy->hateListGetHighestValue() - enemy->hateListGetValue( pSource );
+    enemy->hateListUpdate( pSource, gap + 1 );
+    if( enemy->getCanSwapTarget() )
+      enemy->updateAggroTarget();
   }
 };
 

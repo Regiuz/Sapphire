@@ -37,6 +37,14 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
   if( crowd.unsafe( {}, 0 ) || !crowd.unsafe( {}, 1 ) || crowd.unsafe( { 3, 0, 0 }, 1 ) ||
       !crowd.unsafe( { 6, 0, 0 }, 0 ) )
     return false;
+  if( !crowd.entersHazard( { -3, 0, 0 }, { 3, 0, 0 }, 1 ) ||
+      crowd.entersHazard( { -3, 0, 0 }, { 3, 0, 0 }, 0 ) ||
+      crowd.entersHazard( {}, { 3, 0, 0 }, 1 ) ||
+      !crowd.entersHazard( {}, { 6, 0, 0 }, 1 ) )
+    return false;
+  crowd.setRegions( { { Region::Rule::StayOutside, {}, 2.f }, { Region::Rule::StayOutside, { 3, 0, 0 }, 1.f } } );
+  if( !crowd.entersHazard( {}, { 5, 0, 0 }, 0 ) || crowd.entersHazard( {}, { -5, 0, 0 }, 0 ) )
+    return false;
   crowd.setRegions( {} );
 
   if( !crowd.m_ready )

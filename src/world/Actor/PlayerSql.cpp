@@ -15,6 +15,8 @@
 #include "Inventory/ItemContainer.h"
 #include "Manager/ItemMgr.h"
 #include "Quest/Quest.h"
+#include "Quest/QuestRewards.h"
+#include <Util/Util.h>
 
 #include "WorldServer.h"
 
@@ -141,8 +143,25 @@ bool Player::loadFromDb( uint64_t characterId )
   const auto dutyClears = res->getBlobVector( "DutyClears" );
   m_dutyProgress.load( { dutyUnlocks.begin(), dutyUnlocks.end() }, { dutyClears.begin(), dutyClears.end() } );
 
-  auto unlocks = res->getBlobVector( "Unlocks" );
-  memcpy( reinterpret_cast< char* >( m_unlocks.data() ), unlocks.data(), unlocks.size() );
+  const auto unlocks = res->getBlobVector( "Unlocks" );
+  m_unlocks.fill( 0 );
+  std::copy_n( unlocks.begin(), std::min( unlocks.size(), m_unlocks.size() ), m_unlocks.begin() );
+
+  // Restore permanent unlocks from older saves before the initial character packet.
+  // Never replay the quest, inventory rewards or completion notifications.
+  for( const auto& [ id, pQuest ] : Common::Service< Data::ExdData >::ref().getRows< Excel::Quest >() )
+  {
+    if( !isQuestCompleted( id ) )
+      continue;
+
+    for( auto flag : World::QuestRewards::getUnlocks( pQuest->data().Reward ) )
+    {
+      uint16_t index;
+      uint8_t value;
+      Common::Util::valueToFlagByteIndexValue( static_cast< uint16_t >( flag ), value, index );
+      m_unlocks[ index ] |= value;
+    }
+  }
 
   auto discovery = res->getBlobVector( "Discovery" );
   memcpy( reinterpret_cast< char* >( m_discovery.data() ), discovery.data(), discovery.size() );
@@ -314,7 +333,10 @@ bool Player::loadClassData()
 
     m_classArray[ index ] = lvl;
     m_expArray[ index ] = exp;
-    std::memcpy( m_borrowActions[ index ].data(), borrowAction.data(), std::min( borrowAction.size(), m_borrowActions[ index ].size() ) );
+    auto& actions = m_borrowActions[ index ];
+    actions.fill( 0 );
+    if( !borrowAction.empty() )
+      std::memcpy( actions.data(), borrowAction.data(), std::min( borrowAction.size(), sizeof( actions ) ) );
   }
 
   return true;
@@ -543,8 +565,8 @@ void Player::updateDbClass() const
   stmtS->setInt( 1, getCurrentExp() );
   stmtS->setInt( 2, getLevel() );
 
-  std::vector< uint8_t > borrowActionVec( borrowAction.size() * 4 );
-  std::memcpy( borrowActionVec.data(), borrowAction.data(), borrowAction.size() * 4 );
+  std::vector< uint8_t > borrowActionVec( sizeof( borrowAction ) );
+  std::memcpy( borrowActionVec.data(), borrowAction.data(), borrowActionVec.size() );
   stmtS->setBinary( 3, borrowActionVec );
 
   stmtS->setUInt64( 4, m_characterId );
@@ -642,7 +664,8 @@ void Player::insertDbClass( const uint8_t classJobIndex, uint8_t level ) const
   stmtClass->setInt( 2, classJobIndex );
   stmtClass->setInt( 3, 0 );
   stmtClass->setInt( 4, level );
-  std::vector< uint8_t > borrowActionVec( borrowAction.size() );
+  std::vector< uint8_t > borrowActionVec( sizeof( borrowAction ) );
+  std::memcpy( borrowActionVec.data(), borrowAction.data(), borrowActionVec.size() );
   stmtClass->setBinary( 5, borrowActionVec );
   db.directExecute( stmtClass );
 }

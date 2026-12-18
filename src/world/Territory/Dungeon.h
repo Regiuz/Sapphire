@@ -63,6 +63,8 @@ namespace Sapphire::World
     void sendLootResult( uint32_t treasureId, uint8_t slot, uint32_t winnerId ) const;
 
     InstanceContent& m_instance;
+    bool m_visibleObjectives{ false };
+    bool m_scriptedDirector{ false };
     std::vector< Step > m_steps;
     std::vector< Treasure > m_treasure;
     std::set< std::string > m_used;

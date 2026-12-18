@@ -9,6 +9,7 @@
 #include <Manager/PlayerMgr.h>
 
 #include "Actor/Chara.h"
+#include "Actor/CombatDamage.h"
 #include "Actor/Player.h"
 #include "StatusEffect/StatusEffect.h"
 
@@ -261,9 +262,8 @@ void ActionResult::execute()
             break;
         }
       }
-      m_target->takeDamage( damage, false );
       int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *m_source, m_result.Value, m_aggroModifier );
-      m_target->onActionHostile( m_source, aggro );
+      Entity::applyCombatDamage( *m_target, m_source, damage, aggro, false );
       break;
     }
 

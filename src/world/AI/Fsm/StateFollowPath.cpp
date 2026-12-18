@@ -38,7 +38,7 @@ void AI::Fsm::StateFollowPath::onUpdate( Entity::GameObjectPtr& pEntity, uint64_
     if( path.m_flags & AI::Controller::Controller::PathFlags::PathToExactPos )
       path.m_targetReachedDist = 0.5f;
 
-    const auto now = Common::Util::getTimeMs();
+    const auto now = tickCount;
     const auto elapsed = now - m_lastTick;
     const bool ignoreNavmesh = path.m_flags & AI::Controller::Controller::PathFlags::IgnoreNavmesh;
 

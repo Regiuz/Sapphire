@@ -119,6 +119,8 @@ namespace Sapphire::World::Encounter
       def.retreatDurationMs = positive( completion.at( "durationMs" ) );
     }
     def.linkParticipants = data.value( "linkParticipants", false );
+    def.instanceOwned = data.value( "instanceOwned", false );
+    def.waveSpawnFlags = data.value( "waveSpawnFlags", 0u );
     if( data.contains( "dutySupport" ) )
     {
       const auto& support = data.at( "dutySupport" );
@@ -158,6 +160,10 @@ namespace Sapphire::World::Encounter
         const auto nameId = positive( profile.at( "nameId" ) );
         const auto& attack = profile.at( "autoAttackId" );
         CombatProfile rule{ attack.is_null() ? 0u : positive( attack ), profile.value( "range", 3.f ) };
+        if( profile.contains( "intervalMs" ) )
+          rule.intervalMs = positive( profile.at( "intervalMs" ) );
+        if( profile.contains( "roamingHp" ) )
+          rule.roamingHp = positive( profile.at( "roamingHp" ) );
         require( rule.range > 0.f && rule.range <= 50.f, "Invalid combat range" );
         require( def.combatProfiles.emplace( nameId, rule ).second, "Duplicate combat profile" );
       }
@@ -174,6 +180,10 @@ namespace Sapphire::World::Encounter
         rule.range = action.at( "range" ).get< float >();
         rule.hpMax = action.value( "hpMax", 100u );
         rule.targetSelf = action.value( "targetSelf", false );
+        const auto target = action.value( "target", "highestEnmity" );
+        require( target == "highestEnmity" || target == "randomPlayer", "Unknown action target" );
+        rule.randomPlayer = target == "randomPlayer";
+        require( !rule.targetSelf || !action.contains( "target" ), "Conflicting action targets" );
         if( action.contains( "initialDelayMs" ) )
         {
           const auto& delay = action.at( "initialDelayMs" );
@@ -410,6 +420,8 @@ namespace Sapphire::World::Encounter
         wave.source = entry.value( "source", 0u );
         wave.hpMax = entry.value( "hpMax", 100u );
         wave.protectors = entry.value( "protectors", std::vector< uint32_t >{} );
+        wave.tetherProtectors = entry.value( "tetherProtectors", false );
+        require( !wave.tetherProtectors || !wave.protectors.empty(), "Tethers require wave protectors" );
         wave.device = entry.value( "device", std::string{} );
         wave.spawnAtSource = entry.value( "spawnAtSource", false );
         if( entry.contains( "deadlineMs" ) )

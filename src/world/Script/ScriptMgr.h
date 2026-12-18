@@ -84,6 +84,8 @@ namespace Sapphire::Scripting
     bool onEventGroundItem( Entity::Player& player, uint32_t eventItemId, uint32_t eventId,
                             Common::Vector3 pos );
 
+    void onMateriaMelded( const World::Notifications::MateriaMelded& event );
+
     void onFateCredited( const World::Notifications::FateCredited& event );
 
     void onBNpcKill( const World::Notifications::NpcKillCredited& event );

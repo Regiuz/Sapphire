@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "TrypFantastic",
+  "name": "Tryp Fantastic",
+  "arena": {"type": "cylinder", "center": [254.684, -0.216, 56.089], "radius": 50.097, "height": 14.101},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4142247},
+  "fate": {"start": "immediate", "id": 309, "level": 18, "syncLevel": 23, "rangeId": 4142246, "duration": 900, "cooldown": 480, "exp": 1530, "gil": 36, "seals": 108},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TryptixStumblemox",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4142247,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 5580,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Tryp Fantastic",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "TryptixStumblemox"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

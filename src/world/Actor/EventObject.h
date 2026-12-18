@@ -101,6 +101,9 @@ namespace Sapphire::Entity
     uint32_t getInstanceId() const;
 
     void setPermissionInvisibility( uint8_t permissionInvisibility ) override;
+    void setHidden( bool hidden ) { setPermissionInvisibility( hidden ? m_hideMask : 0 ); }
+    void setHideMask( uint8_t mask ) { m_hideMask = mask; }
+    void setSpawnFlag( uint8_t flag ) { m_spawnFlag = flag; }
 
     uint32_t getOwnerId() const;
 
@@ -142,6 +145,8 @@ namespace Sapphire::Entity
     OnTalkEventHandler m_onTalkEventHandler;
     std::vector< EventObjectCollision > m_collision;
     uint32_t m_animation{ 0 };
+    uint8_t m_hideMask{ 1 };
+    uint8_t m_spawnFlag{ 0 };
     bool m_collisionEnabled{ false };
   };
 }

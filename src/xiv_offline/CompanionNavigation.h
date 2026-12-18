@@ -73,6 +73,7 @@ namespace Sapphire::World
     std::vector< Region > m_regions;
     bool hasHazards() const { return !m_hazards.empty() || !m_regions.empty(); }
     bool unsafe( const Position& position, size_t slot ) const;
+    bool entersHazard( const Position& from, const Position& to, size_t slot ) const;
     uint64_t m_lastUpdate = 0;
     Common::Navi::GroundMesh m_ground;
     dtNavMeshQuery m_query;

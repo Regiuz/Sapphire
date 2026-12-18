@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "Cracked",
+  "name": "Cracked",
+  "arena": {"type": "cylinder", "center": [-248.12, 28.0, -104.74], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4107975},
+  "fate": {"start": "immediate", "id": 376, "level": 9, "syncLevel": 14, "rangeId": 4105922, "duration": 900, "cooldown": 480, "exp": 765, "gil": 18, "seals": 54},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BabaroonHalfshell",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4107975,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1980,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Cracked",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "BabaroonHalfshell"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

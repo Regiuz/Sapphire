@@ -59,6 +59,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.MainWeapon = bnpc.getWeaponMain();
       m_data.SubWeapon = bnpc.getWeaponSub();
       m_data.ActiveType = bnpc.getAggressionMode() != 1 ? 2 : 1;
+      // Deepcroft Create packets use type 3 even for stationary summons.
+      if( bnpc.getTerritoryTypeId() == 164 && bnpc.getEnemyType() == 4 )
+        m_data.ActiveType = 3;
 
       m_data.ClassJob = 0;
 
@@ -67,7 +70,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       // no idea ... m_data.spawnerId = Common::INVALID_GAME_OBJECT_ID64;
       m_data.ParentId = Common::INVALID_GAME_OBJECT_ID;
       m_data.TriggerId = bnpc.getTriggerOwnerId();
-      m_data.ChannelingTarget = Common::INVALID_GAME_OBJECT_ID;
+      m_data.ChannelingTarget = bnpc.getChannelingTarget();
+      m_data.Channeling = m_data.ChannelingTarget != Common::INVALID_GAME_OBJECT_ID ? 1 : 0;
+      m_data.Flag = bnpc.getDisplayFlags();
       m_data.OwnerId = Common::INVALID_GAME_OBJECT_ID;
 
       //m_data.u23 = 0x04;

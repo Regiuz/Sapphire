@@ -104,6 +104,9 @@ bool Action::Action::init( uint16_t fallbackPotency )
 
   m_category = static_cast< Common::ActionCategory >( m_actionData->data().Category );
   m_castTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().CastTime * 100 );
+  // Tam-Tara's RequestCast times exclude the 300 ms ActionIntegrity delay.
+  if( m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 164 && m_castTimeMs > 300 )
+    m_castTimeMs -= 300;
   m_recastTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().RecastTime * 100 );
   m_cooldownGroup = m_actionData->data().RecastGroup;
   m_range = m_actionData->data().SelectRange;
@@ -426,6 +429,15 @@ void Action::Action::execute()
 {
   assert( m_pSource );
 
+  // Paralysis can interrupt a combat action before it spends resources.
+  if( !m_castOrigin && m_pSource->isPlayer() && ( isSpell() || isWeaponskill() || isAbility() ) &&
+      m_pSource->hasStatusEffect( 17 ) &&
+      Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< int >( 1, 100 ).next() <= 20 )
+  {
+    interrupt();
+    return;
+  }
+
   if( !checkCast() || ( !m_castOrigin && !consumeResources() ) )
   {
     interrupt();
@@ -483,6 +495,28 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32
   if( m_category == ActionCategory::Autoattack && m_pSource->isPlayer() )
     return truncate( Math::CalcStats::calcAutoAttackDamage( *m_pSource->getAsPlayer(), calcStat, wepDmg ) );
 
+  // Estimate potency from unblocked hits in the level 16 capture. These
+  // actions use a shared LUT, including two strengths of Deepcroft miteling.
+  if( auto npc = m_pSource->getAsBNpc(); npc && npc->getTerritoryTypeId() == 164 )
+  {
+    if( getId() == npc->getAutoAttackId() )
+    {
+      switch( npc->getBNpcBaseId() )
+      {
+        case 126: case 127: potency = 50; break;
+        case 567: potency = 380; break;
+        case 1349: case 1350: case 1388: potency = 235; break;
+        default: potency = 150; break;
+      }
+    }
+    else if( getId() == 966 ) // Fire
+      potency = 140;
+    else if( getId() == 722 ) // True Thrust
+      potency = 200;
+    else if( getId() == 988 ) // Drain Touch
+      potency = 350;
+  }
+
   return truncate( Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ) ) );
 }
 
@@ -508,6 +542,14 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 void Action::Action::buildActionResults()
 {
   snapshotAffectedActors( m_hitActors );
+
+  // A target can disappear or become untargetable during the cast (e.g. a closing clam).
+  // Single-target damage scripts expect getHitChara() to return a live target.
+  if( m_hitActors.empty() && m_castType == Common::CastType::SingleTarget && m_canTargetHostile )
+  {
+    m_actionResultBuilder->sendActionResults( m_hitActors );
+    return;
+  }
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   const bool hasLutEntry = m_lutEntry.isValid();
@@ -593,10 +635,12 @@ void Action::Action::buildActionResults()
     if( m_lutEntry.cleanse && pTarget->isAlive() )
       pTarget->removeSingleStatusEffectByFlag( Common::StatusEffectFlag::CanDispel );
 
-    if( m_lutEntry.interruptCast && pTarget->isBattleNpc() && !pTarget->getAsBNpc()->getRank() )
+    if( m_lutEntry.interruptCast && pTarget->isBattleNpc() )
     {
       auto pCast = pTarget->getCurrentAction();
-      if( pCast && pCast->getCastTimeRest() && !pCast->isInterrupted() )
+      // The ranked Void Soulcounter's Enthunder is interruptible.
+      if( pCast && pCast->getCastTimeRest() && !pCast->isInterrupted() &&
+          ( !pTarget->getAsBNpc()->getRank() || pCast->getId() == 430 ) )
         pCast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
     }
 

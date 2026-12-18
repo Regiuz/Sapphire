@@ -26,6 +26,7 @@
 #include "Session.h"
 #include "Math/CalcStats.h"
 #include "Chara.h"
+#include "CombatDamage.h"
 #include "GameObject.h"
 #include "Player.h"
 #include "Manager/TerritoryMgr.h"
@@ -577,7 +578,6 @@ void Chara::autoAttack( CharaPtr pTarget )
   // todo: this needs to use the auto attack delay for the equipped weapon
   if( ( tick - m_lastAttack ) > 2500 )
   {
-    pTarget->onActionHostile( getAsChara(), 1 );
     m_lastAttack = tick;
     srand( static_cast< uint32_t >( tick ) );
 
@@ -595,7 +595,7 @@ void Chara::autoAttack( CharaPtr pTarget )
 
     server().queueForPlayers( getInRangePlayerIds(), effectPacket );
 
-    pTarget->takeDamage( damage, false );
+    applyCombatDamage( *pTarget, getAsChara(), damage, 1, false );
   }
 }
 

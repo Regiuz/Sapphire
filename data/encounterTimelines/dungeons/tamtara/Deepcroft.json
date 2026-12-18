@@ -1,0 +1,43 @@
+{
+  "version": 31,
+  "key": "Deepcroft",
+  "name": "The Tam-Tara Deepcroft",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "combatProfiles": [
+    {"nameId": 73, "autoAttackId": null},
+    {"nameId": 79, "autoAttackId": null, "range": 20},
+    {"nameId": 109, "autoAttackId": null, "range": 20},
+    {"nameId": 110, "autoAttackId": 870, "intervalMs": 3000},
+    {"nameId": 111, "autoAttackId": 870, "intervalMs": 3000, "roamingHp": 1155},
+    {"nameId": 119, "autoAttackId": null, "range": 20},
+    {"nameId": 143, "autoAttackId": 871, "intervalMs": 3000, "roamingHp": 1155},
+    {"nameId": 144, "autoAttackId": null, "range": 20, "roamingHp": 1155},
+    {"nameId": 145, "autoAttackId": 872, "intervalMs": 3000, "roamingHp": 1155},
+    {"nameId": 146, "autoAttackId": 872, "intervalMs": 3000, "roamingHp": 1155},
+    {"nameId": 147, "autoAttackId": null, "range": 20, "roamingHp": 1155},
+    {"nameId": 284, "autoAttackId": 870, "intervalMs": 3000, "roamingHp": 1155},
+    {"nameId": 455, "autoAttackId": 870, "intervalMs": 3000},
+    {"nameId": 456, "autoAttackId": null},
+    {"nameId": 1271, "autoAttackId": 870, "intervalMs": 3000, "roamingHp": 1155}
+  ],
+  "ambientActions": [
+    {"nameId": 79, "actionId": 966, "initialDelayMs": 0, "cooldownMs": 3000, "range": 25},
+    {"nameId": 109, "actionId": 967, "initialDelayMs": 0, "cooldownMs": 3000, "range": 25, "fallbackPotency": 175},
+    {"nameId": 110, "actionId": 341, "initialDelayMs": 5500, "cooldownMs": 8000, "range": 3, "fallbackPotency": 60},
+    {"nameId": 119, "actionId": 966, "initialDelayMs": 0, "cooldownMs": 3000, "range": 25},
+    {"nameId": 143, "actionId": 722, "initialDelayMs": 5500, "cooldownMs": 8000, "range": 3},
+    {"nameId": 144, "actionId": 968, "initialDelayMs": 0, "cooldownMs": 3000, "range": 25, "fallbackPotency": 235},
+    {"nameId": 145, "actionId": 370, "initialDelayMs": 5500, "cooldownMs": 8000, "range": 3, "fallbackPotency": 200},
+    {"nameId": 147, "actionId": 968, "initialDelayMs": 0, "cooldownMs": 3000, "range": 25, "fallbackPotency": 235},
+    {"nameId": 284, "actionId": 387, "initialDelayMs": 5500, "cooldownMs": 8000, "range": 3, "fallbackPotency": 190},
+    {"nameId": 1271, "actionId": 720, "initialDelayMs": 6500, "cooldownMs": 10500, "range": 6, "targetSelf": true, "fallbackPotency": 210}
+  ],
+  "actors": [],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

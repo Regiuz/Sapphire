@@ -29,6 +29,7 @@
 #include "WorldServer.h"
 
 #include "Quest/Quest.h"
+#include "Quest/QuestRequirements.h"
 
 #include <datReader/DatCategories/bg/lgb.h>
 
@@ -230,6 +231,10 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
     }
     else
     {
+      auto pQuest = exdData.getRow< Excel::Quest >( eventId );
+      if( !pQuest || ( pQuest->data().ClassJob2 > 1 && !World::QuestRequirements::meetsClassLevel( pQuest->data(), player ) ) )
+        return false;
+
       auto newQuest = World::Quest( questId, 0, 0 );
       script->onTalk( newQuest, player, actor );
     }
@@ -571,24 +576,45 @@ void Sapphire::Scripting::ScriptMgr::onNpcTriggerOwnerDeaggro( const World::Noti
   }
 }
 
-void Sapphire::Scripting::ScriptMgr::onFateCredited( const World::Notifications::FateCredited& event )
+namespace Sapphire::Scripting
 {
-  for( auto& quest : event.player.getQuestArrayRef() )
+  namespace
   {
-    if( !quest.getId() )
-      continue;
+    template< typename Callback >
+    void forEachActiveQuest( NativeScriptMgr& scripts, Entity::Player& player, Callback callback )
+    {
+      for( auto& quest : player.getQuestArrayRef() )
+      {
+        if( !quest.getId() )
+          continue;
 
-    const uint32_t id = quest.getId() | Event::EventHandler::EventHandlerType::Quest << 16;
-    auto script = m_nativeScriptMgr->getScript< ScriptAPI::QuestScript >( id );
-    if( !script )
-      continue;
+        const uint32_t id = quest.getId() | Event::EventHandler::EventHandlerType::Quest << 16;
+        auto script = scripts.getScript< ScriptAPI::QuestScript >( id );
+        if( !script )
+          continue;
 
-    const auto previous = quest;
-    script->onFateCredited( quest, event.player, event.fateId );
-    if( quest != previous )
-      event.player.updateQuest( quest );
+        const auto previous = quest;
+        callback( *script, quest );
+        if( quest.getId() == previous.getId() && quest != previous )
+          player.updateQuest( quest );
+      }
+    }
+  }// namespace
+
+  void ScriptMgr::onMateriaMelded( const World::Notifications::MateriaMelded& event )
+  {
+    forEachActiveQuest( *m_nativeScriptMgr, event.player, [&]( auto& script, auto& quest ) {
+      script.onMateriaMelded( quest, event.player, event.itemId, event.materiaId );
+    } );
   }
-}
+
+  void ScriptMgr::onFateCredited( const World::Notifications::FateCredited& event )
+  {
+    forEachActiveQuest( *m_nativeScriptMgr, event.player, [&]( auto& script, auto& quest ) {
+      script.onFateCredited( quest, event.player, event.fateId );
+    } );
+  }
+}// namespace Sapphire::Scripting
 
 void Sapphire::Scripting::ScriptMgr::onBNpcKill( const World::Notifications::NpcKillCredited& event )
 {

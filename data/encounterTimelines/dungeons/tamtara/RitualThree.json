@@ -12,13 +12,16 @@
     "type": "allRequiredDefeated"
   },
   "linkParticipants": true,
+  "instanceOwned": true,
+  "placeName": 541,
+  "waveSpawnFlags": 3,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [ "EntryWall" ],
     "exits": []
   },
-  "bgm": {},
+  "bgm": { "combat": 37 },
   "lifecycle": {},
   "actors": [
     {
@@ -30,7 +33,7 @@
         "activation": "initial"
       },
       "layoutId": 1334960,
-      "hp": 900,
+      "hp": 516,
       "flags": [
         "NoRoam"
       ],
@@ -48,7 +51,7 @@
         "activation": "initial"
       },
       "layoutId": 1334961,
-      "hp": 220,
+      "hp": 577,
       "flags": [
         "NoRoam"
       ],
@@ -66,7 +69,7 @@
         "activation": "initial"
       },
       "layoutId": 1334962,
-      "hp": 220,
+      "hp": 577,
       "flags": [
         "NoRoam"
       ],
@@ -84,7 +87,7 @@
         "activation": "initial"
       },
       "layoutId": 1334963,
-      "hp": 220,
+      "hp": 577,
       "flags": [
         "NoRoam"
       ],
@@ -102,7 +105,7 @@
         "activation": "initial"
       },
       "layoutId": 1334965,
-      "hp": 220,
+      "hp": 577,
       "flags": [
         "NoRoam"
       ],
@@ -120,7 +123,7 @@
         "activation": "timeline"
       },
       "layoutId": 3859984,
-      "hp": 850,
+      "hp": 4128,
       "flags": [
         "NoRoam"
       ],
@@ -130,7 +133,15 @@
       "subactors": []
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 7,
+      "name": "EntryWall",
+      "binding": { "source": "instance", "name": "sgvf_w_lvd_b0118_4" },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "waves": [
     {
       "actors": [ 3859984 ]
@@ -139,11 +150,28 @@
   "actions": [
     {
       "nameId": 455,
-      "actionId": 707,
-      "cooldownMs": 8000,
-      "range": 7,
-      "fallbackPotency": 150,
-      "targetSelf": false
+      "actionId": 430,
+      "initialDelayMs": 2000,
+      "cooldownMs": 32500,
+      "range": 25,
+      "targetSelf": true
+    },
+    {
+      "nameId": 455,
+      "actionId": 912,
+      "initialDelayMs": 23500,
+      "cooldownMs": 24000,
+      "range": 6,
+      "fallbackPotency": 550,
+      "targetSelf": true
+    },
+    {
+      "nameId": 455,
+      "actionId": 911,
+      "initialDelayMs": 12000,
+      "cooldownMs": 10000,
+      "range": 25,
+      "fallbackPotency": 385
     }
   ],
   "selectors": [],

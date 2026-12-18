@@ -14,6 +14,7 @@
 
 #include "Logging/Logger.h"
 #include <Exd/ExdData.h>
+#include <Random/RNGMgr.h>
 
 #include "Manager/PlayerMgr.h"
 
@@ -29,6 +30,22 @@
 
 namespace Sapphire::World::Encounter
 {
+  // Choose from the combatants, including player actors that do not occupy a territory cell.
+  template< typename Predicate >
+  static Entity::CharaPtr randomParticipant( Entity::BNpc& source, Predicate eligible )
+  {
+    auto candidates = source.getHateList();
+    candidates.erase( std::remove_if( candidates.begin(), candidates.end(), [ & ]( const auto& pActor ) {
+      return !pActor || !pActor->isPlayer() || !pActor->isAlive() ||
+             pActor->getTerritoryId() != source.getTerritoryId() || !eligible( pActor );
+    } ), candidates.end() );
+    if( candidates.empty() )
+      return nullptr;
+
+    auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+    return candidates[ rng.getRandGenerator< size_t >( 0, candidates.size() - 1 ).next() ];
+  }
+
   Encounter::Encounter( TerritoryPtr pInstance, Event::DirectorPtr pDirector,
                         const EncounterDefinition& definition ) :
     m_pTeri( pInstance ),
@@ -290,6 +307,17 @@ namespace Sapphire::World::Encounter
     if( !create && !names.empty() )
       return nullptr;
     pBNpc->setFateId( m_definition.fate.id );
+    if( m_definition.instanceOwned && m_pDirector )
+      pBNpc->setDirectorId( m_pDirector->getDirectorId() );
+    // Populate the spawn packet before pushActor exposes the add to players.
+    if( defined && it->timelineOnly && m_nextWave < m_definition.waves.size() )
+    {
+      const auto& wave = m_definition.waves[ m_nextWave ];
+      pBNpc->setDisplayFlags( m_definition.waveSpawnFlags );
+      if( wave.tetherProtectors && std::find( wave.protectors.begin(), wave.protectors.end(), layoutId ) != wave.protectors.end() )
+        if( auto source = getBNpc( wave.source ) )
+          pBNpc->setChannelingTarget( source->getId() );
+    }
     if( m_definition.fate.id && type == Common::BNpcType::Friendly )
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
@@ -633,15 +661,11 @@ namespace Sapphire::World::Encounter
     Entity::CharaPtr pCaptive;
     if( wave.captiveStatus )
     {
-      for( const auto& pCandidate : pSource->getHateList() )
-      {
-        if( !pCandidate || !pCandidate->isPlayer() || !pCandidate->isAlive() || pCandidate == pTarget ||
-            pCandidate->getTerritoryId() != m_pTeri->getGuId() || pCandidate->hasStatusEffect( wave.captiveStatus ) )
-          continue;
-        pCaptive = pCandidate;
+      pCaptive = randomParticipant( *pSource, [ & ]( const auto& pCandidate ) {
+        return pCandidate != pTarget && !pCandidate->hasStatusEffect( wave.captiveStatus );
+      } );
+      if( pCaptive )
         position = pCaptive->getPos();
-        break;
-      }
     }
     if( spawn( wave.layouts, pTarget, wave.spawnAtSource || pCaptive ? &position : nullptr ) )
     {
@@ -786,8 +810,8 @@ namespace Sapphire::World::Encounter
         // An instant action must not open another turn for every nearby player.
         if( rules == m_definition.actions.end() || !processed.insert( pEnemy->getId() ).second )
           continue;
-        auto pTarget = pEnemy->hateListGetHighest();
-        if( !pTarget || !pTarget->isAlive() )
+        auto pHighest = pEnemy->hateListGetHighest();
+        if( !pHighest || !pHighest->isAlive() )
           continue;
 
         for( size_t index = 0; index < rules->second.size(); ++index )
@@ -802,8 +826,14 @@ namespace Sapphire::World::Encounter
             state.due = time + rule.initialDelayMs.value_or( rule.once ? 0u : rule.cooldownMs / 2 );
           if( time < state.due )
             continue;
-          if( Common::Util::distance( pEnemy->getPos(), pTarget->getPos() ) <= rule.range + pEnemy->getRadius() + pTarget->getRadius() &&
-              ( rule.targetSelf || pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
+          const auto inRange = [ & ]( const auto& pActor ) {
+            return Common::Util::distance( pEnemy->getPos(), pActor->getPos() ) <=
+                   rule.range + pEnemy->getRadius() + pActor->getRadius();
+          };
+          auto pTarget = rule.randomPlayer ? randomParticipant( *pEnemy, inRange ) : pHighest;
+          if( pTarget && inRange( pTarget ) &&
+              ( rule.targetSelf || ( rule.randomPlayer && !pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
+                pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
           {
             const auto actionId = rule.rotation[ state.index ];
             auto pAction = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( actionId );
@@ -811,7 +841,7 @@ namespace Sapphire::World::Encounter
               continue;
 
             const auto shape = static_cast< Common::CastType >( pAction->data().EffectType );
-            if( rule.targetSelf && ( shape == Common::CastType::Box || shape == Common::CastType::Cone ) &&
+            if( ( rule.randomPlayer || ( rule.targetSelf && ( shape == Common::CastType::Box || shape == Common::CastType::Cone ) ) ) &&
                 !pEnemy->hasFlag( Entity::TurningDisabled ) )
             {
               pEnemy->face( pTarget->getPos() );
@@ -1089,7 +1119,13 @@ namespace Sapphire::World::Encounter
 
     auto it = m_definition.combatProfiles.find( actor.getBNpcNameId() );
     if( it != m_definition.combatProfiles.end() )
-      actor.setCombatProfile( it->second.autoAttackId, it->second.range );
+    {
+      const auto& profile = it->second;
+      actor.setCombatProfile( profile.autoAttackId, profile.range, profile.intervalMs );
+      // The same name can be shared by a roaming pack and a weaker boss add.
+      if( profile.roamingHp && !actor.getDirectorId() && actor.getHp() == actor.getMaxHp() )
+        actor.setEncounterHp( profile.roamingHp );
+    }
   }
 
   Entity::BNpcPtr Encounter::getBNpc( uint32_t layoutId ) const
@@ -1358,7 +1394,7 @@ namespace Sapphire::World::Encounter
         }
         else
         {
-          pEObj->setPermissionInvisibility( 1 );
+          pEObj->setHidden( true );
           pEObj->setCollisionEnabled( false );
         }
       }

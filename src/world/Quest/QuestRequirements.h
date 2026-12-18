@@ -1,9 +1,17 @@
 #pragma once
 
+#include <ForwardsZone.h>
 #include <cstdint>
+
+namespace Excel
+{
+  struct Quest;
+}
 
 namespace Sapphire::World::QuestRequirements
 {
+  bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player );
+
   // Empty slots in the Excel arrays are padding. An empty set imposes no requirement.
   template< typename Ids, typename Predicate >
   bool matches( const Ids& ids, uint8_t operation, Predicate satisfied, bool empty = true )

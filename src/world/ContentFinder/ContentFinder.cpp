@@ -233,7 +233,6 @@ void World::ContentFinder::update()
         {
           auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
           pPlayer->removeCondition( PlayerCondition::WaitingForDutyFinder );
-          pPlayer->setCondition( PlayerCondition::WaitingForDuty );
           server.queueForPlayer( pQueued->getCharacterId(), makeFinishContentMatchToClient( pQueued->getEntityId(),
                                                                                             content.m_territoryType, pQueued->m_classJob, content.m_partyMemberCount, 0, 0, content.m_flags | OwnRequest ) );
         }
@@ -419,6 +418,8 @@ void World::ContentFinder::accept( Entity::Player& player )
   }
 
   queued.m_accepted = true;
+  // The 3.3 client blocks Commence while WaitingForDuty is set.
+  player.setCondition( PlayerCondition::WaitingForDuty );
   if( Common::isOfflineSession() )
   {
     // The local player confirms the complete party, including companions without a connection.

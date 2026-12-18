@@ -81,6 +81,10 @@ namespace Sapphire::Entity
     void cancelSubActors();
     const std::vector< SubActor >& getSubActors() const { return m_subActors; }
     void setEncounterHp( uint32_t hp ) { m_hp = m_maxHp = hp; }
+    void setChannelingTarget( uint32_t target ) { m_channelingTarget = target; }
+    uint32_t getChannelingTarget() const { return m_channelingTarget; }
+    void setDisplayFlags( uint32_t flags ) { m_displayFlags = flags; }
+    uint32_t getDisplayFlags() const { return m_displayFlags; }
     size_t getSubActorCount() const { return m_subActors.size(); }
 
     void init();
@@ -153,7 +157,7 @@ namespace Sapphire::Entity
 
     void onDeath() override;
 
-    void setCombatProfile( uint32_t autoAttackId, float range );
+    void setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs = 2500 );
     uint32_t getAutoAttackId() const { return m_autoAttackId; }
     float getCombatRange() const { return m_combatRange; }
     void autoAttack( CharaPtr pTarget ) override;
@@ -227,6 +231,8 @@ namespace Sapphire::Entity
     uint32_t m_bNpcBaseId;
     uint32_t m_bNpcNameId;
     uint32_t m_autoAttackId{ 7 };
+    uint32_t m_autoAttackIntervalMs{ 2500 };
+    uint32_t m_channelingTarget{ Common::INVALID_GAME_OBJECT_ID };
     float m_combatRange{ 3.f };
     uint64_t m_weaponMain;
     uint64_t m_weaponSub;

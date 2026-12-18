@@ -35,6 +35,8 @@ namespace Sapphire::World
     if( !input )
       throw std::runtime_error( "Missing dungeon route " + name );
     const auto route = nlohmann::json::parse( input );
+    m_visibleObjectives = route.value( "visibleObjectives", false );
+    m_scriptedDirector = route.value( "scriptedDirector", false );
     auto point = []( const auto& data ) -> Common::Vector3 {
       return { data.at( 0 ), data.at( 1 ), data.at( 2 ) };
     };
@@ -69,7 +71,7 @@ namespace Sapphire::World
       {
         if( !bindings.insert( key ).second )
           throw std::invalid_argument( name + " duplicate object " + key );
-        object( key )->setPermissionInvisibility( 1 );
+        object( key )->setHidden( !m_visibleObjectives );
       }
       for( const auto& key : step.open )
       {
@@ -117,9 +119,9 @@ namespace Sapphire::World
     {
       // Guildhests finish through the duty UI and have no exit or shortcut objects.
       if( auto pExit = m_instance.getEObjByName( "Exit" ) )
-        pExit->setPermissionInvisibility( 1 );
+        pExit->setHidden( true );
       if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
-        pShortcut->setPermissionInvisibility( 1 );
+        pShortcut->setHidden( true );
       beginStep();
     }
   }
@@ -131,13 +133,15 @@ namespace Sapphire::World
     {
       if( auto pExit = m_instance.getEObjByName( "Exit" ) )
         pExit->setPermissionInvisibility( 0 );
-      m_instance.setVar( 0, 255 );
+      if( !m_scriptedDirector )
+        m_instance.setVar( 0, 255 );
       m_instance.setState( InstanceContentState::DutyFinished );
       return;
     }
     auto& step = m_steps[ m_step ];
-    for( const auto& key : step.objects )
-      m_instance.getEObjByName( key )->setPermissionInvisibility( 0 );
+    if( !m_visibleObjectives )
+      for( const auto& key : step.objects )
+        m_instance.getEObjByName( key )->setPermissionInvisibility( 0 );
     for( const auto& key : step.encounters )
       m_instance.getEncounter( key )->init();
   }
@@ -149,7 +153,8 @@ namespace Sapphire::World
     {
       auto pObject = m_instance.getEObjByName( key );
       pObject->setCollisionEnabled( false );
-      pObject->setPermissionInvisibility( 1 );
+      if( !pObject->getPermissionInvisibility() )
+        pObject->setHidden( true );
     }
     if( step.sequence )
       m_instance.setVar( 0, *step.sequence );
@@ -214,7 +219,7 @@ namespace Sapphire::World
     }
     if( std::find( step.objects.begin(), step.objects.end(), name ) == step.objects.end() || !m_used.insert( name ).second )
       return;
-    object.setPermissionInvisibility( 1 );
+    object.setHidden( true );
     if( m_used.size() == step.objects.size() )
     {
       if( step.destination )

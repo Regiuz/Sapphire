@@ -443,8 +443,8 @@ namespace
       std::vector< const Assignment* > quests;
       for( const auto& quest : state.area.quests )
       {
-        if( quest.level > t.pActor->getLevel() || state.completed[ t.profile ].count( quest.questId ) ||
-            Common::Util::distance( from, quest.steps.front().position ) > 90.f ||
+        if( Common::Util::distance( from, quest.steps.front().position ) > 90.f ||
+            !state.area.canAccept( quest.questId, *t.pActor, state.completed[ t.profile ] ) ||
             std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& other ) {
               return other.assignment.questId == quest.questId;
             } ) )

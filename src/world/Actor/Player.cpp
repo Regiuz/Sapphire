@@ -586,6 +586,9 @@ void Player::setRewardFlag( Common::UnlockEntry unlockId )
   auto unlock = static_cast< uint16_t >( unlockId );
   Util::valueToFlagByteIndexValue( unlock, value, index );
 
+  if( index >= m_unlocks.size() || ( m_unlocks[ index ] & value ) )
+    return;
+
   m_unlocks[ index ] |= value;
 
   Network::Util::Packet::sendActorControlSelf( *this, getId(), SetRewardFlag, unlock, 1 );
@@ -627,7 +630,7 @@ bool Player::hasReward( Common::UnlockEntry unlockId ) const
   uint8_t value;
   Util::valueToFlagByteIndexValue( static_cast< uint16_t >( unlockId ), value, index );
 
-  return ( m_unlocks[ index ] & value ) != 0;
+  return index < m_unlocks.size() && ( m_unlocks[ index ] & value ) != 0;
 }
 
 bool Player::hasMount( uint32_t mountId ) const
@@ -660,19 +663,16 @@ void Player::setLevelSync( uint8_t level )
 uint8_t Player::getLevelForClass( Common::ClassJob classJobId ) const
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
-  uint8_t classJobIndex = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( classJobId ) )->data().WorkIndex;
-  return static_cast< uint8_t >( m_classArray[ classJobIndex ] );
+  auto pJob = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( classJobId ) );
+  if( !pJob || pJob->data().WorkIndex < 0 || pJob->data().WorkIndex >= m_classArray.size() )
+    return 0;
+
+  return static_cast< uint8_t >( m_classArray[ pJob->data().WorkIndex ] );
 }
 
 Common::ClassJob Player::getFirstClass() const
 {
   return m_firstClass;
-}
-
-bool Player::isClassJobUnlocked( Common::ClassJob classJob ) const
-{
-  // todo: need to properly check if a job is unlocked, at the moment we just check the class array which will return true for every job if the base class is unlocked
-  return getLevelForClass( classJob ) != 0;
 }
 
 uint32_t Player::getCurrentExp() const

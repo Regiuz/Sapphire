@@ -2,11 +2,32 @@
 #include <Territory/InstanceContent.h>
 #include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
+#include <Actor/Player.h>
+#include <Actor/BNpc.h>
+#include <Encounter/Encounter.h>
 
 using namespace Sapphire;
 
 class TheTamTaraDeepcroft : public Sapphire::ScriptAPI::InstanceContentScript
 {
+  enum Objective : uint8_t { Remaining, Rosary, Barrier, OrbCount, Checkpoints };
+  enum LocalState : uint32_t { IntroPlayed, EndingPlayed, LastSoulcounter };
+
+  void playScene( InstanceContent& instance, LocalState key, std::vector< uint32_t > args )
+  {
+    if( instance.getCustomVar( key ) )
+      return;
+    for( const auto& [ id, player ] : instance.getPlayers() )
+    {
+      if( !player->isLoadingComplete() || player->getEventCount() ||
+          player->hasCondition( Common::PlayerCondition::WatchingCutscene ) )
+        continue;
+      instance.setCustomVar( key, 1 );
+      eventMgr().eventStart( *player, player->getId(), instance.getDirectorId(), Event::EventHandler::GameProgress, 0, 0 );
+      eventMgr().playScene( *player, instance.getDirectorId(), 3, 0x08502403, args );
+    }
+  }
+
 public:
   TheTamTaraDeepcroft() : Sapphire::ScriptAPI::InstanceContentScript( 2 )
   { }
@@ -80,12 +101,108 @@ public:
     pEObj->addCollisionBox( { -55.506180, 51.507038, -144.270111 }, 0.785398, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -59.706177, 51.507038, -140.070099 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
+    // CreateObject distinguishes invisible arena boundaries from usable
+    // objectives. Both use all three visibility bits when removed.
+    for( const auto* name : { "Cultistorb", "Cultistorb_1", "Cultistorb_2", "Cultistorb_3", "Sealedbarrier",
+                              "Cultistrosary", "Shortcut", "Exit" } )
+      instance.getEObjByName( name )->setHideMask( 7 );
+    for( const auto* name : { "Entrance", "sgvf_w_lvd_b0118", "sgvf_w_lvd_b0118_1", "sgvf_w_lvd_b0118_2",
+                              "sgvf_w_lvd_b0118_3", "sgvf_w_lvd_b0118_4", "sgvf_w_lvd_b0118_5",
+                              "unknown_1", "unknown_2", "unknown_3", "unknown_4" } )
+    {
+      auto object = instance.getEObjByName( name );
+      object->setSpawnFlag( 1 );
+      object->setHideMask( 7 );
+    }
+    for( const auto* name : { "sgvf_w_lvd_b0118_2", "sgvf_w_lvd_b0118_3", "sgvf_w_lvd_b0118_4", "sgvf_w_lvd_b0118_5" } )
+    {
+      auto wall = instance.getEObjByName( name );
+      wall->setHidden( true );
+      wall->setCollisionEnabled( false );
+    }
+
+    instance.setDirectorVar( Remaining, 0x3e );
+    instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/tamtara/Deepcroft" ),
+                                          instance.getAsInstanceContent() )->init();
     instance.getDungeon().load( "tamtara" );
+  }
+
+  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
+  {
+    if( instance.getState() == InstanceContentState::DutyFinished )
+    {
+      auto boundary = instance.getEObjByName( "unknown_1" );
+      if( !boundary->getPermissionInvisibility() )
+        boundary->setHidden( true );
+      playScene( instance, EndingPlayed, { 27, 1, 18, 0 } );
+      return;
+    }
+    if( instance.getState() != InstanceContentState::DutyInProgress )
+      return;
+    instance.getEncounter( "Deepcroft" )->update( tickCount );
+    if( instance.getDirectorVar( OrbCount ) == 4 )
+      playScene( instance, IntroPlayed, { 26, 1, 38, 1 } );
+
+    struct Ritual { const char* key; const char* boundary; uint32_t soulcounter; };
+    static constexpr Ritual rituals[] = {
+      { "RitualOne", "unknown_2", 3859972 }, { "RitualTwo", "unknown_3", 3859980 }, { "RitualThree", "unknown_4", 3859984 }
+    };
+    bool fighting = false;
+    for( const auto& ritual : rituals )
+    {
+      auto fight = instance.getEncounter( ritual.key );
+      auto boundary = instance.getEObjByName( ritual.boundary );
+      if( fight->getStatus() == World::Encounter::EncounterStatus::SUCCESS && !boundary->getPermissionInvisibility() )
+      {
+        boundary->setHidden( true );
+        if( !instance.getPlayers().empty() )
+          instance.sendEventLogMessage( *instance.getPlayers().begin()->second, instance, 2006 );
+      }
+      if( fight->getStatus() != World::Encounter::EncounterStatus::ACTIVE )
+        continue;
+      fighting = true;
+      auto soulcounter = fight->getBNpc( ritual.soulcounter );
+      if( soulcounter && soulcounter->getId() != instance.getCustomVar( LastSoulcounter ) && !instance.getPlayers().empty() )
+      {
+        instance.setCustomVar( LastSoulcounter, soulcounter->getId() );
+        instance.sendEventLogMessage( *instance.getPlayers().begin()->second, instance, 2009, { 455, 1 } );
+      }
+    }
+    if( !fighting && instance.getCurrentBGM() == 37 )
+      instance.setCurrentBGM( 0 );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
+    const bool visible = !eobj.getPermissionInvisibility();
     instance.getDungeon().interact( player, eobj );
+    if( !visible || !eobj.getPermissionInvisibility() )
+      return;
+
+    // Stage the changed fields, then publish one coherent Director packet.
+    const auto& name = eobj.getName();
+    if( name == "Cultistrosary" )
+    {
+      instance.sendEventLogMessage( player, instance, 2031, { 2000244 } );
+      instance.setDirectorVar( Checkpoints, 3 );
+      instance.setVar( Rosary, 1 );
+    }
+    else if( name == "Sealedbarrier" )
+    {
+      instance.sendEventLogMessage( player, instance, 1536, { 0 } );
+      instance.setVar( Barrier, 1 );
+    }
+    else if( name.find( "Cultistorb" ) == 0 )
+    {
+      const auto count = instance.getDirectorVar( OrbCount ) + 1;
+      const auto bit = name == "Cultistorb" ? 2 : name == "Cultistorb_1" ? 4 : name == "Cultistorb_2" ? 8 : 16;
+      instance.sendEventLogMessage( player, instance, 1537 );
+      if( count == 4 )
+        instance.sendEventLogMessage( player, instance, 1539 );
+      instance.setDirectorVar( Remaining, count == 4 ? 1 : instance.getDirectorVar( Remaining ) & ~bit );
+      instance.setDirectorVar( OrbCount, count );
+      instance.setVar( Checkpoints, count == 1 ? 0 : count == 2 ? 1 : count == 3 ? 3 : 7 );
+    }
   }
 
 };

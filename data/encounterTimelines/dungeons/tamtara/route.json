@@ -1,18 +1,20 @@
 {
+  "visibleObjectives": true,
+  "scriptedDirector": true,
   "steps": [
     {
-      "encounter": "RitualOne"
-    },
-    {
-      "objects": [
-        "Cultistorb"
-      ],
-      "sequence": 1,
+      "encounter": "RitualOne",
       "checkpoint": [
         -6,
         30,
         -17
       ]
+    },
+    {
+      "objects": [
+        "Cultistorb"
+      ],
+      "open": [ "sgvf_w_lvd_b0118" ]
     },
     {
       "encounter": "RitualTwo"
@@ -21,7 +23,7 @@
       "objects": [
         "Cultistorb_1"
       ],
-      "sequence": 2,
+      "open": [ "sgvf_w_lvd_b0118_1" ],
       "checkpoint": [
         -22,
         24,
@@ -52,7 +54,6 @@
         "Cultistorb_2",
         "Cultistorb_3"
       ],
-      "sequence": 3,
       "checkpoint": [
         -91,
         14,

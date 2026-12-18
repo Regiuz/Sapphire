@@ -989,6 +989,24 @@ namespace Sapphire::World::Tests
     auto& events = Common::Service< Manager::EventMgr >::ref();
     auto& exd = Common::Service< Data::ExdData >::ref();
 
+    auto pCandidate = Entity::make_Player();
+    auto pDragon = exd.getRow< Excel::Quest >( 66603 );
+    if( !pDragon )
+      return false;
+    for( uint8_t level : { 14, 15 } )
+    {
+      pCandidate->setClassJob( Common::ClassJob::Marauder );
+      pCandidate->setLevel( level );
+      if( World::QuestRequirements::meetsClassLevel( pDragon->data(), *pCandidate ) )
+        return false;
+
+      pCandidate->setClassJob( Common::ClassJob::Lancer );
+      pCandidate->setLevel( 30 );
+      if( World::QuestRequirements::meetsClassLevel( pDragon->data(), *pCandidate ) != ( level == 15 ) )
+        return false;
+    }
+    Logger::info( "Eye of the Dragon requires active Lancer 30 and learned Marauder 15" );
+
     if( !testRegionalQuests() )
       return false;
 
@@ -1023,44 +1041,57 @@ namespace Sapphire::World::Tests
       reachable.insert( id );
     }
 
-    // Walk the client prerequisites independently for each Grand Company. A successful alternative
-    // must not mask a missing script in another company or a missing branch of an all-of quest.
-    for( const auto company : { 66219u, 66220u, 66221u } )
+    // Keep each starting class, Sastasha route and Grand Company independent. Otherwise
+    // an alternate prerequisite can mask a missing script in a different branch.
+    const std::set< uint32_t > introductions{ 65621, 65659, 65660, 65644, 65645, 66104, 66105, 66106 };
+    for( const auto introduction : introductions )
     {
-      auto complete = reachable;
-      std::set< uint32_t > visiting;
-      const auto visit = [ & ]( const auto& self, uint32_t id ) -> bool {
-        if( complete.count( id ) )
-          return true;
-        if( id >= 66219 && id <= 66221 && id != company )
-          return false;
-        if( !visiting.insert( id ).second )
-          return false;
-
-        auto pRow = exd.getRow< Excel::Quest >( id );
-        if( !pRow || !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
-        {
-          Logger::error( "Missing quest {} on the route to Titan via {}", id, company );
-          return false;
-        }
-        const auto& data = pRow->data();
-        const bool available = World::QuestRequirements::matches( data.PrevQuest, data.PrevQuestOperator,
-          [ & ]( uint32_t required ) { return self( self, required ); }, false );
-        visiting.erase( id );
-        if( available )
-          complete.insert( id );
-        else
-          Logger::error( "Unreachable quest {} via {}, prerequisite operation {}", id, company, data.PrevQuestOperator );
-        return available;
-      };
-      if( !visit( visit, 66393 ) || !complete.count( company ) || !complete.count( 66322 ) || !complete.count( 66323 ) )
-      {
-        Logger::error( "Incomplete route via {}, joined {}, branches {} and {}", company, complete.count( company ),
-                       complete.count( 66322 ), complete.count( 66323 ) );
+      auto pIntro = exd.getRow< Excel::Quest >( introduction );
+      if( !pIntro )
         return false;
+      const auto& previous = pIntro->data().PrevQuest;
+      const auto first = std::find_if( std::begin( previous ), std::end( previous ), []( auto id ) { return id != 0; } );
+      if( first == std::end( previous ) )
+        return false;
+      const auto opening = *first;
+      for( auto pirates : { 65781u, 66211u } )
+      {
+        for( auto company : { 66219u, 66220u, 66221u } )
+        {
+          std::set< uint32_t > complete;
+          std::set< uint32_t > visiting;
+          const auto visit = [ & ]( const auto& self, uint32_t id ) -> bool {
+            if( complete.count( id ) )
+              return true;
+            if( ( introductions.count( id ) && id != introduction ) ||
+                ( ( id == 65781 || id == 66211 ) && id != pirates ) ||
+                ( id >= 66219 && id <= 66221 && id != company ) || !visiting.insert( id ).second )
+              return false;
+
+            auto pRow = exd.getRow< Excel::Quest >( id );
+            if( !pRow || !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
+            {
+              Logger::error( "Missing quest {} on the route to Titan via {}", id, company );
+              return false;
+            }
+            const auto& data = pRow->data();
+            const bool available = World::QuestRequirements::matches( data.PrevQuest, data.PrevQuestOperator,
+              [ & ]( uint32_t required ) { return self( self, required ); }, id == opening );
+            visiting.erase( id );
+            if( available )
+              complete.insert( id );
+            return available;
+          };
+          if( !visit( visit, 66393 ) || !complete.count( opening ) || !complete.count( introduction ) ||
+              !complete.count( pirates ) || !complete.count( company ) || !complete.count( 66322 ) || !complete.count( 66323 ) )
+          {
+            Logger::error( "Incomplete Titan route via {}, {} and {}", introduction, pirates, company );
+            return false;
+          }
+        }
       }
-      Logger::info( "Gridania to Titan via {} verified {} quest scripts and prerequisites", company, complete.size() );
     }
+    Logger::info( "All eight starting class branches, both Sastasha scripts and three company paths to Titan passed" );
     for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756,
                      66216, 66217, 66218, 66219, 66220, 66221, 66236, 66237, 66238,
                      66260, 66276, 66050, 66318, 66337, 66347, 66368, 66393 } )

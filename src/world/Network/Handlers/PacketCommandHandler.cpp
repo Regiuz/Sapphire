@@ -23,6 +23,7 @@
 
 #include "Action/Action.h"
 #include "Action/Resurrection.h"
+#include "Action/AdditionalActions.h"
 
 #include "Session.h"
 #include "WorldServer.h"
@@ -470,6 +471,8 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     case PacketCommand::TARGET_DECIDE: // Change target
     {
       player.changeTarget( arg0arg1 );
+      if( player.isInCombat() )
+        Network::Util::Packet::sendHateList( player );
       break;
     }
     case PacketCommand::TARGET_ANCHOR:
@@ -525,7 +528,7 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     }
     case PacketCommand::BORROW_ACTION:
     {
-      player.setBorrowAction( static_cast< uint8_t >( data.Arg1 ), data.Arg2 );
+      World::Action::AdditionalActions::update( player, data.Arg0, data.Arg1, data.Arg2 );
       break;
     }
     case PacketCommand::SET_HOWTO: // Update howtos seen

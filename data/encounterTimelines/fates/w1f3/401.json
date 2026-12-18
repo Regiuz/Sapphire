@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "GrimUndertakings",
+  "name": "Grim Undertakings",
+  "arena": {"type": "cylinder", "center": [-361.745, -9.964, -216.19], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4108056},
+  "fate": {"start": "immediate", "id": 401, "level": 17, "syncLevel": 22, "rangeId": 4106230, "duration": 900, "cooldown": 480, "exp": 1445, "gil": 34, "seals": 102},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Undertaker",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4108056,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 5100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Grim Undertakings",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Undertaker"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

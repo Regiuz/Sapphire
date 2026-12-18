@@ -8,12 +8,12 @@
   "bgm": {},
   "lifecycle": {
     "onReset": [
-      {"id": 1, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 21}},
-      {"id": 2, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 21}},
-      {"id": 3, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 21}},
-      {"id": 4, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 21}},
-      {"id": 5, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 21}},
-      {"id": 6, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 21}}
+      {"id": 1, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 10}},
+      {"id": 2, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 10}},
+      {"id": 3, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 10}},
+      {"id": 4, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 10}},
+      {"id": 5, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 10}},
+      {"id": 6, "type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 10}}
     ]
   },
   "combatProfiles": [
@@ -68,7 +68,7 @@
               "loopIntervalMs": 11000,
               "timepoints": [
                 {"type": "bNpcFlags", "startTime": 2000, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 2000, "data": {"target": "Shell1", "mask": 6}},
+                {"type": "setEObjTimeline", "startTime": 2000, "data": {"target": "Shell1", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
                   "startTime": 2000,
@@ -79,8 +79,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 6000, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 6000, "data": {"target": "Shell1", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 9000, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9000, "data": {"target": "Shell1", "mask": 10}}
               ]
             }
           ],
@@ -97,7 +97,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell1", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -141,11 +141,11 @@
               "loopCount": 0,
               "loopIntervalMs": 11000,
               "timepoints": [
-                {"type": "bNpcFlags", "startTime": 2750, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 2750, "data": {"target": "Shell2", "mask": 6}},
+                {"type": "bNpcFlags", "startTime": 2300, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 2300, "data": {"target": "Shell2", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
-                  "startTime": 2750,
+                  "startTime": 2300,
                   "data": {
                     "spawnActor": "Seeker2",
                     "count": 2,
@@ -153,8 +153,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 6750, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 6750, "data": {"target": "Shell2", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 9300, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9300, "data": {"target": "Shell2", "mask": 10}}
               ]
             }
           ],
@@ -171,7 +171,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell2", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -215,11 +215,11 @@
               "loopCount": 0,
               "loopIntervalMs": 11000,
               "timepoints": [
-                {"type": "bNpcFlags", "startTime": 3500, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 3500, "data": {"target": "Shell3", "mask": 6}},
+                {"type": "bNpcFlags", "startTime": 2600, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 2600, "data": {"target": "Shell3", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
-                  "startTime": 3500,
+                  "startTime": 2600,
                   "data": {
                     "spawnActor": "Seeker3",
                     "count": 2,
@@ -227,8 +227,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 7500, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 7500, "data": {"target": "Shell3", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 9600, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9600, "data": {"target": "Shell3", "mask": 10}}
               ]
             }
           ],
@@ -245,7 +245,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell3", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -289,11 +289,11 @@
               "loopCount": 0,
               "loopIntervalMs": 11000,
               "timepoints": [
-                {"type": "bNpcFlags", "startTime": 4250, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 4250, "data": {"target": "Shell4", "mask": 6}},
+                {"type": "bNpcFlags", "startTime": 2900, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 2900, "data": {"target": "Shell4", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
-                  "startTime": 4250,
+                  "startTime": 2900,
                   "data": {
                     "spawnActor": "Seeker4",
                     "count": 2,
@@ -301,8 +301,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 8250, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 8250, "data": {"target": "Shell4", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 9900, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 9900, "data": {"target": "Shell4", "mask": 10}}
               ]
             }
           ],
@@ -319,7 +319,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell4", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -363,11 +363,11 @@
               "loopCount": 0,
               "loopIntervalMs": 11000,
               "timepoints": [
-                {"type": "bNpcFlags", "startTime": 5000, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 5000, "data": {"target": "Shell5", "mask": 6}},
+                {"type": "bNpcFlags", "startTime": 3200, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 3200, "data": {"target": "Shell5", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
-                  "startTime": 5000,
+                  "startTime": 3200,
                   "data": {
                     "spawnActor": "Seeker5",
                     "count": 2,
@@ -375,8 +375,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 9000, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 9000, "data": {"target": "Shell5", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 10200, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 10200, "data": {"target": "Shell5", "mask": 10}}
               ]
             }
           ],
@@ -393,7 +393,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell5", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []
@@ -437,11 +437,11 @@
               "loopCount": 0,
               "loopIntervalMs": 11000,
               "timepoints": [
-                {"type": "bNpcFlags", "startTime": 5750, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
-                {"type": "setEObjTimeline", "startTime": 5750, "data": {"target": "Shell6", "mask": 6}},
+                {"type": "bNpcFlags", "startTime": 3500, "data": {"targetActor": "", "flags": 0, "flagsMask": 36, "invulnType": 0}},
+                {"type": "setEObjTimeline", "startTime": 3500, "data": {"target": "Shell6", "mask": 21}},
                 {
                   "type": "bNpcSpawner",
-                  "startTime": 5750,
+                  "startTime": 3500,
                   "data": {
                     "spawnActor": "Seeker6",
                     "count": 2,
@@ -449,8 +449,8 @@
                     "offsets": [[-0.6, 0, 0], [0.6, 0, 0], [-0.6, 0, 1], [0.6, 0, 1]]
                   }
                 },
-                {"type": "bNpcFlags", "startTime": 9750, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
-                {"type": "setEObjTimeline", "startTime": 9750, "data": {"target": "Shell6", "mask": 21}}
+                {"type": "bNpcFlags", "startTime": 10500, "data": {"targetActor": "", "flags": 36, "flagsMask": 36, "invulnType": 3}},
+                {"type": "setEObjTimeline", "startTime": 10500, "data": {"target": "Shell6", "mask": 10}}
               ]
             }
           ],
@@ -467,7 +467,7 @@
         {
           "id": 2,
           "name": "Defeated",
-          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 14}}],
+          "onEnter": [{"type": "setEObjTimeline", "startTime": 0, "data": {"target": "Shell6", "mask": 10}}],
           "onExit": [],
           "schedules": [],
           "triggers": []

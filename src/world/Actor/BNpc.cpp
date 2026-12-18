@@ -2,6 +2,7 @@
 #include <Util/UtilMath.h>
 #include <Network/PacketContainer.h>
 #include <Exd/ExdData.h>
+#include <algorithm>
 #include <utility>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketWrappers/EffectPacket1.h>
@@ -25,7 +26,9 @@
 #include "Math/CalcStats.h"
 
 #include "WorldServer.h"
+#include "xiv_offline/OfflineMode.h"
 #include "xiv_offline/OfflineRules.h"
+#include "xiv_offline/MonsterRewards.h"
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/LivingWorld.h"
 #include "Session.h"
@@ -76,6 +79,20 @@ using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 using namespace Sapphire::World::Manager;
+
+namespace
+{
+  std::shared_ptr< Excel::ExcelStruct< Excel::ModelSkeleton > > movementSkeleton( Data::ExdData& data, uint16_t modelId )
+  {
+    auto model = data.getRow< Excel::ModelChara >( modelId );
+    if( !model )
+      return nullptr;
+
+    // Demihumans and monsters use separate ModelSkeleton row ranges.
+    const auto& row = model->data();
+    return data.getRow< Excel::ModelSkeleton >( row.SkeletonId + ( row.ModelType == 2 ? 10000 : 0 ) );
+  }
+}
 
 BNpc::BNpc() : Npc( ObjKind::BattleNpc ), m_flags( 0 )
 {
@@ -179,16 +196,11 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
     }
   }
 
-  auto modelChara = exdData.getRow< Excel::ModelChara >( bNpcBaseData->data().Model );
-  if( modelChara )
+  if( auto modelSkeleton = movementSkeleton( exdData, m_modelChara ) )
   {
-    auto modelSkeleton = exdData.getRow< Excel::ModelSkeleton >( modelChara->data().SkeletonId );
-    if( modelSkeleton )
-    {
-      m_radius = modelSkeleton->data().Radius * m_baseScale;
-      m_walkSpeed = modelSkeleton->data().WalkSpeed;
-      m_runSpeed = modelSkeleton->data().RunSpeed;
-    }
+    m_radius = modelSkeleton->data().Radius * m_baseScale;
+    m_walkSpeed = modelSkeleton->data().WalkSpeed;
+    m_runSpeed = modelSkeleton->data().RunSpeed;
   }
 
   // todo: is this actually good?
@@ -292,16 +304,11 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
     }
   }
 
-  auto modelChara = exdData.getRow< Excel::ModelChara >( bNpcBaseData->data().Model );
-  if( modelChara )
+  if( auto modelSkeleton = movementSkeleton( exdData, m_modelChara ) )
   {
-    auto modelSkeleton = exdData.getRow< Excel::ModelSkeleton >( modelChara->data().SkeletonId );
-    if( modelSkeleton )
-    {
-      m_radius = modelSkeleton->data().Radius * m_baseScale;
-      m_walkSpeed = modelSkeleton->data().WalkSpeed;
-      m_runSpeed = modelSkeleton->data().RunSpeed;
-    }
+    m_radius = modelSkeleton->data().Radius * m_baseScale;
+    m_walkSpeed = modelSkeleton->data().WalkSpeed;
+    m_runSpeed = modelSkeleton->data().RunSpeed;
   }
 
   // todo: is this actually good?
@@ -677,17 +684,49 @@ void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
       return;
     }
 
-    auto hateEntry = std::make_shared< HateListEntry >();
-    hateEntry->m_hateAmount = hateAmount;
-    hateEntry->m_pChara = pChara;
-
-    m_hateList.emplace( pChara->getId(), hateEntry );
-    if( pChara->isPlayer() )
+    // Linked enemies acquire the puller without starting another link search.
+    auto addEntry = [&]( BNpc& enemy, int32_t amount )
     {
-      auto pPlayer = pChara->getAsPlayer();
-      pPlayer->onMobAggro( *this );
-      World::Manager::PlayerMgr::sendDebug( *pChara->getAsPlayer(), "New Aggro: {}, Aggro gained: {}", hateAmount,
-                                            hateAmount );
+      auto entry = std::make_shared< HateListEntry >();
+      entry->m_hateAmount = amount;
+      entry->m_pChara = pChara;
+      enemy.m_hateList.emplace( pChara->getId(), entry );
+      if( auto pPlayer = pChara->getAsPlayer() )
+      {
+        pPlayer->onMobAggro( enemy );
+        World::Manager::PlayerMgr::sendDebug( *pPlayer, "New Aggro: {}, Aggro gained: {}", amount, amount );
+      }
+    };
+
+    addEntry( *this, hateAmount );
+    if( m_hateList.size() != 1 || !m_pInfo || !m_pInfo->LinkGroup || !m_pInfo->LinkRange ||
+        !getEnemyType() || hasFlag( Untargetable | Invisible ) )
+      return;
+
+    std::vector< std::pair< float, BNpcPtr > > links;
+    for( const auto& other : m_inRangeBNpc )
+    {
+      if( !other || !other->m_pInfo || other->m_pInfo->LinkGroup != m_pInfo->LinkGroup ||
+          other->getTerritoryId() != getTerritoryId() || other->getBoundEncounterId() != getBoundEncounterId() ||
+          other->getFateId() != getFateId() || !other->getEnemyType() || !other->isAlive() ||
+          ( other->getState() != BNpcState::Idle && other->getState() != BNpcState::Roaming ) ||
+          !other->m_hateList.empty() || other->hasFlag( Untargetable | Invisible ) ||
+          other->getPermissionInvisibility() || !other->canInteractWithFate( *pChara ) )
+        continue;
+      const auto distance = Common::Util::distance( getPos(), other->getPos() );
+      if( distance <= m_pInfo->LinkRange )
+        links.emplace_back( distance, other );
+    }
+    std::sort( links.begin(), links.end(), []( const auto& a, const auto& b ) {
+      return a.first == b.first ? a.second->getId() < b.second->getId() : a.first < b.first;
+    } );
+    if( m_pInfo->LinkCountLimit && links.size() > m_pInfo->LinkCountLimit )
+      links.resize( m_pInfo->LinkCountLimit );
+    for( const auto& [ distance, other ] : links )
+    {
+      addEntry( *other, 1 );
+      other->aggro( pChara );
+      other->hateListUpdatePlayers();
     }
   }
 }
@@ -802,7 +841,8 @@ void BNpc::aggro( const Sapphire::Entity::CharaPtr& pChara )
 
   if( !hateListHasActor( pChara ) )
   {
-    hateListAdd( pChara, 1000 );
+    // Seeing an offline player should cost the tank one hit to overcome, as for linked pulls.
+    hateListAdd( pChara, Common::isOfflineSession() && pChara->isPlayer() ? 1 : 1000 );
     //if( getTargetId() == pChara->getId() )
     {
       updateAggroTarget();
@@ -946,8 +986,7 @@ void BNpc::onDeath()
   taskMgr.queueTask( World::makeFadeBNpcTask( 10000, getAsBNpc() ) );
   taskMgr.queueTask( World::makeRemoveBNpcTask( 12000, getAsBNpc() ) );
 
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto paramGrowthInfo = exdData.getRow< Excel::ParamGrow >( m_level );
+  const auto baseExp = monsterBaseExp( *this );
 
   for( const auto& hatePair : m_hateList )
   {
@@ -969,8 +1008,8 @@ void BNpc::onDeath()
 
       server().playerEvents().npcKillCredited.publish( { *pPlayer, *this } );
       const auto& rules = OfflineRules::get();
-      const auto exp = OfflineRules::scale( paramGrowthInfo->data().BaseExp, rules.monsterExp );
-      playerMgr.onGainExp( *pPlayer, exp );
+      const auto exp = OfflineRules::scale( baseExp, rules.monsterExp );
+      playerMgr.onGainExp( *pPlayer, exp, getId() );
       if( rules.monsterGil )
         pPlayer->addCurrency( CurrencyType::Gil, rules.monsterGil );
     }
@@ -1348,9 +1387,10 @@ void BNpc::clearFlags()
   resetFlags( 0 );
 }
 
-void BNpc::setCombatProfile( uint32_t autoAttackId, float range )
+void BNpc::setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs )
 {
   m_autoAttackId = autoAttackId;
+  m_autoAttackIntervalMs = intervalMs;
   m_combatRange = range;
 }
 
@@ -1359,7 +1399,7 @@ void BNpc::autoAttack( CharaPtr pTarget )
   // Aggro can schedule the opening attack in the future. Subtracting that
   // timestamp from an unsigned clock would make the first swing immediate.
   const auto now = Common::Util::getTimeMs();
-  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() || now < m_lastAttack + 2500 )
+  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() || now < m_lastAttack + m_autoAttackIntervalMs )
     return;
 
   m_lastAttack = now;

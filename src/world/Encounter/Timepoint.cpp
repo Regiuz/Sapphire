@@ -1515,34 +1515,19 @@ namespace Sapphire::World::Encounter
             if( !pPath || pPath->points.empty() )
               return false;
 
-            pos = {
-                    pPath->position.x + pPath->points[ 0 ].Translation.x,
-                    pPath->position.y + pPath->points[ 0 ].Translation.y,
-                    pPath->position.z + pPath->points[ 0 ].Translation.z };
+            // StateFollowPath joins the route at its nearest waypoint. Chaining
+            // a second state from a pathTo callback checked its completion
+            // before onEnter had populated the waypoints.
+            if( auto pController = pActor->getController() )
+              pController->followServerPath( pPathData->m_serverPathId, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
+            return true;
           }
-          break;
           default:
             break;
         }
 
         if( auto pController = pActor->getController() )
-        {
-          if( pPathData->m_type == PathToTargetType::ServerPath )
-          {
-            auto serverPathId = pPathData->m_serverPathId;
-            std::weak_ptr< Entity::GameObject > weakActor = pActor;
-            auto onReachFirstPoint = [ weakActor, serverPathId, flags ]() {
-              if( auto pOwner = weakActor.lock(); pOwner && pOwner->getController() )
-                pOwner->getController()->followServerPath( serverPathId, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
-            };
-
-            pController->pathTo( { pos.x, pos.y, pos.z }, 0.5f, static_cast< AI::Controller::Controller::PathFlags >( flags ), nullptr, onReachFirstPoint );
-          }
-          else
-          {
-            pController->pathTo( { pos.x, pos.y, pos.z }, 0.1f, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
-          }
-        }
+          pController->pathTo( pos, 0.1f, static_cast< AI::Controller::Controller::PathFlags >( flags ) );
       }
       break;
       case TimepointDataType::NpcYell:

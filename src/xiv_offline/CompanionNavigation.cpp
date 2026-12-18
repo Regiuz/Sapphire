@@ -80,7 +80,7 @@ void CompanionNavigation::advance( float seconds )
     const auto& from = previous[ i ];
     const auto to = getPosition( agent.id );
     const auto obstructed = [&]( const Position& point ) {
-      return blocked( from, point ) || ( hasHazards() && !unsafe( from, i ) && unsafe( point, i ) );
+      return blocked( from, point ) || entersHazard( from, point, i );
     };
     if( ( from.x == to.x && from.z == to.z ) || !obstructed( to ) )
       continue;
@@ -143,6 +143,56 @@ bool CompanionNavigation::unsafe( const Position& position, size_t slot ) const
   return false;
 }
 
+// Leaving one telegraph must not allow a shortcut across a different one.
+bool CompanionNavigation::entersHazard( const Position& from, const Position& to, size_t slot ) const
+{
+  for( const auto& region : m_regions )
+  {
+    if( region.marked && region.marked == m_actorIds[ slot ] )
+      continue;
+    if( region.rule == Region::Rule::BreakSight )
+    {
+      if( !hasLineOfSight( region.center, from ) && hasLineOfSight( region.center, to ) )
+        return true;
+      continue;
+    }
+
+    const float radiusSq = region.radius * region.radius;
+    const auto offset = from - region.center;
+    const auto squared = []( const Position& v ) { return v.x * v.x + v.z * v.z; };
+    if( region.rule == Region::Rule::StayInside )
+    {
+      if( squared( offset ) < radiusSq && squared( to - region.center ) >= radiusSq )
+        return true;
+      continue;
+    }
+    const auto step = to - from;
+    const float lengthSq = squared( step );
+    if( !lengthSq || squared( offset ) < radiusSq )
+      continue;
+    const float t = std::clamp( -( offset.x * step.x + offset.z * step.z ) / lengthSq, 0.f, 1.f );
+    if( squared( { offset.x + t * step.x, 0.f, offset.z + t * step.z } ) < radiusSq )
+      return true;
+  }
+
+  for( const auto& hazard : m_hazards )
+  {
+    auto pAction = hazard.lock();
+    if( !pAction || pAction->coversPosition( from ) )
+      continue;
+
+    const int steps = std::max( 1, static_cast< int >( std::ceil( Common::Util::distance( from, to ) ) ) );
+    const auto delta = to - from;
+    for( int i = 1; i <= steps; ++i )
+    {
+      const auto fraction = static_cast< float >( i ) / steps;
+      if( pAction->coversPosition( { from.x + delta.x * fraction, from.y + delta.y * fraction, from.z + delta.z * fraction } ) )
+        return true;
+    }
+  }
+  return false;
+}
+
 bool CompanionNavigation::planEscape( size_t slot, const Position& position )
 {
   auto& agent = m_agents[ slot ];
@@ -155,7 +205,8 @@ bool CompanionNavigation::planEscape( size_t slot, const Position& position )
   if( agent.evading )
   {
     if( hasHazards() && !clear( position ) && clear( agent.escape ) &&
-        !blocked( position, agent.escape ) && hasLineOfSight( position, agent.escape ) )
+        !blocked( position, agent.escape ) && !entersHazard( position, agent.escape, slot ) &&
+        hasLineOfSight( position, agent.escape ) )
       return true;
     agent.evading = false;
     stop( slot );
@@ -176,7 +227,7 @@ bool CompanionNavigation::planEscape( size_t slot, const Position& position )
       Position candidate{ position.x + std::sin( angle ) * ring, position.y, position.z + std::cos( angle ) * ring };
       Position floor{};
       if( unsafe( candidate, slot ) || !project( candidate, floor ) || !clear( floor ) ||
-          blocked( position, floor ) || !hasLineOfSight( position, floor ) )
+          blocked( position, floor ) || entersHazard( position, floor, slot ) || !hasLineOfSight( position, floor ) )
         continue;
       float height = 0.f;
       if( !m_ground.empty() && !m_ground.getHeight( floor.x, floor.y, floor.z, height ) )

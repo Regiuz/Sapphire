@@ -1,5 +1,17 @@
 # Early Gridania quests on client 3.3
 
+## Regional checks
+
+The server suite checks the prerequisite graph from all eight starting class branches through both Sastasha scripts and each Grand Company to Titan. A passing graph verifies registration and prerequisites. Dialogue choices and individual objectives require separate interaction tests. The secondary class requirement is checked against saved class levels. For Eye of the Dragon the active class is Lancer at level 30 or higher and Marauder must have reached level 15.
+
+Quest crystal entries use item IDs directly. The same inventory capacity check covers normal items and crystal stacks. For example, [Spirithold Broken](https://ffxiv.consolegameswiki.com/wiki/Spirithold_Broken) awards 23 earth shards.
+
+## Melding Materia Muchly
+
+The 3.3 quest records eight successful melds near Mutamix in UI8AL. The script uses the client Level marker and an estimated six-yalm radius. Command 412 at x86 address `0x7F2310` sends zeroes during preparation. Publish credit only after socketing the materia. Use the existing offline meld command for now. Completing the quest grants the general action unlock. The native melding UI and overmelding still need work.
+
+The [pre-Stormblood catalyst requirement](https://na.finalfantasyxiv.com/lodestone/topics/detail/8937c86379b2124393409732025dac57f23839bc) uses the [lowest sufficient grade](https://www.ffxivinfo.com/items/materia-guide) in the bags. The additional gathering positions are approximate. They combine client sheet node bases, collision heights and published locations for [grade 1 carbonized matter](https://ffxiv.consolegameswiki.com/wiki/Grade_1_Carbonized_Matter), [Hammerlea](https://ffxiv.consolegameswiki.com/wiki/Hammerlea), [Horizon's Edge](https://ffxiv.consolegameswiki.com/wiki/Horizon%27s_Edge), [Spineless Basin](https://ffxiv.consolegameswiki.com/wiki/Spineless_Basin) and [Black Brush](https://ffxiv.consolegameswiki.com/wiki/Black_Brush). The supported gathering list does not yet supply every higher catalyst grade.
+
 ## Scope
 
 Starting at The Gridanian Envoy (66043), following the three prerequisite

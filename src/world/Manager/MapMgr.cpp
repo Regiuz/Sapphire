@@ -290,8 +290,6 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
 
 bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
 {
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-
   if( quest.GrandCompany && quest.GrandCompany != player.getGc() )
     return false;
   if( quest.GrandCompanyRank )
@@ -324,13 +322,7 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
     }
   }
 
-  const auto job = static_cast< uint8_t >( player.getClass() );
-  auto matches = [ & ]( uint32_t category ) {
-    auto pCategory = exdData.getRow< Excel::ClassJobCategory >( category );
-    return pCategory && job < std::size( pCategory->data().ClassJob ) && pCategory->data().ClassJob[ job ];
-  };
-  return player.getLevel() >= quest.ClassLevel && matches( quest.ClassJob ) &&
-         ( quest.ClassJob2 <= 1 || matches( quest.ClassJob2 ) );
+  return QuestRequirements::meetsClassLevel( quest, player );
 }
 
 bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )

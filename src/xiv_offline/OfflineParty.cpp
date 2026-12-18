@@ -3,6 +3,7 @@
 #include "LivingWorld.h"
 #include "OfflineMode.h"
 #include "OfflineRules.h"
+#include "MonsterRewards.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <utility>
 
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
@@ -26,6 +28,8 @@
 #include <Util/UtilMath.h>
 
 #include "Action/Action.h"
+#include "Action/AdditionalActions.h"
+#include "Action/CommonAction.h"
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
@@ -391,6 +395,91 @@ namespace Sapphire::World::OfflinePartyDetail
     return state.inDuty && std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
       return ally.visible && ally.pActor && actor.hateListHasActor( ally.pActor );
     } );
+  }
+
+  bool activeTank( const Roster& state, const EncounterPlan& plan, const Entity::CharaPtr& actor )
+  {
+    auto player = actor ? actor->getAsPlayer() : nullptr;
+    if( !player || !player->isAlive() || plan.isCaptive( *player ) )
+      return false;
+    if( OfflineParty::isCompanion( player->getId() ) )
+      return OfflineRoster::effectiveRole( state.lineup[ player->getId() - FIRST_COMPANION_ID ] ) == OfflineRoster::Tank;
+    return player->getRole() == Common::Role::Tank;
+  }
+
+  // Give each tank one loose enemy. Keep working on it until the tank wins
+  // enmity, then reinforce the smallest lead among enemies it already holds.
+  struct TankTargets
+  {
+    std::vector< Entity::BNpcPtr > enemies;
+    std::set< uint32_t > assigned;
+
+    Entity::BNpcPtr choose( const Roster& state, const EncounterPlan& plan, const Companion& tank,
+                            const Entity::BNpcPtr& selected ) const
+    {
+      Entity::BNpcPtr loose, held;
+      auto previous = tank.pAttackTarget.lock();
+      uint32_t smallestLead = UINT32_MAX;
+      int priority = -1;
+      for( const auto& enemy : enemies )
+      {
+        if( assigned.count( enemy->getId() ) || !enemy->getCanSwapTarget() )
+          continue;
+        auto top = enemy->hateListGetHighest();
+        if( top == tank.pActor )
+        {
+          uint32_t runnerUp = 0;
+          for( const auto& [ id, entry ] : std::as_const( *enemy ).getHateList() )
+            if( id != top->getId() )
+              runnerUp = std::max( runnerUp, entry->m_hateAmount );
+          const auto lead = enemy->hateListGetValue( top ) - runnerUp;
+          if( !held || lead < smallestLead || ( lead == smallestLead && enemy == selected ) )
+          {
+            held = enemy;
+            smallestLead = lead;
+          }
+          continue;
+        }
+        if( !top || !top->isPlayer() || activeTank( state, plan, top ) ||
+            ( top != state.pOwner.lock() && !OfflineParty::isCompanion( top->getId() ) ) )
+          continue;
+        const int score = ( top->getRole() == Common::Role::Healer ? 4 : 0 ) +
+                          ( enemy == previous ? 2 : 0 ) + ( enemy == selected ? 1 : 0 );
+        if( score > priority || ( score == priority && enemy->getId() < loose->getId() ) )
+        {
+          loose = enemy;
+          priority = score;
+        }
+      }
+      return loose ? loose : held;
+    }
+  };
+
+  uint16_t tankPull( const Companion& tank, Entity::BNpc& enemy, const CompanionNavigation& navigation,
+                     uint64_t tick, bool melee )
+  {
+    auto& member = *tank.pActor;
+    auto usable = [&]( uint16_t id ) {
+      const auto data = getExdData().getRow< Excel::Action >( id );
+      return data && CompanionCombat::ready( member, id, tank.recasts, tick ) &&
+             inActionRange( member, enemy, data->data().SelectRange, navigation );
+    };
+    // Save Provoke for actual enmity deficits, not a one-point sight pull.
+    if( enemy.hateListGetHighestValue() > 1 && usable( Action::Provoke ) &&
+        Action::AdditionalActions::canUse( member, Action::Provoke ) )
+      return Action::Provoke;
+    if( melee )
+      return 0;
+    using Common::ClassJob;
+    switch( member.getClass() )
+    {
+      case ClassJob::Gladiator:
+      case ClassJob::Paladin: return usable( 24 ) ? 24 : 0; // Shield Lob
+      case ClassJob::Marauder:
+      case ClassJob::Warrior: return usable( 46 ) ? 46 : 0; // Tomahawk
+      case ClassJob::Darkknight: return usable( 3624 ) ? 3624 : 0; // Unmend
+      default: return 0;
+    }
   }
 
   bool isCombatActor( const Roster& state, Entity::Player& owner, Entity::Chara& actor, bool includeDead = false )
@@ -1371,33 +1460,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     state.nextUnlockCheck = tickCount + 2000;
     state.lastJob = static_cast< int >( owner.getClass() );
     std::set< int > unlocked;
-    std::set< uint32_t > inventory;
-    for( const auto& pair : owner.m_storageMap )
-    {
-      if( !pair.second ||
-          ( pair.first > Common::Bag3 && pair.first != Common::GearSet0 && pair.first != Common::ArmorySoulCrystal ) )
-        continue;
-      for( uint16_t slot = 0; slot < pair.second->getMaxSize(); ++slot )
-      {
-        if( auto item = pair.second->getItem( slot ) )
-          inventory.insert( item->getId() );
-      }
-    }
     std::string list;
     for( int id = 1; id <= static_cast< int >( Common::ClassJob::Astrologian ); ++id )
     {
       if( !isCombat( id ) )
         continue;
-      auto job = getExdData().getRow< Excel::ClassJob >( id );
-      if( !job )
+      if( !OfflineRoster::starter( id ) && !owner.isClassJobUnlocked( static_cast< Common::ClassJob >( id ) ) )
         continue;
-      const auto& info = job->data();
-      if( info.WorkIndex < 0 || info.WorkIndex >= Common::ARRSIZE_CLASSJOB )
-        continue;
-      if( !OfflineRoster::starter( id ) && id != state.lastJob &&
-          ( !owner.m_classArray[ info.WorkIndex ] ||
-            ( info.JobCrystalItemId && !inventory.count( info.JobCrystalItemId ) ) ) )
-        continue;
+
       unlocked.insert( id );
       list += std::to_string( id ) + " ";
     }
@@ -1474,6 +1544,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
            ( getHpPercent( *pCandidate ) == getHpPercent( *pCurrent ) && pCandidate->getId() < pCurrent->getId() );
   };
   std::vector< CompanionNavigation::Obstacle > obstacles;
+  TankTargets tankTargets;
   size_t engaged = 0;
   EncounterPlan plan;
   if( state.inDuty && !waiting )
@@ -1487,11 +1558,18 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
     if( !waiting && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
-      if( !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() == Common::InvincibilityNone &&
-          engagedWithParty( state, owner, *pMob ) )
+      // StayAlive prevents a killing blow so a boss can retreat or change phase.
+      // The party still needs to attack and hold enmity during that phase.
+      const auto invincibility = pMob->getInvincibilityType();
+      const bool attackable = !pMob->hasFlag( Entity::Untargetable ) &&
+                              ( invincibility == Common::InvincibilityNone || invincibility == Common::InvincibilityStayAlive );
+      if( attackable && engagedWithParty( state, owner, *pMob ) )
+      {
         ++engaged;
-      if( state.inDuty && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
-          pMob->getInvincibilityType() == Common::InvincibilityNone &&
+        if( Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
+          tankTargets.enemies.push_back( pMob );
+      }
+      if( state.inDuty && owner.isInCombat() && attackable &&
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       {
         if( isDutyObjective( state, *pMob ) )
@@ -1569,10 +1647,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->setCondition( Common::PlayerCondition::InCombat );
     else if( !fighting && pMember->isInCombat() )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
-    // Keep an active boss facing the tank while damage dealers switch to a mechanic.
-    const bool holdTarget = OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank && pSelected &&
-                            pSelected->hateListGetHighest() == pMember;
-    const auto& pEnemy = pObjective && !holdTarget ? pObjective : pSelected;
+    const bool tank = fighting && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank;
+    auto assigned = tank ? tankTargets.choose( state, plan, companion, pSelected ) : nullptr;
+    const auto pEnemy = assigned ? assigned : pObjective ? pObjective : pSelected;
+    const bool recovering = assigned && assigned->hateListGetHighest() != pMember;
+    const bool assisting = tank && !assigned && pEnemy &&
+                           ( tankTargets.assigned.count( pEnemy->getId() ) ||
+                             activeTank( state, plan, pEnemy->hateListGetHighest() ) );
     const bool hasEnemy = fighting && pEnemy && pEnemy->isAlive();
     if( !hasEnemy )
       companion.pAttackTarget.reset();
@@ -1672,8 +1753,15 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         action = OfflineRoster::HealParty;
       }
     }
+    // Let the other tank establish a lead before assisting with ordinary swings.
+    if( assisting && ( action == OfflineRoster::AutoAttackPartyTarget || action == OfflineRoster::Attack ) &&
+        ( tankTargets.assigned.count( pEnemy->getId() ) || pEnemy->hateListGetHighestValue() <=
+          2ULL * pEnemy->hateListGetValue( pMember ) + pMember->getEffectiveLevel() * 2 ) )
+      action = OfflineRoster::Wait;
     const bool automatic = !pFallen && action == OfflineRoster::AutoAttackPartyTarget;
     const bool attacking = !pFallen && hasEnemy && ( automatic || action == OfflineRoster::Attack );
+    if( attacking && recovering && !evading )
+      tankTargets.assigned.insert( pEnemy->getId() );
     const bool reacting = attacking && tickCount < companion.attackAt;
     pMember->setAutoattack( automatic && !evading && !reacting );
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
@@ -1773,7 +1861,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       continue;
     auto pTarget = attacking ? pEnemy->getAsChara() : pAlly->getAsChara();
     const auto reach = attacking ? attackReach : 25.f;
-    if( !pFallen && pTarget != pMember && !inActionRange( *pMember, *pTarget, reach, *state.pNavigation ) )
+    const bool inReach = pTarget == pMember || inActionRange( *pMember, *pTarget, reach, *state.pNavigation );
+    const auto pull = attacking && recovering ? tankPull( companion, *pEnemy, *state.pNavigation, tickCount, inReach ) : 0;
+    if( !pFallen && !inReach && !pull )
       continue;
     auto pWeapon = pMember->getEquippedWeapon();
     if( !pWeapon )
@@ -1785,12 +1875,12 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->setRot( std::atan2( delta.x, delta.z ) );
     }
     auto& actionMgr = Common::Service< Manager::ActionMgr >::ref();
-    if( automatic && !OfflineRoster::isCaster( member.job ) && tickCount >= companion.nextSwing )
+    if( automatic && inReach && !OfflineRoster::isCaster( member.job ) && tickCount >= companion.nextSwing )
     {
       pMember->autoAttack( pTarget );
       companion.nextSwing = tickCount + pWeapon->getDelay();
     }
-    if( tickCount < companion.nextAction || ( attacking && tickCount < companion.nextAttackCheck ) )
+    if( ( attacking && assisting ) || tickCount < companion.nextAction || ( attacking && tickCount < companion.nextAttackCheck ) )
       continue;
 
     uint64_t actionTarget = targetId;
@@ -1799,9 +1889,14 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       actionId = Action::Resurrection::getSpell( *pMember );
     else if( attacking )
     {
-      actionId = CompanionCombat::interruptAction( *pMember, *pEnemy, companion.recasts, tickCount );
+      actionId = pull ? pull : CompanionCombat::interruptAction( *pMember, *pEnemy, companion.recasts, tickCount );
       if( !actionId && engaged >= 3 )
-        actionId = CompanionCombat::selectAreaAttack( *pMember, *pEnemy, companion.recasts, tickCount, actionTarget );
+      {
+        // Avoid stealing another tank's pack with a high-enmity area skill.
+        if( !tank || std::all_of( tankTargets.enemies.begin(), tankTargets.enemies.end(),
+                                  [&]( const auto& target ) { return target->hateListGetHighest() == pMember; } ) )
+          actionId = CompanionCombat::selectAreaAttack( *pMember, *pEnemy, companion.recasts, tickCount, actionTarget );
+      }
       if( !actionId )
         actionId = CompanionCombat::selectAttack( *pMember, *pEnemy, companion.recasts, tickCount );
     }
@@ -1851,7 +1946,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     }
     else
     {
-      actionMgr.handleTargetedAction( *pMember, actionId, actionTarget, 0 );
+      if( !actionMgr.handleTargetedAction( *pMember, actionId, actionTarget, 0 ) )
+        continue;
     }
     if( pMember->hasAction() )
     {
@@ -1888,11 +1984,10 @@ void OfflineParty::credit( Entity::Player& owner, Entity::BNpc& npc )
     return;
   state.pLastKill = npc.getAsBNpc();
   state.lastDeathTime = npc.getTimeOfDeath();
-  auto growth = getExdData().getRow< Excel::ParamGrow >( npc.getLevel() );
-  if( !growth || state.travel != TravelMode::Follow )
+  if( state.travel != TravelMode::Follow )
     return;
 
-  const auto amount = OfflineRules::get().companionExperience( growth->data().BaseExp );
+  const auto amount = OfflineRules::get().companionExperience( monsterBaseExp( npc ) );
   awardExp( owner, amount, false );
 }
 

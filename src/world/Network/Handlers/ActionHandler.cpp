@@ -4,6 +4,7 @@
 #include <Network/PacketDef/Zone/ClientZoneDef.h>
 
 #include <Actor/Player.h>
+#include <Action/AdditionalActions.h>
 #include <Service.h>
 
 #include "Network/GameConnection.h"
@@ -51,7 +52,7 @@ void Sapphire::Network::GameConnection::actionRequest( const Packets::FFXIVARR_P
 
       if( category  == Common::ActionCategory::ItemManipulation )
         actionMgr.handleItemManipulationAction( player, actionId, requestId );
-      else
+      else if( World::Action::AdditionalActions::canUse( player, actionId ) )
         actionMgr.handleTargetedAction( player, actionId, targetId, requestId );
       break;
     }
@@ -103,10 +104,7 @@ void Sapphire::Network::GameConnection::selectGroundActionRequest( const Packets
       PlayerMgr::sendDebug( player, "Skill type: {0}, requestId: {1}, actionId: {2}, x:{3}, y:{4}, z:{5}",
                             type, requestId, actionId, pos.x, pos.y, pos.z );
 
-      auto action = exdData.getRow< Excel::Action >( actionId );
-
-      // ignore invalid actions
-      if( !action )
+      if( !World::Action::AdditionalActions::canUse( player, actionId ) )
         return;
 
       actionMgr.handlePlacedAction( player, actionId, pos, requestId );

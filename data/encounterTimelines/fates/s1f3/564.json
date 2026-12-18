@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "SayMyName",
+  "name": "Say My Name",
+  "arena": {"type": "cylinder", "center": [-137.848, 44.708, 182.195], "radius": 50.057, "height": 29.477},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4322461},
+  "fate": {"start": "immediate", "id": 564, "level": 32, "syncLevel": 37, "rangeId": 4322460, "duration": 900, "cooldown": 480, "exp": 2720, "gil": 64, "seals": 192},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Metshaldjas",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4322461,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 14400,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Say My Name",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Metshaldjas"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

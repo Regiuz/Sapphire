@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <Common.h>
 
 #include "ForwardsZone.h"
 #include <spdlog/fmt/fmt.h>
@@ -48,7 +49,7 @@ namespace Sapphire::World::Manager
 
     void onUpdate( Sapphire::Entity::Player& player, uint64_t tickCount );
 
-    uint32_t onGainExp( Sapphire::Entity::Player& player, uint32_t exp );
+    uint32_t onGainExp( Sapphire::Entity::Player& player, uint32_t exp, uint32_t sourceId = Common::INVALID_GAME_OBJECT_ID );
 
     void onDiscoverArea( Sapphire::Entity::Player& player, int16_t mapId, int16_t subId );
 

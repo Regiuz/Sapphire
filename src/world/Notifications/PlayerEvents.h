@@ -45,6 +45,13 @@ namespace Sapphire::World::Notifications
     Common::WarpType warpType;
   };
 
+  struct MateriaMelded
+  {
+    Entity::Player& player;
+    uint32_t itemId;
+    uint32_t materiaId;
+  };
+
   struct FateCredited
   {
     Entity::Player& player;
@@ -120,6 +127,7 @@ namespace Sapphire::World::Notifications
   {
     EventSignal< PlayerDied > died;
     EventSignal< PlayerEventObjectHit > eventObjectHit;
+    EventSignal< MateriaMelded > materiaMelded;
     EventSignal< FateCredited > fateCredited;
     EventSignal< NpcKillCredited > npcKillCredited;
     EventSignal< NpcTriggerOwnerDeaggro > npcTriggerOwnerDeaggro;

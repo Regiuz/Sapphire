@@ -2,8 +2,6 @@
 
 **18 December 2026 · Static comparison with the local XIV Offline checkout**
 
-This audit includes local gameplay changes made after Sapphire commit `d998c21e`. The gameplay changes are separate from this report. Two files referenced below, `CombatDamage.h` and `MonsterRewards.h`, were local to that checkout.
-
 Start with kill notifications and the missing instance movement decoder. The first is a confirmed ordering difference that can be tested independently. The second affects the largest volume of recorded input and needs a controlled client test before changing any zone flags. Copperbell and Sastasha also have five combat actors with directly verifiable HP corrections.
 
 [Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
@@ -14,7 +12,7 @@ Start with kill notifications and the missing instance movement decoder. The fir
 
 Across 491 defeat controls and 241 EXP controls, **all 205 EXP awards with a source actor had a matching earlier defeat** in the same capture and zone. The other 36 awards had an invalid source. The Tam-Tara run alone matched 68 of 68. Many defeats have no personal EXP award, so the two events need independent eligibility checks.
 
-The recorded sequence is server `0x142 / 0x06` on the defeated actor, then self `0x143 / 0x07` with the enemy ID in argument four. Track the UI total separately through `0x143 / 0x2B`. In `src/world/Actor/CombatDamage.h`, the server calls `takeDamage` before sending defeat. [Chara.cpp](../src/world/Actor/Chara.cpp) calls `die()` synchronously, [BNpc.cpp](../src/world/Actor/BNpc.cpp) grants kill credit and [PlayerMgr.cpp](../src/world/Manager/PlayerMgr.cpp) queues EXP and the UI update. The current order is reversed for this path.
+The recorded sequence is server `0x142 / 0x06` on the defeated actor, then self `0x143 / 0x07` with the enemy ID in argument four. Track the UI total separately through `0x143 / 0x2B`. In [CombatDamage.h](../src/world/Actor/CombatDamage.h), the server calls `takeDamage` before sending defeat. [Chara.cpp](../src/world/Actor/Chara.cpp) calls `die()` synchronously, [BNpc.cpp](../src/world/Actor/BNpc.cpp) grants kill credit and [PlayerMgr.cpp](../src/world/Manager/PlayerMgr.cpp) queues EXP and the UI update. The current order is reversed for this path.
 
 - Send defeat exactly once when death is committed, before the reward callbacks. Keep the victim in range through delivery. A lethal-looking hit can still hit an invincibility or stay-alive rule.
 - Check direct attacks, DoTs and virtual-party last hits, plus a kill at level cap and an invulnerable target. Confirm the recipient, victim and killer IDs, the order on the wire and the actual battle log. The captures establish order. They do not prove why the local client hid a line.
@@ -48,7 +46,7 @@ The following six layouts in the actor export have a nonzero, explicit timeline 
 
 **Keep the matching values.** Chopper 3,828, Madison 4,785, Denn 5,869 and Ifrit 13,884 agree. Denn's clip has 21 results for action 871, six for 722, three for 834 and two for 556. A short run cannot exclude a less frequent skill. All 28 matching explicit Tam-Tara timeline rows agreed with the observed HP. Other rows include roaming mobs and reused spawn layouts.
 
-**Sastasha EXP needs a better model.** `src/xiv_offline/MonsterRewards.h` splits the sheet total into fixed shares. `df_sastasha_final_fight_exit` links 7,332 at +120% to Denn, implying about **3,333 base EXP**. The separate 3,400 award has no enemy source. The 805 at +120% in that clip and 2,444 at +120% in `df_boss_unsealed_loot` imply roughly 366 and 1,111. Their spawn identities are absent from these fragments. Keep those two as test leads. Avoid assigning the latter to Chopper based only on the filename.
+**Sastasha EXP needs a better model.** [MonsterRewards.h](../src/xiv_offline/MonsterRewards.h) splits the sheet total into fixed shares. `df_sastasha_final_fight_exit` links 7,332 at +120% to Denn, implying about **3,333 base EXP**. The separate 3,400 award has no enemy source. The 805 at +120% in that clip and 2,444 at +120% in `df_boss_unsealed_loot` imply roughly 366 and 1,111. Their spawn identities are absent from these fragments. Keep those two as test leads. Avoid assigning the latter to Chopper based only on the filename.
 
 **Separate rates from bonus reporting.** [PlayerMgr.cpp](../src/world/Manager/PlayerMgr.cpp) always writes zero for the bonus percentage. The captures include many rates, even within a duty. Model earned bonuses separately from server multipliers and test local zero-bonus behavior. [QuestMgr.cpp](../src/world/Manager/QuestMgr.cpp) already passes the actual quest award to [OfflineParty.cpp](../src/xiv_offline/OfflineParty.cpp). Kill EXP uses a separate rate and requires follow mode, a living visible member in the same territory, and distance at most 30. Quest credit skips those proximity and life checks but still requires membership. The retail captures cannot establish the intended rules for virtual companions.
 

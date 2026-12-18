@@ -2,6 +2,7 @@
 
 #include <Event/EventHandler.h>
 #include <Exd/ExdData.h>
+#include <Quest/QuestRequirements.h>
 #include <Service.h>
 #include <Territory/InstanceObjectCache.h>
 #include <datReader/DatCategories/bg/lgb.h>
@@ -15,6 +16,29 @@
 
 namespace Sapphire::World::AdventurerTasks
 {
+  bool Area::canAccept( uint32_t questId, const Entity::Player& player, const std::set< uint32_t >& completed ) const
+  {
+    if( completed.count( questId ) )
+      return false;
+
+    auto pQuest = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( questId );
+    if( !pQuest || !QuestRequirements::meetsClassLevel( pQuest->data(), player ) )
+      return false;
+
+    const auto& quest = pQuest->data();
+    if( QuestRequirements::matches( quest.ExcludeQuest, quest.ExcludeQuestOperator,
+                                    [ & ]( uint32_t id ) { return completed.count( id ) != 0; }, false ) )
+      return false;
+
+    // Visitors arrive with an off-screen history. Enforce every prerequisite they
+    // can actually perform here, without fabricating completions in their journal.
+    return QuestRequirements::matches( quest.PrevQuest, quest.PrevQuestOperator, [ & ]( uint32_t id ) {
+      return completed.count( id ) || std::none_of( quests.begin(), quests.end(), [ id ]( const auto& route ) {
+        return route.questId == id;
+      } );
+    } );
+  }
+
   // Use the client's local talk and hunt objectives. Visitors keep their own journal
   // and never start player scenes, instantiate private monsters or run duty scripts.
   Area load( uint16_t territoryType, const VisitorRules& rules )

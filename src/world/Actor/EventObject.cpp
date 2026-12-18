@@ -200,13 +200,15 @@ void EventObject::spawn( PlayerPtr pTarget )
   auto eobjStatePacket = makeZonePacket< FFXIVIpcCreateObject >( getId(), pTarget->getId() );
   eobjStatePacket->data().Index = spawnIndex;
   eobjStatePacket->data().Kind = getObjKind();
-  eobjStatePacket->data().Flag = m_nameHidden ? 0xFF : 0;
+  eobjStatePacket->data().Flag = m_spawnFlag;
   eobjStatePacket->data().BaseId = getBaseId();
   eobjStatePacket->data().LayoutId = getInstanceId();
   eobjStatePacket->data().FATE = m_fateId;
   if( m_fateId )
     eobjStatePacket->data().ContentId = Common::FATE_DIRECTOR_ID;
   eobjStatePacket->data().BindLayoutId = getBoundInstanceId();
+  if( getBoundInstanceId() && ( m_state == eDoorState::Open || m_state == eDoorState::Closed ) )
+    eobjStatePacket->data().SharedGroupTimelineState = m_state;
   eobjStatePacket->data().OwnerId = getOwnerId();
   eobjStatePacket->data().Pos = getPos();
   eobjStatePacket->data().Scale = getScale();
@@ -219,6 +221,8 @@ void EventObject::spawn( PlayerPtr pTarget )
   eobjStatePacket->data().Args3 = getHousingLink();
 
   server.queueForPlayer( pTarget->getCharacterId(), eobjStatePacket );
+  if( m_nameHidden )
+    Network::Util::Packet::sendActorControl( *pTarget, getId(), ToggleNameHidden, 0 );
 }
 
 

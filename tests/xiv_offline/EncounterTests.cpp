@@ -1,4 +1,5 @@
 #include "TestSuites.h"
+#include "MonsterRewards.h"
 #include <Util/UtilMath.h>
 #include "Action/Action.h"
 
@@ -19,6 +20,7 @@
 #include <Manager/EventMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Navi/NaviProvider.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/GameConnection.h>
 #include <Network/PacketWrappers/LootPacket.h>
@@ -122,7 +124,8 @@ namespace Sapphire::World::Tests
         parsedDuty.dutySupport.at( Common::Role::Tank ).damageTaken )
       return false;
     for( const auto& patch : { R"({"rotation":[]})", R"({"rotation":[0]})", R"({"rotation":[1],"once":true})",
-                               R"({"rotation":[1],"actionId":1})", R"({"initialDelayMs":-1})" } )
+                               R"({"rotation":[1],"actionId":1})", R"({"initialDelayMs":-1})",
+                               R"({"target":"unknown"})", R"({"target":"randomPlayer","targetSelf":true})" } )
     {
       auto broken = duty;
       auto& rule = broken.at( "ambientActions" ).front();
@@ -136,6 +139,14 @@ namespace Sapphire::World::Tests
       } catch( const std::invalid_argument& )
       {
       }
+    }
+
+    const auto parsedTrial = EncounterDefinition::parse( trial, "navel" );
+    for( const auto& rule : parsedTrial.actions.at( 1801 ) )
+    {
+      const auto action = rule.rotation.front();
+      if( rule.randomPlayer != ( action == 650 || action == 644 ) )
+        return false;
     }
 
     auto& party = trial.at( "actions" ).back()[ "party" ];
@@ -205,7 +216,10 @@ namespace Sapphire::World::Tests
     auto pShell = instance.getEObjByName( "Giantclam" );
     advance( 0 );
     pClam->takeDamage( 1, false );
-    if( !pShell || pClam->getHp() != 319 || pShell->getAnimation() != 21 )
+    // SGSettings slot order in sgbg_s1d1_p1_shel1.sgb is 7, 8, 5, 4, 6.
+    constexpr uint32_t closed = 2 | 8; // Close and stop the glow.
+    constexpr uint32_t open = 1 | 4 | 16; // Open, glow and pulse.
+    if( !pShell || pClam->getHp() != 319 || pShell->getAnimation() != closed )
       return false;
 
     // Count actual living actors by owner, independently of the spawner's slot bookkeeping.
@@ -222,15 +236,20 @@ namespace Sapphire::World::Tests
 
     advance( 2000 );
     pClam->takeDamage( 1, false );
-    if( seekers( pClam ).size() != 2 || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != 6 )
+    if( seekers( pClam ).size() != 2 || pClam->hasFlag( Entity::Untargetable ) || pClam->getHp() != 318 || pShell->getAnimation() != open )
       return false;
 
     for( const auto& pSeeker : seekers( pClam ) )
-      if( pSeeker->getAutoAttackId() || pSeeker->getCombatRange() != 20.f )
+      if( pSeeker->getAutoAttackId() || pSeeker->getCombatRange() != 20.f || monsterBaseExp( *pSeeker ) != 105 )
         return false;
 
-    advance( 6000 );
-    if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != 21 )
+    advance( 8999 );
+    if( pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != open ||
+        pClam->getInvincibilityType() != Common::InvincibilityNone )
+      return false;
+    advance( 9000 );
+    pClam->takeDamage( 318, false );
+    if( !pClam->hasFlag( Entity::Untargetable ) || pShell->getAnimation() != closed || pClam->getHp() != 318 )
       return false;
 
     // All six clams have opened once. The spawner places each pair independently of subactors.
@@ -247,7 +266,7 @@ namespace Sapphire::World::Tests
     const auto full = seekers( pClam );
     if( full.size() != 4 )
       return false;
-    advance( 17000 );
+    advance( 20000 );
     advance( 24000 );
     auto pNeighbor = instance.getActiveBNpcByLayoutId( 3637472 );
     if( seekers( pClam ) != full || seekers( pNeighbor ).size() != 4 )
@@ -258,13 +277,13 @@ namespace Sapphire::World::Tests
     for( const auto& pSeeker : full )
       if( pSeeker != pSurvivor )
         pSeeker->takeDamage( pSeeker->getHp(), false );
-    advance( 28000 );
+    advance( 31000 );
     if( seekers( pClam ).size() != 1 )
       return false;
     advance( 35000 );
     if( seekers( pClam ).size() != 3 || seekers( pNeighbor ).size() != 4 )
       return false;
-    advance( 39000 );
+    advance( 42000 );
     advance( 46000 );
     const auto refilled = seekers( pClam );
     if( refilled.size() != 4 || !refilled.count( pSurvivor ) )
@@ -272,12 +291,18 @@ namespace Sapphire::World::Tests
 
     pSurvivor->takeDamage( pSurvivor->getHp(), false );
     pClam->takeDamage( pClam->getHp(), false );
-    advance( 50000 );
+    advance( 46001 );
+    if( pClam->isAlive() || pShell->getAnimation() != closed )
+      return false;
+    advance( 53000 );
     advance( 57000 );
-    if( pShell->getAnimation() != 14 || seekers( pClam ).size() != 3 )
+    advance( 68000 );
+    if( pShell->getAnimation() != closed || seekers( pClam ).size() != 3 )
       return false;
 
-    for( const auto& name : { "Captainsquarterskey", "WaveriderGatekey", "KeytotheHole", "Exit" } )
+    if( instance.getEObjByName( "Captainsquarterskey" ) || instance.getEObjByName( "WaveriderGatekey" ) )
+      return false;
+    for( const auto& name : { "KeytotheHole", "Exit" } )
       if( !instance.getEObjByName( name )->getPermissionInvisibility() )
         return false;
 
@@ -446,6 +471,30 @@ namespace Sapphire::World::Tests
     pPlayer->initInventory();
     if( !instance.bindPlayer( pPlayer->getId() ) )
       return false;
+    // The entrance pair (100) and the mixed pack (102) use the links sent in NpcSpawn.
+    instance.updateSpawnPoints();
+    auto pair = instance.getActiveBNpcByLayoutId( 3725388 );
+    auto mate = instance.getActiveBNpcByLayoutId( 3725390 );
+    auto nearby = instance.getActiveBNpcByLayoutId( 3725392 );
+    auto pack = instance.getActiveBNpcByLayoutId( 3725818 );
+    auto first = instance.getActiveBNpcByLayoutId( 3725423 );
+    auto second = instance.getActiveBNpcByLayoutId( 3725425 );
+    if( !pair || !mate || !nearby || !pack || !first || !second )
+      return false;
+    if( monsterBaseExp( *pair ) != 308 )
+      return false;
+    pPlayer->setPos( pair->getPos(), false );
+    pair->aggro( pPlayer );
+    if( !mate->hateListHasActor( pPlayer ) || mate->getTargetId() != pPlayer->getId() ||
+        nearby->hateListHasActor( pPlayer ) || pack->hateListHasActor( pPlayer ) )
+      return false;
+    pPlayer->setPos( pack->getPos(), false );
+    pack->onActionHostile( pPlayer, 10 );
+    if( !first->hateListHasActor( pPlayer ) || !second->hateListHasActor( pPlayer ) || nearby->hateListHasActor( pPlayer ) )
+      return false;
+    for( const auto& enemy : { pair, mate, pack, first, second } )
+      enemy->hateListClear();
+    Logger::info( "Sastasha linked pairs and mixed packs assist on sight and direct attacks without pulling adjacent groups" );
     const auto director = instance.getDirectorId();
     const auto start = Common::Util::getTimeMs();
     auto advance = [ & ]( uint64_t elapsed ) { scripts.onInstanceUpdate( instance, start + elapsed ); };
@@ -479,7 +528,10 @@ namespace Sapphire::World::Tests
     touch( correct, true );
     touch( "Inconspicuousswitch" );
     auto pChopper = instance.getActiveBNpcByLayoutId( 4035011 );
-    if( !pChopper || !instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
+    auto pHiddenDoor = instance.getEObjByName( "Hiddendoor" );
+    if( !pChopper || !pHiddenDoor || !pHiddenDoor->isCollisionEnabled() || pHiddenDoor->getState() != 3 )
+      return false;
+    if( monsterBaseExp( *pChopper ) != 1543 )
       return false;
     if( pChopper->getAutoAttackId() != 870 || !testChargedWhisker( pChopper ) )
     {
@@ -489,9 +541,9 @@ namespace Sapphire::World::Tests
     pChopper->setHp( 0 );
     advance( 100 );
     touch( "Inconspicuousswitch" );
-    if( instance.getEObjByName( "Hiddendoor" )->isCollisionEnabled() )
+    if( pHiddenDoor->isCollisionEnabled() || pHiddenDoor->getState() != 2 || !pSwitch->getPermissionInvisibility() )
       return false;
-    Logger::info( "Sastasha coral traps, switch and Chopper passed" );
+    Logger::info( "Sastasha coral traps, Chopper, switch, door state and collision passed" );
 
     if( !testShalloweye( instance ) )
     {
@@ -499,6 +551,30 @@ namespace Sapphire::World::Tests
       return false;
     }
 
+    auto runsAway = [&]( const Entity::BNpcPtr& captain ) {
+      auto navi = instance.getNaviProvider();
+      if( !navi || captain->getState() != Entity::BNpcState::Retreat )
+        return false;
+      const auto from = captain->getPos();
+      for( uint64_t step = 1; step <= 40; ++step )
+      {
+        captain->update( start + 600 + step * 100 );
+        navi->update( 0.1f );
+      }
+      const auto to = captain->getPos();
+      Logger::info( "Madison {} retreated from ({}, {}) to ({}, {})", captain->getLayoutId(), from.x, from.z, to.x, to.z );
+      return to.x < from.x - 4.f && Common::Util::distance( from, to ) > 8.f &&
+             captain->hasFlag( Entity::Untargetable ) && captain->getHateList().empty();
+    };
+    auto dropsKey = [&]( const Entity::BNpcPtr& guard, const char* name ) {
+      auto deathPos = guard->getPos();
+      deathPos.x += 3.f;
+      deathPos.z -= 5.f;
+      guard->setPos( deathPos, false );
+      guard->takeDamage( guard->getHp(), false );
+      auto key = instance.getEObjByName( name );
+      return key && !key->getPermissionInvisibility() && Common::Util::distance( key->getPos(), deathPos ) < 0.01f;
+    };
     auto pFirst = instance.getActiveBNpcByLayoutId( 3988325 );
     if( !pFirst )
       return false;
@@ -506,7 +582,7 @@ namespace Sapphire::World::Tests
     advance( 200 );
     auto pGuard = instance.getActiveBNpcByLayoutId( 3981878 );
     if( !pFirst->isAlive() || !pFirst->hasFlag( Entity::Untargetable ) || !pGuard ||
-        instance.getEObjByName( "Rambadedoor" )->isCollisionEnabled() )
+        instance.getEObjByName( "Rambadedoor" )->isCollisionEnabled() || !runsAway( pFirst ) )
       return false;
 
     touch( "KeytotheHole" );
@@ -518,13 +594,15 @@ namespace Sapphire::World::Tests
     touch( "Captainsquarters" );
     if( !instance.getEObjByName( "Captainsquarters" )->isCollisionEnabled() )
       return false;
-    pGuard->takeDamage( pGuard->getHp(), false );
+    if( !dropsKey( pGuard, "Captainsquarterskey" ) )
+      return false;
     touch( "Captainsquarterskey" );
     touch( "Captainsquarters", true );
     auto pReaver = instance.getActiveBNpcByLayoutId( 3282344 );
     if( !pReaver || instance.getEObjByName( "Captainsquarters" )->isCollisionEnabled() )
       return false;
-    pReaver->takeDamage( pReaver->getHp(), false );
+    if( !dropsKey( pReaver, "WaveriderGatekey" ) )
+      return false;
     touch( "WaveriderGatekey" );
     touch( "WaveriderGate", true );
     if( instance.getEObjByName( "WaveriderGate" )->isCollisionEnabled() )
@@ -563,7 +641,8 @@ namespace Sapphire::World::Tests
     advance( 575 );
     pCaptain->takeDamage( pCaptain->getHp(), false );
     advance( 600 );
-    if( !pCaptain->isAlive() || !pCaptain->hasFlag( Entity::Untargetable ) || pSecond->getStatus() != EncounterStatus::SUCCESS )
+    if( !pCaptain->isAlive() || !pCaptain->hasFlag( Entity::Untargetable ) || pSecond->getStatus() != EncounterStatus::SUCCESS ||
+        !runsAway( pCaptain ) )
       return false;
     advance( 9000 );
     if( instance.getActiveBNpcByLayoutId( 3988325 ) || instance.getActiveBNpcByLayoutId( 4035056 ) )
@@ -581,8 +660,26 @@ namespace Sapphire::World::Tests
 
     auto pDenn = instance.getEncounter( "Denn" );
     auto pBoss = pDenn->getBNpc( 3978771 );
-    if( !pBoss || pBoss->getAutoAttackId() != 871 )
+    if( !pBoss || pBoss->getAutoAttackId() != 871 || monsterBaseExp( *pBoss ) != 3087 )
       return false;
+    // Denn uses demihuman skeleton 1007 (sheet row 11007). Move the target
+    // during the chase to exercise both run speed and route refresh.
+    const auto origin = pBoss->getPos();
+    pPlayer->setPos( origin.x + 17.f, origin.y, origin.z, false );
+    pBoss->aggro( pPlayer );
+    for( uint64_t step = 0; step < 15; ++step )
+    {
+      if( step == 6 )
+        pPlayer->setPos( origin.x + 16.f, origin.y, origin.z + 4.f, false );
+      pBoss->update( start + 9000 + step * 100 );
+      instance.getNaviProvider()->update( 0.1f );
+    }
+    const auto traveled = Common::Util::distance( origin, pBoss->getPos() );
+    Logger::info( "Denn chase speed {}, moved {} in 1.4 seconds", pBoss->getCurrentSpeed(), traveled );
+    if( pBoss->getCurrentSpeed() != 5.f || traveled < 4.f ||
+        Common::Util::distance( pBoss->getNaviMoveTarget(), pPlayer->getPos() ) > 0.1f )
+      return false;
+    Logger::info( "Sastasha monster, shade seeker, Chopper and Denn experience passed" );
     auto pTimeline = pDenn->getTimelinePack();
     if( !pBoss || !pTimeline || !instance.getActiveBNpcByLayoutId( 4334189 ) || !instance.getActiveBNpcByLayoutId( 4334190 ) )
       return false;
@@ -600,7 +697,6 @@ namespace Sapphire::World::Tests
     if( pGrate->getAnimation() != 0x1A )
       return false;
     pPlayer->setPos( pBoss->getPos(), false );
-    pBoss->aggro( pPlayer );
     pBoss->setHp( pBoss->getMaxHp() * 8 / 10 );
     advance( 9100 );
     advance( 9200 );
@@ -668,6 +764,40 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testGalvanthActions( const Entity::BNpcPtr& boss )
+  {
+    if( !boss || boss->getAutoAttackId() || boss->getMaxHp() != 6329 || monsterBaseExp( *boss ) != 2319 )
+      return false;
+    auto target = makeCombatTarget( boss );
+    target->setPos( boss->getPos() + Common::Vector3{ 1.f, 0.f, 0.f }, false );
+    boss->addInRangeActor( target );
+    auto hp = target->getHp();
+    Action::Action blast( boss, 987, 0 );
+    blast.setTargetId( boss->getId() );
+    blast.setPos( boss->getPos() );
+    if( !blast.init() || !blast.isAreaAttack() || blast.getCastTime() != 4700 )
+      return false;
+    blast.buildActionResults();
+    resolveActionResults();
+    if( !target->hasStatusEffect( 17 ) || target->getHp() >= hp )
+      return false;
+
+    hp = target->getHp();
+    boss->setHp( boss->getMaxHp() / 2 );
+    const auto wounded = boss->getHp();
+    if( !Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *boss, 988, target->getId(), 0 ) )
+      return false;
+    resolveActionResults();
+    boss->removeInRangeActor( *target );
+    const auto recovered = boss->getHp() - wounded;
+    if( !recovered || recovered != ( hp - target->getHp() ) / 4 )
+    {
+      Logger::error( "Drain Touch healed {} for {} HP lost", recovered, hp - target->getHp() );
+      return false;
+    }
+    return true;
+  }
+
   static bool testDungeon( InstanceContent& instance, const std::string& name )
   {
     using namespace Sapphire::World::Encounter;
@@ -702,8 +832,31 @@ namespace Sapphire::World::Tests
     std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
     auto route = nlohmann::json::parse( input );
     const bool guildhest = name == "enemyParties";
-    if( name == "tamtara" || name == "copperbell" )
-      use( name == "tamtara" ? "Cultistorb" : "Tinykey" );
+    auto gateMatches = [ & ]( const std::string& key, bool locked ) {
+      auto gate = instance.getEObjByName( key );
+      return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
+    };
+    if( name == "tamtara" )
+    {
+      instance.updateSpawnPoints();
+      auto enemy = instance.getActiveBNpcByLayoutId( 2372233 );
+      if( !enemy || enemy->getMaxHp() != 1155 || monsterBaseExp( *enemy ) != 386 )
+        return failed( __LINE__ );
+      if( NpcSpawnPacket( *enemy, *pPlayer ).data().ActiveType != 3 ||
+          instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() != 7 )
+        return failed( __LINE__ );
+      use( "Cultistorb" );
+      use( "Sealedbarrier" );
+      if( !gateMatches( "sgvf_w_lvd_b0118_2", false ) || !gateMatches( "sgvf_w_lvd_b0118_3", false ) ||
+          !gateMatches( "sgvf_w_lvd_b0118_4", false ) || !gateMatches( "sgvf_w_lvd_b0118", true ) ||
+          !gateMatches( "sgvf_w_lvd_b0118_1", true ) || !gateMatches( "sgvf_w_lvd_b0118_5", false ) ||
+          !gateMatches( "Sealedbarrier", true ) || instance.getEObjByName( "Cultistorb" )->getPermissionInvisibility() ||
+          instance.getEObjByName( "sgvf_w_lvd_b0118_2" )->getPermissionInvisibility() != 7 ||
+          instance.getDirectorVar( 0 ) != 0x3e || instance.getDirectorVar( 3 ) != 0 )
+        return failed( __LINE__ );
+    }
+    else if( name == "copperbell" )
+      use( "Tinykey" );
     for( const auto& step : route.at( "steps" ) )
     {
       if( instance.getState() != InstanceContentState::DutyInProgress ||
@@ -711,14 +864,36 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       if( step.contains( "objects" ) )
       {
+        const auto gates = step.value( "open", std::vector< std::string >{} );
         for( const auto& key : step.at( "objects" ).get< std::vector< std::string > >() )
         {
+          if( name == "tamtara" )
+            for( const auto& gate : gates )
+              if( !gateMatches( gate, true ) )
+                return failed( __LINE__ );
           if( instance.getEObjByName( key )->getPermissionInvisibility() )
           {
             Logger::error( "Unavailable dungeon objective {}", key );
             return failed( __LINE__ );
           }
+          if( name == "tamtara" && key == "Cultistorb" && instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() )
+            return failed( __LINE__ );
           use( key );
+          if( name == "tamtara" )
+          {
+            // The five objective bytes captured in each 0x226 update.
+            static const std::map< std::string, std::array< uint8_t, 5 > > progress = {
+              { "Cultistorb", { 0x3c, 0, 0, 1, 0 } }, { "Cultistorb_1", { 0x38, 0, 0, 2, 1 } },
+              { "Cultistrosary", { 0x38, 1, 0, 2, 3 } }, { "Sealedbarrier", { 0x38, 1, 1, 2, 3 } },
+              { "Cultistorb_2", { 0x30, 1, 1, 3, 3 } }, { "Cultistorb_3", { 1, 1, 1, 4, 7 } }
+            };
+            const auto& expected = progress.at( key );
+            for( uint8_t i = 0; i < expected.size(); ++i )
+              if( instance.getDirectorVar( i ) != expected[ i ] )
+                return failed( __LINE__ );
+            if( instance.getEObjByName( key )->getPermissionInvisibility() != 7 )
+              return failed( __LINE__ );
+          }
           if( !instance.getEObjByName( key )->getPermissionInvisibility() )
           {
             Logger::error( "Dungeon objective {} was not consumed", key );
@@ -726,6 +901,10 @@ namespace Sapphire::World::Tests
           }
           use( key );
         }
+        if( name == "tamtara" )
+          for( const auto& gate : gates )
+            if( !gateMatches( gate, false ) )
+              return failed( __LINE__ );
         continue;
       }
 
@@ -733,15 +912,60 @@ namespace Sapphire::World::Tests
       for( const auto& key : keys )
       {
         Logger::info( "Testing dungeon step {}", key );
+        if( name == "tamtara" &&
+            ( ( key == "RitualTwo" && !gateMatches( "sgvf_w_lvd_b0118", false ) ) ||
+              ( key == "Rosary" && !gateMatches( "sgvf_w_lvd_b0118_1", false ) ) ||
+              ( key == "RitualThree" && !gateMatches( "Sealedbarrier", false ) ) ||
+              ( key == "Galvanth" && !gateMatches( "sgvf_w_lvd_b0118_5", false ) ) ) )
+          return failed( __LINE__ );
         auto pFight = instance.getEncounter( key );
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( name == "tamtara" && key == "Galvanth" && !testGalvanthActions( pFight->getBNpc( 1332316 ) ) )
+          return failed( __LINE__ );
+        if( name == "tamtara" && key == "RitualOne" )
+        {
+          auto priest = pFight->getBNpc( 1334952 );
+          if( !priest || priest->getMaxHp() != 516 || monsterBaseExp( *priest ) != 61 )
+            return failed( __LINE__ );
+          pPlayer->setPos( priest->getPos(), false );
+          priest->aggro( pPlayer );
+          tick();
+          if( !gateMatches( "sgvf_w_lvd_b0118_2", false ) )
+            return failed( __LINE__ );
+          pFight->setStartTime( Common::Util::getTimeMs() - 15001 );
+          tick();
+          if( !pFight->isLocked() || !gateMatches( "sgvf_w_lvd_b0118_2", true ) )
+            return failed( __LINE__ );
+        }
         pFight->reset();
+        if( name == "tamtara" && key == "RitualOne" &&
+            ( !gateMatches( "sgvf_w_lvd_b0118_2", false ) || !gateMatches( "sgvf_w_lvd_b0118", true ) ) )
+          return failed( __LINE__ );
         auto defeat = [ & ]( uint32_t layout ) {
           auto pNpc = pFight->getBNpc( layout );
           if( !pNpc || !pNpc->isAlive() || pNpc->getInvincibilityType() == Common::InvincibilityIgnoreDamage )
             throw std::runtime_error( "Unkillable layout " + std::to_string( layout ) );
+          if( name == "tamtara" && pNpc->getBNpcNameId() == 455 )
+          {
+            Action::Action buff( pNpc, 430, 0 );
+            buff.setTargetId( pNpc->getId() );
+            if( !buff.init() || buff.getCastTime() != 1200 || pNpc->getAutoAttackId() != 870 ||
+                pNpc->getMaxHp() != 4128 || monsterBaseExp( *pNpc ) != 770 )
+              throw std::runtime_error( "Invalid Void Soulcounter" );
+            // ActionIntegrityTask only resolves effects with a player in range.
+            pNpc->addInRangeActor( pPlayer );
+            buff.buildActionResults();
+            resolveActionResults();
+            pNpc->removeInRangeActor( *pPlayer );
+            if( !pNpc->hasStatusEffect( 208 ) )
+              throw std::runtime_error( "Missing Enthunder" );
+          }
+          if( name == "tamtara" && pNpc->getBNpcNameId() == 109 &&
+              ( pNpc->getAutoAttackId() || pNpc->getCombatRange() != 20.f ||
+                pNpc->getMaxHp() != 577 || monsterBaseExp( *pNpc ) != 386 ) )
+            throw std::runtime_error( "Invalid gravedigger" );
           pNpc->setHp( 0 );
         };
         for( const auto& npc : def.participants )
@@ -820,7 +1044,22 @@ namespace Sapphire::World::Tests
               auto pProtector = pFight->getBNpc( layout );
               if( !pProtector || !pFight->isPriorityTarget( *pProtector ) || pFight->isPriorityTarget( *pBoss ) )
                 return failed( __LINE__ );
+              if( name == "tamtara" )
+              {
+                NpcSpawnPacket spawn( *pProtector, *pPlayer );
+                if( spawn.data().ChannelingTarget != pBoss->getId() || spawn.data().Channeling != 1 ||
+                    spawn.data().ContentId != instance.getDirectorId() || spawn.data().Flag != 3 ||
+                    spawn.data().ActiveType != 3 || spawn.data().HpMax != 516 || monsterBaseExp( *pProtector ) != 61 )
+                  return failed( __LINE__ );
+              }
             }
+            if( name == "tamtara" )
+              for( auto layout : wave.layouts )
+              {
+                auto add = pFight->getBNpc( layout );
+                if( !add || ( add->getBNpcNameId() != 456 && add->getMaxHp() != 172 ) || monsterBaseExp( *add ) != 61 )
+                  return failed( __LINE__ );
+              }
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
               return failed( __LINE__ );
           }

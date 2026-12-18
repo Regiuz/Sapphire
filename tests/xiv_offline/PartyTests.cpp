@@ -4,6 +4,7 @@
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
 #include "OfflineRules.h"
+#include "Actor/CombatDamage.h"
 #include <Manager/DebugCommandMgr.h>
 
 #include <algorithm>
@@ -46,6 +47,7 @@
 #include "Notifications/PlayerEvents.h"
 #include "Actor/EventObject.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
+#include "Network/PacketWrappers/HateListPacket.h"
 #include "Manager/ChatChannelMgr.h"
 #include "Manager/EventMgr.h"
 #include "Manager/PartyMgr.h"
@@ -288,6 +290,21 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto local = AdventurerTasks::load( 148, {} );
   Logger::info( "Central Shroud visitor tasks: {} stops and {} local quests", local.stops.size(), local.quests.size() );
   if( local.stops.empty() || local.quests.empty() )
+    return false;
+
+  // Loam Maintenance follows both branches at Summerford Farms.
+  AdventurerTasks::Area farms;
+  farms.quests = { { 66000 }, { 66002 }, { 66003 } };
+  auto pVisitor = Entity::make_Player();
+  pVisitor->setClassJob( Common::ClassJob::Marauder );
+  pVisitor->setLevel( 15 );
+  if( farms.canAccept( 66003, *pVisitor, { 66000 } ) || farms.canAccept( 66003, *pVisitor, { 66002 } ) ||
+      !farms.canAccept( 66003, *pVisitor, { 66000, 66002 } ) ||
+      farms.canAccept( 66003, *pVisitor, { 66000, 66002, 66003 } ) )
+    return false;
+
+  pVisitor->setLevel( 1 );
+  if( farms.canAccept( 66003, *pVisitor, { 66000, 66002 } ) )
     return false;
 
   auto peaceful = rules.visitors;
@@ -876,6 +893,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   logout( *pOwner );
 
   pOwner->m_characterId = 124;
+  pOwner->setClassJob( Common::ClassJob::Lancer );
+  pOwner->setLevel( 20 );
   update( *pOwner, 3000 );
   bool ok = !pOwner->getPartyId() && !find( FIRST_COMPANION_ID );
   OfflineRoster::Lineup created{};
@@ -1073,6 +1092,17 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       !pHealer->hasAction() || pHealer->getCurrentAction()->getId() != 119 )
     return false;
   auto pStone = pHealer->getCurrentAction();
+  // A clam can close between the companion starting Fire and its hit snapshot.
+  Action::Action fire( pMage->getAsChara(), 141, 0 );
+  fire.setTargetId( pSecondTarget->getId() );
+  if( !fire.init() )
+    return false;
+  pSecondTarget->setFlag( Entity::Untargetable );
+  fire.buildActionResults();
+  pSecondTarget->removeFlag( Entity::Untargetable );
+  if( fire.getHitChara() )
+    return false;
+  Logger::info( "Companion Fire safely missed a target that closed during the cast" );
   const auto beforeInterrupt = pHealer->getMp();
   pSecondTarget->hateListRemove( pOwner );
   update( *pOwner, finished + 600 );
@@ -1192,7 +1222,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   Logger::info( "Companion party claim, spawn and release passed" );
   pOwner->setTargetId( enemyId );
-  pHostile->onActionHostile( pOwner, 1 );
+  pHostile->aggro( pOwner );
   update( *pOwner, 10100 );
   resolveHits();
   if( pHostile->hateListGetHighest() != pDefender || pHostile->getTargetId() != pDefender->getId() ||
@@ -1478,6 +1508,126 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !testActionRules( *pOwner, *pHostile ) )
     return false;
   pHostile->hateListClear();
+
+  // Two tanks should make separate decisions even when the owner targets a different enemy.
+  pOwner->m_characterId = 126;
+  pOwner->setClassJob( Common::ClassJob::Gladiator );
+  pOwner->setLevel( 25 );
+  pOwner->resetHp();
+  combat[ 2 ] = { 1, 1, true, "Second Tank" };
+  OfflineRoster::applyDefaults( combat[ 2 ] );
+  persist( partyFolder + "126.party", OfflineRoster::write( combat ) );
+  persist( partyFolder + "126-0-1.progress", "25 0" );
+  persist( partyFolder + "126-1-6.progress", "25 0" );
+  persist( partyFolder + "126-2-1.progress", "25 0" );
+  update( *pOwner, 30000 );
+  auto& defenders = rosters.at( 126 ).companions;
+  auto mainTank = defenders[ 0 ].pActor;
+  auto healer = defenders[ 1 ].pActor;
+  auto offTank = defenders[ 2 ].pActor;
+  if( !mainTank || !healer || !offTank )
+    return false;
+  pHostile->resetHp();
+  pHostile->onActionHostile( pOwner, 500 );
+  pOwner->setTargetId( enemyId );
+  const auto provokeGroup = exd.getRow< Excel::Action >( 18 )->data().RecastGroup;
+  update( *pOwner, 30100 );
+  resolveHits();
+  if( pHostile->hateListGetHighest() != pOwner || defenders[ 0 ].recasts.count( provokeGroup ) ||
+      defenders[ 2 ].recasts.count( provokeGroup ) )
+    return false;
+  auto makeAdd = [&]( uint32_t id ) {
+    auto add = std::make_shared< Entity::BNpc >( id, pInfo, *pZone, 10000, Common::Enemy );
+    pZone->pushActor( add );
+    pOwner->addInRangeActor( add );
+    add->addInRangeActor( pOwner );
+    add->onActionHostile( pOwner, 1 );
+    add->onActionHostile( healer, 500 );
+    return add;
+  };
+  auto left = makeAdd( enemyId - 5 );
+  auto right = makeAdd( enemyId - 4 );
+  // Madison and other phase bosses can be attacked but cannot die yet.
+  left->setInvincibilityType( Common::InvincibilityStayAlive );
+  left->hateListAdd( mainTank, 100 );
+  update( *pOwner, 30900 );
+  if( left->hateListGetHighest() != mainTank || left->hateListGetValue( mainTank ) != 501 ||
+      right->hateListGetHighest() != offTank || left->getTargetId() != mainTank->getId() ||
+      right->getTargetId() != offTank->getId() || pHostile->hateListGetHighest() != pOwner ||
+      defenders[ 0 ].recasts[ provokeGroup ] <= 30900 || defenders[ 2 ].recasts[ provokeGroup ] <= 30900 )
+  {
+    Logger::error( "Tank split failed, targets {} / {}, enmity {} / {}, recasts {} / {}", left->getTargetId(),
+                   right->getTargetId(), left->hateListGetValue( mainTank ), right->hateListGetValue( offTank ),
+                   defenders[ 0 ].recasts[ provokeGroup ], defenders[ 2 ].recasts[ provokeGroup ] );
+    return false;
+  }
+  auto ranking = makeHateList( pOwner->getId(), left.get() );
+  const auto& ranks = ranking->data();
+  if( ranks.Count != 3 || ranks.List[ 0 ].Id != mainTank->getId() || ranks.List[ 0 ].Value != 501 ||
+      ranks.List[ 1 ].Id != healer->getId() || ranks.List[ 1 ].Value != 500 || ranks.List[ 2 ].Id != pOwner->getId() ||
+      makeHateList( pOwner->getId(), nullptr )->data().Count )
+    return false;
+  Logger::info( "Provoke and selected boss enmity ranking passed with a StayAlive boss and an add" );
+  resolveHits();
+  left->onActionHostile( healer, 2000 );
+  update( *pOwner, 31700 );
+  resolveHits();
+  if( mainTank->getTargetId() != left->getId() || offTank->getTargetId() != right->getId() ||
+      left->hateListGetHighest() != healer || left->hateListGetValue( mainTank ) <= 501 )
+    return false;
+  Logger::info( "Tank split, player tank ownership, Provoke transfer and recast fallback passed" );
+
+  // Sastasha level: recover one distant enemy with Shield Lob, then collect the second.
+  if( !dismissByName( *pOwner, offTank->getName() ) )
+    return false;
+  pOwner->setLevel( 15 );
+  defenders[ 0 ].recasts.clear();
+  for( const auto& add : { left, right } )
+  {
+    add->hateListClear();
+    add->setPos( start.x + 8.f, start.y, start.z, false );
+    add->onActionHostile( pOwner, 1 );
+    add->onActionHostile( healer, 2 );
+  }
+  update( *pOwner, 33000 );
+  resolveHits();
+  if( mainTank->getEffectiveLevel() != 15 || left->hateListGetHighest() != mainTank ||
+      right->hateListGetHighest() != healer || defenders[ 0 ].recasts.count( provokeGroup ) )
+  {
+    Logger::error( "Level 15 Shield Lob failed, level {}, targets {} / {}, tank {}, distance {}",
+                   mainTank->getEffectiveLevel(), left->getTargetId(), right->getTargetId(), mainTank->getId(),
+                   Common::Util::distance( mainTank->getPos(), left->getPos() ) );
+    return false;
+  }
+  update( *pOwner, 35900 );
+  resolveHits();
+  if( right->hateListGetHighest() != mainTank || mainTank->getTargetId() != right->getId() ||
+      pHostile->hateListGetHighest() != pOwner )
+    return false;
+  Logger::info( "Level 15 Gladiator recovered two loose enemies in sequence without Provoke" );
+  left->setInvincibilityType( Common::InvincibilityNone );
+  left->hateListClear();
+  left->resetHp();
+  pOwner->initInventory();
+  pOwner->setCurrentExp( 0 );
+  const auto base = exd.getRow< Excel::ParamGrow >( left->getLevel() )->data().BaseExp;
+  const auto lethal = left->getHp();
+  Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
+  Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
+  if( left->isAlive() || pOwner->getCurrentExp() != OfflineRules::scale( base, OfflineRules::get().monsterExp ) ||
+      pOwner->getCurrency( Common::CurrencyType::Gil ) != OfflineRules::get().monsterGil )
+    return false;
+  Logger::info( "One-hit kill awarded level-based field EXP and gil exactly once" );
+  for( const auto& add : { left, right } )
+  {
+    add->hateListClear();
+    add->clearInRangeSet();
+    pZone->removeActor( add );
+  }
+  pHostile->hateListClear();
+  logout( *pOwner );
+  pOwner->m_characterId = 125;
+  pOwner->setLevel( 28 );
   pHostile->clearInRangeSet();
   pOwner->clearInRangeSet();
   pZone->removeActor( pHostile );

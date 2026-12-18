@@ -1,6 +1,7 @@
 #include "StatusEffectMgr.h"
 
 #include "Actor/Chara.h"
+#include "Actor/CombatDamage.h"
 #include "Actor/Player.h"
 #include "StatusEffect/StatusEffect.h"
 
@@ -45,9 +46,8 @@ void StatusEffectMgr::applyTick( Entity::CharaPtr pSource, Entity::CharaPtr pTar
 
 void StatusEffectMgr::damage( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, uint32_t amount )
 {
-  pTarget->takeDamage( amount );
   int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *pSource, amount, 1.0f );
-  pTarget->onActionHostile( pSource, aggro );
+  Entity::applyCombatDamage( *pTarget, pSource, amount, aggro, true, true );
 }
 
 void StatusEffectMgr::heal( Entity::CharaPtr pSource, Entity::CharaPtr pTarget, uint32_t amount )

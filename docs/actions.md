@@ -2,6 +2,14 @@
 
 Players and virtual party members use the same action pipeline. Start with the client Action sheet for targeting, cast time, category, cost and recast. Use [the action table](../data/actions/player.json) for damage, healing, resource recovery and status effects. Keep individual action IDs and job rules out of `Action.cpp`.
 
+## Job and additional actions
+
+The 3.3 x86 client sends command 304 with mode 0 for assignment or clearing and mode 1 for a swap. In IDA, see `0xDF2A30` and `0xDF2910`. Both slots in a swap are zero-based. The ten 32-bit entries share a class work index. Persist all 40 bytes. A job has half the additional slots of its base class, rounded down, from `ParamGrow.ApplyAction` (`0xDF2880`). Keep assignments while synced and limit usable slots to the effective level.
+
+The native client checks the source class, source level and receiving category in `0xB44EA0`. The server validates additional actions on assignment and checks learned actions for player requests. Companion AI and scripted encounters still enter the normal action pipeline without reading a human player's hotbar.
+
+The client checks `Action.Reward` in `0x8FCD30` and reads the unlock bit at `0x83CAE0`. In Sapphire's Quest layout, `Reward.System[0]` is an action ID and `Reward.System[2]` is a direct unlock. For example, 92 in the first field teaches Jump through bit 46, while 92 in the last field unlocks the challenge log. General actions have their own sheet. An action gated directly by a quest event ID uses the completed journal entry. Existing characters recover earned unlock bits on login without repeating item or currency rewards.
+
 ## Consumable items
 
 The zone request carries an item key, a request ID and a packed bag and slot. Resolve the matching inventory stack before using the Item and ItemAction rows. An HQ key adds 1,000,000 to the catalog ID. Keep the original key on the action result and use the underlying Action row for the animation. In the 3.3 client, `0x8AA410` resolves the item key, `0xDED120` resolves the action, `0xDEE740` picks the zero-based recast slot and `0xDF1040` computes the delay in milliseconds. HQ items take 90% of the Item sheet recast time.

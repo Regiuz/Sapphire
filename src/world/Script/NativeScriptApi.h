@@ -423,6 +423,8 @@ namespace Sapphire::ScriptAPI
 
     virtual void onEventHandlerTradeReturn( Sapphire::Entity::Player& player, uint32_t eventId, uint16_t subEvent, uint16_t param, uint32_t catalogId );
 
+    virtual void onMateriaMelded( World::Quest& quest, Sapphire::Entity::Player& player, uint32_t itemId, uint32_t materiaId );
+
     virtual void onFateCredited( World::Quest& quest, Sapphire::Entity::Player& player, uint32_t fateId );
 
     virtual void onEObjHit( World::Quest& quest, Sapphire::Entity::Player& player, uint64_t actorId, uint32_t actionId );

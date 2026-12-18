@@ -6153,7 +6153,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 208,
+          "duration": 30000,
+          "maxDuration": 30000,
+          "statusRefreshPolicy": 48,
+          "flag": 0
+        }
+      ],
       "target": []
     }
   },
@@ -14043,7 +14051,7 @@
   },
   "987": {
     "name": "Mind Blast",
-    "potency": 0,
+    "potency": 170,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -14055,12 +14063,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 17,
+          "duration": 10000,
+          "maxDuration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802
+        }
+      ]
     }
   },
   "988": {
     "name": "Drain Touch",
-    "potency": 0,
+    "potency": 100,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,

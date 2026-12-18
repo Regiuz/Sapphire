@@ -3,6 +3,7 @@
 #include <Service.h>
 
 #include "Manager/QuestMgr.h"
+#include "Quest/QuestRewards.h"
 
 #include "Player.h"
 #include "WorldServer.h"
@@ -182,6 +183,17 @@ void Player::updateQuestsCompleted( uint32_t questId )
   uint8_t value = static_cast< uint8_t >( 0x80 >> bitIndex );
 
   m_questCompleteFlags[ index ] |= value;
+
+  const auto eventId = static_cast< uint32_t >( Event::EventHandler::EventHandlerType::Quest ) << 16 |
+                       static_cast< uint16_t >( questId );
+  if( auto pQuest = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( eventId ) )
+  {
+    for( auto flag : World::QuestRewards::getUnlocks( pQuest->data().Reward ) )
+    {
+      if( !hasReward( flag ) )
+        setRewardFlag( flag );
+    }
+  }
 
   Common::Service< WorldServer >::ref().playerEvents().questCompletionUpdated.publish( { *this, questId, true } );
 }

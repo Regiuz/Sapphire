@@ -39,14 +39,6 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     if( !pHatedActor )
       return;
 
-    if( pNaviProvider && bnpc.pathingActive() )
-    {
-      auto state = bnpc.getState();
-      bool isRunning = state == Entity::BNpcState::Retreat || state == Entity::BNpcState::Combat;
-      pNaviProvider->updateAgentParameters( bnpc.getAgentId(), bnpc.getRadius(), isRunning, isRunning ? bnpc.getRunSpeed() : bnpc.getWalkSpeed() );
-    }
-
-    auto distanceOrig = Common::Util::distance( bnpc.getPos(), bnpc.getSpawnPos() );
     auto ignoreObstacles = bnpc.getController() && bnpc.getController()->getPath().m_flags & AI::Controller::Controller::PathFlags::IgnoreObstacles;
 
     // deaggro if target is dead, not in zone, or unreachable
@@ -96,7 +88,8 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     {
       if( distance > startDistance )
       {
-        if( dtMove >= 1500 )
+        // Start chasing immediately. Only replan a live route when the target moves.
+        if( !isPathing || ( dtMove >= 250 && Common::Util::distance( bnpc.getNaviMoveTarget(), pHatedActor->getPos() ) > 0.25f ) )
         {
           if( pNaviProvider )
             pNaviProvider->setMoveTarget( bnpc.getAgentId(), pHatedActor->getPos() );
@@ -167,6 +160,15 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
 
 void AI::Fsm::StateCombat::onEnter( Entity::GameObjectPtr& pEntity )
 {
+  auto npc = pEntity->getAsBNpc();
+  if( !npc || !npc->isAlive() )
+    return;
+  npc->setState( Entity::BNpcState::Combat );
+  npc->setNaviIsPathing( false );
+  // Updating the agent parameters resubmits its route. Set the run speed once.
+  auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
+  if( zone && zone->getNaviProvider() && npc->getAgentId() != -1 )
+    zone->getNaviProvider()->updateAgentParameters( npc->getAgentId(), npc->getRadius(), true, npc->getRunSpeed() );
 }
 
 void AI::Fsm::StateCombat::onExit( Entity::GameObjectPtr& pEntity )

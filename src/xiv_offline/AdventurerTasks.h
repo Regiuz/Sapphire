@@ -2,6 +2,8 @@
 
 #include "OfflineRules.h"
 #include <Common.h>
+#include <ForwardsZone.h>
+#include <set>
 #include <vector>
 
 namespace Sapphire::World::AdventurerTasks
@@ -35,6 +37,8 @@ namespace Sapphire::World::AdventurerTasks
     std::vector< Objective > stops;
     std::vector< Assignment > duties;
     std::vector< Assignment > quests;
+
+    bool canAccept( uint32_t questId, const Entity::Player& player, const std::set< uint32_t >& completed ) const;
   };
 
   Area load( uint16_t territoryType, const VisitorRules& rules );

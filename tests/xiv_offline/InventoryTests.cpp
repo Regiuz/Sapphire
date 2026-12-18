@@ -1,11 +1,13 @@
 #include "TestSuites.h"
 
 #include <Actor/Player.h>
+#include <Action/AdditionalActions.h>
 #include <Database/DatabaseDef.h>
 #include <Exd/ExdData.h>
 #include <Inventory/Item.h>
 #include <Logging/Logger.h>
 #include <Manager/ActionMgr.h>
+#include <Manager/QuestMgr.h>
 #include <Manager/ItemMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
@@ -133,6 +135,55 @@ namespace Sapphire::World::Tests
       return true;
     }
 
+    bool checkAdditionalActions()
+    {
+      using namespace Action::AdditionalActions;
+      auto pPlayer = Entity::make_Player();
+      auto& player = *pPlayer;
+      player.setClassJob( ClassJob::Pugilist );
+      player.setLevel( 11 );
+      player.setClassJob( ClassJob::Lancer );
+      player.setLevel( 50 );
+      if( update( player, 0, 0, 59 ) || canUse( player, 90 ) )
+        return false;
+
+      player.updateQuestsCompleted( 65591 );
+      player.setClassJob( ClassJob::Pugilist );
+      player.setLevel( 50 );
+      player.setClassJob( ClassJob::Lancer );
+      if( !canUse( player, 90 ) || canUse( player, 59 ) || update( player, 0, 0, 90 ) ||
+          !update( player, 0, 0, 59 ) || !update( player, 0, 9, 65 ) || update( player, 0, 1, 59 ) ||
+          update( player, 1, 256, 1 ) || update( player, 1, 0, 10 ) || update( player, 2, 0, 1 ) ||
+          !update( player, 1, 0, 9 ) || !canUse( player, 59 ) || player.getBorrowAction()[ 0 ] != 65 ||
+          player.getBorrowAction()[ 9 ] != 59 )
+        return false;
+
+      player.setLevelSync( 10 );
+      if( canUse( player, 90 ) || canUse( player, 59 ) )
+        return false;
+      player.setLevelSync( 0 );
+      player.setClassJob( ClassJob::Dragoon );
+      if( !canUse( player, 90 ) || canUse( player, 59 ) || update( player, 1, 0, 5 ) )
+        return false;
+      player.setClassJob( ClassJob::Lancer );
+
+      auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      const auto index = Service< Data::ExdData >::ref().getRow< Excel::ClassJob >(
+        static_cast< uint8_t >( player.getClass() ) )->data().WorkIndex;
+      const auto where = " WHERE CharacterId = 0 AND ClassIdx = " + std::to_string( index );
+      auto rows = db.query( "SELECT COUNT(*) FROM characlass" + where );
+      if( player.getCharacterId() || !rows || !rows->next() || rows->getUInt( 1 ) )
+        return false;
+
+      rows.reset();
+      player.insertDbClass( index, player.getLevel() );
+      const auto saved = player.getBorrowAction();
+      player.getBorrowAction().fill( 0 );
+      const bool loaded = player.loadClassData();
+      db.directExecute( "DELETE FROM characlass" + where );
+      return loaded && player.getBorrowAction() == saved && update( player, 0, 9, 0 ) && !canUse( player, 59 );
+    }
+
     bool checkAwards( Entity::Player& player )
     {
       auto& exd = Service< Data::ExdData >::ref();
@@ -153,6 +204,21 @@ namespace Sapphire::World::Tests
             !player.removeItem( id, 4 ) || player.getCrystal( type ) != 1 || player.removeItem( id, 2 ) )
           return false;
       }
+
+      auto& quests = Service< Manager::QuestMgr >::ref();
+      std::map< uint32_t, uint32_t > items;
+      if( !quests.prepareQuestRewards( player, static_cast< uint16_t >( 65665 ), 0, items ) ||
+          items[ 5 ] != 23 || items.count( 6 ) )
+        return false;
+
+      // A direct unlock with the same numeric ID as Jump must not grant Jump.
+      const auto jump = static_cast< UnlockEntry >( 46 );
+      player.updateQuestsCompleted( 66967 );
+      if( !player.hasReward( UnlockEntry::ChallengeLog ) || player.hasReward( jump ) )
+        return false;
+      player.updateQuestsCompleted( static_cast< uint16_t >( 66603 ) );
+      if( !player.hasReward( jump ) || player.hasReward( UnlockEntry::AdvancedMateriaMelding ) )
+        return false;
 
       struct Equipment
       {
@@ -255,6 +321,24 @@ namespace Sapphire::World::Tests
         }
         return false;
       };
+      if( !equip( ClassJob::Miner ) )
+        return false;
+      player.setTerritoryTypeId( 140 );
+      player.setPos( { 254.751f, 61.861f, 204.8f }, false );
+      if( !Workshop::handleCommand( player, "!gather 5106" ) || !player.removeItem( 5106 ) )
+        return false;
+      Workshop::logout( player );
+      player.setTerritoryTypeId( 134 );
+      player.setPos( { -294.712f, 33.137f, -579.434f }, false );
+      Workshop::handleCommand( player, "!gather 5599" );
+      if( !player.getSlotsOfItemsInInventory( 5599 ).empty() )
+        return false;
+      player.setLevel( 20 );
+      if( !Workshop::handleCommand( player, "!gather 5599" ) || !player.removeItem( 5599 ) )
+        return false;
+      Workshop::logout( player );
+      player.setTerritoryTypeId( 148 );
+      player.setPos( { 65.052f, 9.925f, -237.792f }, false );
       if( !equip( ClassJob::Botanist ) || !Workshop::handleCommand( player, "!gather 5380" ) ||
           player.getSlotsOfItemsInInventory( 5380 ).empty() )
         return false;
@@ -342,14 +426,56 @@ namespace Sapphire::World::Tests
       if( pPiece->getDurability() != 45000 || !player.getSlotsOfItemsInInventory( 5595 ).empty() ||
           player.getCurrency( CurrencyType::Gil ) != 4970 )
         return false;
-      Workshop::handleCommand( player, "!meld " + std::to_string( Head ) + " 5604" );
+      auto& quest = player.getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( 66176 ), 1, 0 );
+      auto pZone = Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 141 );
+      if( !pZone )
+        return false;
+      player.setTerritoryId( pZone->getGuId() );
+      player.setTerritoryTypeId( 141 );
+      player.setPos( { 115.156f, 31.9002f, -392.182f }, false );
+      const auto command = "!meld " + std::to_string( Head ) + " 5604";
+      Workshop::handleCommand( player, "!meld " + std::to_string( Head ) + " 0" );
+      Workshop::handleCommand( player, command );
+      player.updateQuestsCompleted( 66175 );
+      Workshop::handleCommand( player, command );
+      player.setLevel( 20 );
+      Workshop::handleCommand( player, command );
+      if( quest.getUI8AL() || player.getSlotsOfItemsInInventory( 5604 ).empty() ||
+          !player.addItem( 5599, 8 ) || !player.addItem( 5600 ) )
+        return false;
+      Workshop::handleCommand( player, command );
+      if( quest.getUI8AL() != 1 || quest.getSeq() != 1 )
+        return false;
       auto pReloaded = Service< Manager::ItemMgr >::ref().loadItem( pPiece->getUId() );
       Logger::info( "Meld type {} loaded as {} on item level {}", pPiece->materia.front().type,
                     pReloaded ? pReloaded->materia.front().type : 0, pPiece->getItemLevel() );
       if( !pReloaded || pReloaded->getDurability() != 45000 || pReloaded->materia.front().type != 2 ||
           !player.getSlotsOfItemsInInventory( 5604 ).empty() )
         return false;
-      Logger::info( "Repair quote, gil charge, materia consumption and reload passed" );
+      player.setPos( { 140.f, 31.9002f, -392.182f }, false );
+      if( !player.addItem( 5604 ) )
+        return false;
+      Workshop::handleCommand( player, command );
+      if( quest.getUI8AL() != 1 || !player.getSlotsOfItemsInInventory( 5604 ).empty() )
+        return false;
+      player.setPos( { 115.156f, 31.9002f, -392.182f }, false );
+      for( uint8_t count = 2; count <= 8; ++count )
+      {
+        if( count % 2 == 0 )
+          player.updateContainer( GearSet0, Head, player.createItem( 2672, 1 ) );
+        if( !player.addItem( 5604 ) )
+          return false;
+        Workshop::handleCommand( player, command );
+        if( quest.getUI8AL() != count || quest.getSeq() != ( count == 8 ? 255 : 1 ) )
+          return false;
+      }
+      if( !player.getSlotsOfItemsInInventory( 5599 ).empty() || !player.getSlotsOfItemsInInventory( 5600 ).empty() )
+        return false;
+      player.updateQuestsCompleted( 66176 );
+      if( !player.hasReward( UnlockEntry::AdvancedMateriaMelding ) )
+        return false;
+      Logger::info( "Repair, catalyst consumption, reload and eight local melds passed" );
       return true;
     }
 
@@ -392,6 +518,12 @@ namespace Sapphire::World::Tests
 
   bool testInventory()
   {
+    if( !checkAdditionalActions() )
+    {
+      Logger::error( "Cross-class eligibility, swap or database reload failed" );
+      return false;
+    }
+
     auto pPlayer = Entity::make_Player();
 
     // Reserve the unassigned character ID for this fixture only when it is unused.
@@ -426,6 +558,22 @@ namespace Sapphire::World::Tests
       passed = checkLegacyCrystals( *pPlayer );
       if( !passed )
         Logger::error( "Legacy crystal inventory recovery failed" );
+    }
+
+    if( passed )
+    {
+      pPlayer->setClassJob( ClassJob::Arcanist );
+      pPlayer->setLevel( 30 );
+      auto pJob = Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( static_cast< uint8_t >( ClassJob::Scholar ) );
+      if( !pJob || !pPlayer->isClassJobUnlocked( ClassJob::Arcanist ) ||
+          pPlayer->isClassJobUnlocked( ClassJob::Summoner ) || pPlayer->isClassJobUnlocked( ClassJob::Scholar ) ||
+          pPlayer->isClassJobUnlocked( static_cast< ClassJob >( 255 ) ) ||
+          !pPlayer->addItem( pJob->data().JobCrystalItemId ) || !pPlayer->isClassJobUnlocked( ClassJob::Scholar ) ||
+          pPlayer->isClassJobUnlocked( ClassJob::Summoner ) )
+      {
+        Logger::error( "Shared class level and separate job crystal checks failed" );
+        passed = false;
+      }
     }
 
     if( passed && !checkWorkshop( *pPlayer ) )

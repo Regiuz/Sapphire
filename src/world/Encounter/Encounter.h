@@ -93,6 +93,8 @@ namespace Sapphire::World::Encounter
   {
     uint32_t autoAttackId;
     float range;
+    uint32_t intervalMs{ 2500 };
+    uint32_t roamingHp{ 0 };
   };
 
   struct EncounterAction
@@ -102,6 +104,7 @@ namespace Sapphire::World::Encounter
     float range;
     uint32_t hpMax;
     bool targetSelf;
+    bool randomPlayer{ false };
     uint16_t fallbackPotency{ 0 };
     uint32_t hpMin{ 0 };
     bool once{ false };
@@ -196,6 +199,7 @@ namespace Sapphire::World::Encounter
     uint32_t source{ 0 };
     uint32_t hpMax{ 100 };
     std::vector< uint32_t > protectors;
+    bool tetherProtectors{ false };
     uint32_t deadlineMs{ 0 };
     uint32_t captiveStatus{ 0 };
     bool spawnAtSource{ false };
@@ -232,6 +236,8 @@ namespace Sapphire::World::Encounter
     bool ambient{ false };
     FateDefinition fate;
     bool linkParticipants{ false };
+    bool instanceOwned{ false };
+    uint32_t waveSpawnFlags{ 0 };
     std::map< uint32_t, CombatProfile > combatProfiles;
     std::map< uint32_t, std::vector< EncounterAction > > actions;
     std::map< Common::Role, DutySupport > dutySupport;

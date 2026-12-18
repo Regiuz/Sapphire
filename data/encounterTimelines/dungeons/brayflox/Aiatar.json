@@ -60,7 +60,7 @@
       "cooldownMs": 12600,
       "range": 24,
       "fallbackPotency": 165,
-      "targetSelf": false
+      "target": "randomPlayer"
     }
   ],
   "selectors": [],
