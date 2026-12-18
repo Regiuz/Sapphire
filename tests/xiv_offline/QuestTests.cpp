@@ -909,6 +909,15 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 66612, 73, "TheVoidgateBreathesGloomy", 1, 2, { { 4294980, 4294986, 4294988 }, { 4294992, 4294997, 4294998 }, { 4294984, 4294987, 4294989, 4294990 } } },
+      { 66614, 74, "AlwaysBetonBlack", 2, 3, { { 4278142, 4278143, 4278336, 4278337 }, { 4278156, 4278157 }, { 4278139 } } },
+      { 66992, 89, "GuardianofEorzea", 2, 255, { { 4755440 }, { 4755441 } } },
+      { 65624, 101, "TheReasonRoaille", 3, 255, { { 5068287, 5068288, 5068290, 5068291 }, { 5069486, 5069487, 5069490, 5069491 }, { 5068286, 5068285 } } },
+      { 67124, 111, "AttheEndofOurHope", 1, 2, { { 5888456, 5888460 }, { 5888461, 5888462 }, { 5888463, 5888464 }, { 5888465, 5888466 } } },
+      { 67131, 104, "ASeriesofUnfortunateEvents", 3, 4, { { 5886181, 5886182 }, { 5886191, 5886193, 5886194 }, { 5886200, 5886201 } } },
+      { 67133, 105, "DivineIntervention", 3, 255, { { 5853420, 5853421 } } },
+      { 67137, 106, "KeepingtheFlameAlive", 1, 2, { { 5855179, 5855184 }, { 5855190, 5855192 }, { 5856054, 5856055, 5856053 } } },
+      { 67142, 108, "SoundingOuttheAmphitheatre", 1, 2, { { 5855123, 5855522, 5855524, 5855525 }, { 5855542, 5855541, 5855544, 5855543 }, { 5855643, 5855644, 5855648, 5855647 } } },
       { 65856, 18, "WayDownintheHole", 4, 6, { { 3872242 } } },
       { 65798, 20, "ThatOldFamiliarFeeling", 4, 255, { { 3993614, 3993615, 3993616, 3993617, 3993618 }, { 3993218, 3993219, 3993220, 3993221, 3993222, 3993250, 3993251 }, { 3993388, 3993389, 3993390, 3993391, 3993392, 3993399, 3993528, 3993529, 3993544 } } },
       { 65799, 21, "TheFaceofThal", 6, 255, { { 4001017, 4001018, 4001019, 4001020, 4001025, 4001026, 4001073, 4001028, 4001029 }, { 4001081, 4001082, 4001083, 4001084, 4001089, 4001091, 4001229, 4001094, 4001095 }, { 4001104, 4001105, 4001106, 4001107, 4001113, 4001116, 4001118, 4001144 } } },
@@ -1285,6 +1294,61 @@ namespace Sapphire::World::Tests
       }
     }
     Logger::info( "All eight starting class branches, both Sastasha scripts and three company paths to Titan passed" );
+    // Include every alternative predecessor and the hard-primal unlocks required by Good Intentions.
+    std::set< uint32_t > prerequisites;
+    std::set< uint32_t > active;
+    const auto checkRoute = [ & ]( const auto& self, uint32_t id ) -> bool {
+      if( prerequisites.count( id ) )
+        return true;
+      auto row = exd.getRow< Excel::Quest >( id );
+      if( !active.insert( id ).second || !row ||
+          !scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id ) )
+      {
+        Logger::error( "Missing or circular quest battle prerequisite {}", id );
+        return false;
+      }
+      for( auto previous : row->data().PrevQuest )
+        if( previous && !self( self, previous ) )
+          return false;
+      active.erase( id );
+      prerequisites.insert( id );
+      return true;
+    };
+    for( auto id : { 65628, 65976, 65977, 66615, 66620, 67256, 67261, 67218, 67175, 67180, 67193, 66694 } )
+      if( !checkRoute( checkRoute, id ) )
+        return false;
+    Logger::info( "Verified scripts for {} quests on the solo battle routes", prerequisites.size() );
+    // A hard primal attunement restores access only. Good Intentions requires the actual clears.
+    auto pStory = Entity::make_Player();
+    pStory->setId( 0x1000000b );
+    auto& duties = pStory->getDutyProgress();
+    for( auto id : { 66584, 66693, 66694 } )
+      pStory->updateQuestsCompleted( id );
+    duties.restore( *pStory );
+    const auto goodIntentions = exd.getRow< Excel::Quest >( 65899 );
+    if( !goodIntentions )
+      return false;
+    const auto ready = [ & ] {
+      const auto& row = goodIntentions->data();
+      return World::QuestRequirements::matches( row.InstanceContent, row.InstanceContentOperator,
+        [ & ]( uint32_t content ) { return duties.isCleared( content ); } );
+    };
+    for( auto content : { 20004, 20006, 20005 } )
+      if( ready() || !duties.isUnlocked( content ) || !duties.complete( *pStory, content ) )
+        return false;
+    if( !ready() )
+      return false;
+    auto& hive = pStory->getQuestByIndex( 0 );
+    hive = World::Quest( 67152 - 65536, 2, 0 );
+    duties.onQuest( *pStory, hive );
+    if( duties.isUnlocked( 20031 ) )
+      return false;
+    hive.setSeq( 3 );
+    duties.onQuest( *pStory, hive );
+    if( !duties.isUnlocked( 20031 ) || duties.complete( *pStory, 20004 ) || hive.getSeq() != 3 ||
+        !duties.complete( *pStory, 20031 ) || hive.getSeq() != 4 || pStory->getPrevTerritoryTypeId() != 398 )
+      return false;
+    Logger::info( "Hard primal attunements, Good Intentions clear requirements and Ravana return passed" );
     for( auto id : { 65591, 65592, 65974, 65975, 66603, 66615, 66621, 65596, 65756,
                      66216, 66217, 66218, 66219, 66220, 66221, 66236, 66237, 66238,
                      66260, 66276, 66050, 66318, 66337, 66347, 66368, 66393 } )
@@ -1331,6 +1395,22 @@ namespace Sapphire::World::Tests
         events.checkEvent( *pPlayer, eventId );
       return played;
     };
+    // Repeated visits to one informant must not substitute for the other two.
+    quest = World::Quest( 67255 - 65536, 1, 0 );
+    if( !interact( 5889925, 2 ) || quest.getSeq() != 2 || !interact( 4256958, 5 ) ||
+        interact( 4256958, 5 ) || !interact( 3656570, 9 ) || quest.getSeq() != 2 ||
+        !interact( 4334137, 7 ) || quest.getSeq() != 3 || interact( 5889858, 25 ) )
+      return false;
+    quest = World::Quest( 67532 - 65536, 1, 0 );
+    if( !interact( 5871986, 2 ) || quest.getSeq() != 255 || !interact( 5876299, 3 ) ||
+        quest.getSeq() != 255 )
+      return false;
+    quest = World::Quest( 67179 - 65536, 1, 0 );
+    if( !interact( 5859509, 2 ) || !interact( 5859625, 6 ) || quest.getSeq() != 2 )
+      return false;
+    quest = World::Quest( 67260 - 65536, 255, 0 );
+    if( !interact( 4254719, 2 ) || quest.getSeq() != 255 || pPlayer->getEvent( 67260 ) )
+      return false;
     // Resolve the actual field layouts and decline each solo battle twice.
     struct BattlePrompt
     {
@@ -1341,7 +1421,11 @@ namespace Sapphire::World::Tests
     };
     for( const auto& prompt : { BattlePrompt{ 66620, 1, 4307312, 3 }, BattlePrompt{ 67175, 4, 5864722, 14 },
                                 BattlePrompt{ 67193, 1, 5860084, 4 }, BattlePrompt{ 67256, 2, 5889990, 3 },
-                                BattlePrompt{ 67261, 4, 5890302, 13 }, BattlePrompt{ 67218, 5, 5854900, 15 } } )
+                                BattlePrompt{ 67261, 4, 5890302, 13 }, BattlePrompt{ 67218, 5, 5854900, 15 },
+                                BattlePrompt{ 66612, 1, 4308610, 3 }, BattlePrompt{ 66992, 2, 4759661, 4 },
+                                BattlePrompt{ 65624, 3, 5041818, 6 }, BattlePrompt{ 67124, 1, 5856593, 3 },
+                                BattlePrompt{ 67131, 3, 5857993, 6 }, BattlePrompt{ 67133, 3, 5853398, 10 },
+                                BattlePrompt{ 67137, 1, 5852835, 8 }, BattlePrompt{ 67142, 1, 5789885, 5 } } )
     {
       quest = World::Quest( static_cast< uint16_t >( prompt.questId ), prompt.sequence, 0 );
       for( int attempt = 0; attempt < 2; ++attempt )
@@ -1766,6 +1850,21 @@ namespace Sapphire::World::Tests
       territory.removeActor( pEnemy );
       return true;
     };
+
+    // Black Squawk Down and Taint Misbehaving share North Shroud but have independent ambushes.
+    quest = World::Quest( 67217 - 65536, 1, 0 );
+    scripts.onWithinRange( *pPlayer, 67217, 5854746, 0, 0, 0 );
+    if( !defeat( *pNorth, 5854741 ) || !defeat( *pNorth, 5854743 ) || quest.getSeq() != 1 ||
+        !defeat( *pNorth, 5854742 ) || quest.getSeq() != 2 || !interact( 5854737, 14 ) ||
+        quest.getSeq() != 255 || !interact( 4323301, 16 ) )
+      return failed( __LINE__ );
+    quest = World::Quest( 67255 - 65536, 3, 0 );
+    scripts.onWithinRange( *pPlayer, 67255, 5889880, 0, 0, 0 );
+    if( !defeat( *pNorth, 5889882 ) || quest.getSeq() != 3 || !defeat( *pNorth, 5889881 ) ||
+        quest.getSeq() != 4 || !interact( 5889858, 25 ) || quest.getSeq() != 4 ||
+        !trade( 5889858, 25 ) || quest.getSeq() != 5 )
+      return failed( __LINE__ );
+    Logger::info( "Black mage rescue and white mage ambush and delivery passed" );
 
     quest = World::Quest( 173, 0, 0 );
     if( !interact( 1146893, 0, 1 ) || interact( 1146893, 4 ) || interact( 1332314, 3 ) ||

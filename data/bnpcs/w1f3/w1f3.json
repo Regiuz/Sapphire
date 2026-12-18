@@ -33073,5 +33073,37 @@
     "groupId": 99748,
     "groupName": "QST_SubCts813_001",
     "layerSetId": 71051
+  },
+  "Quest_GaiUse502": {
+    "bnpcs": {
+      "5589283": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 363, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 61, "equipmentId": 399, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5589283, "level": 50, "nameId": 3332, "position": [330.713, -11.7594, 141.57], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "5589284": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 372, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 69, "equipmentId": 407, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5589284, "level": 50, "nameId": 3332, "position": [333.669, -11.111, 141.588], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "5589285": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 364, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 62, "equipmentId": 400, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5589285, "level": 50, "nameId": 3332, "position": [332.35, -11.4602, 143.972], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "5589286": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 2844, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 323, "equipmentId": 217, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5589286, "level": 50, "nameId": 3333, "position": [328.676, -12.2333, 145.021], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      }
+    }
   }
 }

@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class AlwaysBetonBlack : public Sapphire::ScriptAPI::QuestBattleScript
+class AlwaysBetonBlack : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_1ST_A_01 = 4278135;
@@ -26,11 +25,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3646;
 
 public:
-  AlwaysBetonBlack() : Sapphire::ScriptAPI::QuestBattleScript( 74 )
+  AlwaysBetonBlack() : TimelineQuestBattle( 74, "AlwaysBetonBlack", { -464.00f, -2.86f, 50.00f }, 2, 3 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Golemsoulstone", 2001220, 0, 4164203, 4, { 149.040100f, 10.371680f, -425.419403f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_1", 2001220, 0, 4164204, 4, { 132.823395f, 10.101450f, -446.693207f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_2", 2001220, 0, 4164205, 4, { 152.404602f, 11.089990f, -464.588409f }, 1.000000f, 0.000000f, 0); 
@@ -298,18 +298,6 @@ public:
     instance.addEObj( "Tradervetch_5", 2004884, 0, 5101995, 4, { -64.837624f, -1.523772f, -69.487083f }, 2.000000f, 0.000000f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( AlwaysBetonBlack );

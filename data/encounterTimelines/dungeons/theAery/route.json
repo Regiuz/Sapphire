@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "encounter": "Vanguard",
+      "sequence": 1,
+      "checkpoint": [
+        21.307,
+        148.274,
+        -262.827
+      ]
+    },
+    {
+      "encounter": "Nidhogg",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

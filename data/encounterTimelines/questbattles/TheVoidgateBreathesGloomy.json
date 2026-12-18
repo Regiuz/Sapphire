@@ -1,0 +1,264 @@
+{
+  "version": 31,
+  "key": "TheVoidgateBreathesGloomy",
+  "name": "The Voidgate Breathes Gloomy",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "PPopDaza01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4294979,
+      "hp": 6800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "1Void01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4294980,
+      "hp": 950,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "1Dmn01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4294986,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "1Gst01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4294988,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "2Void01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4294992,
+      "hp": 950,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "2Void06",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4294997,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "2Void07",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4294998,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "1Void04",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4294984,
+      "hp": 950,
+      "flags": ["NoRoam", "NoDeaggro", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "1Dmn02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4294987,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "1Gst02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4294989,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "1Gst03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 4294990,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "The Voidgate Breathes Gloomy",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "1Void01": ["player", "PPopDaza01"],
+                  "1Dmn01": ["PPopDaza01", "player"],
+                  "1Gst01": ["player", "PPopDaza01"],
+                  "PPopDaza01": ["1Void01", "1Dmn01", "1Gst01"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "PPopDaza01 healing",
+            "description": "PPopDaza01 healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "PPopDaza01", "targets": ["player", "PPopDaza01"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["1Void01", "1Dmn01", "1Gst01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "2Void01": ["player", "PPopDaza01"],
+                      "2Void06": ["PPopDaza01", "player"],
+                      "2Void07": ["player", "PPopDaza01"],
+                      "PPopDaza01": ["2Void01", "2Void06", "2Void07"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["2Void01", "2Void06", "2Void07"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "1Void04": ["player", "PPopDaza01"],
+                      "1Dmn02": ["PPopDaza01", "player"],
+                      "1Gst02": ["player", "PPopDaza01"],
+                      "1Gst03": ["PPopDaza01", "player"],
+                      "PPopDaza01": ["1Void04", "1Dmn02", "1Gst02", "1Gst03"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["1Void04", "1Dmn02", "1Gst02", "1Gst03"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true
+}

@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "Tioman",
+  "name": "Tioman",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -92.611,
+      348.165,
+      -400.512
+    ],
+    "radius": 42,
+    "height": 24
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Tioman1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70003703,
+      "hp": 22472,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ]
+}

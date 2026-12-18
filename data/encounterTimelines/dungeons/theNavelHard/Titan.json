@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "Titan",
+  "name": "Titan",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -16.0
+    ],
+    "radius": 42,
+    "height": 24
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Titan1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4145873,
+      "hp": 30000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ]
+}

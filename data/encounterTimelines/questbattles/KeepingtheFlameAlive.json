@@ -1,0 +1,241 @@
+{
+  "version": 31,
+  "key": "KeepingtheFlameAlive",
+  "name": "Keeping the Flame Alive",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Alphinaud",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855176,
+      "hp": 6800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Yugiri",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855177,
+      "hp": 6800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "0103",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855179,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "0104",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855184,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "0105",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855190,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "0106",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855192,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Yuyuhase",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5856054,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Laurentius",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5856055,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Ilberd",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5856053,
+      "hp": 5000,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Keeping the Flame Alive",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "0103": ["player", "Alphinaud", "Yugiri"],
+                  "0104": ["Alphinaud", "player", "Yugiri"],
+                  "Alphinaud": ["0103", "0104"],
+                  "Yugiri": ["0104", "0103"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Alphinaud healing",
+            "description": "Alphinaud healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "Alphinaud", "targets": ["player", "Alphinaud", "Yugiri"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["0103", "0104"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "0105": ["player", "Alphinaud", "Yugiri"],
+                      "0106": ["Alphinaud", "player", "Yugiri"],
+                      "Alphinaud": ["0105", "0106"],
+                      "Yugiri": ["0106", "0105"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["0105", "0106"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "Yuyuhase": ["player", "Alphinaud", "Yugiri"],
+                      "Laurentius": ["Alphinaud", "player", "Yugiri"],
+                      "Ilberd": ["Yugiri", "player", "Alphinaud"],
+                      "Alphinaud": ["Yuyuhase", "Laurentius", "Ilberd"],
+                      "Yugiri": ["Laurentius", "Ilberd", "Yuyuhase"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Yuyuhase", "Laurentius", "Ilberd"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true
+}

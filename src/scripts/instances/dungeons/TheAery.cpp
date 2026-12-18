@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -78,37 +79,15 @@ public:
 
     pEObj = instance.addEObj( "unknown_3", 2005542, 0, 5862411, 4, { 36.301151f, 148.393906f, -242.999893f }, 0.991760f, 0.000048f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_4", 2006454, 0, 5961246, 4, { 32.698120f, 148.397095f, -251.838501f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "unknown_4", 2006454, 0, 5961246, 4, { 32.698120f, 148.397095f, -251.838501f }, 1.000000f, 0.000000f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "theAery" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheAery );

@@ -1,0 +1,340 @@
+{
+  "version": 31,
+  "key": "SoundingOuttheAmphitheatre",
+  "name": "Sounding Out the Amphitheatre",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BnpcAlphinaud",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855526,
+      "hp": 6800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "BnpcEstinien",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855527,
+      "hp": 6800,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "BnpcP1AZakoKen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855123,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "BnpcP1AZakoYari",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855522,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "BnpcP1BZakoJu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855524,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "BnpcP1BZakoGen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 5855525,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "SecondPopEnemyBnpcP2CZakoJu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855542,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "SecondPopEnemyBnpcP2CZakoKenDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855541,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "SecondPopEnemyBnpcP2DZakoGen",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855544,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "SecondPopEnemyBnpcP2DZakoKenDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 5855543,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "ThirdPopEnemyBnpcP3EZakoKenDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5855643,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "ThirdPopEnemyBnpcP3EZakoJu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5855644,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "ThirdPopEnemyBnpcP3FZakoKenDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5855648,
+      "hp": 1750,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "ThirdPopEnemyBnpcP3FBoss",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3"},
+      "layoutId": 5855647,
+      "hp": 5000,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Sounding Out the Amphitheatre",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "BnpcP1AZakoKen": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                  "BnpcP1AZakoYari": ["BnpcAlphinaud", "player", "BnpcEstinien"],
+                  "BnpcP1BZakoJu": ["BnpcEstinien", "player", "BnpcAlphinaud"],
+                  "BnpcP1BZakoGen": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                  "BnpcAlphinaud": ["BnpcP1AZakoKen", "BnpcP1AZakoYari", "BnpcP1BZakoJu", "BnpcP1BZakoGen"],
+                  "BnpcEstinien": ["BnpcP1AZakoYari", "BnpcP1BZakoJu", "BnpcP1BZakoGen", "BnpcP1AZakoKen"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "BnpcAlphinaud healing",
+            "description": "BnpcAlphinaud healing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "loopIntervalMs": 7000,
+            "timepoints": [
+              {
+                "type": "mechanic",
+                "startTime": 1000,
+                "data": {
+                  "instance": "duty",
+                  "function": "heal",
+                  "args": {"caster": "BnpcAlphinaud", "targets": ["player", "BnpcAlphinaud", "BnpcEstinien"], "belowPercent": 70, "actionId": 120}
+                }
+              }
+            ]
+          }
+        ],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["BnpcP1AZakoKen", "BnpcP1AZakoYari", "BnpcP1BZakoJu", "BnpcP1BZakoGen"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "SecondPopEnemyBnpcP2CZakoJu": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                      "SecondPopEnemyBnpcP2CZakoKenDragon": ["BnpcAlphinaud", "player", "BnpcEstinien"],
+                      "SecondPopEnemyBnpcP2DZakoGen": ["BnpcEstinien", "player", "BnpcAlphinaud"],
+                      "SecondPopEnemyBnpcP2DZakoKenDragon": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                      "BnpcAlphinaud": [
+                        "SecondPopEnemyBnpcP2CZakoJu",
+                        "SecondPopEnemyBnpcP2CZakoKenDragon",
+                        "SecondPopEnemyBnpcP2DZakoGen",
+                        "SecondPopEnemyBnpcP2DZakoKenDragon"
+                      ],
+                      "BnpcEstinien": [
+                        "SecondPopEnemyBnpcP2CZakoKenDragon",
+                        "SecondPopEnemyBnpcP2DZakoGen",
+                        "SecondPopEnemyBnpcP2DZakoKenDragon",
+                        "SecondPopEnemyBnpcP2CZakoJu"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "SecondPopEnemyBnpcP2CZakoJu",
+                "SecondPopEnemyBnpcP2CZakoKenDragon",
+                "SecondPopEnemyBnpcP2DZakoGen",
+                "SecondPopEnemyBnpcP2DZakoKenDragon"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "ThirdPopEnemyBnpcP3EZakoKenDragon": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                      "ThirdPopEnemyBnpcP3EZakoJu": ["BnpcAlphinaud", "player", "BnpcEstinien"],
+                      "ThirdPopEnemyBnpcP3FZakoKenDragon": ["BnpcEstinien", "player", "BnpcAlphinaud"],
+                      "ThirdPopEnemyBnpcP3FBoss": ["player", "BnpcAlphinaud", "BnpcEstinien"],
+                      "BnpcAlphinaud": [
+                        "ThirdPopEnemyBnpcP3EZakoKenDragon",
+                        "ThirdPopEnemyBnpcP3EZakoJu",
+                        "ThirdPopEnemyBnpcP3FZakoKenDragon",
+                        "ThirdPopEnemyBnpcP3FBoss"
+                      ],
+                      "BnpcEstinien": [
+                        "ThirdPopEnemyBnpcP3EZakoJu",
+                        "ThirdPopEnemyBnpcP3FZakoKenDragon",
+                        "ThirdPopEnemyBnpcP3FBoss",
+                        "ThirdPopEnemyBnpcP3EZakoKenDragon"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {
+              "actors": [
+                "ThirdPopEnemyBnpcP3EZakoKenDragon",
+                "ThirdPopEnemyBnpcP3EZakoJu",
+                "ThirdPopEnemyBnpcP3FZakoKenDragon",
+                "ThirdPopEnemyBnpcP3FBoss"
+              ]
+            },
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "instanceOwned": true
+}

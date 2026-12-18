@@ -110,6 +110,7 @@ bool TerritoryMgr::isInstanceContentTerritory( uint32_t territoryTypeId ) const
   return intendedUse == TerritoryIntendedUse::AllianceRaid ||
          intendedUse == TerritoryIntendedUse::BeforeTrialDung ||
          intendedUse == TerritoryIntendedUse::Trial ||
+         intendedUse == TerritoryIntendedUse::StepsOfFaith ||
          intendedUse == TerritoryIntendedUse::Dungeon ||
          intendedUse == TerritoryIntendedUse::OpenWorldInstanceBattle ||
          intendedUse == TerritoryIntendedUse::PalaceOfTheDead ||

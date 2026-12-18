@@ -12365,5 +12365,23 @@
     "groupId": 96804,
     "groupName": "QST_SubCts802_001",
     "layerSetId": 73535
+  },
+  "Quest_JobBlm540": {
+    "bnpcs": {
+      "5854716": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 5049, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 20, "equipmentId": 371, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5854716, "level": 54, "nameId": 4079, "position": [397.576, -3.3993, 13.9418], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "5854715": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 0, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [3, 0], "SenseRange": [80, 10], "senseRangeRate": 0.0, "territoryRange": 0},
+        "baseInfo": {"activeType": 0, "baseId": 5049, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 20, "equipmentId": 371, "fateLayoutLabelId": 0, "groupId": 0, "instanceId": 5854715, "level": 54, "nameId": 4079, "position": [394.954, -3.3993, 9.3084], "rotation": 0.0},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 0, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      }
+    }
   }
 }

@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class ASeriesofUnfortunateEvents : public Sapphire::ScriptAPI::QuestBattleScript
+class ASeriesofUnfortunateEvents : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_GOAL_POS_01 = 5886177;
@@ -64,11 +63,12 @@ private:
   static constexpr auto ACTION_TIMELINE_EVENT_BASE_KNEE_SEACH = 1014;
 
 public:
-  ASeriesofUnfortunateEvents() : Sapphire::ScriptAPI::QuestBattleScript( 104 )
+  ASeriesofUnfortunateEvents() : TimelineQuestBattle( 104, "ASeriesofUnfortunateEvents", { 657.00f, -66.00f, -125.00f }, 3, 4 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Springcore", 2006356, 0, 5935427, 4, { -503.756012f, -58.509480f, -503.033691f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Springcore_1", 2006356, 0, 5935428, 4, { -499.300415f, -58.214001f, -463.584412f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Springcore_2", 2006356, 0, 5935429, 4, { -512.484192f, -56.971661f, -479.306091f }, 0.991760f, 0.000048f, 0); 
@@ -175,18 +175,6 @@ public:
     instance.addEObj( "unknown_23", 2006117, 0, 5911103, 4, { 650.505981f, -136.621399f, 654.912170f }, 1.500000f, -0.955060f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( ASeriesofUnfortunateEvents );

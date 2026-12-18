@@ -1,0 +1,50 @@
+{
+  "version": 31,
+  "key": "Fenrir",
+  "name": "Fenrir",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      18.404,
+      40.0,
+      57.026
+    ],
+    "radius": 42,
+    "height": 24
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Fenrir1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70002703,
+      "hp": 20000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ]
+}

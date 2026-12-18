@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class SoundingOuttheAmphitheatre : public Sapphire::ScriptAPI::QuestBattleScript
+class SoundingOuttheAmphitheatre : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto LOC_MARKER_0 = 5855126;
@@ -61,11 +60,12 @@ private:
   static constexpr auto PLAY_BGM_LCUT_DRAGONWAR = 316;
 
 public:
-  SoundingOuttheAmphitheatre() : Sapphire::ScriptAPI::QuestBattleScript( 108 )
+  SoundingOuttheAmphitheatre() : TimelineQuestBattle( 108, "SoundingOuttheAmphitheatre", { -4.00f, 0.00f, 3.00f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001141, 0, 5891583, 4, { 252.521500f, 19.607790f, 552.788574f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2006376, 0, 5937404, 4, { 0.099157f, 113.226097f, 824.702515f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_1", 2005570, 0, 5887150, 4, { -864.774475f, -183.660004f, -679.736511f }, 0.991760f, -1.188709f, 0); 
@@ -110,18 +110,6 @@ public:
     instance.addEObj( "unknown_8", 2005906, 0, 5892071, 4, { -322.858612f, -106.609596f, 716.846191f }, 0.991760f, 0.000115f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( SoundingOuttheAmphitheatre );

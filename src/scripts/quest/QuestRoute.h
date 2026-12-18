@@ -23,7 +23,8 @@ namespace Sapphire::ScriptAPI
       Say,
       Hit,
       Range,
-      Territory
+      Territory,
+      Duty
     };
 
     enum class Counter
@@ -67,6 +68,7 @@ namespace Sapphire::ScriptAPI
       Counter counter{ Counter::AL };
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
+      uint32_t guardRange{ 0 };
       uint8_t firstEnemyBit{ 0 };
       struct Delivery
       {
@@ -127,6 +129,13 @@ namespace Sapphire::ScriptAPI
         return *this;
       }
 
+      // Entering the area starts combat. The object still needs to be used afterwards.
+      Objective& guardedBy( uint32_t range )
+      {
+        guardRange = range;
+        return *this;
+      }
+
       Objective& waitForTrial()
       {
         wait = true;
@@ -174,6 +183,12 @@ namespace Sapphire::ScriptAPI
 
     virtual void onSequenceChanged( World::Quest& quest, Entity::Player& player )
     {
+    }
+
+    // DutyProgress advances this sequence on a matching instance clear.
+    void awaitDuty( uint8_t sequence )
+    {
+      step( sequence, Trigger::Duty, 0 );
     }
 
     virtual void completed( Entity::Player& player )
@@ -255,6 +270,8 @@ namespace Sapphire::ScriptAPI
           return;
 
         markDefeated( quest, bit );
+        if( objective.guardRange )
+          return;
         for( size_t i = 0; i < layouts.size(); ++i )
         {
           if( !defeated( quest, objective.firstEnemyBit + i ) )
@@ -266,7 +283,7 @@ namespace Sapphire::ScriptAPI
     }
 
   private:
-    // The client uses high and low nibbles for counts and the last two bytes for flags.
+    // Longer ambushes can use byte D (bits 17-24) when byte F tracks distinct objectives.
     static uint8_t value( World::Quest& quest, Counter variable )
     {
       const auto index = static_cast< uint8_t >( variable );
@@ -286,12 +303,16 @@ namespace Sapphire::ScriptAPI
 
     static bool defeated( World::Quest& quest, uint8_t bit )
     {
+      if( bit > 16 )
+        return quest.getBitFlag24( bit - 16 );
       return bit <= 8 ? quest.getBitFlag16( bit ) : quest.getBitFlag8( bit - 8 );
     }
 
     static void markDefeated( World::Quest& quest, uint8_t bit )
     {
-      if( bit <= 8 )
+      if( bit > 16 )
+        quest.setBitFlag24( bit - 16, true );
+      else if( bit <= 8 )
         quest.setBitFlag16( bit, true );
       else
         quest.setBitFlag8( bit - 8, true );
@@ -308,9 +329,18 @@ namespace Sapphire::ScriptAPI
     {
       for( const auto& objective : m_steps )
       {
+        if( objective.guardRange && trigger == Trigger::Range && objective.guardRange == target &&
+            available( quest, objective ) )
+        {
+          spawnRemaining( quest, player, objective );
+          return;
+        }
         if( objective.trigger != trigger || objective.target != target || !available( quest, objective ) ||
             ( objective.condition && objective.condition != condition ) )
           continue;
+
+        if( objective.guardRange && spawnRemaining( quest, player, objective ) )
+          return;
 
         if( trigger == Trigger::Hit && !objective.scenes.empty() && !player.getEvent( getId() ) )
           eventMgr().eventStart( player, target, getId(), Event::EventHandler::Nest, 0, 0 );
@@ -393,6 +423,20 @@ namespace Sapphire::ScriptAPI
       return player.collectHandInItems( ids );
     }
 
+    bool spawnRemaining( World::Quest& quest, Entity::Player& player, const Objective& objective )
+    {
+      bool remaining = false;
+      for( size_t i = 0; i < objective.enemies.size(); ++i )
+      {
+        if( !defeated( quest, objective.firstEnemyBit + i ) )
+        {
+          spawnEnemy( player, objective.enemies[ i ] );
+          remaining = true;
+        }
+      }
+      return remaining;
+    }
+
     void play( World::Quest& quest, Entity::Player& player, const Objective& objective, size_t index, uint32_t choice )
     {
       if( index < objective.scenes.size() )
@@ -418,15 +462,8 @@ namespace Sapphire::ScriptAPI
         return;
       }
 
-      if( !objective.enemies.empty() )
-      {
-        for( size_t i = 0; i < objective.enemies.size(); ++i )
-        {
-          if( !defeated( quest, objective.firstEnemyBit + i ) )
-            spawnEnemy( player, objective.enemies[ i ] );
-        }
+      if( !objective.guardRange && spawnRemaining( quest, player, objective ) )
         return;
-      }
 
       if( objective.wait || !handIn( player, objective, choice ) )
         return;

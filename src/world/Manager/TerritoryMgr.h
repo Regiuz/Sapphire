@@ -55,6 +55,7 @@ namespace Sapphire::World::Manager
       ChocoboTutorial = 21,
       Wedding = 22,
       GoldSaucer = 23,
+      StepsOfFaith = 24,
       DiademV1 = 26,
       BeginnerTutorial = 27,
       PvPTheFeast = 28,

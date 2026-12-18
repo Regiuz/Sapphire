@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -149,37 +150,15 @@ public:
 
     pEObj = instance.addEObj( "Destination_11", 2005927, 0, 5895470, 4, { -457.730103f, -12.625930f, 218.931702f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Destination_13", 2006700, 0, 6112063, 4, { 266.189697f, -3.052744f, 60.787750f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Destination_13", 2006700, 0, 6112063, 4, { 266.189697f, -3.052744f, 60.787750f }, 1.000000f, 0.000000f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "morethanaFeeler" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( MorethanaFeeler );

@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class KeepingtheFlameAlive : public Sapphire::ScriptAPI::QuestBattleScript
+class KeepingtheFlameAlive : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_COMPANION_ALPHINAUD = 5855176;
@@ -103,11 +102,12 @@ private:
   static constexpr auto BNPC_FOR_JUMP_04 = 5961658;
 
 public:
-  KeepingtheFlameAlive() : Sapphire::ScriptAPI::QuestBattleScript( 106 )
+  KeepingtheFlameAlive() : TimelineQuestBattle( 106, "KeepingtheFlameAlive", { -76.00f, -10.00f, -102.00f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2004238, 4772738, 4738623, 4, { -1.210436f, 0.000000f, -0.715586f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "sgvf_r1fc_b0472", 2004239, 4797573, 4738624, 4, { 1.181316f, -0.000000f, 1.563968f }, 1.000000f, 0.000000f, 0); 
     // States -> wind_def (id: 2) wind_def_anim (id: 3) wind_pop (id: 4) wind_pop_anim (id: 5) 
@@ -124,18 +124,6 @@ public:
     instance.addEObj( "Exit", 2000139, 0, 4738604, 4, { 0.000000f, 0.000000f, -15.000000f }, 1.000000f, 0.000000f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( KeepingtheFlameAlive );

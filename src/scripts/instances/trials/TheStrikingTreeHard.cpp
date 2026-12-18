@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -25,37 +26,15 @@ public:
     pEObj->addCollisionBox( { 7.126201, 76.994751, 13.939301 }, 0.785398, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 2.926201, 76.994751, 18.139301 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
-    pEObj = instance.addEObj( "Exit", 2000139, 0, 4712009, 4, { 0.000000f, 75.000000f, -7.671923f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 4712009, 4, { 0.000000f, 75.000000f, -7.671923f }, 1.000000f, 0.000000f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "theStrikingTreeHard" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheStrikingTreeHard );

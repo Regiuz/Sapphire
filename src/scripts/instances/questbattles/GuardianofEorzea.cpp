@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class GuardianofEorzea : public Sapphire::ScriptAPI::QuestBattleScript
+class GuardianofEorzea : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1ST_01 = 4755440;
@@ -33,11 +32,12 @@ private:
   static constexpr auto ACTION_TIMELINE_EVENT_BASE_IDLE4 = 787;
 
 public:
-  GuardianofEorzea() : Sapphire::ScriptAPI::QuestBattleScript( 89 )
+  GuardianofEorzea() : TimelineQuestBattle( 89, "GuardianofEorzea", { 132.00f, -4.00f, -544.00f }, 2, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2001710, 4265606, 4265604, 5, { 562.363892f, -9.311770f, -685.115173f }, 0.991760f, 0.000048f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "unknown_0", 2002013, 0, 4265645, 4, { 558.403503f, -9.602775f, -748.115723f }, 0.991760f, -0.847763f, 0); 
@@ -190,18 +190,6 @@ public:
     instance.addEObj( "Workshopexit", 2002502, 0, 4321649, 4, { 0.747620f, -156.908997f, 16.294350f }, 0.991760f, 0.000048f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( GuardianofEorzea );

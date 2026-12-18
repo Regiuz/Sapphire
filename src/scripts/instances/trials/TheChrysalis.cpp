@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -72,37 +73,15 @@ public:
     pEObj = instance.addEObj( "sgvf_z1e1_b0598_11", 2005208, 5675955, 5676035, 4, { 211.825500f, -0.001177f, -9.651319f }, 1.000000f, 0.000000f, 0 ); 
     // States -> crack_def (id: 5) crack_01 (id: 6) crack_01_anim (id: 7) crack_02 (id: 8) crack_02_anim (id: 9) crack_03 (id: 10) crack_03_anim (id: 11) crack_04 (id: 12) crack_04_anim (id: 13) 
 
-    pEObj = instance.addEObj( "sgvf_z1e9_b0606", 2005209, 5689928, 5689922, 4, { -0.866003f, 0.000000f, -29.632271f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "sgvf_z1e9_b0606", 2005209, 5689928, 5689922, 4, { -0.866003f, 0.000000f, -29.632271f }, 1.000000f, 0.000000f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "theChrysalis" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheChrysalis );

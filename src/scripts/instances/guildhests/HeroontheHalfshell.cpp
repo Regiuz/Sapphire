@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -177,37 +178,15 @@ public:
 
     pEObj = instance.addEObj( "Heavensturnmortar", 2006757, 0, 6147405, 4, { 166.838501f, 10.952900f, 455.630005f }, 1.000000f, 0.558376f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_19", 2007342, 0, 6394437, 4, { 88.137993f, 3.808865f, 441.431702f }, 1.000000f, -0.383143f, 0 ); 
+    pEObj = instance.addEObj( "unknown_19", 2007342, 0, 6394437, 4, { 88.137993f, 3.808865f, 441.431702f }, 1.000000f, -0.383143f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "heroontheHalfshell" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( HeroontheHalfshell );

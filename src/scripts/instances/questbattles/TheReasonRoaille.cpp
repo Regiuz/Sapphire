@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class TheReasonRoaille : public Sapphire::ScriptAPI::QuestBattleScript
+class TheReasonRoaille : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_ENEMY_ROAILLE = 5068285;
@@ -101,11 +100,12 @@ private:
   static constexpr auto DEF_ACTION_IRONCLAW = 3086;
 
 public:
-  TheReasonRoaille() : Sapphire::ScriptAPI::QuestBattleScript( 101 )
+  TheReasonRoaille() : TimelineQuestBattle( 101, "TheReasonRoaille", { -218.00f, 74.00f, -140.00f }, 3, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Blueflame", 2001709, 0, 4127684, 4, { 212.863602f, 76.055717f, -263.921509f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2001710, 4127721, 4127718, 5, { 243.772705f, 76.571930f, -296.237213f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -217,18 +217,6 @@ public:
     instance.addEObj( "LaNosceanlilybell_2", 2000777, 0, 3782540, 4, { 68.917198f, 46.204788f, 676.176086f }, 0.869717f, 1.012555f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheReasonRoaille );

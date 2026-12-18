@@ -887,7 +887,8 @@ namespace Sapphire::World::Tests
     auto path = "dungeons/" + name + "/";
     std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
     auto route = nlohmann::json::parse( input );
-    const bool guildhest = name == "enemyParties";
+    const auto contentId = instance.getInstanceContentId();
+    const bool guildhest = contentId >= 10000 && contentId < 20000;
     auto gateMatches = [ & ]( const std::string& key, bool locked ) {
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
@@ -1292,7 +1293,7 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     if( dungeon.vote( *pPlayer, "list" ) != "No treasure awaiting a roll." ||
         instance.getState() != InstanceContentState::DutyFinished ||
-        ( !guildhest && ( ( name != "navel" && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
+        ( !guildhest && ( ( contentId < 10000 && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return failed( __LINE__ );
     instance.unbindPlayer( pPlayer->getId() );
     Logger::info( "{} objectives, waves, resets, treasure and exit passed", name );
@@ -1303,7 +1304,8 @@ namespace Sapphire::World::Tests
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 20001u, 20002u } )
+    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 20001u, 20002u,
+                             9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
     {
       InstanceContentPtr pInstance;
       for( const auto& [ id, pCondition ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
@@ -1319,7 +1321,26 @@ namespace Sapphire::World::Tests
 
       const std::map< uint32_t, std::string > routes = {
         { 1, "totorak" }, { 2, "tamtara" }, { 3, "copperbell" },
-        { 6, "haukke" }, { 8, "brayflox" }, { 20002, "navel" }
+        { 6, "haukke" }, { 8, "brayflox" }, { 20002, "navel" },
+        { 9, "theSunkenTempleofQarn" },
+        { 27, "snowcloak" },
+        { 32, "theKeeperoftheLake" },
+        { 34, "theVault" },
+        { 37, "sohmAl" },
+        { 39, "theAery" },
+        { 10004, "heroontheHalfshell" },
+        { 10009, "morethanaFeeler" },
+        { 20004, "theBowlofEmbersHard" },
+        { 20005, "theNavelHard" },
+        { 20006, "theHowlingEyeHard" },
+        { 20011, "thornmarchHard" },
+        { 20017, "theWhorleaterHard" },
+        { 20022, "theStrikingTreeHard" },
+        { 20024, "akhAfahAmphitheatreHard" },
+        { 20028, "theStepsofFaith" },
+        { 20029, "theChrysalis" },
+        { 20031, "thokastThokHard" },
+        { 20033, "theLimitlessBlueHard" }
       };
       if( auto it = routes.find( contentId ); it != routes.end() )
       {

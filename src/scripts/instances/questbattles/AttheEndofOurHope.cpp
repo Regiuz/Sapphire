@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class AttheEndofOurHope : public Sapphire::ScriptAPI::QuestBattleScript
+class AttheEndofOurHope : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_ENEMY_GLADIATOR_HERETIC_01 = 5888456;
@@ -60,11 +59,12 @@ private:
   static constexpr auto LOC_POS_ACTOR7 = 5910314;
 
 public:
-  AttheEndofOurHope() : Sapphire::ScriptAPI::QuestBattleScript( 111 )
+  AttheEndofOurHope() : TimelineQuestBattle( 111, "AttheEndofOurHope", { 95.00f, 124.00f, -353.00f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Wildchocobofeather", 2006422, 0, 5941686, 4, { 516.932922f, -44.187210f, -98.982674f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Wildchocobofeather_1", 2006422, 0, 5941687, 4, { 472.726501f, -45.171822f, -112.890099f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Wildchocobofeather_2", 2006422, 0, 5941688, 4, { 477.643311f, -45.755428f, -126.500702f }, 1.000000f, 0.000000f, 0); 
@@ -246,18 +246,6 @@ public:
     instance.addEObj( "Destination_16", 2005834, 0, 5890612, 4, { 215.953201f, -22.026630f, -500.313385f }, 1.000000f, 0.000000f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( AttheEndofOurHope );

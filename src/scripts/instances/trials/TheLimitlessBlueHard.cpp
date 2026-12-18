@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -39,37 +40,15 @@ public:
     pEObj = instance.addEObj( "sgbg_a2fa_a1_bare1", 2005958, 5898723, 5898727, 4, { -3.398252f, 0.016719f, -0.449336f }, 1.000000f, 0.000000f, 0 ); 
     // States -> stage_ba_hide (id: 1) stage_ba_show (id: 2) stage_ba_anim1 (id: 3) stage_ba_anim2 (id: 4) 
 
-    pEObj = instance.addEObj( "unknown_0", 2005965, 5874950, 5898907, 4, { -14.475140f, 0.010675f, 5.614964f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "unknown_0", 2005965, 5874950, 5898907, 4, { -14.475140f, 0.010675f, 5.614964f }, 1.000000f, 0.000000f, 0 );
 
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    instance.getDungeon().load( "theLimitlessBlueHard" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheLimitlessBlueHard );

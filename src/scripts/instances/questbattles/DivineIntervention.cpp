@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class DivineIntervention : public Sapphire::ScriptAPI::QuestBattleScript
+class DivineIntervention : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_COMPANION_ALPHINAUD = 5853419;
@@ -49,26 +48,15 @@ private:
   static constexpr auto BNPCBASE_ELECTRON = 3780;
 
 public:
-  DivineIntervention() : Sapphire::ScriptAPI::QuestBattleScript( 105 )
+  DivineIntervention() : TimelineQuestBattle( 105, "DivineIntervention", { 4.00f, 0.00f, 3.00f }, 3, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2002618, 5656867, 5836327, 4, { 0.000000f, 0.000000f, -15.851080f }, 1.000000f, 0.000000f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( DivineIntervention );

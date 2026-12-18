@@ -1,9 +1,8 @@
-#include <ScriptObject.h>
-#include <Territory/QuestBattle.h>
+#include "TimelineQuestBattle.h"
 
 using namespace Sapphire;
 
-class TheVoidgateBreathesGloomy : public Sapphire::ScriptAPI::QuestBattleScript
+class TheVoidgateBreathesGloomy : public ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_DAZA_01 = 4294979;
@@ -55,11 +54,12 @@ private:
   static constexpr auto LOC_BGM1 = 37;
 
 public:
-  TheVoidgateBreathesGloomy() : Sapphire::ScriptAPI::QuestBattleScript( 73 )
+  TheVoidgateBreathesGloomy() : TimelineQuestBattle( 73, "TheVoidgateBreathesGloomy", { 377.00f, 2.52f, 156.00f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2000182, 5021407, 5021409, 5, { 623.000000f, 23.872311f, 94.505638f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "Exit", 2000139, 0, 5022207, 4, { 623.000000f, 23.656260f, 61.956181f }, 1.000000f, 0.000000f, 0); 
@@ -146,18 +146,6 @@ public:
     instance.addEObj( "Suspiciousthicket", 2004846, 0, 5101564, 4, { -181.445099f, 8.093226f, 101.304604f }, 0.991760f, 0.000048f, 0); 
 
   }
-
-  void onUpdate( QuestBattle& instance, uint64_t tickCount ) override
-  {
-
-  }
-
-  void onEnterTerritory( QuestBattle& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( TheVoidgateBreathesGloomy );
