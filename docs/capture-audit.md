@@ -1,0 +1,108 @@
+# Sapphire audit of the supplied 3.3-era captures
+
+**18 December 2026 · Static comparison with the local XIV Offline checkout**
+
+This audit includes local gameplay changes made after Sapphire commit `d998c21e`. The gameplay changes are separate from this report. Two files referenced below, `CombatDamage.h` and `MonsterRewards.h`, were local to that checkout.
+
+Start with kill notifications and the missing instance movement decoder. The first is a confirmed ordering difference that can be tested independently. The second affects the largest volume of recorded input and needs a controlled client test before changing any zone flags. Copperbell and Sastasha also have five combat actors with directly verifiable HP corrections.
+
+[Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
+
+## 1. Combat and instance movement
+
+### Send the defeat notification before granting EXP
+
+Across 491 defeat controls and 241 EXP controls, **all 205 EXP awards with a source actor had a matching earlier defeat** in the same capture and zone. The other 36 awards had an invalid source. The Tam-Tara run alone matched 68 of 68. Many defeats have no personal EXP award, so the two events need independent eligibility checks.
+
+The recorded sequence is server `0x142 / 0x06` on the defeated actor, then self `0x143 / 0x07` with the enemy ID in argument four. Track the UI total separately through `0x143 / 0x2B`. In `src/world/Actor/CombatDamage.h`, the server calls `takeDamage` before sending defeat. [Chara.cpp](../src/world/Actor/Chara.cpp) calls `die()` synchronously, [BNpc.cpp](../src/world/Actor/BNpc.cpp) grants kill credit and [PlayerMgr.cpp](../src/world/Manager/PlayerMgr.cpp) queues EXP and the UI update. The current order is reversed for this path.
+
+- Send defeat exactly once when death is committed, before the reward callbacks. Keep the victim in range through delivery. A lethal-looking hit can still hit an invincibility or stay-alive rule.
+- Check direct attacks, DoTs and virtual-party last hits, plus a kill at level cap and an invulnerable target. Confirm the recipient, victim and killer IDs, the order on the wire and the actual battle log. The captures establish order. They do not prove why the local client hid a line.
+- Across defeats, 429 had matching non-sentinel arguments, 19 had an invalid first argument and a populated second, and 43 had both invalid. Do not assign every exception to periodic damage without checking the action history.
+
+### Support both movement formats
+
+[ClientZoneDef.h](../src/common/Network/PacketDef/Zone/ClientZoneDef.h) defines ordinary `0x19A` and instance `0x278` movement. [GameConnection.cpp](../src/world/Network/GameConnection.cpp) registers only ordinary movement. Its later `MovePvP` case prints the packet name. All **8,939** deduplicated `0x278` requests across 26 files carried 40-byte payloads. Of those, 1,821 came from the full Tam-Tara run and 2,536 from Sohm Al. The name in Sapphire is misleading for these PvE recordings.
+
+| Last server InitZone flag in that file | Ordinary moves | Instance moves |
+| --- | ---: | ---: |
+| `0x0A` or `0x2A` | 0 | 8,433 |
+| `0x00`, `0x01`, `0x04`, `0x20` or `0x24` | 11,048 | 0 |
+| No preceding InitZone | 1,527 | 506 |
+
+[InitZonePacket.h](../src/world/Network/PacketWrappers/InitZonePacket.h) currently emits only 0 or 1, uses the territory type for both zone fields and leaves the instance index zero. That may explain why movement still works locally. The association above does not identify which bit selects the format. Do not copy recorded session-specific zone IDs.
+
+1. Instrument one local duty entrance, wipe, re-entry and exit. Record the outgoing InitZone flag, movement opcode, size and resulting server position.
+2. Add a separate 40-byte decoder and share the position update logic in [PacketHandlers.cpp](../src/world/Network/Handlers/PacketHandlers.cpp). The declared current position starts at payload offset 16 instead of 12. Keep predicted coordinates separate.
+3. Verify cast interruption, range triggers, follower movement and wall collision with both layouts. Only then test changes to instance flags.
+
+## 2. Encounter corrections
+
+The following six layouts in the actor export have a nonzero, explicit timeline HP value that disagrees with a matching layout. Five are combatants. The sixth is a helper.
+
+| Encounter and layout | Local HP | Recorded max HP | Evidence and recommendation |
+| --- | ---: | ---: | --- |
+| [Copperbell gatekeepers](../data/encounterTimelines/dungeons/copperbell/Gatekeepers.json) 4021731–4021733 | 320 each | **1,239 each** | `df_register_enter_copperbell` shows all three. Update the three actors and assert their HP on spawn and reset. The entry clip does not establish boss balance. |
+| [Madison's first guards](../data/encounterTimelines/dungeons/sastasha/Madison.json) 3981887 and 3981888 | 905 each | **1,068 each** | `df_boss_unsealed_loot` shows both. Keep the second encounter separate until its exact layouts are confirmed. |
+| [Ifrit helper](../data/encounterTimelines/trials/IfritNormal.json) 4126284 | 100 | **445** | `df_bowl_of_embers` has 20 creates for this helper layout with flag 8. Compare helper visibility, parent identity and subactor handling first. This says nothing about the Infernal Nail's HP. |
+
+**Keep the matching values.** Chopper 3,828, Madison 4,785, Denn 5,869 and Ifrit 13,884 agree. Denn's clip has 21 results for action 871, six for 722, three for 834 and two for 556. A short run cannot exclude a less frequent skill. All 28 matching explicit Tam-Tara timeline rows agreed with the observed HP. Other rows include roaming mobs and reused spawn layouts.
+
+**Sastasha EXP needs a better model.** `src/xiv_offline/MonsterRewards.h` splits the sheet total into fixed shares. `df_sastasha_final_fight_exit` links 7,332 at +120% to Denn, implying about **3,333 base EXP**. The separate 3,400 award has no enemy source. The 805 at +120% in that clip and 2,444 at +120% in `df_boss_unsealed_loot` imply roughly 366 and 1,111. Their spawn identities are absent from these fragments. Keep those two as test leads. Avoid assigning the latter to Chopper based only on the filename.
+
+**Separate rates from bonus reporting.** [PlayerMgr.cpp](../src/world/Manager/PlayerMgr.cpp) always writes zero for the bonus percentage. The captures include many rates, even within a duty. Model earned bonuses separately from server multipliers and test local zero-bonus behavior. [QuestMgr.cpp](../src/world/Manager/QuestMgr.cpp) already passes the actual quest award to [OfflineParty.cpp](../src/xiv_offline/OfflineParty.cpp). Kill EXP uses a separate rate and requires follow mode, a living visible member in the same territory, and distance at most 30. Quest credit skips those proximity and life checks but still requires membership. The retail captures cannot establish the intended rules for virtual companions.
+
+## 3. Quest battles and additional duties
+
+[QuestBattle::init](../src/world/Territory/QuestBattle.cpp) fails when the script leaves its timeline empty. Seven recorded battles have C++ files without timeline setup. Four have full-run recordings and three have failure recordings. The local quest coverage export also lists the parent scripts of six of these seven as unloaded. Check the quest path as well as direct duty entry.
+
+| Battle ID | Local script or battle name | Capture stem | First implementation target |
+| ---: | --- | --- | --- |
+| 107 | Familiar Faces | `quest_instanced_battle_full7` | Entry, waves and victory |
+| 114 | Destruction in the Name of Justice | `quest_instanced_battle_full8(blizziv)` | Black Mage battle and reward handoff |
+| 115 | A Journey of Purification | `quest_instanced_battle_full9(whmthing)` | White Mage objectives and allied NPCs |
+| 134 | Hands of Healing | `quest_instanced_battle_full10(whmhandsofhealing)` | Phase changes and success scene |
+| 76 | Heart of the Forest | `quest_instanced_battle_failed.pcap`, `quest_instanced_battle_final_cutscene` | Failure, retry and scene handoff. Parent quest 66620 is loaded. |
+| 109 | Fire and Blood | `quest_instanced_battle_failed2` | Initial encounter and loss conditions |
+| 112 | An Illuminati Incident | `quest_instanced_battle_failed3` | Entry, objectives and failure cleanup |
+
+**Existing solo battles need a second pass.** Counts below compare distinct positive, director-owned battle NPC layouts against explicit BNpc entries in the corresponding [quest timelines](../data/encounterTimelines/questbattles). They include allies and helpers. Review unmatched layouts individually before adding enemies. A JSON HP value of zero uses the runtime default.
+
+| Battle | Recorded layouts | Present by exact ID | Capture suffix after `quest_instanced_battle_full` |
+| --- | ---: | ---: | --- |
+| Wind Trial | 6 | 2 | none |
+| Trial by Water | 16 | 3 | 2 |
+| Like Mother, Like Daughter | 14 | 3 | 3 |
+| In Nature's Embrace | 6 | 3 | 4 |
+| Tactical Planning | 10 | 10 | 5 |
+| Seer Folly | 12 | 3 | 6 |
+
+Start with [Trial by Water](../data/encounterTimelines/questbattles/TrialbyWater.json). The timeline ends after two stags and one sprite. The capture shows nine 606-HP stags, three 146-HP sprites and four allied layouts, with 12 recorded defeats. Reconstruct the groups and NPC involvement from spawn times and action sources before changing its completion trigger.
+
+**The largest untapped recording is Sohm Al.** `full_cap_00001_20160703152231.xml` visits territory 441 with director `0x80030025`, instance 37. [SohmAl.cpp](../src/scripts/instances/dungeons/SohmAl.cpp) registers scenery but has no encounter progression. The recording contains 134 distinct director-owned battle actor IDs, 59 layout profiles, 46 distinct action-result IDs and 67 matched defeats. The three high-HP layouts 5777779, 5777981 and 5778002 have 120,175, 141,075 and 172,425 HP. Begin with the route, arena boundaries and reset behavior, then schedule each boss. Treat instance 37 and quest battle 37 as separate ID spaces.
+
+The guildhest roulette file enters territory 192, instance 10006. [StingingBack.cpp](../src/scripts/instances/guildhests/StingingBack.cpp) has no scripted encounter progression. Its 16 captured layout profiles are useful for initial placement. The clip does not establish a complete fight.
+
+## 4. Player-facing features and packet gaps
+
+| Priority | Observed behavior | Local gap and suggested test |
+| --- | --- | --- |
+| High | `quest_say_progression_noughts_and_crosses` sends `0x1C9` with handler 67192, say ID 0, followed by an event scene. | [EventHandlers.cpp](../src/world/Network/Handlers/EventHandlers.cpp) defines `startEventSayHandler`, but [GameConnection.cpp](../src/world/Network/GameConnection.cpp) never registers it. The local quest table identifies 67192 as Golems Begone and reports its script unloaded. Register the handler, validate the active objective and target, and test this quest plus an already loaded `onSay` quest. Do not rely on the filename for identity. |
+| High | `target_marking` contains 15 client command `0x12D` requests covering indices 0–13 and 40 target controls `0x144 / 0x1F6`. | [PacketCommandHandler.cpp](../src/world/Network/Handlers/PacketCommandHandler.cpp) immediately breaks on MARKING. Implement party-scoped set, replace and clear. Test repeated index 13, a disappearing target and a party change. Avoid assuming a one-to-one response count. |
+| High | Both `point_reallocation` captures use item 5881. Self control `0x1C` and BaseParam follow, then client command `0x135` and self control `0x1D`. | PHYSICAL_BONUS is in the command-name function only. Check reset item handling and validate the point budget against class and level. Recompute stats and verify persistence after job change and relog. The samples show two different allocations. |
+| Medium | Nine attunement clips and the Dravanian Hinterlands completion clip include `0x143 / 0xA4`, followed by `0x142 / 0x94`. | Sapphire names UnlockAetherCurrentMsg but no matching world sender was found. Implement per-character progress, duplicate protection and quest-granted currents. Verify flight availability before and after the last current and after relog. The second control also occurs elsewhere. Its semantics need confirmation. |
+| Medium | All 11 observed `0x311` ContentBonus payloads are 16 bytes. | [ServerZoneDef.h](../src/common/Network/PacketDef/Zone/ServerZoneDef.h) declares eight role bytes. [CFHandlers.cpp](../src/world/Network/Handlers/CFHandlers.cpp) queues the blank packet. Compare the serialized size, map the meaningful fields and zero unused bytes. Do not replay variable trailing data. Keep UI availability separate from awarding a roulette bonus. |
+| Medium | `0x330` occurs 73 times in 39 files, 68 times after a zone initialization in the same file. WARP_REPLY `0xCE` occurs 12 times and party teleport answer `0xCB` once. | No active command cases. Trace against FINISH_LOADING, director readiness and [WarpMgr.cpp](../src/world/Manager/WarpMgr.cpp) before changing transfer timing. Include same-zone teleport, rejected invitations, duty exit and a repeated reply. The meaning of `0x330` comes from a commented-out name and remains provisional. |
+| Medium | `market_board_wishlist_eikon_ring_of_healing_add_show_remove` contains add, fetch, remove, fetch with server replies. | No zone registration for `0xDA` or `0xDB`. The registered `0xE4` handler in [PacketHandlers.cpp](../src/world/Network/Handlers/PacketHandlers.cpp) is empty. Test list persistence and a genuinely empty result after removal. |
+| Lower for offline play | Three duty exit clips send MVPRequest `0x26E`. Party Finder count/search/list account for 151 client packets. Free Company requests include hierarchy, activity and actions. | Decide which services should have local behavior. Prefer a correctly shaped empty or unavailable response for unsupported network features. Verify that menus close and duty exit never waits on commendations. |
+| Separate feature work | `retainer_summon_gil_view_class` shows eight RetainerData packets, RetainerList, scene yields and inventory batches. `delivery_service_open` asks for letters. `potd_showslots_reset_progress` has two 224-byte server `0x35A` payloads. | GetRetainerList and GetLetterMessage lack zone registrations. Retainers also need the bell event and storage transactions. Treat `0x35A` as a candidate for the Palace save-slot UI. The capture does not establish a dungeon implementation. |
+
+## 5. Scope and interpretation
+
+All 215 XML files parsed. They contain 425,210 PacketEntry records. Four queue files are empty and `regular_login_screen` contains one non-IPC entry. Eight additional files repeat nonempty packet streams, including two Sastasha exports and six orchestrion copies. The summary uses **202 distinct IPC-bearing streams** and **411,167 segment-type-3 packets** (31,486 client, 379,681 server). Separate clips can still overlap. Counts describe the sample, not the frequency of problems in normal play.
+
+- Files were grouped by a digest of the ordered raw packet bytes. The index retains each original filename. Per-file counts include duplicate exports. Files ending in `.pcap` in the text also have an `.xml` extension.
+- The packet index compares numeric IDs with the active [client](../src/common/Network/PacketDef/ClientIpcs.h), [server](../src/common/Network/PacketDef/ServerIpcs.h) and [control](../src/common/Network/CommonActorControl.h) enums, zone registrations and command cases. Client command and server actor-control rows are subsets of the top-level rows. Do not sum them twice.
+- Of 69 observed client IDs, 21 lacked a direct zone registration. Of 36 observed client commands, 12 lacked a switch case. There were 182 server IDs and 162 control IDs, with 20 and 66 respectively lacking an active enum name. These totals are triage filters. Chat shares numeric IDs with zone traffic, including `0x64` and `0x65`. A named or registered packet can still have an empty implementation.
+- The actor table groups 358 profiles by territory, director low word, positive layout, name ID, base ID, level, HP, battalion and spawn flag. It covers selected duties and quest battles. It excludes out-of-zone material, unplaced actors and unrelated high-level visitors in the entry clips. Boss fragments without InitZone use their Sastasha context. Repeated creates can reflect visibility or reused layouts. Actions count observed `0x146/0x147` results after a matching create. They do not measure cooldowns. An empty field means the cross-check found no corresponding observation or explicit timeline entry.
+- No raw captures, chat contents or player identifiers are included. No server, character or runtime data was changed for this audit. Findings compare the supplied files to source and local coverage reports. No live client replay was performed.

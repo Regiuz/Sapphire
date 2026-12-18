@@ -1,0 +1,450 @@
+direction_or_subtype,id,sapphire_name,static_check,packets_deduplicated,files_deduplicated,sample_files
+server actor control,0x0000,ToggleWeapon,enum only,3999,125,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0001,AutoAttack,enum only,50,13,full_cap_00001_20160703152231.xml | quest_instanced_battle_full7.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server actor control,0x0002,SetStatus,enum only,2168,69,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0003,CastStart,enum only,200,36,full_cap_00001_20160703152231.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0004,SetBattle,enum only,1242,54,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server actor control,0x0005,ClassJobChange,enum only,146,13,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | party_and_friend.xml
+server actor control,0x0006,DefeatMsg,enum only,491,46,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0007,GainExpMsg,enum only,241,46,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml
+server actor control,0x0008,,no enum match,1,1,new_char_siren_gridania.xml
+server actor control,0x000A,LevelUpEffect,enum only,28,6,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x000B,,no enum match,33,5,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml
+server actor control,0x000C,ExpChainMsg,enum only,63,16,full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x000D,HpSetStat,enum only,5495,69,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server actor control,0x000E,DeathAnimation,enum only,503,48,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x000F,CastInterrupt,enum only,284,32,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+server actor control,0x0010,SetRecastTimer,enum only,39,1,quest_instanced_battle_full5.xml
+server actor control,0x0011,ActionStart,enum only,1857,49,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server actor control,0x0014,StatusEffectGain,enum only,288,19,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed2.xml | after_login_title_set.xml
+server actor control,0x0015,StatusEffectLose,enum only,1670,56,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full9(whmthing).xml
+server actor control,0x0016,,no enum match,4,2,quest_battle2.xml | quest_battle_interaction2.xml
+server actor control,0x0017,HPFloatingText,enum only,3271,44,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0018,UpdateRestedExp,enum only,1548,103,full_cap_00001_20160703152231.xml | aesthetician_summon_change_appearance.xml | freecompany_display_company_profile.xml
+server actor control,0x001A,,no enum match,56,7,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full9(whmthing).xml
+server actor control,0x001C,,no enum match,2,2,point_reallocation.xml | point_reallocation2.xml
+server actor control,0x001D,,no enum match,2,2,point_reallocation.xml | point_reallocation2.xml
+server actor control,0x001E,,no enum match,4,1,full_cap_00001_20160703152231.xml
+server actor control,0x001F,,no enum match,19,4,quest_instanced_battle_failed3.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0020,Unk3,enum only,1,1,quest_instanced_battle_failed.pcap.xml
+server actor control,0x0021,,no enum match,25,15,party_and_friend.xml | full_cap_00001_20160703152231.xml | df_bowl_of_embers_exit.xml
+server actor control,0x0022,CombatIndicationShow,enum only,24,1,full_cap_00001_20160703152231.xml
+server actor control,0x0024,,no enum match,148,18,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed3.xml | emote_quest.xml
+server actor control,0x0027,DeadFadeOut,enum only,465,40,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0028,SetLevelSync,enum only,43,28,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0029,SetRewardFlag,enum only,12,12,benediction_unlock.xml | cure_ii_unlock.xml | divine_seal_unlock.xml
+server actor control,0x002A,,no enum match,80,4,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_battle12.xml
+server actor control,0x002B,UpdateUiExp,enum only,338,62,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+server actor control,0x002C,,no enum match,2,1,full_cap_00001_20160703152231.xml
+server actor control,0x002D,SetFallDamage,enum only,16,2,full_cap_00001_20160703152231.xml | quest_battle10.xml
+server actor control,0x0032,SetTarget,enum only,4589,83,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server actor control,0x0034,,no enum match,10,5,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | fire_iv_unlock.xml
+server actor control,0x0035,,no enum match,3,3,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed2.xml | quest_instanced_battle_full6.xml
+server actor control,0x0036,ToggleNameHidden,enum only,189,22,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed3.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server actor control,0x0039,,no enum match,76,42,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | after_login_job_change.xml
+server actor control,0x003A,SetSubTarget,enum only,305,18,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server actor control,0x003C,,no enum match,2,2,quest_instanced_battle_failed.pcap.xml | quest_instanced_battle_failed2.xml
+server actor control,0x0046,,no enum match,5,3,quest_instanced_battle_failed3.xml | quest_instanced_battle_failed2.xml | quest_instanced_battle_full7.xml
+server actor control,0x0047,LimitbreakStart,enum only,12,3,df_sastasha_ramblade_fight_2_unseal.pcap.xml | df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+server actor control,0x0048,LimitbreakPartyStart,enum only,12,3,df_sastasha_ramblade_fight_2_unseal.pcap.xml | df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+server actor control,0x0049,BubbleText,enum only,1,1,df_sastasha_ramblade_fight_2_unseal.pcap.xml
+server actor control,0x0050,DamageEffect,enum only,16,1,full_cap_00001_20160703152231.xml
+server actor control,0x0051,RaiseAnimation,enum only,4,1,quest_instanced_battle_full10(whmhandsofhealing).xml
+server actor control,0x0054,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0059,SetOwnerId,enum only,9,2,full_cap_00001_20160703152231.xml | central_shroud_idling.xml
+server actor control,0x005B,,no enum match,1,1,full_cap_00001_20160703152231.xml
+server actor control,0x0064,DirectorInit,enum only,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0065,DirectorClear,enum only,52,25,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml | quest_instanced_battle_failed2.xml
+server actor control,0x0066,LeveStartAnim,enum only,3,1,full_cap_00001_20160703152231.xml
+server actor control,0x0069,,no enum match,68,23,full_cap_00001_20160703152231.xml | df_bowl_of_embers.xml | df_bowl_of_embers_exit.xml
+server actor control,0x006A,DirectorEObjMod,enum only,170,27,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed3.xml
+server actor control,0x006D,DirectorUpdate,enum only,446,28,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | after_login3.xml
+server actor control,0x006F,,no enum match,5,3,quest_instance_failed_entry2.xml | quest_instanced_battle_full3.xml | quest_instanced_battle_failed_entry.xml
+server actor control,0x0072,RegisterFateActor,enum only,35,10,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | quest_instanced_battle_full4.xml
+server actor control,0x0073,UnregisterFateActor,enum only,27,6,full_cap_00001_20160703152231.xml | quest_instanced_battle_full5.xml | quest_instanced_battle_final_cutscene.xml
+server actor control,0x0074,SetFateState,enum only,1034,49,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_final_cutscene.xml
+server actor control,0x0078,CreateFate,enum only,253,33,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_final_cutscene.xml
+server actor control,0x0079,RemoveFate,enum only,760,33,full_cap_00001_20160703152231.xml | quest_instanced_battle_full9(whmthing).xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x007D,SetFateMotivationNpc,enum only,59,11,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | aether_current_attuning3.xml
+server actor control,0x007E,SetFateObjectiveNpc,enum only,1,1,central_shroud_idling.xml
+server actor control,0x0081,,no enum match,1,1,new_char_siren_gridania.xml
+server actor control,0x0082,SetContentClearFlag,enum only,1,1,full_cap_00001_20160703152231.xml
+server actor control,0x0083,SetContentOpenFlag,enum only,9,9,df_unlock_battle_on_the_big_bridge.xml | df_unlock_dragons_neck.xml | df_unlock_fist_of_the_father.xml
+server actor control,0x0089,,no enum match,1,1,new_char_siren_gridania.xml
+server actor control,0x008A,SetRollbackFlag,enum only,40,18,full_cap_00001_20160703152231.xml | quest_battle.xml | quest_battle15.xml
+server actor control,0x008E,MoveType,enum only,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x008F,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0090,DailyQuestSeed,enum only,3,3,after_login.xml | full_cap_00001_20160703152231.xml | new_char_siren_gridania.xml
+server actor control,0x0093,,no enum match,1,1,full_cap_00001_20160703152231.xml
+server actor control,0x0094,,no enum match,29,12,full_cap_00001_20160703152231.xml | aether_current_attuning3.xml | aether_current_attunement_complete_dravanian_hinterlands.xml
+server actor control,0x0095,,no enum match,1,1,df_guildhest_roulette_hoth_exit.xml
+server actor control,0x009B,SetFateProgress,enum only,52707,86,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_battle8.xml
+server actor control,0x009E,,no enum match,8,8,after_login.xml | after_login2.xml | after_login3.xml
+server actor control,0x00A4,UnlockAetherCurrentMsg,enum only,16,12,full_cap_00001_20160703152231.xml | aether_current_attunement_complete_dravanian_hinterlands.xml | aether_current_attuning.xml
+server actor control,0x00A5,,no enum match,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x00A6,,no enum match,71,41,full_cap_00001_20160703152231.xml | after_login.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x00C8,Appear,enum only,1310,61,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | party_and_friend.xml
+server actor control,0x00CB,OnExecuteTelepo,enum only,16,6,full_cap_00001_20160703152231.xml | party_and_friend.xml | quest_battle8.xml
+server actor control,0x00CC,OnInvitationTelepo,enum only,1,1,party_and_friend.xml
+server actor control,0x00CF,WarpStart,enum only,70,34,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | party_and_friend.xml
+server actor control,0x00D4,ActorDespawnEffect,enum only,674,30,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | party_and_friend.xml
+server actor control,0x00FB,,no enum match,18,9,quest_battle12.xml | quest_battle2.xml | quest_battle8.xml
+server actor control,0x00FD,CompanionUnlock,enum only,92,50,full_cap_00001_20160703152231.xml | quest_instanced_battle_full3.xml | df_register_enter_copperbell.xml
+server actor control,0x00FE,ObtainBarding,enum only,1,1,sleipnir_barding.xml
+server actor control,0x0102,CompanionMsg1,enum only,4,3,full_cap_00001_20160703152231.xml | quest_instanced_battle_full3.xml | regen_unlock.xml
+server actor control,0x0103,CompanionMsg2,enum only,1,1,df_register_enter_copperbell.xml
+server actor control,0x0104,ShowPetHotbar,enum only,79,42,full_cap_00001_20160703152231.xml | quest_instanced_battle_full5.xml | central_shroud_idling.xml
+server actor control,0x0107,,no enum match,13,9,central_shroud_idling.xml | quest_instanced_battle_full5.xml | after_login_job_change.xml
+server actor control,0x0108,,no enum match,4,3,quest_battle5.xml | df_register_enter_copperbell.xml | quest_instanced_battle_full3.xml
+server actor control,0x010A,ActorFadeOut,enum only,37,3,full_cap_00001_20160703152231.xml | fc_accept_application.xml | quest_battle2.xml
+server actor control,0x010B,ActorFadeIn,enum only,23,4,full_cap_00001_20160703152231.xml | assize_unlock.xml | benediction_unlock.xml
+server actor control,0x010E,ToggleCompanion,enum only,8,2,full_cap_00001_20160703152231.xml | after_login_title_set.xml
+server actor control,0x010F,LearnCompanion,enum only,6,6,minion_unlock_komasan.xml | minion_unlock_noko.xml | minion_unlock_shogunyan.xml
+server actor control,0x0110,ActorFateOut1,enum only,44,3,full_cap_00001_20160703152231.xml | quest_instanced_battle_full9(whmthing).xml | central_shroud_idling.xml
+server actor control,0x0112,,no enum match,11,11,after_login.xml | after_login2.xml | after_login3.xml
+server actor control,0x0122,Emote,enum only,65,11,full_cap_00001_20160703152231.xml | emote_quest.xml | emote_unlock_manderville_dance.xml
+server actor control,0x0123,EmoteInterrupt,enum only,11,2,full_cap_00001_20160703152231.xml | quest_battle11.xml
+server actor control,0x0127,SetPose,enum only,1075,37,full_cap_00001_20160703152231.xml | after_login_title_set.xml | central_shroud_idling.xml
+server actor control,0x012C,CraftingUnk,enum only,3868,20,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | after_login_title_set.xml
+server actor control,0x015E,MateriaConvertMsg,enum only,20,1,full_cap_00001_20160703152231.xml
+server actor control,0x0169,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x016F,,no enum match,544,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x017A,,no enum match,345,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x017B,,no enum match,140,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | new_char_siren_gridania.xml
+server actor control,0x0197,PlayActionTimeline,enum only,7,2,full_cap_00001_20160703152231.xml | df_sastasha_ramblade_fight_2_unseal.pcap.xml
+server actor control,0x0199,SetSharedGroupTimelineState,enum only,6,2,df_boss_sealed.xml | df_boss_unsealed_loot.xml
+server actor control,0x019A,,no enum match,7,1,full_cap_00001_20160703152231.xml
+server actor control,0x019D,PlaySharedGroupTimeline,enum only,34,2,df_sastasha_final_fight_exit.xml | full_cap_00001_20160703152231.xml
+server actor control,0x01F4,SetTitle,enum only,5,2,central_shroud_idling.xml | after_login_title_set.xml
+server actor control,0x01F5,,no enum match,5,5,achievement_unlock_hope_enkindled.xml | achievement_unlock_looking_up.xml | achievement_unlock_the_faith_that_drive_us.xml
+server actor control,0x01F6,,no enum match,45,3,target_marking.xml | full_cap_00001_20160703152231.xml | df_sastasha_final_fight_exit.xml
+server actor control,0x01F7,SetHateLetter,enum only,726,43,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+server actor control,0x01F8,SetStatusIcon,enum only,3761,131,full_cap_00001_20160703152231.xml | party_and_friend.xml | central_shroud_idling.xml
+server actor control,0x01F9,LimitBreakGauge,enum only,565,15,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_sastasha_final_fight_exit.xml
+server actor control,0x01FD,LearnTeleport,enum only,2,2,aetheryte_attune_sea_of_clouds_ok_zundu.xml | full_cap_00001_20160703152231.xml
+server actor control,0x01FE,LearnChocoboTaxiStand,enum only,2,2,chocobo_porter_unlock_bigwest_shortstop.xml | full_cap_00001_20160703152231.xml
+server actor control,0x01FF,BeginMapUpdate,enum only,146,66,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | new_char_siren_gridania.xml
+server actor control,0x0200,FinishMapUpdate,enum only,146,66,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | new_char_siren_gridania.xml
+server actor control,0x0203,AchievementComplete,enum only,10,9,full_cap_00001_20160703152231.xml | achievement_unlock_hope_enkindled.xml | achievement_unlock_looking_up.xml
+server actor control,0x0204,SetCutsceneFlag,enum only,14,7,new_char_siren_gridania.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full2.xml
+server actor control,0x0205,LogMsg,enum only,17,12,benediction_unlock.xml | full_cap_00001_20160703152231.xml | fluid_aura_unlock.xml
+server actor control,0x0206,AchievementObtainMsg,enum only,34,16,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0207,,no enum match,557,118,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_sastasha_final_fight_exit.xml
+server actor control,0x0209,SetItemLevel,enum only,86,42,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | after_login_job_change.xml
+server actor control,0x023A,,no enum match,1,1,retainer_summon_gil_view_class.xml
+server actor control,0x023B,,no enum match,1,1,retainer_summon_gil_view_class.xml
+server actor control,0x023D,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x023E,,no enum match,1,1,retainer_summon_gil_view_class.xml
+server actor control,0x0247,,no enum match,18,3,new_char_siren_gridania.xml | after_login.xml | full_cap_00001_20160703152231.xml
+server actor control,0x025F,,no enum match,28,7,quest_instanced_battle_full3.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full.xml
+server actor control,0x0260,SetConfigFlags,enum only,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x02BC,,no enum match,13,7,quest_instanced_battle_full2.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_battle14.xml
+server actor control,0x02BD,,no enum match,7,5,quest_instanced_battle_full10(whmhandsofhealing).xml | df_sastasha_ramblade_fight.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server actor control,0x0320,SetMaxGearSets,enum only,70,42,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0321,GearSetEquipMsg,enum only,6,3,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | after_login_job_change.xml
+server actor control,0x035C,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x035D,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x035E,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x035F,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0360,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0387,SetMountBitmask,enum only,3,3,mount_unlock_enbarr.xml | mount_unlock_midgardsormr.xml | unicorn_mount_unlock.xml
+server actor control,0x038A,,no enum match,9,5,df_bowl_of_embers_exit.xml | df_guildhest_roulette_hoth_exit.xml | df_sastasha_final_fight_exit.xml
+server actor control,0x038B,SetCycleTimes,enum only,8,3,new_char_siren_gridania.xml | after_login.xml | full_cap_00001_20160703152231.xml
+server actor control,0x038C,,no enum match,1,1,chocobo_stable_stable_mandem.xml
+server actor control,0x038D,,no enum match,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x038F,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0390,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0392,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server actor control,0x0393,,no enum match,29,4,full_cap_00001_20160703152231.xml | aether_current_attuning9.xml | chocobo_porter_unlock_bigwest_shortstop.xml
+server actor control,0x0396,ToggleOrchestrionUnlock,enum only,2,2,orc_roll_ild.xml | orchestrion_roll_ink_long_dry_FIRSTHALF.xml
+server actor control,0x039A,,no enum match,1,1,yo-kai_minion_menu.xml
+server actor control,0x0401,,no enum match,1,1,chocobo_stable_stable_mandem.xml
+server actor control,0x040E,,no enum match,2,1,aesthetician_summon_change_appearance.xml
+server actor control,0x04B7,,no enum match,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+client,0x0064,,no zone registration,2,2,new_char_gridania_post_intro_quest.pcap.xml | new_char_party_formation_and_tell.xml
+client,0x0065,Sync,zone registration,3096,193,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+client,0x0066,Login,zone registration,11,11,after_login.xml | after_login2.xml | after_login3.xml
+client,0x0068,,no zone registration,22,22,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+client,0x0069,SetLanguage,zone registration,68,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+client,0x00C9,Invite,zone registration,6,4,party_and_friend.xml | new_char_gridania_post_intro_quest.pcap.xml | new_char_party_formation_and_tell.xml
+client,0x00CA,InviteReply,zone registration,8,5,party_and_friend.xml | fc_accept_application.xml | fc_join.xml
+client,0x00CB,GetCommonlist,zone registration,257,62,party_and_friend.xml | search_default_noname.xml | search_maelstrom_noname.xml
+client,0x00CC,GetCommonlistDetail,zone registration,1,1,view_search_info.xml
+client,0x00CD,SetProfile,zone registration,14,4,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | new_char_gridania_intro_quest.xml
+client,0x00CE,GetProfile,zone registration,31,31,after_login.xml | after_login2.xml | after_login3.xml
+client,0x00CF,GetSearchComment,zone registration,3,3,df_sastasha_ttd_register_ttd_full_cap.xml | examine_self.xml | full_cap_00001_20160703152231.xml
+client,0x00D4,PartyRecruitSearch,no zone registration,45,17,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_update_pt_numbers.xml
+client,0x00D5,GetRecruitSearchList,no zone registration,70,17,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_unlock_the_aetherochemical_research_facility.xml
+client,0x00DA,AddRequestItem,no zone registration,1,1,market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml
+client,0x00DB,RemoveRequestItem,no zone registration,1,1,market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml
+client,0x00DC,PcPartyLeave,zone registration,1,1,party_leave.xml
+client,0x00DD,PcPartyDisband,zone registration,1,1,party_me_disband.xml
+client,0x00DE,PcPartyKick,zone registration,1,1,party_and_friend.xml
+client,0x00DF,PcPartyChangeLeader,zone registration,1,1,party_and_friend.xml
+client,0x00E3,GetBlacklist,zone registration,62,32,after_login.xml | after_login2.xml | after_login3.xml
+client,0x00E4,GetRequestItemList,zone registration,2,1,market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml
+client,0x00E6,FriendlistRemove,zone registration,1,1,party_and_friend.xml
+client,0x00E8,GetPartyRecruitCount,no zone registration,36,10,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_role_waiting_list_29_25_22_21.xml
+client,0x00EB,PcSearch,zone registration,3,3,search_default_name_the.xml | search_default_noname.xml | search_maelstrom_noname.xml
+client,0x00EC,GetFcJoinRequestComment,no zone registration,1,1,fc_accept_application.xml
+client,0x00F6,GetLinkshellList,zone registration,46,33,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | after_login.xml
+client,0x00FC,GetLetterMessage,no zone registration,1,1,delivery_service_open.xml
+client,0x0106,GetRetainerList,no zone registration,1,1,retainer_summon_gil_view_class.xml
+client,0x0117,GetFcStatus,zone registration,66,32,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | df_bowl_of_embers_exit.xml
+client,0x011A,GetFcProfile,zone registration,5,5,df_sastasha_ttd_register_ttd_full_cap.xml | display_company_profile.xml | examine_self.xml
+client,0x011B,GetFcHeader,no zone registration,2,2,fc_accept_application.xml | freecompany_menu_open.xml
+client,0x011D,GetCompanyBoard,no zone registration,1,1,freecompany_topics.xml
+client,0x011E,GetFcHierarchy,no zone registration,60,25,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | df_bowl_of_embers_exit.xml
+client,0x0120,GetFcActivityList,no zone registration,41,2,freecompany_activity.xml | freecompany_topics.xml
+client,0x0122,GetCompanyMotto,no zone registration,1,1,freecompany_info.xml
+client,0x0123,GetFcParams,no zone registration,1,1,freecompany_info.xml
+client,0x0127,GetFcAction,no zone registration,2,2,freecompany_actions.xml | freecompany_topics.xml
+client,0x0129,GetFcMemo,no zone registration,3,2,fc_accept_application.xml | freecompany_menu_open.xml
+client,0x0191,Command,zone registration,3373,153,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+client,0x0194,NewDiscovery,zone registration,21,1,full_cap_00001_20160703152231.xml
+client,0x0196,ActionRequest,zone registration,1938,69,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+client,0x0199,SelectGroundActionRequest,zone registration,1,1,quest_instanced_battle_full10(whmhandsofhealing).xml
+client,0x019A,Move,zone registration,12575,71,full_cap_00001_20160703152231.xml | new_char_gridania_intro_quest.xml | quest_battle4.xml
+client,0x01AE,ClientItemOperation,zone registration,13,7,item_discarding.xml | item_armory_to_inventory.xml | item_armory_to_inventory2.pcap.xml
+client,0x01AF,GearSetEquip,zone registration,6,3,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | after_login_job_change.xml
+client,0x01B4,TreasureCheckCommand,zone registration,4,2,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+client,0x01B5,SelectLootAction,zone registration,14,4,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_boss_unsealed_loot.xml
+client,0x01C2,StartTalkEvent,zone registration,166,71,full_cap_00001_20160703152231.xml | df_sastasha_final_fight_exit.xml | emote_quest.xml
+client,0x01C3,StartEmoteEvent,zone registration,4,2,emote_quest.xml | quest_instanced_battle_full7.xml
+client,0x01C4,StartWithinRangeEvent,zone registration,25,13,full_cap_00001_20160703152231.xml | quest_battle.xml | quest_battle15.xml
+client,0x01C6,StartEnterTerritoryEvent,zone registration,25,24,full_cap_00001_20160703152231.xml | df_bowl_of_embers.xml | df_enter.xml
+client,0x01C9,StartSayEvent,no zone registration,1,1,quest_say_progression_noughts_and_crosses.xml
+client,0x01D7,ReturnEventScene2,zone registration,326,98,full_cap_00001_20160703152231.xml | emote_quest.xml | new_char_gridania_intro_quest.xml
+client,0x01D8,ReturnEventScene4,zone registration,3,2,potd_showslots_reset_progress.xml | chocobo_stable_stable_mandem.xml
+client,0x01D9,ReturnEventScene8,zone registration,4,1,full_cap_00001_20160703152231.xml
+client,0x01DE,ReturnEventScene255,zone registration,4,4,shop_menu_purchase_bat_fang_99.xml | shop_menu_purchase_distilled_water_99.xml | shop_menu_sell_batfang_99.xml
+client,0x01E0,YieldEventScene2,zone registration,17,8,retainer_summon_gil_view_class.xml | aesthetician_summon_change_appearance.xml | full_cap_00001_20160703152231.xml
+client,0x01E4,YieldEventScene32,zone registration,1,1,aesthetician_summon_change_appearance.xml
+client,0x01F9,FindContent,zone registration,3,3,df_bowl_of_embers.xml | df_sastasha_single_enter.xml | full_cap_00001_20160703152231.xml
+client,0x01FB,AcceptContent,zone registration,11,10,df_bowl_of_embers.xml | assize_unlock.xml | df_enter.xml
+client,0x01FC,CancelFindContent,zone registration,1,1,df_leveling_reg_withdrawal_pre-match.xml
+client,0x01FD,Find5Contents,zone registration,3,3,df_sastasha_ttd_register_jip.xml | df_sastasha_ttd_register_ttd_entry_cap3.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+client,0x01FE,FindContentAsRandom,zone registration,4,4,df_enter.xml | df_guildhest_roulette.pcap.xml | df_leveling_reg_withdrawal_pre-match.xml
+client,0x0263,StartLogoutCountdown,zone registration,4,4,after_login2.xml | after_login_job_change.xml | full_cap_00001_20160703152231.xml
+client,0x026E,MVPRequest,no zone registration,3,3,df_guildhest_roulette_hoth_exit.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+client,0x0278,MovePvP,no zone registration,8939,26,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+client,0x02CB,RequestPenalties,zone registration,11,10,df_register_enter_copperbell.xml | df_bowl_of_embers.xml | df_enter.xml
+client,0x02CC,RequestBonus,zone registration,11,10,df_register_enter_copperbell.xml | df_bowl_of_embers.xml | df_enter.xml
+client command,0x0001,DRAWN_SWORD,switch case,178,47,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+client command,0x0002,AUTO_ATTACK,switch case,49,13,full_cap_00001_20160703152231.xml | quest_instanced_battle_full7.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+client command,0x0003,TARGET_DECIDE,switch case,1405,109,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+client command,0x0004,TARGET_ANCHOR,switch case,371,35,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml
+client command,0x0065,CANCEL_MOUNT,switch case,29,4,full_cap_00001_20160703152231.xml | aether_current_attuning9.xml | chocobo_porter_unlock_bigwest_shortstop.xml
+client command,0x0068,REQUEST_STATUS_RESET,switch case,55,13,df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml | quest_instanced_battle_full9(whmthing).xml
+client command,0x00C9,FINISH_LOADING,switch case,75,41,full_cap_00001_20160703152231.xml | df_guildhest_roulette_hoth_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+client command,0x00CA,TELEPO_INQUIRY,switch case,16,6,full_cap_00001_20160703152231.xml | party_and_friend.xml | quest_battle8.xml
+client command,0x00CB,TELEPO_INVITATION_ANSWER,no switch case,1,1,party_and_friend.xml
+client command,0x00CE,WARP_REPLY,no switch case,12,5,full_cap_00001_20160703152231.xml | party_and_friend.xml | df_guildhest_roulette_hoth_exit.xml
+client command,0x012C,INSPECT,switch case,4,4,df_sastasha_ttd_register_ttd_full_cap.xml | examine_self.xml | full_cap_00001_20160703152231.xml
+client command,0x012D,MARKING,switch case,15,1,target_marking.xml
+client command,0x012E,ACTIVE_TITLE,switch case,5,2,central_shroud_idling.xml | after_login_title_set.xml
+client command,0x012F,TITLE_LIST,switch case,3,3,after_login_title_set.xml | after_login_title_set2.xml | central_shroud_idling.xml
+client command,0x0132,NAME,no switch case,4,2,central_shroud_idling.xml | full_cap_00001_20160703152231.xml
+client command,0x0133,SET_HOWTO,switch case,10,4,new_char_gridania_intro_quest.xml | new_char_gridania_post_intro_quest.pcap.xml | new_char_party_formation_and_tell.xml
+client command,0x0134,SET_CUTSCENE,switch case,21,8,full_cap_00001_20160703152231.xml | new_char_siren_gridania.xml | quest_instanced_battle_full2.xml
+client command,0x0135,PHYSICAL_BONUS,no switch case,2,2,point_reallocation.xml | point_reallocation2.xml
+client command,0x01BE,,no switch case,5,3,central_shroud_idling.xml | after_login_job_change.xml | whm_unlock.xml
+client command,0x01F4,EMOTE,switch case,6,3,emote_quest.xml | emote_unlock_manderville_dance.xml | quest_instanced_battle_full7.xml
+client command,0x01FA,POSE_EMOTE_WORK,switch case,227,85,central_shroud_idling.xml | quest_instanced_battle_full10(whmhandsofhealing).xml | quest_instanced_battle_full8(blizziv).xml
+client command,0x01FB,POSE_EMOTE_CANCEL,switch case,59,31,quest_instanced_battle_full10(whmhandsofhealing).xml | df_register_enter_copperbell.xml | quest_instanced_battle_full8(blizziv).xml
+client command,0x02BF,PACKET_COMMOND_JOURNAL_CONFIG,no switch case,2,2,full_cap_00001_20160703152231.xml | quest_cure2.xml
+client command,0x0321,DIRECTOR_INIT_RETURN,switch case,22,22,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+client command,0x0328,EVENT_HANDLER,switch case,406,23,full_cap_00001_20160703152231.xml | after_login3.xml | quest_instanced_battle_full3.xml
+client command,0x032A,FATE_INIT_RETURN,switch case,254,33,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_final_cutscene.xml
+client command,0x032C,FATE_SYNC_CONTEXT_WORK,switch case,1,1,full_cap_00001_20160703152231.xml
+client command,0x032E,FATE_INIT_CHARACTER_RETURN,switch case,48,9,full_cap_00001_20160703152231.xml | quest_instanced_battle_full2.xml | quest_instanced_battle_full4.xml
+client command,0x0330,,no switch case,73,39,full_cap_00001_20160703152231.xml | df_guildhest_roulette_hoth_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+client command,0x0450,HOUSING_UNLOCK_HOUSE,no switch case,7,7,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+client command,0x0452,HOUSING_GET_PROFILE,switch case,1,1,freecompany_display_estate_profile.xml
+client command,0x045A,HOUSING_UNPLACE,no switch case,1,1,freecompany_info.xml
+client command,0x0465,HOUSING_GET_PERSONAL_ROOM_PROFILE,no switch case,1,1,chocobo_stable_chocobo_list.xml
+client command,0x0642,REPAIR_STORAGE_GROUP,switch case,1,1,full_cap_00001_20160703152231.xml
+client command,0x06A4,BUDDY_ACTION,no switch case,3,3,df_register_enter_copperbell.xml | quest_battle5.xml | quest_instanced_battle_full3.xml
+client command,0x232B,,no switch case,1,1,yo-kai_minion_menu.xml
+server,0x0064,,no enum match,3,2,new_char_party_formation_and_tell.xml | new_char_gridania_post_intro_quest.pcap.xml
+server,0x0065,SyncReply,enum only,29,20,freecompany_display_company_profile.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml
+server,0x0066,LoginReply,enum only,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x0069,RegionInfo,enum only,44,22,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+server,0x006A,MoveTerritory,enum only,15,4,full_cap_00001_20160703152231.xml | new_char_gridania_post_intro_quest.pcap.xml | quest_instanced_battle_final_cutscene.xml
+server,0x006B,MoveInstance,enum only,44,29,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml
+server,0x006C,,no enum match,16,16,df_bowl_of_embers.xml | df_sastasha_single_enter.xml | full_cap_00001_20160703152231.xml
+server,0x006D,,no enum match,23,23,assize_unlock.xml | df_bowl_of_embers.xml | df_enter.xml
+server,0x006F,,no enum match,24,23,df_bowl_of_embers.xml | assize_unlock.xml | df_enter.xml
+server,0x0070,,no enum match,1,1,df_leveling_reg_withdrawal_pre-match.xml
+server,0x0071,,no enum match,21,21,df_bowl_of_embers_exit.xml | df_guildhest_roulette_hoth_exit.xml | df_sastasha_final_fight_exit.xml
+server,0x0074,,no enum match,3,3,df_sastasha_ttd_register_jip.xml | df_sastasha_ttd_register_ttd_entry_cap3.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0076,,no enum match,4,4,df_enter.xml | df_guildhest_roulette.pcap.xml | df_leveling_reg_withdrawal_pre-match.xml
+server,0x007B,,no enum match,2,2,after_login2.xml | after_login_job_change.xml
+server,0x00C9,InviteResult,enum only,6,4,party_and_friend.xml | new_char_gridania_post_intro_quest.pcap.xml | new_char_party_formation_and_tell.xml
+server,0x00CA,InviteReplyResult,enum only,7,4,party_and_friend.xml | fc_join.xml | party_decline.xml
+server,0x00CB,InviteUpdate,enum only,16,9,party_and_friend.xml | central_shroud_idling.xml | fc_accept_application.xml
+server,0x00CC,GetCommonlistResult,enum only,252,62,party_and_friend.xml | search_default_noname.xml | search_maelstrom_noname.xml
+server,0x00CD,GetCommonlistDetailResult,enum only,1,1,view_search_info.xml
+server,0x00CE,SetProfileResult,enum only,14,4,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | new_char_gridania_intro_quest.xml
+server,0x00CF,GetProfileResult,enum only,31,31,after_login.xml | after_login2.xml | after_login3.xml
+server,0x00D0,GetSearchCommentResult,enum only,3,3,df_sastasha_ttd_register_ttd_full_cap.xml | examine_self.xml | full_cap_00001_20160703152231.xml
+server,0x00D4,SendLoginMessage,enum only,40,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x00D5,UpdateOnlineStatus,enum only,741,128,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full3.xml
+server,0x00D6,PartyRecruitResult,enum only,81,20,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_role_waiting_list_29_25_22_21.xml
+server,0x00D7,GetRecruitSearchListResult,enum only,70,17,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_unlock_the_aetherochemical_research_facility.xml
+server,0x00D9,RequestItemResult,enum only,2,1,market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml
+server,0x00DB,GetFcJoinRequestCommentResult,enum only,1,1,fc_accept_application.xml
+server,0x00DD,PcPartyUpdate,enum only,86,43,full_cap_00001_20160703152231.xml | party_and_friend.xml | df_bowl_of_embers_exit.xml
+server,0x00E3,GetBlacklistResult,enum only,61,32,after_login.xml | after_login2.xml | after_login3.xml
+server,0x00E6,FriendlistRemoveResult,enum only,1,1,party_and_friend.xml
+server,0x00EB,PcSearchResult,enum only,3,3,search_default_name_the.xml | search_default_noname.xml | search_maelstrom_noname.xml
+server,0x00F1,GetLinkshellListResult,enum only,46,33,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | after_login.xml
+server,0x00FB,GetLetterMessageResult,enum only,1,1,delivery_service_open.xml
+server,0x00FD,GetLetterStatusResult,enum only,55,38,new_char_siren_gridania.xml | df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+server,0x0106,GetRetainerListResult,enum only,1,1,retainer_summon_gil_view_class.xml
+server,0x010B,MarketRetainerUpdate,enum only,2,1,retainer_summon_gil_view_class.xml
+server,0x010C,CatalogSearchResult,enum only,2,1,market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml
+server,0x010E,FreeCompanyResult,enum only,46,29,full_cap_00001_20160703152231.xml | freecompany_display_company_profile.xml | df_guildhest_roulette_hoth_exit.xml
+server,0x010F,GetFcStatusResult,enum only,66,32,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | df_bowl_of_embers_exit.xml
+server,0x0111,GetFcProfileResult,enum only,5,5,df_sastasha_ttd_register_ttd_full_cap.xml | display_company_profile.xml | examine_self.xml
+server,0x0112,GetFcHeaderResult,enum only,2,2,fc_accept_application.xml | freecompany_menu_open.xml
+server,0x0113,GetCompanyBoardResult,enum only,1,1,freecompany_topics.xml
+server,0x0114,GetFcHierarchyResult,enum only,55,23,full_cap_00001_20160703152231.xml | quest_instanced_battle_final_cutscene.xml | df_bowl_of_embers_exit.xml
+server,0x0115,GetFcActivityListResult,enum only,41,2,freecompany_activity.xml | freecompany_topics.xml
+server,0x0116,GetFcHierarchyLiteResult,enum only,3,2,freecompany_display_company_profile.xml | fc_accept_application.xml
+server,0x0117,GetCompanyMottoResult,enum only,1,1,freecompany_info.xml
+server,0x0118,GetFcParamsResult,enum only,1,1,freecompany_info.xml
+server,0x0119,GetFcActionResult,enum only,2,2,freecompany_actions.xml | freecompany_topics.xml
+server,0x011A,GetFcMemoResult,enum only,3,2,fc_accept_application.xml | freecompany_menu_open.xml
+server,0x0140,HudParam,enum only,12494,96,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x0141,ActionIntegrity,enum only,18512,77,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full9(whmthing).xml
+server,0x0142,Order,enum only,33505,150,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server,0x0143,OrderMySelf,enum only,63467,199,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0144,OrderTarget,enum only,5004,84,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server,0x0145,Resting,enum only,13518,108,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server,0x0146,ActionResult1,enum only,13905,103,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full9(whmthing).xml
+server,0x0147,ActionResult,enum only,985,33,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed3.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0148,Status,enum only,86,42,full_cap_00001_20160703152231.xml | after_login.xml | after_login2.xml
+server,0x0149,FreeCompany,enum only,2,2,after_login_title_set.xml | fc_join.xml
+server,0x014A,RecastGroup,enum only,84,42,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | after_login_job_change.xml
+server,0x014C,PartyPos,enum only,847,59,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_sastasha_final_fight_exit.xml
+server,0x014F,GrandCompany,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0150,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0151,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0153,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0154,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0156,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0157,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0159,,no enum match,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x015A,,no enum match,11,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0190,Create,enum only,5870,105,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0191,Delete,enum only,3989,98,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0192,ActorMove,enum only,150194,127,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0193,Transfer,enum only,9,4,quest_instanced_battle_full6.xml | quest_instanced_battle_full5.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x0194,Warp,enum only,260,14,full_cap_00001_20160703152231.xml | party_and_friend.xml | df_guildhest_roulette_hoth_exit.xml
+server,0x0196,RequestCast,enum only,4993,80,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server,0x0199,UpdateParty,enum only,86,43,full_cap_00001_20160703152231.xml | party_and_friend.xml | df_bowl_of_embers_exit.xml
+server,0x019A,InitZone,enum only,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x019B,HateList,enum only,6054,45,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server,0x019C,HaterList,enum only,3463,40,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server,0x019D,CreateObject,enum only,1011,44,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_bowl_of_embers_exit.xml
+server,0x019E,DeleteObject,enum only,438,18,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_final_cutscene.xml
+server,0x019F,PlayerStatusUpdate,enum only,1673,79,full_cap_00001_20160703152231.xml | quest_instanced_battle_full8(blizziv).xml | quest_instanced_battle_failed3.xml
+server,0x01A0,PlayerStatus,enum only,11,11,after_login.xml | after_login2.xml | after_login3.xml
+server,0x01A1,BaseParam,enum only,617,72,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed3.xml
+server,0x01A2,FirstAttack,enum only,1198,53,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | central_shroud_idling.xml
+server,0x01A3,Condition,enum only,4053,139,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full10(whmhandsofhealing).xml
+server,0x01A4,ChangeClass,enum only,16,12,central_shroud_idling.xml | after_login_job_change.xml | after_login.xml
+server,0x01A5,Equip,enum only,199,15,full_cap_00001_20160703152231.xml | df_register_enter_copperbell.xml | central_shroud_idling.xml
+server,0x01A6,Inspect,enum only,4,4,df_sastasha_ttd_register_ttd_full_cap.xml | examine_self.xml | full_cap_00001_20160703152231.xml
+server,0x01A7,Name,enum only,4,2,central_shroud_idling.xml | full_cap_00001_20160703152231.xml
+server,0x01AA,RetainerList,enum only,1,1,retainer_summon_gil_view_class.xml
+server,0x01AB,RetainerData,enum only,8,1,retainer_summon_gil_view_class.xml
+server,0x01AC,MarketPriceHeader,enum only,3,1,retainer_summon_gil_view_class.xml
+server,0x01AD,MarketPrice,enum only,33,1,retainer_summon_gil_view_class.xml
+server,0x01AF,NormalItem,enum only,17683,41,full_cap_00001_20160703152231.xml | quest_instanced_battle_failed.pcap.xml | quest_instanced_battle_final_cutscene.xml
+server,0x01B0,ItemSize,enum only,1535,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x01B1,ItemOperationBatch,enum only,113,69,full_cap_00001_20160703152231.xml | item_discarding.xml | quest_instanced_battle_full8(blizziv).xml
+server,0x01B2,ItemOperation,enum only,318,69,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | new_char_siren_gridania.xml
+server,0x01B3,GilItem,enum only,831,41,full_cap_00001_20160703152231.xml | quest_instanced_battle_full10(whmhandsofhealing).xml | quest_instanced_battle_full9(whmthing).xml
+server,0x01B4,TradeCommand,enum only,3,3,aether_current_attunement_complete_dravanian_hinterlands.xml | df_unlock_fist_of_the_father.xml | holy_unlock.xml
+server,0x01B5,ItemMessage,enum only,123,70,full_cap_00001_20160703152231.xml | item_discarding.xml | benediction_unlock.xml
+server,0x01B6,UpdateItem,enum only,4046,88,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_full8(blizziv).xml
+server,0x01B8,OpenTreasure,enum only,16,6,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | df_boss_unsealed_loot.xml
+server,0x01B9,LootRight,enum only,16,6,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_boss_unsealed_loot.xml
+server,0x01BA,LootActionResult,enum only,14,4,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_boss_unsealed_loot.xml
+server,0x01BB,GameLog,enum only,154,5,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | df_sastasha_final_fight_exit.xml
+server,0x01BE,LootItems,enum only,13,6,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | df_boss_unsealed_loot.xml
+server,0x01BF,CreateTreasure,enum only,27,6,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_boss_unsealed_loot.xml
+server,0x01C0,TreasureFadeOut,enum only,13,3,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | df_sastasha_final_fight_exit.xml
+server,0x01C1,MonsterNoteCategory,enum only,828,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x01C3,EventPlay2,enum only,296,82,full_cap_00001_20160703152231.xml | emote_quest.xml | new_char_gridania_intro_quest.xml
+server,0x01C4,EventPlay4,enum only,6,3,df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+server,0x01C5,EventPlay8,enum only,10,10,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+server,0x01C7,EventPlay32,enum only,2,2,shop_menu_purchase_bat_fang_99.xml | shop_menu_purchase_distilled_water_99.xml
+server,0x01CA,EventPlay255,enum only,7,7,shop_menu.xml | shop_menu_itemlist.xml | shop_menu_itemlist2.xml
+server,0x01CC,PushEventState,enum only,268,92,full_cap_00001_20160703152231.xml | emote_quest.xml | quest_instanced_battle_full3.xml
+server,0x01CD,PopEventState,enum only,286,107,full_cap_00001_20160703152231.xml | emote_quest.xml | quest_instanced_battle_full3.xml
+server,0x01D8,ResumeEventScene2,enum only,11,4,retainer_summon_gil_view_class.xml | aesthetician_summon_change_appearance.xml | df_guildhest_roulette_hoth_exit.xml
+server,0x01D9,ResumeEventScene4,enum only,1,1,retainer_summon_gil_view_class.xml
+server,0x01DA,ResumeEventScene8,enum only,3,3,chocobo_stable_chocobo_list.xml | chocobo_stable_clean_must_possess_broom.xml | chocobo_stable_stable_mandem.xml
+server,0x01DB,ResumeEventScene16,enum only,3,1,full_cap_00001_20160703152231.xml
+server,0x01E0,Quests,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x01E1,Quest,enum only,139,71,full_cap_00001_20160703152231.xml | emote_quest.xml | quest_battle12.xml
+server,0x01E2,QuestCompleteFlags,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x01E3,QuestCompleteFlag,enum only,30,26,full_cap_00001_20160703152231.xml | achievement_unlock_hope_enkindled.xml | achievement_unlock_looking_up.xml
+server,0x01E4,Guildleves,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x01E6,LeveCompleteFlags,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x01E9,Notice2,enum only,77,46,full_cap_00001_20160703152231.xml | emote_quest.xml | quest_battle8.xml
+server,0x01EA,Notice4,enum only,3,3,disappearing_npc.xml | disappearing_npc2.xml | disappearing_npc3.xml
+server,0x01EE,Tracking,enum only,50,36,full_cap_00001_20160703152231.xml | new_char_gridania_intro_quest.xml | emote_quest.xml
+server,0x01EF,IsMarket,enum only,3,1,retainer_summon_gil_view_class.xml
+server,0x01F0,LegacyQuestCompleteFlags,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x0200,Mount,enum only,1151,25,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_full9(whmthing).xml
+server,0x0226,Director,enum only,137,27,quest_instanced_battle_full10(whmhandsofhealing).xml | quest_instanced_battle_full8(blizziv).xml | quest_instanced_battle_failed3.xml
+server,0x0259,EventLogMessage2,enum only,153,46,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_sastasha_final_fight_exit.xml
+server,0x025A,EventLogMessage4,enum only,6,6,cure_ii_unlock.xml | fluid_aura_unlock.xml | shop_menu_purchase_bat_fang_99.xml
+server,0x0263,BattleTalk2,enum only,97,14,quest_instanced_battle_full10(whmhandsofhealing).xml | quest_instanced_battle_failed3.xml | quest_instanced_battle_full5.xml
+server,0x026D,MapMarker2,enum only,16,7,new_char_siren_gridania.xml | full_cap_00001_20160703152231.xml | new_char_gridania_intro_quest.xml
+server,0x026E,MapMarker4,enum only,3,3,aether_current_attunement_complete_dravanian_hinterlands.xml | emote_unlock_manderville_dance.xml | full_cap_00001_20160703152231.xml
+server,0x026F,MapMarker8,enum only,10,9,quest_instanced_battle_full7.xml | achievement_unlock_hope_enkindled.xml | achievement_unlock_the_faith_that_drive_us.xml
+server,0x0270,MapMarker16,enum only,51,28,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | after_login.xml
+server,0x0271,MapMarker32,enum only,14,9,full_cap_00001_20160703152231.xml | aero_iii_unlock.xml | assize_unlock.xml
+server,0x0272,MapMarker64,enum only,2,2,asylum_unlock.xml | quest_instanced_battle_full9(whmthing).xml
+server,0x028A,WeatherId,enum only,19,9,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_full3.xml
+server,0x028B,TitleList,enum only,3,3,after_login_title_set.xml | after_login_title_set2.xml | central_shroud_idling.xml
+server,0x028C,DiscoveryReply,enum only,21,1,full_cap_00001_20160703152231.xml
+server,0x02C6,Config,enum only,75,5,full_cap_00001_20160703152231.xml | after_login_title_set.xml | central_shroud_idling.xml
+server,0x02D0,NpcYell,enum only,52,12,df_sastasha_ramblade_fight.xml | quest_instanced_battle_failed3.xml | df_sastasha_ramblade_fight_2.pcap.xml
+server,0x02D1,SwapSystem,enum only,2,2,df_sastasha_ramblade_fight.xml | df_sastasha_ramblade_fight_2_unseal.pcap.xml
+server,0x02D3,LootResult,enum only,37,3,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | df_sastasha_final_fight_exit.xml
+server,0x02D5,FateSyncLimitTime,enum only,302,34,full_cap_00001_20160703152231.xml | central_shroud_idling.xml | quest_instanced_battle_full2.xml
+server,0x02D6,EnableLogout,enum only,3,3,central_shroud_idling.xml | full_cap_00001_20160703152231.xml | new_char_siren_gridania.xml
+server,0x02D7,LogMessage,enum only,10,10,df_bowl_of_embers.xml | df_enter.xml | df_guildhest_roulette.pcap.xml
+server,0x02D9,FateContextWork,enum only,1,1,full_cap_00001_20160703152231.xml
+server,0x02DA,FateActiveRange,enum only,293,2,full_cap_00001_20160703152231.xml | quest_battle7.pcap.xml
+server,0x02DB,UpdateFindContent,enum only,24,12,df_bowl_of_embers.xml | full_cap_00001_20160703152231.xml | df_enter.xml
+server,0x02DE,NotifyFindContentStatus,enum only,60,14,full_cap_00001_20160703152231.xml | df_bowl_of_embers.xml | df_sastasha_single_enter.xml
+server,0x02E1,ResponsePenalties,enum only,11,10,df_register_enter_copperbell.xml | df_bowl_of_embers.xml | df_enter.xml
+server,0x02E2,ContentClearFlags,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x02E3,ContentAttainFlags,enum only,10,10,after_login.xml | after_login2.xml | after_login3.xml
+server,0x02E4,UpdateContent,enum only,42,28,df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml | df_bowl_of_embers.xml
+server,0x02E7,CancelLogoutCountdown,enum only,823,50,quest_instanced_battle_full8(blizziv).xml | quest_instanced_battle_full7.xml | full_cap_00001_20160703152231.xml
+server,0x02EC,HouseList,enum only,4,4,df_bowl_of_embers_exit.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_jip_exit.pcap.xml
+server,0x02EE,YardObjectList,enum only,8,4,df_bowl_of_embers_exit.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_jip_exit.pcap.xml
+server,0x02EF,,no enum match,164,30,df_bowl_of_embers.xml | full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml
+server,0x02F3,HousingProfile,enum only,1,1,freecompany_display_estate_profile.xml
+server,0x02F4,HousingHouseName,enum only,1,1,freecompany_info.xml
+server,0x02F6,CharaHousingLandData,enum only,2,2,chocobo_stable_stable_mandem.xml | fc_join.xml
+server,0x02F7,CharaHousing,enum only,69,41,full_cap_00001_20160703152231.xml | df_sastasha_ttd_register_ttd_full_cap.xml | quest_instanced_battle_failed.pcap.xml
+server,0x0306,MIPMemberList,enum only,3,3,df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_ttd_full_cap.xml | full_cap_00001_20160703152231.xml
+server,0x0308,HousingGetHouseBuddyStableListResult,enum only,1,1,chocobo_stable_chocobo_list.xml
+server,0x0311,ContentBonus,enum only,11,10,df_register_enter_copperbell.xml | df_bowl_of_embers.xml | df_enter.xml
+server,0x0320,DailyQuests,enum only,14,12,after_login.xml | new_char_siren_gridania.xml | after_login2.xml
+server,0x0322,QuestRepeatFlags,enum only,11,11,after_login.xml | after_login2.xml | after_login3.xml
+server,0x032D,HousingCombinedObjectStatus,enum only,152,4,df_bowl_of_embers_exit.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_jip_exit.pcap.xml
+server,0x032E,HouseBuddyModelData,enum only,2,1,chocobo_stable_stable_mandem.xml
+server,0x032F,,no enum match,4,4,df_bowl_of_embers_exit.xml | df_sastasha_final_fight_exit.xml | df_sastasha_ttd_register_jip_exit.pcap.xml
+server,0x0339,FinishContentMatchToClient,enum only,11,9,df_bowl_of_embers.xml | full_cap_00001_20160703152231.xml | df_enter.xml
+server,0x033E,UnMountLink,enum only,2,1,full_cap_00001_20160703152231.xml
+server,0x035A,,no enum match,2,1,potd_showslots_reset_progress.xml

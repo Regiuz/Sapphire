@@ -1,0 +1,359 @@
+territory,director_low16,layout,name_id,base_id,level,max_hp,battalion,spawn_flag,creates,matched_defeats,action_result_ids_and_counts,source_linked_exp_and_bonus,matching_timeline_and_hp,capture_stems
+157,0,3725388,38,1037,15,1068,4,0,1,0,,,,df_sastasha_single_enter
+157,0,3725388,38,1037,15,1068,4,3,1,0,872 x3,,,df_sastasha_ttd_register_jip
+157,0,3725390,38,1037,15,1068,4,0,1,0,,,,df_sastasha_single_enter
+157,0,3725390,38,1037,15,1068,4,3,1,0,872 x2,,,df_sastasha_ttd_register_jip
+157,0,3725392,38,1037,15,1068,4,0,2,0,,,,df_sastasha_single_enter | df_sastasha_ttd_register_jip
+157,0,3725423,38,1037,15,1068,4,0,2,0,,,,df_sastasha_single_enter | df_sastasha_ttd_register_jip
+157,0,3725425,38,1037,15,1068,4,0,2,0,,,,df_sastasha_single_enter | df_sastasha_ttd_register_jip
+157,0,3725818,1210,1038,15,1068,4,0,2,0,,,,df_sastasha_single_enter | df_sastasha_ttd_register_jip
+157,0,3726787,38,1037,15,1068,4,0,2,0,,,,df_sastasha_single_enter | df_sastasha_ttd_register_jip
+157,0,3978786,346,985,15,1172,4,0,2,0,,,,df_sastasha_ramblade_fight_2 | df_sastasha_ramblade_fight_2_unseal
+157,0,3978792,342,987,15,1068,4,0,1,0,,,,df_sastasha_ramblade_fight_2_unseal
+157,0,4106638,1205,1066,15,1068,4,0,2,0,,,,df_sastasha_ramblade_fight
+157,0,4125434,1205,1065,15,319,4,0,1,0,,,,df_sastasha_ramblade_fight_2_unseal
+157,4,3978771,1206,417,15,5869,4,0,1,1,556 x2 722 x6 834 x3 871 x21,7332(+120%),Denn(5869),df_sastasha_final_fight_exit
+157,4,3981887,342,1006,15,1068,4,0,1,0,,,Madison(905),df_boss_unsealed_loot
+157,4,3981888,342,1006,15,1068,4,0,1,0,,,Madison(905),df_boss_unsealed_loot
+157,4,3988325,1382,413,15,4785,4,0,1,0,,,Madison(4785),df_boss_unsealed_loot
+157,4,4035011,1204,411,15,3828,4,3,1,0,870 x5,,Chopper(3828),df_boss_sealed
+157,4,4192074,108,1436,1,1320,4,8,1,0,,,Madison(1320),df_boss_unsealed_loot
+161,0,4023381,631,1396,17,1239,4,0,2,0,,,,df_register_enter_copperbell
+161,0,4023431,631,1396,17,1239,4,0,1,0,,,,df_register_enter_copperbell
+161,3,4021731,631,1396,17,1239,4,0,1,0,,,Gatekeepers(320),df_register_enter_copperbell
+161,3,4021732,629,1395,17,1239,4,0,1,0,,,Gatekeepers(320),df_register_enter_copperbell
+161,3,4021733,629,1395,17,1239,4,0,1,0,,,Gatekeepers(320),df_register_enter_copperbell
+164,0,2372233,143,1346,16,1155,4,0,4,1,722 x3 871 x9,1041(+170%),,df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,2372238,143,1346,16,1155,4,0,1,1,722 x1 871 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2372239,143,1346,16,1155,4,0,1,1,722 x3 871 x8,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2372249,147,1352,16,1155,4,0,4,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,2372328,145,1348,16,1155,4,0,3,1,370 x1 872 x5,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,2372348,145,1348,16,1155,4,0,1,1,370 x2 872 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2372998,111,1350,16,1155,4,0,1,1,870 x6,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2372999,111,1350,16,1155,4,0,1,1,870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373649,144,1347,16,1155,4,0,3,1,968 x18,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373653,111,1350,16,1155,4,0,1,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373657,146,1349,16,1155,4,0,3,1,872 x14,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373663,144,1347,16,1155,4,0,3,1,968 x10,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373664,143,1346,16,1155,4,0,6,1,722 x1 871 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373676,147,1352,16,1155,4,0,7,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373677,147,1352,16,1155,4,0,7,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,2373715,284,1351,16,1155,4,0,3,1,387 x3 870 x8,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2380805,146,1349,16,1155,4,0,3,1,872 x10,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,2380810,146,1349,16,1155,4,0,3,1,872 x9,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,2380906,111,1350,16,1155,4,0,1,1,870 x14,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2380915,111,1350,16,1155,4,0,1,1,870 x12,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,2380939,284,1351,16,1155,4,0,2,1,387 x3 870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174607,143,1346,16,1155,4,0,3,1,722 x2 871 x5,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,4174608,143,1346,16,1155,4,0,3,1,722 x3 871 x9,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,4174609,143,1346,16,1155,4,0,4,1,722 x2 871 x6,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,4174646,147,1352,16,1155,4,0,1,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174678,1271,1388,16,1155,4,0,2,1,720 x1 870 x3,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174715,284,1351,16,1155,4,0,2,1,387 x1 870 x4,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174716,284,1351,16,1155,4,0,2,1,387 x3 870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174717,284,1351,16,1155,4,0,2,1,387 x2 870 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4174720,1271,1388,16,1155,4,0,3,1,720 x3 870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217124,146,1349,16,1155,4,0,3,1,872 x5,1041(+170%),,df_enter | df_sastasha_ttd_register_ttd_entry_cap3 | df_sastasha_ttd_register_ttd_full_cap
+164,0,4217125,145,1348,16,1155,4,0,1,1,370 x3 872 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217126,147,1352,16,1155,4,0,7,0,,,,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217128,1271,1388,16,1155,4,0,4,1,720 x3 870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217129,111,1350,16,1155,4,0,1,1,870 x6,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217130,145,1348,16,1155,4,0,2,1,370 x2 872 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217131,145,1348,16,1155,4,0,3,1,370 x4 872 x11,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217134,284,1351,16,1155,4,0,1,1,387 x3 870 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217140,146,1349,16,1155,4,0,3,1,872 x9,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217141,146,1349,16,1155,4,0,3,1,872 x5,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217142,144,1347,16,1155,4,0,2,1,968 x8,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217143,1271,1388,16,1155,4,0,2,1,720 x3 870 x7,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,0,4217144,144,1347,16,1155,4,0,7,1,968 x15,1041(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,2,1332316,73,76,16,6329,4,0,1,1,971 x33 987 x1 988 x5,5449(+135%),Galvanth(6329),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334952,79,82,16,516,4,0,1,1,966 x5,166(+170%),RitualOne(516),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334953,109,1345,16,577,4,0,1,1,967 x6,1041(+170%),RitualOne(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334954,109,1345,16,577,4,0,1,1,967 x5,1041(+170%),RitualOne(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334955,79,83,16,516,4,0,1,1,966 x6,166(+170%),RitualTwo(516),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334956,109,1345,16,577,4,0,1,1,967 x8,1041(+170%),RitualTwo(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334957,109,1345,16,577,4,0,1,1,967 x10,1041(+170%),RitualTwo(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334959,109,1345,16,577,4,0,1,1,967 x6,1041(+170%),RitualTwo(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334960,119,137,16,516,4,0,1,1,966 x5,166(+170%),RitualThree(516),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334961,109,1345,16,577,4,0,1,1,967 x9,1041(+170%),RitualThree(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334962,109,1345,16,577,4,0,1,1,967 x10,1041(+170%),RitualThree(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334963,109,1345,16,577,4,0,1,1,967 x11,1041(+170%),RitualThree(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334965,109,1345,16,577,4,0,1,1,967 x7,1041(+170%),RitualThree(577),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334967,110,126,16,172,4,3,1,1,341 x2 870 x5,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334968,110,126,16,172,4,3,1,1,341 x2 870 x6,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334969,110,126,16,172,4,3,1,1,341 x2 870 x5,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334970,110,126,16,172,4,3,1,1,341 x3 870 x9,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334975,111,127,16,172,4,3,1,1,870 x6,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,1334976,111,127,16,172,4,3,1,1,870 x6,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,2029064,456,125,16,516,4,3,3,3,,166(+170%),Galvanth(516),df_sastasha_ttd_register_ttd_full_cap
+164,2,2029065,456,125,16,516,4,3,1,1,,166(+170%),,df_sastasha_ttd_register_ttd_full_cap
+164,2,2029118,111,127,16,172,4,3,1,1,870 x8,166(+170%),Galvanth(172),df_sastasha_ttd_register_ttd_full_cap
+164,2,2373665,1271,1388,16,1155,4,0,1,1,720 x1 870 x5,1041(+170%),Rosary(1155),df_sastasha_ttd_register_ttd_full_cap
+164,2,2373666,143,1346,16,1155,4,0,1,1,722 x4 871 x11,1041(+170%),Rosary(1155),df_sastasha_ttd_register_ttd_full_cap
+164,2,2373667,144,1347,16,1155,4,0,1,1,968 x16,1041(+170%),Rosary(1155),df_sastasha_ttd_register_ttd_full_cap
+164,2,2380947,144,1347,16,1155,4,0,1,1,968 x19,1041(+170%),Rosary(1155),df_sastasha_ttd_register_ttd_full_cap
+164,2,3859972,455,567,16,4128,4,3,1,1,430 x2 870 x11 911 x1 912 x1,2080(+170%),RitualOne(4128),df_sastasha_ttd_register_ttd_full_cap
+164,2,3859980,455,567,16,4128,4,3,1,1,430 x1 870 x13 911 x3 912 x1,2080(+170%),RitualTwo(4128),df_sastasha_ttd_register_ttd_full_cap
+164,2,3859984,455,567,16,4128,4,3,1,1,430 x2 870 x12 911 x1 912 x1,2080(+170%),RitualThree(4128),df_sastasha_ttd_register_ttd_full_cap
+192,10006,2083867,83,145,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,2083868,83,145,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,2083870,83,145,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,2083876,83,145,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804020,52,519,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804021,52,519,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804023,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804024,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804030,84,595,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804031,84,148,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804032,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804049,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804050,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804053,84,595,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804069,84,595,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+192,10006,3804079,122,146,20,445,4,0,1,0,,,,df_guildhest_roulette.pcap
+202,20001,4126276,1185,207,20,13884,4,0,1,0,,,IfritNormal(13884),df_bowl_of_embers
+202,20001,4126284,1185,401,20,445,4,8,20,0,,,IfritNormal(100),df_bowl_of_embers
+234,16,3875540,142,298,15,606,4,3,1,1,321 x4 872 x12,,TrialbyWater(0),quest_instanced_battle_full2
+234,16,3879109,142,298,15,606,4,3,1,1,321 x3 872 x9,225(+170%),TrialbyWater(0),quest_instanced_battle_full2
+234,16,3905947,142,298,15,606,4,3,1,1,321 x5 872 x15,225(+170%),,quest_instanced_battle_full2
+234,16,3905948,142,298,15,606,4,3,1,1,321 x2 872 x6,,,quest_instanced_battle_full2
+234,16,3905949,622,1423,15,1244,0,1,1,0,866 x12 871 x30,,,quest_instanced_battle_full2
+234,16,3914511,621,1422,15,995,0,1,1,0,97 x4 98 x7 100 x2 101 x1 103 x4 873 x22,,,quest_instanced_battle_full2
+234,16,4263914,622,1423,15,1244,0,1,1,0,866 x12 871 x30,,,quest_instanced_battle_full2
+234,16,4263915,622,1423,15,1244,0,1,1,0,866 x12 871 x31,,,quest_instanced_battle_full2
+234,16,4263917,142,298,15,606,4,3,1,1,321 x4 872 x11,,,quest_instanced_battle_full2
+234,16,4263918,142,298,15,606,4,3,1,1,321 x9 872 x21,,,quest_instanced_battle_full2
+234,16,4263934,142,298,15,606,4,3,1,1,321 x4 872 x10,,,quest_instanced_battle_full2
+234,16,4263935,142,298,15,606,4,3,1,1,321 x5 872 x14,,,quest_instanced_battle_full2
+234,16,4263936,142,298,15,606,4,3,1,1,321 x5 872 x13,184(+120%),,quest_instanced_battle_full2
+234,16,4263967,56,1681,14,146,4,3,1,1,1016 x2 1120 x3,155(+125%),TrialbyWater(0),quest_instanced_battle_full2
+234,16,4263969,56,1681,14,146,4,3,1,1,1016 x4 1120 x4,151(+120%),,quest_instanced_battle_full2
+234,16,4263970,56,1681,14,146,4,3,1,1,1016 x3 1120 x4,151(+120%),,quest_instanced_battle_full2
+235,17,3796294,596,301,30,2216,4,3,1,1,119 x11 127 x2 513 x11 1127 x4,420(+170%),InNaturesEmbrace(0),quest_instanced_battle_full4
+235,17,3873175,628,558,26,2684,0,0,1,0,119 x18 120 x11 121 x7,,,quest_instanced_battle_full4
+235,17,4273807,1424,1710,25,576,4,0,1,1,,,InNaturesEmbrace(0),quest_instanced_battle_full4
+235,17,4273810,1424,1710,25,576,4,3,1,1,,,InNaturesEmbrace(0),quest_instanced_battle_full4
+235,17,4273820,1930,1709,28,559,4,3,1,1,142 x8 146 x8,298(+170%),,quest_instanced_battle_full4
+235,17,4273821,1930,1709,28,559,4,3,1,1,142 x10 146 x9,298(+170%),,quest_instanced_battle_full4
+285,50,4255768,1493,2048,12,364,0,1,1,0,163 x1 172 x7 190 x2 1307 x1,,TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255772,1950,2047,9,192,4,3,1,1,870 x12,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255773,1950,2047,9,192,4,3,1,1,870 x13,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255774,1950,2047,9,192,4,3,1,1,870 x9,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255781,1950,2047,9,192,4,3,1,1,870 x10,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255782,1950,2047,9,192,4,3,1,1,870 x9,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255783,1949,2046,10,249,4,3,1,1,405 x3 407 x2,209(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255785,1949,2046,10,249,4,3,1,1,405 x3 407 x1,209(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255787,1950,2047,9,192,4,3,1,1,870 x13,198(+120%),TacticalPlanning(0),quest_instanced_battle_full5
+285,50,4255788,1400,2049,10,192,0,3,1,0,633 x18 634 x5 635 x1 870 x23,,TacticalPlanning(0),quest_instanced_battle_full5
+289,54,4248510,115,1659,8,31,4,3,3,1,969 x19,22(+170%),WindTrial(0),quest_instanced_battle_full
+289,54,4248516,1910,1660,10,172,4,3,1,0,969 x1,,,quest_instanced_battle_full
+289,54,4248519,1419,1661,15,638,0,3,1,0,119 x1 120 x1,,,quest_instanced_battle_full
+289,54,4261180,1420,1662,10,768,4,3,1,0,,,WindTrial(0),quest_instanced_battle_full
+289,54,4261181,115,1659,8,31,4,3,1,0,969 x7,,,quest_instanced_battle_full
+289,54,4261182,115,1659,8,31,4,3,1,0,969 x7,,,quest_instanced_battle_full
+291,56,4249072,1419,1688,25,1063,0,1,1,0,119 x4 120 x7,,,quest_instanced_battle_full3
+291,56,4249073,1425,1689,26,1221,0,1,1,1,119 x3 120 x5,,,quest_instanced_battle_full3
+291,56,4249074,1426,1690,27,1387,0,1,1,0,119 x3 120 x8 121 x1,,,quest_instanced_battle_full3
+291,56,4249083,1919,1683,25,455,4,3,1,0,416 x3 970 x22,,LikeMotherLikeDaughter(0),quest_instanced_battle_full3
+291,56,4249087,1919,1683,25,455,4,3,1,1,416 x1 970 x7,319(+170%),LikeMotherLikeDaughter(0),quest_instanced_battle_full3
+291,56,4249088,1919,1683,25,455,4,3,1,1,416 x1 970 x9,319(+170%),,quest_instanced_battle_full3
+291,56,4249097,1920,1684,25,949,4,3,1,0,440 x3 863 x2 872 x13,,,quest_instanced_battle_full3
+291,56,4249106,1921,1685,24,267,4,3,1,0,373 x7 872 x17,,,quest_instanced_battle_full3
+291,56,4249116,117,1692,25,1899,0,11,1,0,144 x2 148 x1 313 x1,,,quest_instanced_battle_full3
+291,56,4249117,115,1691,25,1899,0,11,1,0,120 x2 121 x1 1118 x1,,,quest_instanced_battle_full3
+291,56,4249119,56,1693,25,1899,0,11,1,0,120 x3 1016 x1 1120 x1,,,quest_instanced_battle_full3
+291,56,4249132,1923,1687,26,2013,4,3,1,0,970 x1,,LikeMotherLikeDaughter(0),quest_instanced_battle_full3
+291,56,4250414,1424,1682,25,2278,4,0,1,1,,,,quest_instanced_battle_full3
+291,56,4250514,1920,1684,25,949,4,3,1,0,440 x2 863 x2 872 x8,,,quest_instanced_battle_full3
+319,75,4293115,1422,1675,40,2251,0,1,1,0,119 x3 120 x9 121 x2 127 x3 129 x2 138 x1,,,quest_instanced_battle_full6
+319,75,4293116,1423,1676,41,2388,0,1,1,0,119 x3 120 x5 121 x2 127 x4 129 x4 137 x1 138 x2,,,quest_instanced_battle_full6
+319,75,4293124,11,1674,31,6384,4,3,1,1,697 x3 701 x9 870 x28,440(+120%),SeerFolly(0),quest_instanced_battle_full6
+319,75,4293129,130,1678,30,410,4,3,1,1,870 x7,358(+129%),SeerFolly(0),quest_instanced_battle_full6
+319,75,4293133,201,1680,27,70,4,3,1,1,872 x7,198(+120%),,quest_instanced_battle_full6
+319,75,4293134,201,1680,27,70,4,3,1,1,872 x5,242(+170%),,quest_instanced_battle_full6
+319,75,4293144,40,1677,29,117,4,3,1,1,381 x3 872 x3 1166 x1,292(+120%),,quest_instanced_battle_full6
+319,75,4293146,201,1680,27,70,4,3,1,1,872 x30,198(+120%),,quest_instanced_battle_full6
+319,75,4293148,130,1678,30,410,4,3,1,1,318 x6 870 x28,343(+120%),,quest_instanced_battle_full6
+319,75,4293151,56,1679,30,164,4,3,1,1,1016 x5 1120 x5,343(+120%),SeerFolly(0),quest_instanced_battle_full6
+319,75,4293153,201,1680,27,70,4,3,1,1,872 x14,198(+120%),,quest_instanced_battle_full6
+319,75,4293155,130,1678,30,410,4,3,1,1,318 x5 870 x18,343(+120%),,quest_instanced_battle_full6
+320,76,4290072,1452,1708,50,16251,0,1,1,0,119 x3 120 x21 127 x1 129 x4 135 x2 137 x4 138 x2,,,quest_instanced_battle_failed.pcap
+320,76,4290082,1422,1706,50,16251,0,1,1,0,119 x3 120 x16 127 x3 129 x10 132 x2 135 x2 137 x1 138 x2 139 x2,,,quest_instanced_battle_failed.pcap
+320,76,4290083,1423,1707,50,16251,0,1,1,0,119 x3 120 x18 127 x4 129 x6 135 x3 137 x4 138 x4 139 x2,,,quest_instanced_battle_failed.pcap
+320,76,4290091,1450,1702,45,54120,0,0,1,0,,,,quest_instanced_battle_failed.pcap
+320,76,4290093,1927,1701,50,861,4,3,1,1,440 x1 872 x4,622(+107%),,quest_instanced_battle_failed.pcap
+320,76,4290094,1927,1701,50,861,4,3,1,1,440 x1 863 x1 872 x8,,,quest_instanced_battle_failed.pcap
+320,76,4290095,1927,1701,50,861,4,0,1,1,440 x1 863 x1 872 x6,717(+139%),,quest_instanced_battle_failed.pcap
+320,76,4290106,1929,1705,48,642,4,3,1,1,870 x20 907 x7,,,quest_instanced_battle_failed.pcap
+320,76,4290109,1929,1705,48,642,4,3,1,1,870 x7 907 x2,589(+107%),,quest_instanced_battle_failed.pcap
+320,76,4290111,1929,1705,48,642,4,0,1,1,870 x19 907 x7,589(+107%),,quest_instanced_battle_failed.pcap
+320,76,4290117,1451,1704,50,138,4,3,2,1,1341 x1,,,quest_instanced_battle_failed.pcap
+320,76,4290120,1451,1704,50,138,4,3,1,1,1341 x1,,,quest_instanced_battle_failed.pcap
+320,76,4290126,1451,1704,50,138,4,3,2,2,1341 x2,764(+154%),,quest_instanced_battle_failed.pcap
+320,76,4290128,1451,1704,50,138,4,3,1,1,1341 x1,740(+146%),,quest_instanced_battle_failed.pcap
+320,76,4292765,213,1703,50,1361,4,3,1,1,872 x38 1308 x3,622(+107%),,quest_instanced_battle_failed.pcap
+320,76,4292766,213,1703,50,1361,4,3,1,1,872 x4 1308 x1,740(+146%),,quest_instanced_battle_failed.pcap
+320,76,4292767,213,1703,50,1361,4,3,1,1,872 x5 1308 x1,,,quest_instanced_battle_failed.pcap
+320,76,4292906,1927,1701,50,861,4,3,1,1,440 x2 863 x1 872 x7,811(+170%),,quest_instanced_battle_failed.pcap
+320,76,4292907,1927,1701,50,861,4,3,1,1,440 x1 863 x1 872 x5,717(+139%),,quest_instanced_battle_failed.pcap
+320,76,4292908,1927,1701,50,861,4,3,1,1,440 x2 863 x1 872 x7,,,quest_instanced_battle_failed.pcap
+441,37,5777420,3803,3873,53,7315,4,0,1,1,,,,full_cap_00001_20160703152231
+441,37,5777423,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777424,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777425,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777426,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777427,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777432,3799,3869,53,24557,4,0,1,1,872 x23,4795(+80%),,full_cap_00001_20160703152231
+441,37,5777433,3799,3869,53,24557,4,0,1,1,872 x19,4528(+70%),,full_cap_00001_20160703152231
+441,37,5777489,3803,3873,53,7315,4,0,1,1,,,,full_cap_00001_20160703152231
+441,37,5777490,3803,3873,53,7315,4,0,1,1,,,,full_cap_00001_20160703152231
+441,37,5777491,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777492,3802,3872,53,5225,4,40,1,0,,,,full_cap_00001_20160703152231
+441,37,5777493,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777494,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777495,3802,3872,53,5225,4,40,1,0,,,,full_cap_00001_20160703152231
+441,37,5777496,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777497,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777498,3802,3872,53,5225,4,40,2,2,3927 x2,,,full_cap_00001_20160703152231
+441,37,5777499,3802,3872,53,5225,4,40,1,0,,,,full_cap_00001_20160703152231
+441,37,5777500,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777501,3802,3872,53,5225,4,40,1,1,3927 x1,,,full_cap_00001_20160703152231
+441,37,5777504,3799,3869,53,24557,4,0,1,1,872 x28,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777505,3799,3869,53,24557,4,0,1,1,872 x27,4528(+70%),,full_cap_00001_20160703152231
+441,37,5777512,3809,3879,53,24557,4,40,1,0,3928 x3,,,full_cap_00001_20160703152231
+441,37,5777520,3809,3880,53,34380,4,40,1,0,870 x6 4674 x2 4764 x1,,,full_cap_00001_20160703152231
+441,37,5777535,3810,3881,53,24557,4,40,1,0,3929 x4,,,full_cap_00001_20160703152231
+441,37,5777537,3810,3882,53,34380,4,40,1,0,870 x9 4764 x1 4794 x2,,,full_cap_00001_20160703152231
+441,37,5777546,3812,3884,53,2455,4,3,1,1,3923 x3,,,full_cap_00001_20160703152231
+441,37,5777548,3812,3884,53,2455,4,3,1,1,3923 x2,,,full_cap_00001_20160703152231
+441,37,5777549,3812,3884,53,2455,4,3,1,1,3923 x2,,,full_cap_00001_20160703152231
+441,37,5777550,3812,3884,53,2455,4,3,1,1,3923 x3,,,full_cap_00001_20160703152231
+441,37,5777552,3026,3885,53,244,4,0,2,2,3156 x2,,,full_cap_00001_20160703152231
+441,37,5777552,3026,3885,53,244,4,3,14,14,3156 x11,,,full_cap_00001_20160703152231
+441,37,5777571,3814,3887,53,39292,4,3,1,1,870 x6 4724 x1 4725 x2,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777572,3806,3888,53,34380,4,0,1,1,518 x7 870 x15,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777575,3806,3888,53,34380,4,0,1,1,518 x7 870 x18,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777584,3811,3883,53,39292,4,40,1,1,870 x6 4673 x1 4764 x1,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777585,3815,3879,53,24557,4,40,1,0,3928 x3,,,full_cap_00001_20160703152231
+441,37,5777586,3815,3889,53,17190,4,40,1,1,870 x11 4764 x1,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777588,3816,3881,53,24557,4,40,1,0,3929 x3,,,full_cap_00001_20160703152231
+441,37,5777589,3816,3890,53,17190,4,40,1,1,870 x4 4764 x1,3994(+50%),,full_cap_00001_20160703152231
+441,37,5777667,3812,3884,53,2455,4,3,1,1,3923 x3,,,full_cap_00001_20160703152231
+441,37,5777672,3812,3884,53,2455,4,3,1,1,3923 x2,,,full_cap_00001_20160703152231
+441,37,5777674,3812,3884,53,2455,4,3,1,1,3923 x1,,,full_cap_00001_20160703152231
+441,37,5777779,3791,3727,53,120175,4,0,1,1,872 x7 3793 x1 3794 x1 5009 x4 5010 x4 5011 x2 5013 x2,45170(+50%),,full_cap_00001_20160703152231
+441,37,5777781,3791,434,53,10450,4,8,5,0,3799 x4 5012 x2,,,full_cap_00001_20160703152231
+441,37,5777981,3793,3729,53,141075,4,0,2,1,870 x16 3803 x1 3804 x1 3805 x6 3808 x2 3809 x4 3810 x2 4994 x3,69960(+50%),,full_cap_00001_20160703152231
+441,37,5777983,3794,3730,53,7837,4,3,1,1,,,,full_cap_00001_20160703152231
+441,37,5777985,3796,3732,53,6270,4,3,4,0,,,,full_cap_00001_20160703152231
+441,37,5777986,3797,3733,53,6270,4,3,4,0,,,,full_cap_00001_20160703152231
+441,37,5778002,3798,3734,53,172425,4,0,1,1,870 x45 3811 x8 3812 x2 3813 x4 3814 x3 3815 x1,124737(+50%),,full_cap_00001_20160703152231
+441,37,5778003,3798,434,53,10450,4,8,36,0,3816 x58 3817 x6 3818 x24 3819 x32 4999 x7,,,full_cap_00001_20160703152231
+441,37,5796355,3807,3877,53,19646,4,0,1,1,517 x3 632 x1 870 x9,3994(+50%),,full_cap_00001_20160703152231
+441,37,5796356,3807,3877,53,19646,4,0,1,1,517 x3 632 x1 870 x8,3994(+50%),,full_cap_00001_20160703152231
+441,37,5796372,3808,3878,53,19646,4,0,1,1,870 x15 1656 x5 1657 x2,3994(+50%),,full_cap_00001_20160703152231
+441,37,5796373,3808,3878,53,19646,4,0,1,1,870 x17 1656 x5 1657 x2,3994(+50%),,full_cap_00001_20160703152231
+441,37,5796374,3805,3876,53,19646,4,0,1,1,872 x19 913 x5 914 x2,3994(+50%),,full_cap_00001_20160703152231
+441,37,5937357,731,5037,53,10450,4,40,7,7,4997 x7,,,full_cap_00001_20160703152231
+441,37,5939679,3444,5058,53,4389,4,3,10,1,,,,full_cap_00001_20160703152231
+458,109,5866560,4142,3843,57,91265,4,3,1,0,157 x1 966 x22 3791 x4,,,quest_instanced_battle_failed2
+458,109,5866561,2077,4170,57,5746,4,3,1,1,119 x3 121 x1 127 x2 5073 x2,434(+82%),,quest_instanced_battle_failed2
+458,109,5866562,4143,4171,57,6841,4,3,1,0,141 x2 142 x1 146 x4 147 x1 148 x1 156 x3 157 x1,,,quest_instanced_battle_failed2
+458,109,5866564,4130,4167,57,34207,0,1,1,0,163 x6 164 x2 190 x5,,,quest_instanced_battle_failed2
+458,109,5866565,4144,4169,57,34207,0,1,1,0,873 x31 2866 x7 2867 x2 2875 x1 2876 x2,,,quest_instanced_battle_failed2
+458,109,5866568,2080,4172,57,7936,4,3,1,0,477 x1 866 x1 871 x5,,,quest_instanced_battle_failed2
+458,109,5866569,2076,4173,57,9167,4,3,1,0,9 x1 11 x1 870 x6,,,quest_instanced_battle_failed2
+458,109,5866571,2080,4172,57,7936,4,3,1,0,866 x2 871 x3,,,quest_instanced_battle_failed2
+458,109,5866572,2076,4173,57,9167,4,3,1,0,9 x1 11 x1 21 x1 870 x5,,,quest_instanced_battle_failed2
+458,109,5875773,2077,4170,57,5746,4,3,1,0,119 x2 127 x1,,,quest_instanced_battle_failed2
+458,109,5877278,4143,4171,57,6841,4,3,1,1,148 x1 156 x1,382(+60%),,quest_instanced_battle_failed2
+461,107,5862331,4148,4203,57,34207,4,3,1,1,9 x2 11 x2 12 x1 14 x9 17 x2 21 x2 870 x44 1098 x10,765(+60%),,quest_instanced_battle_full7
+461,107,5862332,2234,4202,55,6033,4,3,1,1,9 x1 11 x1 12 x1 14 x2 17 x1 21 x1 870 x13,335(+60%),,quest_instanced_battle_full7
+461,107,5862333,2234,4202,55,6033,4,3,1,1,9 x1 11 x1 12 x1 14 x3 17 x1 21 x1 870 x14,335(+60%),,quest_instanced_battle_full7
+461,107,5862334,2234,4202,55,6033,4,3,1,1,9 x2 11 x1 14 x1 17 x1 21 x1 870 x14,335(+60%),,quest_instanced_battle_full7
+461,107,5862335,4147,4204,55,3981,4,3,1,1,121 x1 127 x1 5073 x1,335(+60%),,quest_instanced_battle_full7
+461,107,5862336,4146,4205,56,16092,0,0,1,0,,,,quest_instanced_battle_full7
+461,107,5862338,4130,4164,57,57058,0,1,1,0,163 x14 164 x3 172 x3 190 x12 4785 x1,,,quest_instanced_battle_full7
+461,107,5864438,4145,4151,57,28460,4,3,1,1,870 x28 4007 x9 4790 x8,,,quest_instanced_battle_full7
+461,107,5864439,2234,4202,55,6033,4,3,1,1,9 x3 11 x3 12 x1 14 x3 17 x1 21 x3 870 x28,,,quest_instanced_battle_full7
+461,107,5864440,2234,4202,55,6033,4,3,1,1,9 x3 11 x3 12 x1 14 x3 17 x1 21 x3 870 x21,335(+60%),,quest_instanced_battle_full7
+461,107,5864441,2234,4202,55,6033,4,3,1,1,9 x6 11 x5 14 x6 17 x1 21 x5 870 x50,335(+60%),,quest_instanced_battle_full7
+461,107,5864442,4147,4204,55,3981,4,3,1,1,127 x4 5073 x9,335(+60%),,quest_instanced_battle_full7
+461,107,5864443,2234,4202,55,6033,4,3,1,1,9 x5 11 x5 14 x6 17 x1 21 x4 870 x43,335(+60%),,quest_instanced_battle_full7
+461,107,5864444,2234,4202,55,6033,4,3,1,1,9 x4 11 x4 12 x1 14 x6 17 x1 21 x4 870 x39,335(+60%),,quest_instanced_battle_full7
+461,107,5878644,4149,4445,57,13683,0,3,1,0,872 x61 4368 x46,,,quest_instanced_battle_full7
+464,134,5886546,4185,4236,60,28800,4,3,1,5,736 x4 1461 x53 4674 x5 4681 x8,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5886556,1422,4255,60,24000,0,0,1,0,119 x3 120 x34 127 x7 129 x7 135 x3 137 x8 138 x7,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5886558,1423,4256,60,24000,0,0,1,0,119 x5 120 x31 127 x7 129 x4 132 x1 135 x4 137 x6 138 x7 139 x2,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5886561,4184,4237,60,32000,0,0,1,0,75 x25 76 x7 78 x20 82 x5 83 x5 120 x4 871 x65,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5887859,4187,4239,60,160,4,3,2,2,4182 x2,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5887860,4187,4239,60,160,4,3,2,2,4182 x2,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5887861,4187,4239,60,160,4,3,2,2,,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5887863,4186,4238,60,75200,0,3,1,0,4777 x38,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5887930,4188,4254,60,2560,4,3,1,1,872 x3,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5888028,4188,4254,60,2560,4,3,1,1,872 x5,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5888386,4186,4238,60,75200,0,11,1,0,4777 x24,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5910322,108,434,60,16000,4,8,2,0,,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5911561,4187,4239,60,160,4,3,2,2,,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5922857,4187,4239,60,160,4,3,2,2,4182 x1,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5922858,4187,4239,60,160,4,3,2,2,,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5922859,4187,4239,60,160,4,3,2,2,,,,quest_instanced_battle_full10(whmhandsofhealing)
+464,134,5958840,4187,4239,60,160,4,3,2,2,4182 x1,,,quest_instanced_battle_full10(whmhandsofhealing)
+467,114,5874136,4173,4332,58,6810,4,1,1,1,144 x1 148 x1 153 x1 157 x1 161 x1,867(+70%),,quest_instanced_battle_full8(blizziv)
+467,114,5874137,4173,4332,58,6810,4,1,1,1,144 x1 147 x1 149 x1 157 x1 161 x1,892(+75%),,quest_instanced_battle_full8(blizziv)
+467,114,5874139,4174,4333,58,4202,4,1,1,1,152 x1,765(+50%),,quest_instanced_battle_full8(blizziv)
+467,114,5874143,4174,4333,58,4202,4,0,1,1,141 x2 149 x1 152 x1 162 x1,969(+90%),,quest_instanced_battle_full8(blizziv)
+467,114,5874290,4174,4333,58,4202,4,0,1,1,141 x2,918(+80%),,quest_instanced_battle_full8(blizziv)
+467,114,5874291,2096,4334,58,3043,4,0,1,1,,765(+50%),,quest_instanced_battle_full8(blizziv)
+467,114,5874292,2096,4334,58,3043,4,0,1,1,,867(+70%),,quest_instanced_battle_full8(blizziv)
+467,114,5874293,4173,4332,58,6810,4,3,1,1,141 x1 142 x1 144 x1 147 x1 151 x1 152 x2 157 x1 161 x1,918(+80%),,quest_instanced_battle_full8(blizziv)
+467,114,5874296,4174,4333,58,4202,4,0,1,1,141 x3 142 x1 149 x1 152 x2 162 x1 1304 x1,969(+90%),,quest_instanced_battle_full8(blizziv)
+467,114,5874590,2096,4334,58,3043,4,0,1,1,,765(+50%),,quest_instanced_battle_full8(blizziv)
+467,114,5874591,2096,4334,58,3043,4,0,1,1,,867(+70%),,quest_instanced_battle_full8(blizziv)
+467,114,5874592,2096,4334,58,3043,4,0,1,1,,892(+75%),,quest_instanced_battle_full8(blizziv)
+467,114,5887399,4175,4335,58,4202,4,3,4,4,416 x7 872 x20 967 x36,,,quest_instanced_battle_full8(blizziv)
+467,114,5887400,4175,4335,58,4202,4,3,4,4,416 x7 872 x19 967 x36,,,quest_instanced_battle_full8(blizziv)
+467,114,5887401,4176,4336,58,3043,4,3,1,1,739 x3 740 x4 870 x9,,,quest_instanced_battle_full8(blizziv)
+467,114,5887402,4176,4336,58,3043,4,3,1,1,739 x2 740 x3 870 x10,,,quest_instanced_battle_full8(blizziv)
+467,114,5887403,4176,4336,58,3043,4,3,1,1,739 x3 740 x4 870 x9,,,quest_instanced_battle_full8(blizziv)
+469,115,5867698,1990,4341,52,11666,0,0,1,0,9 x5 11 x5 12 x1 14 x9 17 x1 21 x4 870 x58 1098 x3,,,quest_instanced_battle_full9(whmthing)
+469,115,5867702,1990,4341,52,11666,0,0,1,0,9 x5 11 x5 12 x1 14 x13 17 x2 19 x1 21 x4 870 x63 1098 x2,,,quest_instanced_battle_full9(whmthing)
+469,115,5867712,4184,4342,52,11666,0,0,1,0,75 x6 76 x3 78 x5 82 x2 83 x4 120 x10 871 x56,,,quest_instanced_battle_full9(whmthing)
+469,115,5867745,4181,4343,52,8002,4,0,1,1,510 x7 870 x27 974 x3,,,quest_instanced_battle_full9(whmthing)
+469,115,5867754,4181,4343,52,8002,4,0,1,1,510 x7 870 x26 974 x3,,,quest_instanced_battle_full9(whmthing)
+469,115,5867767,4182,4344,52,8292,4,3,1,1,870 x14 936 x3 937 x1,,,quest_instanced_battle_full9(whmthing)
+469,115,5867769,4182,4344,52,8292,4,3,1,1,870 x20 936 x4 937 x2,,,quest_instanced_battle_full9(whmthing)
+469,115,5867781,445,4346,52,40207,4,0,1,1,1874 x36 4366 x6,,,quest_instanced_battle_full9(whmthing)
+469,115,5867782,4181,4343,52,8002,4,3,3,3,510 x16 870 x63 974 x10,,,quest_instanced_battle_full9(whmthing)
+469,115,5867793,4182,4344,52,8292,4,3,3,3,870 x62 936 x13 937 x13,,,quest_instanced_battle_full9(whmthing)
+469,115,5867801,4183,4345,52,8870,4,3,2,2,575 x13 580 x10 872 x55,,,quest_instanced_battle_full9(whmthing)
+485,112,5886492,1300,3845,58,48255,0,1,1,1,870 x44,,,quest_instanced_battle_failed3
+485,112,5886496,4130,4463,58,48255,0,1,1,0,163 x12 190 x6 4785 x1,,,quest_instanced_battle_failed3
+485,112,5886497,729,4462,58,53181,0,1,1,0,119 x1 120 x4 127 x4 129 x2 132 x1 3669 x1 4023 x1,,,quest_instanced_battle_failed3
+485,112,5886499,3761,4455,58,108682,4,3,1,0,1933 x1 5000 x47 5001 x2,,,quest_instanced_battle_failed3
+485,112,5886500,3599,4459,58,7680,4,3,1,1,870 x11 1920 x4,460(+82%),,quest_instanced_battle_failed3
+485,112,5886501,3599,4459,58,7680,4,3,1,1,870 x5 1920 x1,404(+60%),,quest_instanced_battle_failed3
+485,112,5886502,3600,4460,58,6520,4,3,1,1,4801 x22,488(+93%),,quest_instanced_battle_failed3
+485,112,5886508,4149,4445,58,14491,0,3,1,0,872 x40 4368 x30,,,quest_instanced_battle_failed3
+485,112,5886511,2667,4456,58,1207535,4,40,2,2,4022 x2,,,quest_instanced_battle_failed3
+485,112,5886512,2667,4456,58,1207535,4,40,2,2,4022 x2,,,quest_instanced_battle_failed3
+485,112,5886513,2667,4456,58,1207535,4,40,2,2,4022 x2,,,quest_instanced_battle_failed3
+485,112,5886514,2667,4456,58,1207535,4,40,2,2,4022 x2,,,quest_instanced_battle_failed3
+485,112,5886515,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886516,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886517,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886518,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886519,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886520,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886521,2667,4456,58,1207535,4,40,1,1,4022 x1,,,quest_instanced_battle_failed3
+485,112,5886545,3599,4459,58,7680,4,3,1,1,870 x5 1920 x3,473(+87%),,quest_instanced_battle_failed3
+485,112,5886547,3599,4459,58,7680,4,3,1,1,870 x25 1920 x11,,,quest_instanced_battle_failed3
+485,112,5886548,3600,4460,58,6520,4,3,1,1,4801 x18,,,quest_instanced_battle_failed3
+485,112,5886549,3600,4460,58,6520,4,3,1,1,4801 x18,,,quest_instanced_battle_failed3
+485,112,5886550,3599,4459,58,7680,4,3,1,1,870 x19 1920 x9,,,quest_instanced_battle_failed3
+485,112,5886551,3601,4461,58,6520,4,3,1,1,405 x4 407 x2 870 x14,,,quest_instanced_battle_failed3
+485,112,5886552,3601,4461,58,6520,4,3,1,1,405 x3 407 x3 870 x14,,,quest_instanced_battle_failed3
+485,112,5886563,3599,4459,58,7680,4,3,1,1,870 x6 1920 x3,,,quest_instanced_battle_failed3
+485,112,5886564,3600,4460,58,6520,4,3,1,1,4801 x4,,,quest_instanced_battle_failed3
+485,112,5886565,3599,4459,58,7680,4,3,1,1,870 x4 1920 x3,,,quest_instanced_battle_failed3
+485,112,5886566,3600,4460,58,6520,4,3,1,1,4801 x5,,,quest_instanced_battle_failed3

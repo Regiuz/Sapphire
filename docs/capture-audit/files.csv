@@ -1,0 +1,216 @@
+capture,entries,game_ipc,classification,same_packet_stream_as,territories_in_order,unregistered_client_zone_candidates,command_ids_without_case
+achievement_unlock_hope_enkindled.xml,74,70,included,,,,
+achievement_unlock_looking_up.xml,25,21,included,,,,
+achievement_unlock_the_faith_that_drive_us.xml,27,23,included,,,,
+action_sprint.xml,37,25,included,,,,
+aero_iii_unlock.xml,180,168,included,,,,
+aesthetician_summon_change_appearance.xml,184,96,included,,,0x0278 x1,
+aether_current_attunement_complete_dravanian_hinterlands.xml,30,26,included,,,,
+aether_current_attuning.xml,145,141,included,,,,
+aether_current_attuning2.xml,114,110,included,,,,
+aether_current_attuning3.xml,132,128,included,,,,
+aether_current_attuning4.xml,91,87,included,,,,
+aether_current_attuning5.xml,106,102,included,,,,
+aether_current_attuning6.xml,214,208,included,,,,
+aether_current_attuning7.xml,114,110,included,,,,
+aether_current_attuning8.xml,101,97,included,,,,
+aether_current_attuning9.xml,144,142,included,,,,
+aetheryte_attune_sea_of_clouds_ok_zundu.xml,122,118,included,,,,
+after_login.xml,737,723,included,,148,,0x0330 x1
+after_login2.xml,859,845,included,,148,,0x0330 x1
+after_login3.xml,650,641,included,,148,,0x0330 x1
+after_login_job_change.xml,1062,1040,included,,148,,0x0330 x1 0x01BE x1
+after_login_mining.xml,761,747,included,,148,,0x0330 x1
+after_login_title_set.xml,1937,1911,included,,129,,0x0330 x1
+after_login_title_set2.xml,959,949,included,,129,,0x0330 x1
+appearance_change_screen.xml,340,334,included,,130,,
+assize_unlock.xml,198,185,included,,,,
+asylum_unlock.xml,271,263,included,,,,
+benediction_unlock.xml,983,969,included,,,,
+blacklist_list.xml,9,5,included,,,,
+blizzard_iv_unlock.xml,180,167,included,,,,
+central_shroud_idling.xml,50856,49564,included,,148,0x00E8 x5 0x00D4 x5 0x00D5 x5,0x0330 x1 0x01BE x3 0x0132 x3
+chocobo_porter_unlock_bigwest_shortstop.xml,119,115,included,,,,
+chocobo_stable_chocobo_list.xml,25,21,included,,,,0x0465 x1
+chocobo_stable_clean_must_possess_broom.xml,38,34,included,,,,
+chocobo_stable_stable_mandem.xml,37,35,included,,,,
+cure_ii_unlock.xml,113,96,included,,,,
+delivery_service_open.xml,20,16,included,,,0x00FC x1,
+df_boss_sealed.xml,759,749,included,,,0x0278 x53,
+df_boss_unsealed_loot.xml,339,334,included,,,0x0278 x22,
+df_bowl_of_embers.xml,672,592,included,,202,0x00D4 x1 0x00D5 x2 0x0068 x1,0x0450 x1
+df_bowl_of_embers_exit.xml,674,666,included,,341,0x0278 x1 0x011E x2,
+df_enter.xml,542,532,included,,164,0x00D4 x1 0x00D5 x2 0x0068 x1,0x0450 x1
+df_guildhest_roulette.pcap.xml,604,563,included,,192,0x00D4 x1 0x00D5 x3 0x0068 x1,0x0330 x1 0x0450 x1
+df_guildhest_roulette_hoth_exit.xml,662,652,included,,130,0x0278 x1 0x011E x2 0x026E x1,0x0330 x2 0x00CE x1
+df_leveling_reg_withdrawal_pre-match.xml,67,63,included,,,,
+df_register_enter_copperbell.xml,1688,1635,included,,161,0x00D4 x1 0x00D5 x1 0x0068 x1,0x0330 x1 0x06A4 x1
+df_role_waiting_list_29_25_22_21.xml,71,31,included,,,0x00E8 x1 0x00D4 x1 0x00D5 x1,
+df_roulette_bonus_unlock.xml,19,15,included,,,0x00D4 x1 0x00D5 x4,
+df_sastasha_final_fight_exit.xml,3125,3060,included,,341,0x0278 x315 0x011E x2 0x026E x1,
+df_sastasha_ramblade_fight.xml,1426,1401,included,,,0x0278 x44,
+df_sastasha_ramblade_fight_2.pcap.xml,601,591,included,,,0x0278 x25,
+df_sastasha_ramblade_fight_2.xml,601,591,duplicate,df_sastasha_ramblade_fight_2.pcap.xml,,0x0278 x25,
+df_sastasha_ramblade_fight_2_unseal.pcap.xml,1194,1178,included,,,0x0278 x43,
+df_sastasha_ramblade_fight_2_unseal.xml,1194,1178,duplicate,df_sastasha_ramblade_fight_2_unseal.pcap.xml,,0x0278 x43,
+df_sastasha_single_enter.xml,657,594,included,,157,0x0068 x1,0x0330 x1 0x0450 x1
+df_sastasha_ttd_register_jip.xml,714,672,included,,157,0x0068 x1,0x0330 x1 0x0450 x1
+df_sastasha_ttd_register_jip_exit.pcap.xml,598,590,included,,341,0x0278 x1 0x011E x2,0x0330 x1
+df_sastasha_ttd_register_ttd_entry_cap3.xml,647,621,included,,164,0x0278 x5 0x0068 x1,0x0330 x1 0x0450 x1
+df_sastasha_ttd_register_ttd_full_cap.xml,35959,35403,included,,164 341,0x0278 x1821 0x0068 x1 0x011E x2 0x026E x1,0x0330 x2 0x0450 x1
+df_unlock_battle_on_the_big_bridge.xml,152,144,included,,,,
+df_unlock_dragons_neck.xml,78,74,included,,,,
+df_unlock_fist_of_the_father.xml,210,202,included,,,,
+df_unlock_howling_eye_ex.xml,299,283,included,,,,
+df_unlock_the_aetherochemical_research_facility.xml,182,174,included,,,0x00D4 x1 0x00D5 x5,
+df_unlock_the_great_gubal_library.xml,208,200,included,,,0x00D4 x1 0x00D5 x2,
+df_unlock_the_limitless_blue_hard.xml,105,99,included,,,,
+df_unlock_urths_fount.xml,137,133,included,,,,
+df_update_pt_numbers.xml,30,22,included,,,0x00D4 x2 0x00D5 x4,
+disappearing_npc.xml,177,169,included,,,,
+disappearing_npc2.xml,185,181,included,,,,
+disappearing_npc3.xml,110,106,included,,,,
+display_company_profile.xml,10,6,included,,,,
+divine_seal_unlock.xml,379,367,included,,,,
+emote_quest.xml,993,965,included,,,,
+emote_unlock_black_ranger_pose_a_and_b.xml,20,14,included,,,,
+emote_unlock_manderville_dance.xml,547,531,included,,,,
+emote_unlock_red_ranger_pose_a_and_b.xml,16,12,included,,,,
+emote_unlock_yellow_ranger_pose_a_and_b.xml,23,15,included,,,,
+enochian_unlock.xml,182,166,included,,,,
+examine_self.xml,12,8,included,,,,
+fc_accept_application.xml,81,77,included,,,0x011E x2 0x011B x1 0x0129 x2 0x00EC x1,
+fc_invite_test.xml,924,896,included,,,,
+fc_join.xml,400,392,included,,,0x011E x1,
+fire_iv_unlock.xml,91,83,included,,,,
+fluid_aura_unlock.xml,105,97,included,,,,
+flying_mount_takeoff_land.xml,158,150,included,,,,
+freecompany_actions.xml,4,4,included,,,0x0127 x1,
+freecompany_activity.xml,113,93,included,,,0x0120 x40,
+freecompany_display_company_profile.xml,161,69,included,,,0x00E8 x1 0x00D4 x1 0x00D5 x1 0x011E x2,
+freecompany_display_estate_profile.xml,2,2,included,,,,
+freecompany_info.xml,18,10,included,,,0x0123 x1 0x0122 x1,0x045A x1
+freecompany_member_joins.xml,6,2,included,,,,
+freecompany_menu_open.xml,33,21,included,,,0x011E x1 0x011B x1 0x0129 x1,
+freecompany_topics.xml,9,9,included,,,0x0127 x1 0x0120 x1 0x011D x1,
+friend_list.xml,13,9,included,,,,
+full_cap_00001_20160703152231.xml,208702,202740,included,,398 441 400 130 140 132 133 398 400 130 131 139 130 131,0x0278 x2536 0x00E8 x23 0x00D4 x24 0x00D5 x29 0x0068 x1 0x011E x13,0x0330 x21 0x0132 x1 0x00CE x7 0x02BF x1
+gear_equip_fail_armory_full.xml,6,2,included,,,,
+holy_unlock.xml,275,266,included,,,,
+item_armory_to_inventory.xml,16,10,included,,,,
+item_armory_to_inventory2.pcap.xml,9,5,included,,,,
+item_discard_phoenix_down.xml,118,114,included,,,,
+item_discarding.xml,39,27,included,,,,
+item_discarding_armory.xml,15,7,included,,,,
+item_discarding_armory2.pcap.xml,10,6,included,,,,
+item_food_mineral_water.xml,15,13,included,,,,
+item_food_sohm_al_tart.xml,19,15,included,,,,
+linkshell_list.xml,18,8,included,,,,
+login_queue.xml,0,0,empty,,,,
+login_queue_7.pcap.xml,0,0,empty,,,,
+login_queue_7.xml,0,0,empty,,,,
+login_queue_9.xml,0,0,empty,,,,
+market_board_wishlist_eikon_ring_of_healing_add_show_remove.xml,16,12,included,,,0x00DA x1 0x00DB x1,
+minion_unlock_komasan.xml,16,10,included,,,,
+minion_unlock_noko.xml,13,9,included,,,,
+minion_unlock_shogunyan.xml,11,9,included,,,,
+minion_unlock_usapyon.xml,13,9,included,,,,
+minion_unlock_venoct.xml,13,9,included,,,,
+minion_unlock_whisper.xml,10,8,included,,,,
+mount_unlock_enbarr.xml,17,15,included,,,,
+mount_unlock_midgardsormr.xml,159,155,included,,,,0x0330 x1 0x00CE x1
+new_char_gridania_intro_quest.xml,509,471,included,,183,,0x0330 x1
+new_char_gridania_post_intro_quest.pcap.xml,371,344,included,,132,0x0064 x1,0x0330 x1
+new_char_party_formation_and_tell.xml,140,104,included,,,0x0064 x1,
+new_char_siren_gridania.xml,281,259,included,,183,,0x0330 x1
+orc_roll_ild.xml,28,22,included,,,,
+orchestrion_roll_ink_long_dry.xml,28,22,duplicate,orc_roll_ild.xml,,,
+orchestrion_roll_ink_long_dry_FIRSTHALF.xml,12,10,included,,,,
+orchestrion_roll_ink_long_dry_legit.xml,28,22,duplicate,orc_roll_ild.xml,,,
+orchestrion_roll_ink_long_dry_legit_tcpdump.xml,28,22,duplicate,orc_roll_ild.xml,,,
+orchestrion_roll_ink_long_dry_tcpdump.xml,28,22,duplicate,orc_roll_ild.xml,,,
+orchestrion_roll_ink_long_dryF.xml,28,22,duplicate,orc_roll_ild.xml,,,
+orchestrion_roll_ink_long_dryF2.xml,28,22,duplicate,orc_roll_ild.xml,,,
+part_members_list_comment.xml,3,3,included,,,,
+party_and_friend.xml,2139,2051,included,,,,0x0330 x2 0x00CE x2 0x00CB x1
+party_decline.xml,21,9,included,,,,
+party_invite_accepted.xml,31,23,included,,,,
+party_invite_and_join.xml,29,21,included,,,,
+party_leave.xml,24,16,included,,,,
+party_me_disband.xml,24,20,included,,,,
+party_members_list.xml,8,4,included,,,,
+party_members_list2.xml,17,13,included,,,0x00E8 x1 0x00D4 x1 0x00D5 x1,
+party_members_list_duty.xml,11,6,included,,,,
+party_other_kick.xml,19,15,included,,,,
+party_promoted_to_leader.xml,27,19,included,,,,
+party_protect.xml,175,173,included,,,,
+partyfinder_list.xml,17,13,included,,,0x00D4 x1 0x00D5 x4,
+point_reallocation.xml,72,64,included,,,,0x0135 x1
+point_reallocation2.xml,170,162,included,,,,0x0135 x1
+potd_showslots_reset_progress.xml,261,253,included,,,,
+quest_battle.xml,1334,1314,included,,,,
+quest_battle0.xml,97,93,included,,,,
+quest_battle10.xml,1454,1440,included,,,,
+quest_battle11.xml,915,904,included,,,,
+quest_battle12.xml,1401,1381,included,,,,
+quest_battle13.xml,556,542,included,,,,
+quest_battle14.xml,814,794,included,,,,
+quest_battle15.xml,605,589,included,,,,
+quest_battle2.xml,1674,1650,included,,,,
+quest_battle3.xml,782,770,included,,,,
+quest_battle4.xml,1456,1436,included,,,,
+quest_battle5.xml,874,858,included,,,,0x06A4 x1
+quest_battle6.xml,785,773,included,,,,
+quest_battle7.pcap.xml,663,647,included,,,,
+quest_battle8.xml,2220,2176,included,,,,
+quest_battle9.xml,1023,1009,included,,,,
+quest_battle_interaction.xml,222,218,included,,,,
+quest_battle_interaction2.xml,1306,1294,included,,,,
+quest_battle_interaction3.xml,480,470,included,,,,
+quest_cure.xml,413,401,included,,,,
+quest_cure2.xml,358,344,included,,,0x00D4 x1 0x00D5 x4,0x02BF x1
+quest_cure2_progression.xml,163,159,included,,,,
+quest_instance_failed_entry2.xml,237,233,included,,,,
+quest_instanced_battle_exit.xml,589,574,included,,399,0x011E x2,0x0330 x1
+quest_instanced_battle_failed.pcap.xml,5812,5614,included,,320 148,0x0278 x439 0x0068 x1 0x011E x2,0x0330 x1
+quest_instanced_battle_failed2.xml,2942,2764,included,,458 418,0x0278 x125 0x0068 x1 0x011E x2,0x0330 x1
+quest_instanced_battle_failed3.xml,4619,4503,included,,485 399,0x0278 x138 0x0068 x1 0x011E x2,0x0330 x1
+quest_instanced_battle_failed_entry.xml,199,195,included,,,,
+quest_instanced_battle_final_cutscene.xml,1976,1897,included,,148 153,0x011E x3,0x0330 x2
+quest_instanced_battle_full.xml,1746,1701,included,,289 152,0x0278 x24 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full10(whmhandsofhealing).xml,7419,7161,included,,464 398,0x0278 x572 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full2.xml,3747,3606,included,,234 152,0x0278 x221 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full3.xml,3399,3334,included,,291 153,0x0278 x81 0x00E8 x1 0x00D4 x1 0x00D5 x1 0x0068 x1 0x011E x2,0x0330 x2 0x06A4 x1
+quest_instanced_battle_full4.xml,4400,4200,included,,235 153,0x0278 x459 0x00E8 x1 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full5.xml,3396,3315,included,,285 134,0x0278 x191 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full6.xml,3908,3773,included,,319 148,0x0278 x267 0x00E8 x1 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full7.xml,6238,6086,included,,461 401,0x0278 x403 0x00E8 x1 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full8(blizziv).xml,6662,6448,included,,467 397,0x0278 x775 0x0068 x1 0x011E x2,0x0330 x2
+quest_instanced_battle_full9(whmthing).xml,7291,7157,included,,469 155,0x0278 x376 0x0068 x1 0x011E x2,0x0330 x2
+quest_say_progression_noughts_and_crosses.xml,119,115,included,,,0x01C9 x1,
+raise_and_cure.xml,1694,1666,included,,,,
+regen_unlock.xml,324,316,included,,,,
+regular_login_screen.xml,1,0,no IPC,,,,
+retainer_summon_gil_view_class.xml,709,701,included,,,0x0106 x1,
+search_default_name_the.xml,9,5,included,,,,
+search_default_noname.xml,48,44,included,,,,
+search_maelstrom_noname.xml,46,42,included,,,,
+shop_menu.xml,45,32,included,,,0x00E8 x1 0x00D4 x1 0x00D5 x1,
+shop_menu_itemlist.xml,38,18,included,,,,
+shop_menu_itemlist2.xml,34,18,included,,,,
+shop_menu_itemlist_buyback_bat_fang_99_2bag.xml,13,9,included,,,,
+shop_menu_itemlist_buyback_distilled_water_99_0bag.xml,11,9,included,,,,
+shop_menu_purchase_bat_fang_99.xml,13,13,included,,,,
+shop_menu_purchase_distilled_water_99.xml,19,13,included,,,,
+shop_menu_sell_batfang_99.xml,14,10,included,,,,
+shop_menu_sell_distilled_water_99.xml,14,10,included,,,,
+sleipnir_barding.xml,16,12,included,,,,
+stone_iii_unlock.xml,365,359,included,,,,
+target_marking.xml,457,448,included,,,,
+teleport_gridania.xml,584,569,included,,132,,0x0330 x1
+teleport_same_zone.xml,292,288,included,,,,0x0330 x1 0x00CE x1
+tetragrammaton_unlock.xml,223,217,included,,,,
+unicorn_mount_unlock.xml,62,52,included,,,,
+view_search_info.xml,5,3,included,,,,
+whm_unlock.xml,779,761,included,,,,0x01BE x1
+yo-kai_minion_menu.xml,54,31,included,,,,0x232B x1
