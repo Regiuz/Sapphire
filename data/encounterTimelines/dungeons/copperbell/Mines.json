@@ -1,0 +1,18 @@
+{
+  "version": 31,
+  "key": "Mines",
+  "name": "Copperbell Mines",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "combatProfiles": [
+    {"nameId": 631, "baseId": 1396, "autoAttackId": 7, "roamingHp": 1239},
+    {"nameId": 629, "baseId": 1395, "autoAttackId": 7, "roamingHp": 1239}
+  ],
+  "actors": [],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -165,7 +165,8 @@ namespace Sapphire::World::Encounter
         if( profile.contains( "roamingHp" ) )
           rule.roamingHp = positive( profile.at( "roamingHp" ) );
         require( rule.range > 0.f && rule.range <= 50.f, "Invalid combat range" );
-        require( def.combatProfiles.emplace( nameId, rule ).second, "Duplicate combat profile" );
+        const auto baseId = profile.contains( "baseId" ) ? positive( profile.at( "baseId" ) ) : 0u;
+        require( def.combatProfiles.emplace( std::make_pair( nameId, baseId ), rule ).second, "Duplicate combat profile" );
       }
     }
 
@@ -424,7 +425,7 @@ namespace Sapphire::World::Encounter
     {
       const auto& waves = data.at( "waves" );
       require( required && def.retreatPhase.empty() && waves.is_array() && !waves.empty(), "Invalid encounter waves" );
-      std::set< uint32_t > initial, pending, used;
+      std::set< uint32_t > initial, pending, used, tetherLayouts;
       for( const auto& npc : def.participants )
         if( npc.completionRole == EncounterBNpcCompletionRole::Required )
           ( npc.timelineOnly ? pending : initial ).insert( npc.layoutId );
@@ -466,7 +467,15 @@ namespace Sapphire::World::Encounter
         for( const auto& actor : entry.at( "actors" ) )
         {
           auto id = positive( actor );
-          require( unique.insert( id ).second && pending.count( id ) && ( used.insert( id ).second || !wave.device.empty() ), "Invalid wave participant" );
+          // A tether wave cannot advance until its protectors die. Galvanth
+          // summons a fresh imp at the same layout in each of his three waves.
+          const bool tether = wave.tetherProtectors &&
+                              std::find( wave.protectors.begin(), wave.protectors.end(), id ) != wave.protectors.end();
+          require( unique.insert( id ).second && pending.count( id ) &&
+                   ( used.insert( id ).second || !wave.device.empty() || ( tether && tetherLayouts.count( id ) ) ),
+                   "Invalid wave participant" );
+          if( tether )
+            tetherLayouts.insert( id );
           for( const auto& npc : def.participants )
             if( npc.layoutId == id && npc.baseId )
               require( wave.spawnAtSource, "A wave template must spawn at its source" );

@@ -59,8 +59,13 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.MainWeapon = bnpc.getWeaponMain();
       m_data.SubWeapon = bnpc.getWeaponSub();
       m_data.ActiveType = bnpc.getAggressionMode() != 1 ? 2 : 1;
-      // Deepcroft Create packets use type 3 even for stationary summons.
-      if( bnpc.getTerritoryTypeId() == 164 && bnpc.getEnemyType() == 4 )
+      // The starter duties use type 3 for hostiles, including stationary summons.
+      // Madison's parrot and Ifrit's plume helper share their battalion but use type 1.
+      const auto territory = bnpc.getTerritoryTypeId();
+      if( ( territory == 157 && bnpc.getBNpcBaseId() == 1436 ) || bnpc.getLayoutId() == 4126284 )
+        m_data.ActiveType = 1;
+      else if( ( territory == 157 || territory == 161 || territory == 164 || bnpc.getLayoutId() == 4126276 ) &&
+               bnpc.getEnemyType() == 4 && bnpc.getAggressionMode() != 1 )
         m_data.ActiveType = 3;
 
       m_data.ClassJob = 0;

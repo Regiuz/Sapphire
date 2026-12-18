@@ -1377,7 +1377,10 @@ namespace Sapphire::World::Encounter
         ( !m_definition.ambient && getBNpc( actor.getLayoutId() ).get() != &actor ) )
       return;
 
-    auto it = m_definition.combatProfiles.find( actor.getBNpcNameId() );
+    const auto nameId = actor.getBNpcNameId();
+    auto it = m_definition.combatProfiles.find( { nameId, actor.getBNpcBaseId() } );
+    if( it == m_definition.combatProfiles.end() )
+      it = m_definition.combatProfiles.find( { nameId, 0u } );
     if( it != m_definition.combatProfiles.end() )
     {
       const auto& profile = it->second;

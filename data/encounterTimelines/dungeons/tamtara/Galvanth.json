@@ -45,46 +45,6 @@
       "subactors": []
     },
     {
-      "id": 2,
-      "name": "inconspicuousimp2",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "timeline",
-        "position": [ -58.61, 14.054, 2.274 ]
-      },
-      "layoutId": 1334973,
-      "hp": 516,
-      "flags": [
-        "Immobile",
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 3,
-      "name": "inconspicuousimp3",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "timeline",
-        "position": [ -58.61, 14.054, 2.274 ]
-      },
-      "layoutId": 1334974,
-      "hp": 516,
-      "flags": [
-        "Immobile",
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
       "id": 4,
       "name": "skeletonsoldier4",
       "type": "bnpc",
@@ -144,10 +104,9 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "timeline",
-        "position": [ -67.399, 13.992, -16.251 ]
+        "activation": "timeline"
       },
-      "layoutId": 2029061,
+      "layoutId": 2029065,
       "hp": 516,
       "flags": [
         "Immobile",
@@ -267,22 +226,22 @@
       "source": 1332316,
       "hpMax": 80,
       "tetherProtectors": true,
-      "actors": [ 1334973 ],
-      "protectors": [ 1334973 ]
+      "actors": [ 2029064 ],
+      "protectors": [ 2029064 ]
     },
     {
       "source": 1332316,
       "hpMax": 60,
       "tetherProtectors": true,
-      "actors": [ 1334974, 1334967, 1334968, 1334975 ],
-      "protectors": [ 1334974 ]
+      "actors": [ 2029064, 1334967, 1334968, 1334975 ],
+      "protectors": [ 2029064 ]
     },
     {
       "source": 1332316,
       "hpMax": 30,
       "tetherProtectors": true,
-      "actors": [ 2029061, 2029064, 1334969, 1334970, 1334976, 2029118 ],
-      "protectors": [ 2029061, 2029064 ]
+      "actors": [ 2029065, 2029064, 1334969, 1334970, 1334976, 2029118 ],
+      "protectors": [ 2029065, 2029064 ]
     }
   ],
   "actions": [

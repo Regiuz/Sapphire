@@ -316,6 +316,11 @@ Common::Weather Territory::getNextWeather()
 
 void Territory::pushActor( const Entity::GameObjectPtr& pActor )
 {
+  // updateInRangeSet can send Create immediately. Publish the profiled HP on first sight.
+  if( pActor->isBattleNpc() )
+    for( const auto& [ name, pEncounter ] : m_encounters )
+      pEncounter->applyCombatProfile( *pActor->getAsBNpc() );
+
   float mx = pActor->getPos().x;
   float my = pActor->getPos().z;
   uint32_t cx = getPosX( mx );
@@ -381,9 +386,6 @@ void Territory::pushActor( const Entity::GameObjectPtr& pActor )
     {
       pBNpc->setPathingActive( false );
     }
-
-    for( const auto& [ name, pEncounter ] : m_encounters )
-      pEncounter->applyCombatProfile( *pBNpc );
 
     m_bNpcMap[ pBNpc->getId() ] = pBNpc;
     updateCellActivity( cx, cy, 1 );

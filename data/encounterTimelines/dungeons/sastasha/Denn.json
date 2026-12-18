@@ -352,8 +352,21 @@
                     "targetType": "target"
                   },
                   "description": "",
+                  "id": 4,
+                  "startTime": 0,
+                  "type": "castAction"
+                },
+                {
+                  "data": {
+                    "actionId": 722,
+                    "selectorIndex": 0,
+                    "selectorName": "",
+                    "sourceActor": "Denn The Orcatoothed",
+                    "targetType": "target"
+                  },
+                  "description": "",
                   "id": 1,
-                  "startTime": 6000,
+                  "startTime": 8000,
                   "type": "castAction"
                 },
                 {
@@ -367,7 +380,7 @@
                   },
                   "description": "",
                   "id": 2,
-                  "startTime": 19000,
+                  "startTime": 16000,
                   "type": "castAction"
                 },
                 {
@@ -380,11 +393,11 @@
                   },
                   "description": "",
                   "id": 3,
-                  "startTime": 26000,
+                  "startTime": 34000,
                   "type": "castAction"
                 }
               ],
-              "loopIntervalMs": 40000
+              "loopIntervalMs": 43500
             }
           ],
           "triggers": [

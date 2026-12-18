@@ -1,0 +1,29 @@
+{
+  "lootTable": "tamtara_open_area",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 2674, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2676, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2678, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3025, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3027, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3029, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3326, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3328, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3545, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3548, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3776, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 3778, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 4096, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 4206, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 4207, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 4310, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}

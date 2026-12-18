@@ -52,6 +52,8 @@ namespace Sapphire::World
       std::string encounter;
       std::string objective;
       std::string table;
+      uint32_t directItem{ 0 };
+      uint64_t createdAt{ 0 };
       uint32_t layoutId;
       uint32_t baseId;
       Common::Vector3 position;

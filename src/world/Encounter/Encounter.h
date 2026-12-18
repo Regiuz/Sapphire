@@ -246,7 +246,8 @@ namespace Sapphire::World::Encounter
     bool linkParticipants{ false };
     bool instanceOwned{ false };
     uint32_t waveSpawnFlags{ 0 };
-    std::map< uint32_t, CombatProfile > combatProfiles;
+    // (BNpcName, BNpcBase). A zero base is the default for this name.
+    std::map< std::pair< uint32_t, uint32_t >, CombatProfile > combatProfiles;
     std::map< uint32_t, std::vector< EncounterAction > > actions;
     std::map< Common::Role, DutySupport > dutySupport;
     std::map< std::string, std::string > objectBindings;

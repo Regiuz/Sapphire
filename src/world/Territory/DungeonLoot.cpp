@@ -141,6 +141,12 @@ namespace Sapphire::World
       coffer.LayoutId = treasure.layoutId;
       coffer.BaseId = treasure.baseId;
       coffer.OwnerId = m_instance.getDirectorId();
+      coffer.Level = 1;
+      coffer.Unknown2 = 1;
+      coffer.FadeOnOpen = 2;
+      coffer.TimeLimit = RollTimeSeconds;
+      // An unopened coffer counts down from creation but stays usable at zero.
+      coffer.TimeLeft = remainingSeconds( treasure.createdAt + RollTimeSeconds * 1000, m_tickCount );
       coffer.Dir = Common::Util::floatToUInt16Rot( treasure.rotation );
       coffer.Pos[ 0 ] = Common::Util::floatToUInt16( treasure.position.x );
       coffer.Pos[ 1 ] = Common::Util::floatToUInt16( treasure.position.y );
@@ -158,7 +164,6 @@ namespace Sapphire::World
         if( !coffer.ItemCount )
           continue;
         coffer.Opened = 1;
-        coffer.TimeLimit = RollTimeSeconds;
         coffer.TotalTime = RollTimeSeconds;
       }
       coffers.push_back( coffer );
@@ -193,6 +198,7 @@ namespace Sapphire::World
       // Keep selection keys unique when a player enters the same dungeon again.
       static std::atomic_uint32_t nextTreasureId{ 0 };
       treasure.id = ++nextTreasureId;
+      treasure.createdAt = m_tickCount;
       for( const auto& [ id, pPlayer ] : m_instance.getPlayers() )
         if( pPlayer )
           sendCoffers( *pPlayer, treasure.id );
@@ -212,18 +218,27 @@ namespace Sapphire::World
       return false;
 
     updateLoot( Common::Util::getTimeMs() );
-    const auto results = Common::Service< Manager::LootTableMgr >::ref().rollLoot( it->table );
-    size_t count = 0;
-    for( const auto& item : results.items )
-      count += item.quantity;
-    if( count > MaxLootEntries )
-      return false;
-    it->opened = true;
-    const auto expiresAt = m_tickCount + RollTimeSeconds * 1000;
     uint8_t slot = 0;
-    for( const auto& item : results.items )
-      for( uint32_t i = 0; i < item.quantity; ++i )
-        m_drops.push_back( { treasureId, slot++, item.id, ++m_nextOrder, expiresAt, player.getAsPlayer() } );
+    if( it->directItem )
+    {
+      // Tam-Tara 2350008 opens without creating loot rights. Leave it usable if the bag is full.
+      if( !player.addItem( it->directItem ) )
+        return false;
+    }
+    else
+    {
+      const auto results = Common::Service< Manager::LootTableMgr >::ref().rollLoot( it->table );
+      size_t count = 0;
+      for( const auto& item : results.items )
+        count += item.quantity;
+      if( count > MaxLootEntries )
+        return false;
+      const auto expiresAt = m_tickCount + RollTimeSeconds * 1000;
+      for( const auto& item : results.items )
+        for( uint32_t i = 0; i < item.quantity; ++i )
+          m_drops.push_back( { treasureId, slot++, item.id, ++m_nextOrder, expiresAt, player.getAsPlayer() } );
+    }
+    it->opened = true;
 
     for( const auto& [ id, pPlayer ] : m_instance.getPlayers() )
     {
@@ -242,9 +257,9 @@ namespace Sapphire::World
       }
       auto pPacket = Network::Packets::makeZonePacket< FFXIVIpcOpenTreasure >( treasureId, id );
       pPacket->data().TreasureId = treasureId;
-      pPacket->data().TimeLeft = RollTimeSeconds;
+      pPacket->data().TimeLeft = slot ? RollTimeSeconds : remainingSeconds( it->createdAt + RollTimeSeconds * 1000, m_tickCount );
       pPacket->data().TimeLimit = RollTimeSeconds;
-      pPacket->data().TotalTime = RollTimeSeconds;
+      pPacket->data().TotalTime = slot ? RollTimeSeconds : 0;
       server.queueForPlayer( pPlayer->getCharacterId(), pPacket );
     }
     if( !slot )

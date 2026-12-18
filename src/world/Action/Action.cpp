@@ -104,8 +104,10 @@ bool Action::Action::init( uint16_t fallbackPotency )
 
   m_category = static_cast< Common::ActionCategory >( m_actionData->data().Category );
   m_castTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().CastTime * 100 );
-  // Tam-Tara's RequestCast times exclude the 300 ms ActionIntegrity delay.
-  if( m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 164 && m_castTimeMs > 300 )
+  // Tam-Tara and Denn's 556 exclude the 300 ms ActionIntegrity delay from RequestCast.
+  const auto territory = m_pSource->getTerritoryTypeId();
+  if( m_pSource->isBattleNpc() && m_castTimeMs > 300 &&
+      ( territory == 164 || ( territory == 157 && m_id == 556 ) ) )
     m_castTimeMs -= 300;
   m_recastTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().RecastTime * 100 );
   m_cooldownGroup = m_actionData->data().RecastGroup;

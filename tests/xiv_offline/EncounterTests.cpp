@@ -328,7 +328,9 @@ namespace Sapphire::World::Tests
       dungeon.updateLoot( now + i * 5000 );
       const auto& coffer = coffers[ i ];
       if( !coffer.TreasureId || !coffer.BaseId || coffer.LayoutId != route.at( "treasure" )[ i ].at( "layoutId" ) ||
-          coffer.Index != i || coffer.Opened || coffer.ItemCount || coffer.TimeLeft )
+          coffer.Index != i || coffer.Opened || coffer.ItemCount || coffer.TotalTime ||
+          coffer.TimeLeft < 0 || coffer.TimeLeft > 300 || coffer.TimeLimit != 300 ||
+          coffer.Level != 1 || coffer.Unknown2 != 1 || coffer.FadeOnOpen != 2 )
         return false;
 
       // Decode the coordinates as the client does, then interact through the zone handler.
@@ -488,6 +490,18 @@ namespace Sapphire::World::Tests
       return false;
     // The entrance pair (100) and the mixed pack (102) use the links sent in NpcSpawn.
     instance.updateSpawnPoints();
+    for( const auto& [ layout, hp ] : std::map< uint32_t, uint32_t >{
+           { 3725388, 1068 }, { 3725390, 1068 }, { 3725392, 1068 }, { 3725423, 1068 },
+           { 3725425, 1068 }, { 3725818, 1068 }, { 3726787, 1068 }, { 3978786, 1172 },
+           { 3978792, 1068 }, { 4106638, 1068 }, { 4125434, 319 } } )
+    {
+      auto enemy = instance.getActiveBNpcByLayoutId( layout );
+      if( !enemy )
+        return false;
+      NpcSpawnPacket spawn( *enemy, *pPlayer );
+      if( spawn.data().Hp != hp || spawn.data().HpMax != hp || spawn.data().ActiveType != 3 )
+        return false;
+    }
     auto pair = instance.getActiveBNpcByLayoutId( 3725388 );
     auto mate = instance.getActiveBNpcByLayoutId( 3725390 );
     auto nearby = instance.getActiveBNpcByLayoutId( 3725392 );
@@ -677,6 +691,7 @@ namespace Sapphire::World::Tests
       auto fight = instance.getEncounter( firstFight ? "Madison" : "Madison2" );
       auto bird = fight->getBNpc( firstFight ? 4192074 : 4192083 );
       if( !bird || bird->getBNpcNameId() != 108 || !bird->hasFlag( Entity::Untargetable ) ||
+          NpcSpawnPacket( *bird, *pPlayer ).data().ActiveType != 1 ||
           !fight->getTimelinePack()->isPhaseActive( "Madison Pet", "Run Away" ) ||
           Common::Util::distance( bird->getPos(), bird->getSpawnPos() ) < 8.f ||
           Common::Util::distance( bird->getPos(), captain->getPos() ) > 5.f )
@@ -749,6 +764,14 @@ namespace Sapphire::World::Tests
         Common::Util::distance( pBoss->getNaviMoveTarget(), pPlayer->getPos() ) > 0.1f )
       return false;
     Logger::info( "Sastasha monster, shade seeker, Chopper and Denn experience passed" );
+    Action::Action cone( pBoss, 556, 0 );
+    cone.setTargetId( pBoss->getId() );
+    cone.setPos( pBoss->getPos() );
+    if( !cone.init() || !cone.isAreaAttack() || cone.getCastTime() != 3200 || pBoss->getAutoAttackId() != 871 )
+    {
+      Logger::error( "Denn 556 area={}, cast={} ms, auto-attack={}", cone.isAreaAttack(), cone.getCastTime(), pBoss->getAutoAttackId() );
+      return false;
+    }
     auto pTimeline = pDenn->getTimelinePack();
     if( !pBoss || !pTimeline || instance.getActiveBNpcByLayoutId( 4334189 ) || instance.getActiveBNpcByLayoutId( 4334190 ) )
       return false;
@@ -949,7 +972,17 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
     }
     else if( name == "copperbell" )
+    {
+      instance.updateSpawnPoints();
+      for( auto layout : { 4023381u, 4023431u } )
+      {
+        auto enemy = instance.getActiveBNpcByLayoutId( layout );
+        if( !enemy || enemy->getMaxHp() != 1239 || enemy->getHp() != 1239 ||
+            NpcSpawnPacket( *enemy, *pPlayer ).data().ActiveType != 3 )
+          return failed( __LINE__ );
+      }
       use( "Tinykey" );
+    }
     if( contentId == 9 && !solveScales )
     {
       auto& rewards = route.at( "treasure" );
@@ -1214,6 +1247,7 @@ namespace Sapphire::World::Tests
         pAlly->setTerritoryId( instance.getGuId() );
         pAlly->setTerritoryTypeId( instance.getTerritoryTypeId() );
         pAlly->setHp( 100 );
+        std::set< uint32_t > impIds;
         for( const auto& wave : def.waves )
         {
           if( wave.source )
@@ -1261,6 +1295,9 @@ namespace Sapphire::World::Tests
               if( name == "tamtara" )
               {
                 NpcSpawnPacket spawn( *pProtector, *pPlayer );
+                if( !impIds.insert( pProtector->getId() ).second || !pProtector->isAlive() ||
+                    spawn.data().LayoutId != ( impIds.size() == 3 ? 2029065u : 2029064u ) )
+                  return failed( __LINE__ );
                 if( spawn.data().MainTarget != pAlly->getId() || spawn.data().ChannelingTarget != pBoss->getId() || spawn.data().Channeling != 1 ||
                     spawn.data().ContentId != instance.getDirectorId() || spawn.data().Flag != 3 ||
                     spawn.data().ActiveType != 3 || spawn.data().HpMax != 516 || monsterBaseExp( *pProtector ) != 61 )
@@ -1402,6 +1439,25 @@ namespace Sapphire::World::Tests
     }
     tick();
     const auto firstOpened = now + 60000;
+    if( name == "tamtara" )
+    {
+      auto coffers = dungeon.getCoffers( *pPlayer );
+      if( coffers.size() != 9 || coffers.back().LayoutId != 2350008 || coffers.back().BaseId != 14 )
+        return failed( __LINE__ );
+      auto& coffer = coffers.back();
+      auto decode = []( uint16_t value ) { return value * ( 2000.f / 65535.f ) - 1000.f; };
+      pPlayer->setPos( { decode( coffer.Pos[ 0 ] ), decode( coffer.Pos[ 1 ] ), decode( coffer.Pos[ 2 ] ) }, false );
+      if( !dungeon.openTreasure( *pPlayer, coffer.TreasureId ) || dungeon.openTreasure( *pPlayer, coffer.TreasureId ) ||
+          !dungeon.getLootRights( *pPlayer ).empty() || dungeon.getCoffers( *pPlayer ).size() != 8 )
+        return failed( __LINE__ );
+      auto item = pPlayer->getItemAt( Common::Bag0, 0 );
+      if( !item || item->getId() != 4551 || item->getStackSize() != 1 || !pPlayer->removeItem( 4551 ) )
+        return failed( __LINE__ );
+      auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0 AND deleted = 1 AND ItemId = " +
+                        std::to_string( item->getUId() ) );
+      route.at( "treasure" ).erase( coffers.size() - 1 );
+    }
     if( !openRouteTreasure( dungeon, *pPlayer, route, firstOpened ) )
       return failed( __LINE__ );
     const auto rights = dungeon.getLootRights( *pPlayer );
@@ -1599,10 +1655,17 @@ namespace Sapphire::World::Tests
         auto pHelper = pEncounter->getBNpc( 4126284 );
         auto pBoss = pEncounter->getBNpc( 4126276 );
         if( !pHelper || !pBoss || pHelper->getSubActorCount() != 8 || pBoss->getSubActorCount() ||
+            pHelper->getHp() != 445 || pHelper->getMaxHp() != 445 ||
             !pHelper->hasFlag( Entity::Invisible ) || pEncounter->getBNpc( 4126281 ) || pBoss->getMaxHp() != 13884 )
           return false;
+        auto viewer = Entity::make_Player();
+        viewer->setId( 0x10000003 );
+        NpcSpawnPacket helperSpawn( *pHelper, *viewer );
+        if( helperSpawn.data().ActiveType != 1 || helperSpawn.data().HpMax != 445 ||
+            !( helperSpawn.data().Flag & 8 ) || NpcSpawnPacket( *pBoss, *viewer ).data().ActiveType != 3 )
+          return false;
         auto pNail = pEncounter->spawnParticipant( 4126281 );
-        if( !pNail || pNail != pEncounter->spawnParticipant( 4126281 ) )
+        if( !pNail || pNail->getMaxHp() != 100 || pNail != pEncounter->spawnParticipant( 4126281 ) )
           return false;
         pEncounter->start();
         if( !pEncounter->isPriorityTarget( *pNail ) || pEncounter->isPriorityTarget( *pBoss ) )
@@ -1641,7 +1704,7 @@ namespace Sapphire::World::Tests
         Logger::info( "Eight simultaneous outer plumes and cast cleanup passed" );
         auto pReplacement = pEncounter->getBNpc( 4126284 );
         if( pInstance->getActiveBNpcByEntityId( pHelper->getId() ) || pEncounter->getBNpc( 4126281 ) ||
-            !pReplacement || pReplacement->getSubActorCount() != 8 )
+            !pReplacement || pReplacement->getMaxHp() != 445 || pReplacement->getSubActorCount() != 8 )
           return false;
         pEncounter->getBNpc( 4126276 )->setHp( 0 );
         pEncounter->update( Common::Util::getTimeMs() );

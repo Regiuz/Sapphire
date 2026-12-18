@@ -7,6 +7,7 @@
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
 #include <Encounter/Encounter.h>
+#include <Exd/ExdData.h>
 #include <Manager/LootTableMgr.h>
 #include <Manager/PlayerMgr.h>
 #include <Manager/WarpMgr.h>
@@ -107,13 +108,25 @@ namespace Sapphire::World
         throw std::invalid_argument( name + " requires exactly one treasure unlock condition" );
       treasure.encounter = reward.value( "encounter", std::string{} );
       treasure.objective = reward.value( "objective", std::string{} );
-      treasure.table = reward.at( "table" );
+      if( reward.contains( "directItem" ) == reward.contains( "table" ) )
+        throw std::invalid_argument( name + " requires either a direct item or a loot table" );
+      if( reward.contains( "directItem" ) )
+      {
+        treasure.directItem = reward.at( "directItem" );
+        if( !treasure.directItem || !Common::Service< Data::ExdData >::ref().getRow< Excel::Item >( treasure.directItem ) )
+          throw std::invalid_argument( name + " invalid direct treasure item" );
+      }
+      else
+      {
+        treasure.table = reward.at( "table" );
+        if( !Common::Service< Manager::LootTableMgr >::ref().getLootTableByName( treasure.table ) )
+          throw std::invalid_argument( name + " invalid loot table " + treasure.table );
+      }
       treasure.layoutId = reward.at( "layoutId" );
       auto& cache = Common::Service< InstanceObjectCache >::ref();
       auto pLayout = cache.getTreasure( m_instance.getTerritoryTypeId(), treasure.layoutId );
       if( !pLayout || !pLayout->header.BaseId || !layouts.insert( treasure.layoutId ).second ||
-          ( !onEntry && ( treasure.encounter.empty() || !m_instance.getEncounter( treasure.encounter ) ) ) ||
-          !Common::Service< Manager::LootTableMgr >::ref().getLootTableByName( treasure.table ) )
+          ( !onEntry && ( treasure.encounter.empty() || !m_instance.getEncounter( treasure.encounter ) ) ) )
         throw std::invalid_argument( name + " invalid treasure " + treasure.encounter );
 
       const auto& transform = pLayout->header.Transformation;

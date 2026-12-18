@@ -28,7 +28,9 @@ def audit():
             raise ValueError(f"Encounter coffer coverage changed for {duty}")
         for chest in route["treasure"]:
             if chest.get("availableOnEntry"):
-                if "encounter" in chest or not tables[chest["table"]]:
+                direct = "directItem" in chest
+                if ("encounter" in chest or direct == ("table" in chest)
+                        or not (chest["directItem"] > 0 if direct else tables[chest["table"]])):
                     raise ValueError(f"Invalid side coffer in {duty}")
                 continue
             encounter = chest["encounter"]

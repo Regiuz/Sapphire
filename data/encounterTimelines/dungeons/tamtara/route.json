@@ -89,6 +89,10 @@
       "availableOnEntry": true,
       "layoutId": 4108247,
       "table": "tamtara_side"
-    }
+    },
+    { "availableOnEntry": true, "layoutId": 2350006, "table": "tamtara_open_area" },
+    { "availableOnEntry": true, "layoutId": 2350009, "table": "tamtara_open_area" },
+    { "availableOnEntry": true, "layoutId": 4108248, "table": "tamtara_open_area" },
+    { "availableOnEntry": true, "layoutId": 2350008, "directItem": 4551 }
   ]
 }
