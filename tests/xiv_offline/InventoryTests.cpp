@@ -496,6 +496,44 @@ namespace Sapphire::World::Tests
       return true;
     }
 
+    bool checkAccessoryTabs( Entity::Player& player )
+    {
+      // Check the 3.3 NormalItem storage IDs independently of the server enum.
+      constexpr uint16_t ears = 3207, neck = 3208;
+      auto gorget = player.addItem( 4309 );
+      auto earrings = player.addItem( 4205 );
+      if( !gorget || !earrings || player.getItemAt( neck, 1 ) != gorget || player.getItemAt( ears, 1 ) != earrings )
+        return false;
+
+      // Keep the correct items from checkAwards in slot zero, reverse the new
+      // pair and leave one more HQ gorget with no matching earring to swap.
+      auto extra = player.createItem( 4309, 1, true );
+      if( !extra )
+        return false;
+      auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_1 = {}, container_2 = {} "
+                                     "WHERE CharacterId = 0 AND storageId = 3207", gorget->getUId(), extra->getUId() ) );
+      db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_1 = {} "
+                                     "WHERE CharacterId = 0 AND storageId = 3208", earrings->getUId() ) );
+      for( int login = 0; login < 2; ++login )
+      {
+        auto loaded = Entity::make_Player();
+        loaded->initInventory();
+        const auto matches = [ & ]( uint16_t tab, uint16_t slot, const ItemPtr& expected ) {
+          auto item = loaded->getItemAt( tab, slot );
+          return item && expected && item->getUId() == expected->getUId() && item->isHq() == expected->isHq();
+        };
+        if( !matches( ears, 0, player.getItemAt( ears, 0 ) ) || !matches( neck, 0, player.getItemAt( neck, 0 ) ) ||
+            !matches( ears, 1, earrings ) || loaded->getItemAt( ears, 2 ) ||
+            !matches( neck, 1, gorget ) || !matches( neck, 2, extra ) )
+        {
+          Logger::error( "Unexpected saved accessory slots after login {}", login + 1 );
+          return false;
+        }
+      }
+      return true;
+    }
+
     bool checkLegacyCrystals( Entity::Player& player )
     {
       auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
@@ -552,9 +590,15 @@ namespace Sapphire::World::Tests
 
     pRows.reset();
 
-    db.directExecute( "INSERT INTO charaiteminventory (CharacterId, storageId) VALUES (0, 0), (0, 2001), (0, 3500)" );
+    db.directExecute( "INSERT INTO charaiteminventory (CharacterId, storageId) "
+                      "VALUES (0, 0), (0, 2001), (0, 3207), (0, 3208), (0, 3500)" );
     pPlayer->initInventory();
     bool passed = checkAwards( *pPlayer );
+    if( passed && !checkAccessoryTabs( *pPlayer ) )
+    {
+      Logger::error( "Accessory armoury routing or login repair failed" );
+      passed = false;
+    }
     if( passed )
     {
       auto pLoaded = Entity::make_Player();
@@ -608,7 +652,7 @@ namespace Sapphire::World::Tests
       Logger::error( "Consumable item actions failed" );
       passed = false;
     }
-    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3500)" );
+    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3207, 3208, 3500)" );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     if( passed )
       Logger::info( "Crystal stacks, legacy bag recovery, armoury categories, opt-out, overflow and inventory reload passed" );
