@@ -20,14 +20,34 @@ Each row uses ContentMemberType 2, one party of four. The four duties have no it
 
 `data/encounterTimelines/dungeons/<dungeon>/route.json` lists the objectives in order. A step can wait for one encounter, several independent encounters, or every named instance object in any order. Layouts are reserved when the instance loads. Each fight starts when its step becomes available. Completed objectives and shortcuts survive a party wipe. The exit and clear credit become available after the last step. Sastasha keeps its existing director script and uses the treasure section alone.
 
-Version 31 encounters can declare ordered `waves`. A wave without a source waits for the current required group to fall. An HP wave lists an initial source, a percentage and dormant actors. Only the listed protectors grant immunity. A device wave spawns a charge followed by any guards. When the fuse expires the source must be in range for the split. Required fragments count toward completion. Resets clear timers, adds and protection.
+Version 31 encounters can declare ordered `waves`. A wave without a source waits for the current required group to fall. An HP wave lists an initial source, a percentage and dormant actors. Only the listed protectors grant immunity. A device wave spawns a charge followed by any guards. The source must be in range when the detonation cast finishes. Required fragments count toward completion. Resets clear timers, adds and protection.
 
 * In Tam-Tara, defeat the ritual groups and soulcounters, collect the rosary, open the barrier and disable all four orbs. During Galvanth's fight, kill the imps to break immunity.
-* In Copperbell, collect the keys and firesand, load the powder chambers and operate the devices. The lifts use local warps. Keep Ichorous Ire near the blasting cap for three detonations, then clear the fragments. A missed blast allows a retry. Gyges calls reinforcements at HP thresholds.
+* In Copperbell, pick up the first tiny key where the spriggan copper copper dies. The coblyns do not carry it. Kottos drops the second key where he falls. Use each key on the next sealed blasting door.
+* Board the lift and pull the lever inside. The gates reopen after about ten seconds. The outside lever calls the lift if it is on the other floor. If it is already there, the outside lever boards you and lets you off beyond the opposite gate.
+* In shaft B4, collect the two ground pickups near (10.8, 8.0) and (12.3, 8.2). The Stonehauler can be alive. Load the powder chamber, then use the blasting device.
+* After the second lift, each side shaft's blasting cap drops one pinch where it dies. Collect each drop separately. The last two pinches are ground pickups before and after the Ichorous Ire fight.
+* Clear the sifters and flambeaux to bring out Kottos. At Ichorous Ire, keep the slime near the blasting cap and kill the spriggan quencher before it destroys the cap. A missed or destroyed cap can be replaced. After three successful blasts, kill the fragments.
+* Gyges breaks the first wall with three strikes. Intercept the stone servants as they cross to the other wall, or focus on defeating Gyges to finish the duty.
 
-The offline equipment pools live in `data/lootTables/dungeons`. Each cleared reward encounter rolls its pool once. Pending rolls belong to the instance. The player chooses Need, Greed or Pass through `!loot`. The offline roster contributes only eligible upgrades. The server and launcher share the automatic equipment ranking. This implementation assumes a single connected owner.
+The offline equipment pools live in `data/lootTables/dungeons`. Each equipment coffer rolls its pool once. Both Ire coffers currently use the same pool. Pending rolls belong to the instance. The player chooses Need, Greed or Pass through `!loot`. The offline roster contributes only eligible upgrades. The server and launcher share the automatic equipment ranking. This implementation assumes a single connected owner.
 
 The server tests exercise route progression with simulated kills, object events, missed blasts, resets, completion and treasure. Live verification should cover lift landing positions, door collision, combat pacing, visual effects and director objectives. HP, action timings and drop weights are tuning data.
+
+## Early guildhests
+
+The three regional versions of Simply the Hest (65594–65596) open 10001. Each clear through 10005 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
+
+| Instance | Objective |
+| --- | --- |
+| 10001 | Clear both patrols and defeat the elder goobbue. |
+| 10002 | Defeat [Bockman](https://ffxiv.consolegameswiki.com/wiki/Under_the_Armor). Avoid the frontal attack. Surviving skeletons and the mage leave when he dies. |
+| 10003 | Clear the hatchlings, hog and rear ambush, then operate the first lever. Defeat the spriggans and use the second lever to reach [Ledgeleaper](https://ffxiv.consolegameswiki.com/wiki/Basic_Training:_Enemy_Strongholds). |
+| 10004 | Weaken the gil turtle, kill the sprite and lure the turtle to the herb patch. |
+| 10005 | Pull the [Toxic Battrap](https://ffxiv.consolegameswiki.com/wiki/Pulling_Poison_Posies) out of poison. The pool stays in place until the next one appears. |
+| 10006 | Separate the [Redbelly patrols](https://ffxiv.consolegameswiki.com/wiki/Stinging_Back) before attacking Swarmpoint. He calls surviving enemies and summons reinforcements. Interrupt staff-wielding Chanters to prevent heals. |
+
+The guildhest capture covers the approach to Swarmpoint. Other HP values, skill choices, wave thresholds, Cure potency and poison timing are estimates. Ledgeleaper releases the four local yarzons in two groups at HP thresholds. Boulder destruction is not animated. The poison pool uses an existing ground effect. These duties use the shared first-clear reward system. There are no new chests or roulette rewards.
 
 ## Client evidence
 

@@ -702,6 +702,29 @@ bool OfflineParty::isCompanion( uint32_t id )
   return enabled && id >= FIRST_COMPANION_ID && id < FIRST_COMPANION_ID + OfflineRoster::suggestions.size();
 }
 
+void OfflineParty::rideLift( Entity::Player& owner, const Common::Vector3& destination )
+{
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.pNavigation )
+    return;
+  auto& state = it->second;
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    auto& companion = state.companions[ i ];
+    auto member = companion.pActor;
+    if( !companion.visible || !member || !member->isAlive() || member->getTerritoryId() != owner.getTerritoryId() )
+      continue;
+    Common::Vector3 landing{};
+    if( !state.pNavigation->regroup( i, destination, landing ) )
+    {
+      // The moving platform may have no static floor. Never resume the old route upstairs.
+      state.pNavigation->remove( i );
+      landing = destination;
+    }
+    member->setPos( landing, false );
+  }
+}
+
 void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination )
 {
   for( auto& [ id, state ] : rosters )
@@ -1449,6 +1472,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   for( auto& companion : state.companions )
     if( companion.visible && companion.pActor && !owner.hasSpawnedActor( companion.pActor->getId() ) )
     {
+      if( state.pNavigation )
+        state.pNavigation->remove( companion.pActor->getId() - FIRST_COMPANION_ID );
       companion.detach();
       companion.visible = false;
     }
@@ -1534,7 +1559,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       // StayAlive prevents a killing blow so a boss can retreat or change phase.
       // The party still needs to attack and hold enmity during that phase.
       const auto invincibility = pMob->getInvincibilityType();
-      const bool attackable = !pMob->hasFlag( Entity::Untargetable ) &&
+      const bool attackable = !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
                               ( invincibility == Common::InvincibilityNone || invincibility == Common::InvincibilityStayAlive );
       if( attackable && engagedWithParty( state, owner, *pMob ) )
       {
@@ -1557,7 +1582,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       for( const auto& subActor : pMob->getSubActors() )
         plan.considerCast( state, owner, *pMob, subActor.pAction );
     }
-    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable ) &&
+    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
         pMob->getId() == owner.getTargetId() &&
         pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
@@ -1597,6 +1622,19 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       state.pNavigation->stop( i );
       companion.cancelCast();
       continue;
+    }
+    // Normal combat positioning can take a member up to 29 yalms from the owner.
+    constexpr float regroupDistance = 30.f;
+    if( state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
+        Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance )
+    {
+      Common::Vector3 landing{};
+      if( state.pNavigation->regroup( i, anchor, landing ) )
+      {
+        companion.cancelCast();
+        // Player::setPos sends a warp to the owner without changing spawn or party IDs.
+        pMember->setPos( landing, false );
+      }
     }
     // Lockout can bind the owner and boss before the virtual party is updated.
     // Preserve enmity against enemies entering the same encounter.

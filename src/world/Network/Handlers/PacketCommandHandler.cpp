@@ -1,5 +1,6 @@
 #include <Common.h>
 #include <xiv_offline/Workshop.h>
+#include <Quest/BattleLeve.h>
 #include <Network/CommonNetwork.h>
 #include <Network/GamePacket.h>
 #include <Logging/Logger.h>
@@ -717,6 +718,13 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
       pZone->onEventHandlerOrder( player, data.Arg0, data.Arg1, data.Arg2, static_cast< uint32_t >( data.Target ), data.Arg3 );
       break;
     }
+    case PacketCommand::CANCEL_GUILDLEVE:
+    case PacketCommand::RETRY_GUILDLEVE:
+    case PacketCommand::START_GUILDLEVE:
+    case PacketCommand::RETIRE_GUILDLEVE:
+    case PacketCommand::CHANGE_GUILDLEVE_DIFFICULTY:
+      World::BattleLeve::handleJournal( player, data.Id, data.Arg0, data.Arg1 );
+      break;
     case PacketCommand::CANCEL_QUEST:
     {
       const auto questId = static_cast< uint16_t >( data.Arg0 );

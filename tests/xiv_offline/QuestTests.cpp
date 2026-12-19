@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include <Quest/BattleLeve.h>
+#include <Network/CommonActorControl.h>
 #include <Quest/QuestRequirements.h>
 #include "Action/Action.h"
 #include "Action/ActionLut.h"
@@ -9,6 +10,8 @@
 #include "Notifications/PlayerEvents.h"
 
 #include <Actor/Player.h>
+#include <xiv_offline/OfflinePartyInternal.h>
+#include <Navi/NaviProvider.h>
 #include <Actor/BNpc.h>
 #include <Logging/Logger.h>
 #include <Service.h>
@@ -995,8 +998,47 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testLeveJournal()
+  {
+    LeveJournal journal;
+    constexpr auto period = LeveJournal::Period;
+    if( journal.allowances || !journal.refresh( 10 * period + 37 ) || journal.allowances != 3 ||
+        journal.refresh( 11 * period - 1 ) || !journal.refresh( 12 * period ) || journal.allowances != 9 )
+      return false;
+    journal.refresh( 90 * period );
+    journal.refresh( 92 * period );
+    if( journal.allowances != 100 || journal.lastRefresh != 92 * period )
+      return false;
+    --journal.allowances;
+    if( journal.refresh( 92 * period + 1 ) || journal.refresh( 91 * period ) || journal.allowances != 99 )
+      return false;
+
+    journal.slots[ 0 ] = { 546, LeveEntry::Complete };
+    journal.slots[ 1 ] = { 537, LeveEntry::Active };
+    journal.slots[ 2 ] = { 538, LeveEntry::Accepted };
+    journal.slots[ 3 ] = journal.slots[ 2 ];
+    journal.markComplete( 546 );
+    const auto bytes = journal.saveSlots();
+    if( bytes.size() != 160 || bytes[ 0 ] != 0x22 || bytes[ 1 ] != 2 || bytes[ 2 ] != 255 ||
+        journal.completed.size() != 200 || journal.completed[ 68 ] != 0x20 )
+      return false;
+    LeveJournal loaded;
+    loaded.load( bytes, { journal.completed.begin(), journal.completed.end() }, journal.lastRefresh, journal.allowances );
+    return loaded.slots[ 0 ].sequence == LeveEntry::Complete && loaded.slots[ 1 ].sequence == LeveEntry::Failed &&
+           loaded.slots[ 2 ].sequence == LeveEntry::Accepted && !loaded.slots[ 3 ].id &&
+           loaded.hasCompleted( 546 ) && !loaded.hasCompleted( 537 ) && loaded.allowances == 99 &&
+           loaded.refresh( 93 * period ) && loaded.allowances == 100;
+  }
+
   static bool testBattleLeves( Sapphire::Territory& zone )
   {
+    using namespace Network::ActorControl;
+    if( !testLeveJournal() )
+      return false;
+    constexpr uint32_t bentbranch = 65756;
+    constexpr uint32_t tierney = 1672782;
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
     auto pPlayer = Entity::make_Player();
     pPlayer->setId( 0x10000001 );
     pPlayer->setTerritoryId( zone.getGuId() );
@@ -1004,52 +1046,262 @@ namespace Sapphire::World::Tests
     pPlayer->setHp( 100 );
 
     auto& quest = pPlayer->getQuestByIndex( 0 );
-    quest = World::Quest( 220, 2, 0 );
+    quest = World::Quest( 220, 1, 0 );
+    auto& journal = pPlayer->getLeveJournal();
+    auto state = [ & ]( uint16_t id, uint8_t sequence ) {
+      auto entry = journal.find( id );
+      return entry && entry->sequence == sequence;
+    };
+    BattleLeve::sendJournal( *pPlayer );
+    if( journal.find( 546 ) || journal.allowances || journal.lastRefresh )
+      return false;
+    pPlayer->initInventory();
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 10 );
     pPlayer->setLoadingComplete( true );
-    pPlayer->setPos( { -135.631f, 0.643f, -110.114f }, false );
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    auto talk = [ & ]( uint16_t scene ) {
+      events.eventStart( *pPlayer, tierney, bentbranch, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, tierney, bentbranch ) )
+        return false;
+      auto event = pPlayer->getEvent( bentbranch );
+      if( !event || !event->acceptsReturn( scene ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, bentbranch, scene, 0, 0, {} );
+      return true;
+    };
+    if( BattleLeve::showTrialGuide( *pPlayer ) || !talk( 1 ) || !pPlayer->getEvent( bentbranch ) ||
+        !pPlayer->getEvent( bentbranch )->acceptsReturn( 2 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, bentbranch, 2, 0, 0, {} );
+    if( quest.getSeq() != 2 || !talk( 3 ) || pPlayer->isOccupiedByEvent() || !BattleLeve::showTrialGuide( *pPlayer ) )
+      return false;
+    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+      return false;
+    // A save from before the journal migration only has the parent quest.
+    journal.slots.fill( {} );
+    BattleLeve::sendJournal( *pPlayer );
+    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+      return false;
+    constexpr uint32_t assignmentId = 393217;
+    auto assignment = [ & ] {
+      events.eventStart( *pPlayer, tierney, assignmentId, Event::EventHandler::Talk, 0, 0 );
+      const bool handled = scripts.onTalk( *pPlayer, tierney, assignmentId );
+      events.checkEvent( *pPlayer, assignmentId );
+      return handled;
+    };
+    if( !assignment() || pPlayer->getEvent( assignmentId ) || pPlayer->isOccupiedByEvent() ||
+        !pPlayer->hasReward( static_cast< Common::UnlockEntry >( 5 ) ) )
+      return false;
     const auto now = Common::Util::getTimeMs();
     auto enemies = [ & ] {
       std::vector< Entity::BNpcPtr > result;
+      // Only count actors belonging to this trial, not ambient anoles.
       for( auto& [ id, pNpc ] : zone.getBNpcs() )
         if( pNpc->getTriggerOwnerId() == pPlayer->getId() && pNpc->getLayoutId() == 3244753 )
           result.push_back( pNpc );
       return result;
     };
+    if( !BattleLeve::handleCommand( *pPlayer, "!leve 546" ) || !enemies().empty() )
+      return false;
+    const Common::Vector3 marker{ -135.631f, 0.643f, -110.114f };
+    pPlayer->setPos( marker + Common::Vector3{ 30.f, 0.f, 0.f }, false );
     BattleLeve::update( *pPlayer, now );
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 5 );
+    if( !enemies().empty() )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 2 );
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 2 );
+    if( enemies().size() != 3 || enemies().front()->getLevel() != 12 || !state( 546, LeveEntry::Active ) )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, RETIRE_GUILDLEVE, 546, 0 );
+    if( !enemies().empty() || !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, CANCEL_GUILDLEVE, 546, 0 );
+    if( journal.find( 546 ) || !BattleLeve::showTrialGuide( *pPlayer ) || !state( 546, LeveEntry::Accepted ) )
+      return false;
+    pPlayer->setPos( marker, false );
+    pPlayer->setLevel( 9 );
+    BattleLeve::update( *pPlayer, now );
+    if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve 546" ) || !enemies().empty() )
+      return false;
+    pPlayer->setLevel( 10 );
+    BattleLeve::update( *pPlayer, now );
+    if( enemies().size() != 3 || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) )
+      return false;
+    BattleLeve::update( *pPlayer, now + 100 );
+    if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve 546" ) )
+      return false;
     auto trial = enemies();
-    if( trial.size() != 3 )
+    if( trial.size() != 3 || trial.front()->getBNpcNameId() != 120 )
+      return false;
+    for( const auto& target : trial )
+      if( !zone.getNaviProvider()->isPointReachable( target->getPos(), marker ) )
+        return false;
+    // The party can kill a target the player never hit. Exercise the death
+    // notification and a duplicate credit before timing out the first attempt.
+    auto member = Entity::make_Player();
+    member->setId( OfflinePartyDetail::FIRST_COMPANION_ID );
+    member->setTerritoryId( zone.getGuId() );
+    member->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    member->setHp( 100 );
+    member->setPartyId( 42 );
+    pPlayer->setPartyId( 42 );
+    zone.pushActor( pPlayer );
+    trial.front()->hateListAdd( member, 1 );
+    trial.front()->takeDamage( trial.front()->getHp(), false );
+    zone.removeActor( trial.front() );
+    zone.removeActor( pPlayer );
+    pPlayer->setPartyId( 0 );
+    if( !quest.getBitFlag16( 1 ) && !quest.getBitFlag16( 2 ) && !quest.getBitFlag16( 3 ) )
       return false;
     BattleLeve::credit( *pPlayer, *trial.front() );
-    BattleLeve::credit( *pPlayer, *trial.front() );
-    BattleLeve::update( *pPlayer, now + 1200001 );
-    if( quest.getUI8AL() != 1 || !enemies().empty() )
+    BattleLeve::update( *pPlayer, now + 1201000 );
+    BattleLeve::update( *pPlayer, now + 1201100 );
+    if( quest.getUI8AL() || quest.getSeq() != 2 || !enemies().empty() )
       return false;
-    BattleLeve::update( *pPlayer, now + 1200002 );
+    // Revisit Tierney with saved progress. The reminder must not reset the hunt.
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    BattleLeve::update( *pPlayer, now + 1201200 );
+    quest.setUI8AL( 1 ); // Simulate a pre-fix save with one credited anole.
+    if( !talk( 3 ) || quest.getUI8AL() || quest.getSeq() != 2 )
+      return false;
+    pPlayer->setPos( marker, false );
+    BattleLeve::update( *pPlayer, now + 1201300 );
     trial = enemies();
     if( trial.size() != 2 )
       return false;
-    for( const auto& pNpc : trial )
-      BattleLeve::credit( *pPlayer, *pNpc );
-    BattleLeve::leave( *pPlayer );
-    if( !enemies().empty() || quest.getSeq() != 255 )
+    BattleLeve::credit( *pPlayer, *trial.front() );
+    if( quest.getSeq() != 2 || quest.getUI8AL() )
       return false;
-    Logger::info( "Bentbranch trial timeout, duplicate credit and retry passed" );
+    BattleLeve::credit( *pPlayer, *trial.back() );
+    BattleLeve::update( *pPlayer, now + 1201400 );
+    if( !enemies().empty() || quest.getSeq() != 255 || quest.getUI8AL() != 1 || !BattleLeve::showTrialGuide( *pPlayer ) )
+      return false;
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( bentbranch );
+    std::map< uint32_t, uint32_t > items;
+    if( !talk( 4 ) || !row || !Common::Service< Manager::QuestMgr >::ref().prepareQuestRewards(
+          *pPlayer, 220, row->data().Reward.OptionalItem[ 0 ], items ) || items.empty() )
+      return false;
+    if( !state( 546, LeveEntry::Complete ) || journal.allowances != 3 )
+      return false;
+    Logger::info( "Bentbranch Tierney assignment and scenes, level gates, cancel, timeout, saved kills and reward options passed" );
     quest = World::Quest();
-    pPlayer->setClassJob( Common::ClassJob::Lancer );
-    pPlayer->setLevel( 10 );
+    pPlayer->setPos( marker, false );
     if( !BattleLeve::handleCommand( *pPlayer, "!leve 537" ) || !enemies().empty() )
       return false;
     pPlayer->updateQuestsCompleted( 220 );
-    for( const auto id : { 537, 538 } )
+    BattleLeve::onQuestChanged( *pPlayer, 220, true );
+    if( !assignment() || pPlayer->getEvent( assignmentId ) || journal.find( 546 ) || !journal.hasCompleted( 546 ) )
+      return false;
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    if( !assignment() )
+      return false;
+    auto menu = pPlayer->getEvent( assignmentId );
+    if( !menu || !menu->acceptsReturn( 0 ) || !menu->getSceneYieldCallback() || !pPlayer->isOccupiedByEvent() )
+      return false;
+    // Cancel with the native menu open. A late selection must have no effect.
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 0, 1, { 0, 0 } );
+    events.handleReturnEventScene( *pPlayer, assignmentId, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537, 0 } );
+    if( menu->getSceneYieldCallback() || pPlayer->isOccupiedByEvent() || journal.allowances != 3 || journal.find( 537 ) )
+      return false;
+    if( !assignment() )
+      return false;
+    menu = pPlayer->getEvent( assignmentId );
+    if( !menu || !menu->getSceneYieldCallback() )
+      return false;
+    const auto& request = menu->getSceneYieldCallback();
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537 } );
+    auto offers = request( *pPlayer, 0, { 0 } );
+    if( offers.size() != 3 || offers[ 0 ] != ( 2u << 7 ) || offers[ 2 ] != ( 537u << 16 | 538u ) )
+      return false;
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 546 } );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 1, 1, 1, { 537 } );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 0, { 537, 0 } );
+    pPlayer->setLevel( 9 );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537 } );
+    pPlayer->setLevel( 10 );
+    if( journal.find( 537 ) || journal.find( 546 ) || journal.allowances != 3 )
+      return false;
+    // The packet holds two words even when only one result is declared.
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537, 0 } );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537, 0 } );
+    if( !state( 537, LeveEntry::Accepted ) || journal.find( 537 )->seed != offers[ 1 ] || journal.allowances != 2 )
+      return false;
+    offers = request( *pPlayer, 0, { 0 } );
+    if( offers.size() != 3 || offers[ 0 ] != ( 1u << 7 ) || offers[ 2 ] != ( 538u << 16 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, assignmentId, 0, 0, 0, {} );
+    if( pPlayer->isOccupiedByEvent() || pPlayer->getEvent( assignmentId ) )
+      return false;
+    pPlayer->setPos( marker, false );
+    BattleLeve::handleCommand( *pPlayer, "!leve accept 537" );
+    BattleLeve::handleJournal( *pPlayer, RETRY_GUILDLEVE, 537, 0 );
+    if( !state( 537, LeveEntry::Accepted ) || journal.allowances != 2 || !enemies().empty() )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 537, 0 );
+    if( enemies().size() != 4 || journal.allowances != 2 )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, RETIRE_GUILDLEVE, 537, 0 );
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    BattleLeve::handleCommand( *pPlayer, "!leve 537" );
+    if( !state( 537, LeveEntry::Failed ) || !enemies().empty() || journal.allowances != 2 )
+      return false;
+    pPlayer->setPos( marker, false );
+    BattleLeve::handleJournal( *pPlayer, RETRY_GUILDLEVE, 537, 0 );
+    BattleLeve::handleJournal( *pPlayer, RETRY_GUILDLEVE, 537, 0 );
+    if( !state( 537, LeveEntry::Accepted ) || journal.allowances != 1 )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, CANCEL_GUILDLEVE, 537, 0 );
+    BattleLeve::handleCommand( *pPlayer, "!leve 538" );
+    if( enemies().size() != 5 || journal.find( 537 ) || journal.allowances )
+      return false;
+    BattleLeve::handleCommand( *pPlayer, "!leve cancel" );
+    BattleLeve::handleCommand( *pPlayer, "!leve accept 537" );
+    BattleLeve::handleJournal( *pPlayer, RETRY_GUILDLEVE, 538, 0 );
+    if( !enemies().empty() || journal.find( 537 ) || journal.allowances || !state( 538, LeveEntry::Failed ) )
+      return false;
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    if( !assignment() )
+      return false;
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 0, 1, { 0 } );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 0, 1, 1, { 537 } );
+    events.handleReturnEventScene( *pPlayer, assignmentId, 0, 0, 0, {} );
+    if( journal.find( 537 ) || journal.allowances || pPlayer->isOccupiedByEvent() )
+      return false;
+    // Both hunts can be taken from a single list, including after switching
+    // tabs. Check a full journal before freeing space and retrying Accept.
+    journal.slots.fill( {} );
+    journal.allowances = 2;
+    if( !assignment() )
+      return false;
+    menu = pPlayer->getEvent( assignmentId );
+    if( !menu || !menu->getSceneYieldCallback() )
+      return false;
+    const auto& select = menu->getSceneYieldCallback();
+    select( *pPlayer, 0, { 0 } );
+    const std::vector< uint32_t > emptyPage{ 0x01000000, 0 };
+    if( select( *pPlayer, 0, { 0x01000000 } ) != emptyPage )
+      return false;
+    for( uint16_t i = 0; i < journal.slots.size(); ++i )
+      journal.slots[ i ].id = i + 1;
+    const std::vector< uint32_t > rejected{ 538, 0 };
+    if( select( *pPlayer, 1, { 538 } ) != rejected || journal.allowances != 2 )
+      return false;
+    journal.slots.fill( {} );
+    for( uint32_t id : { 538u, 537u } )
     {
-      BattleLeve::handleCommand( *pPlayer, "!leve " + std::to_string( id ) );
-      if( enemies().size() != ( id == 537 ? 4 : 5 ) )
-        return false;
-      BattleLeve::handleCommand( *pPlayer, "!leve cancel" );
-      if( !enemies().empty() )
+      const std::vector< uint32_t > accepted{ id, 1 };
+      if( select( *pPlayer, 1, { id } ) != accepted || !state( id, LeveEntry::Accepted ) )
         return false;
     }
-    Logger::info( "Repeatable leve unlocks, spawning and cancellation passed" );
+    events.handleReturnEventScene( *pPlayer, assignmentId, 0, 0, 0, {} );
+    if( journal.allowances || pPlayer->isOccupiedByEvent() || !enemies().empty() )
+      return false;
+    Logger::info( "Tierney native list, acceptance, cancellation and repeated selection checks passed" );
+    Logger::info( "Leve journal, allowance refresh, trial recovery, native commands and repeatable costs passed" );
     return true;
   }
 
@@ -1202,8 +1454,95 @@ namespace Sapphire::World::Tests
     return mgr.removeTerritoryInstance( pZone->getGuId() );
   }
 
+  static bool testLavenderBedsFerries()
+  {
+    constexpr uint32_t quest = 66748, cityFerry = 131158, shroudFerry = 131150, picker = 0x140001;
+    constexpr uint32_t romarique = 2230023, skipper = 4506682;
+    auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    auto pPlayer = Entity::make_Player();
+    pPlayer->setId( 0x1000000A );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setLevel( 20 );
+    pPlayer->setLookAt( Common::CharaLook::Tribe, 1 );
+    pPlayer->initInventory();
+    pPlayer->setConnected( true );
+    auto place = [ & ]( uint16_t type ) {
+      auto zone = mgr.getTerritoryByTypeId( type );
+      if( !zone )
+        return false;
+      pPlayer->setTerritoryTypeId( type );
+      pPlayer->setTerritoryId( zone->getGuId() );
+      return true;
+    };
+    auto talk = [ & ]( uint32_t actor, uint32_t id ) {
+      events.eventStart( *pPlayer, actor, id, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, actor, id ) )
+        return false;
+      events.checkEvent( *pPlayer, id );
+      return true;
+    };
+    auto openPicker = [ & ]( uint32_t actor, uint32_t ferry ) {
+      if( !talk( actor, ferry ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, ferry, 0, 0, 1, { 1 } );
+      auto event = pPlayer->getEvent( picker );
+      return event && event->getEventType() == Event::EventHandler::Nest && event->acceptsReturn( 0 );
+    };
+    auto arrive = [ & ]( uint32_t ward ) {
+      events.handleReturnEventScene( *pPlayer, picker, 0, 0, 2, { 1, ward } );
+      tasks.update( Common::Util::getTimeMs() );
+      tasks.update( Common::Util::getTimeMs() + 1100 );
+      auto zone = mgr.getTerritoryByGuId( ( 340u << 16 ) | ward );
+      if( !zone || pPlayer->getTerritoryId() != zone->getGuId() || pPlayer->getEventCount() ||
+          Common::Util::distance( pPlayer->getPos(), { 10.3954f, 2.6109f, 204.643f } ) > 0.1f )
+        return false;
+      Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+      zone->removeActor( pPlayer );
+      return true;
+    };
+
+    // Keep this fixture in memory. Awarding the quest's gil would populate
+    // the unassigned character's inventory before the shop tests.
+    auto& progress = pPlayer->getQuestByIndex( 0 );
+    progress = World::Quest( quest - 0x10000, 1, 0 );
+    if( !place( 133 ) || !talk( romarique, cityFerry ) || pPlayer->getEventCount() ||
+        !place( 148 ) || !talk( 4505910, quest ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, quest, 2, 0, 0, {} );
+    if( progress.getSeq() != 2 || !openPicker( skipper, shroudFerry ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, picker, 0, 0, 1, { 0 } );
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 1100 );
+    if( pPlayer->getEventCount() || pPlayer->getTerritoryTypeId() != 148 ||
+        !openPicker( skipper, shroudFerry ) || !arrive( 0 ) )
+      return false;
+
+    events.eventStart( *pPlayer, pPlayer->getId(), quest, Event::EventHandler::EnterTerritory, 0, 340 );
+    scripts.onEnterTerritory( *pPlayer, quest, 340, 0 );
+    events.handleReturnEventScene( *pPlayer, quest, 3, 0, 0, {} );
+    if( !talk( 4573403, quest ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, quest, 5, 0, 0, {} );
+    if( progress.getSeq() != 255 )
+      return false;
+    progress = World::Quest();
+    pPlayer->updateQuestsCompleted( quest );
+    return place( 133 ) && openPicker( romarique, cityFerry ) && arrive( 3 );
+  }
+
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testLavenderBedsFerries() )
+    {
+      Logger::error( "Lavender Beds ferry unlock or ward transfer failed" );
+      return false;
+    }
+    Logger::info( "Lavender Beds first visit, quest unlock and Romarique ward transfer passed" );
+
     if( !testPrivateTerritoryLogin() )
     {
       Logger::error( "Private territory login failed" );
@@ -1668,6 +2007,29 @@ namespace Sapphire::World::Tests
     }
     pPlayer->setClassJob( previousClass );
     Logger::info( "Lancer guild introductions, training counters and reward cancellation passed" );
+
+    // Lance of Destiny uses the base ID for kills and UI8BH for the trade stack.
+    quest = World::Quest( 56, 2, 0 );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    kill( 15, 16, 1 );
+    if( quest.getUI8BH() || !interact( ywain, 5 ) || quest.getSeq() != 3 )
+      return false;
+    pPlayer->setClassJob( Common::ClassJob::Archer );
+    kill( 15, 16, 1 );
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    kill( 16, 15, 1 );
+    if( quest.getUI8BH() )
+      return false;
+    kill( 15, 16, 9 );
+    if( quest.getSeq() != 3 || quest.getUI8BH() != 9 )
+      return false;
+    kill( 15, 16, 2 );
+    if( quest.getSeq() != 4 || quest.getUI8BH() != 10 ||
+        !interact( 2263090, 6, 0 ) || quest.getSeq() != 4 || quest.getUI8BH() != 10 ||
+        !interact( 2263090, 6, 1 ) || quest.getSeq() != 5 || quest.getUI8BH() || pPlayer->getEventCount() )
+      return false;
+    pPlayer->setClassJob( previousClass );
+    Logger::info( "Lance of Destiny wild boar credit, ten tusks and trade retry passed" );
 
     struct Delivery {
       uint16_t questId;

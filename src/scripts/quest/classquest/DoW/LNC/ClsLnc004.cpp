@@ -29,7 +29,9 @@ public:
 
   void onBNpcKill( World::Quest& quest, Entity::BNpc& enemy, Entity::Player& player ) override
   {
-    if( quest.getSeq() != Seq3 || enemy.getBNpcNameId() != 15 || player.getClass() != Common::ClassJob::Lancer )
+    // The kill listener uses BNpcBase 15. East Shroud wild boars have BNpcName 16.
+    constexpr uint32_t WildBoar = 15;
+    if( quest.getSeq() != Seq3 || enemy.getBNpcBaseId() != WildBoar || player.getClass() != Common::ClassJob::Lancer )
       return;
 
     quest.setUI8BH( quest.getUI8BH() + 1 );

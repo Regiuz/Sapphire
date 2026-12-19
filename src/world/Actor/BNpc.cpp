@@ -30,6 +30,7 @@
 #include "xiv_offline/MonsterRewards.h"
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/LivingWorld.h"
+#include "Quest/BattleLeve.h"
 #include "Session.h"
 #include "Chara.h"
 #include "BNpc.h"
@@ -459,7 +460,10 @@ void BNpc::spawn( PlayerPtr pTarget )
 void BNpc::despawn( PlayerPtr pTarget )
 {
   for( const auto& actor : m_subActors )
-    pTarget->freePlayerSpawnId( getId(), actor.ordinal );
+    if( actor.actorId )
+      pTarget->freePlayerSpawnId( actor.actorId );
+    else
+      pTarget->freePlayerSpawnId( getId(), actor.ordinal );
   pTarget->freePlayerSpawnId( getId() );
 }
 
@@ -978,6 +982,26 @@ void BNpc::onDeath()
   taskMgr.queueTask( World::makeRemoveBNpcTask( 12000, getAsBNpc() ) );
 
   const auto baseExp = monsterBaseExp( *this );
+
+  // A companion can defeat a private leve target before its owner joins the hate list.
+  // Only award the objective. Normal kill rewards still require player participation.
+  if( getTriggerOwnerId() && !m_hateList.count( getTriggerOwnerId() ) )
+  {
+    auto zone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
+    auto owner = zone ? zone->getPlayer( getTriggerOwnerId() ) : nullptr;
+    if( owner && owner->isAlive() && owner->getPartyId() )
+      for( const auto& [ id, entry ] : m_hateList )
+      {
+        if( !OfflineParty::isCompanion( id ) )
+          continue;
+        auto member = entry->m_pChara->getAsPlayer();
+        if( member && member->getPartyId() == owner->getPartyId() )
+        {
+          BattleLeve::credit( *owner, *this );
+          break;
+        }
+      }
+  }
 
   for( const auto& hatePair : m_hateList )
   {

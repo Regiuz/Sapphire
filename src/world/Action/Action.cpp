@@ -165,7 +165,12 @@ bool Action::Action::init( uint16_t fallbackPotency )
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
   if( m_castOrigin )
+  {
+    m_actionResultBuilder->setCastActorId( getCastActorId() );
+    if( m_castActorId && m_targetId == m_castActorId )
+      m_actionResultBuilder->setMainTarget( m_castActorId );
     m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
+  }
   else if( m_pSource->isBattleNpc() && m_castType != CastType::SingleTarget )
   {
     // Keep the cast origin and heading through the hit, even if enmity changes mid-cast.
@@ -267,6 +272,11 @@ bool Action::Action::isWeaponskill() const
 bool Action::Action::isSpell() const
 {
   return m_category == ActionCategory::Spell;
+}
+
+uint32_t Action::Action::getCastActorId() const
+{
+  return m_castActorId ? m_castActorId : m_pSource->getId();
 }
 
 Entity::CharaPtr Action::Action::getSourceChara() const
@@ -421,7 +431,7 @@ void Action::Action::interrupt()
     pPlayer->removeCondition( PlayerCondition::Casting );
   }
 
-  if( hasCastTime() && !m_castOrigin )
+  if( hasCastTime() && ( !m_castOrigin || m_castActorId ) )
   {
     uint8_t interruptEffect = 0;
     if( m_interruptType == ActionInterruptType::DamageInterrupt )
@@ -430,7 +440,7 @@ void Action::Action::interrupt()
     // Note: When cast interrupt from taking too much damage, set the last value to 1.
     // This enables the cast interrupt effect.
     // todo: use the correct interrupt effect for players locked out
-    auto control = makeActorControl( m_pSource->getId(), ActorControlType::CastInterrupt, 0x219, 1, m_id, interruptEffect );
+    auto control = makeActorControl( getCastActorId(), ActorControlType::CastInterrupt, 0x219, 1, m_id, interruptEffect );
 
     server().queueForPlayers( m_pSource->getInRangePlayerIds( true ), control );
   }

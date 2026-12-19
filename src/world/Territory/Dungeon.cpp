@@ -13,6 +13,8 @@
 #include <Manager/WarpMgr.h>
 #include <Service.h>
 #include <Util/UtilMath.h>
+#include <Util/Util.h>
+#include <xiv_offline/OfflineParty.h>
 
 #include <algorithm>
 #include <fstream>
@@ -80,7 +82,29 @@ namespace Sapphire::World
       {
         if( !bindings.insert( key ).second )
           throw std::invalid_argument( name + " duplicate object " + key );
-        object( key )->setHidden( !m_visibleObjectives );
+        // Enemy drops are created by the instance at the carrier's death position.
+        if( !data.value( "dropped", false ) )
+          object( key )->setHidden( !m_visibleObjectives );
+      }
+      if( data.contains( "lift" ) )
+      {
+        const auto& config = data.at( "lift" );
+        Lift lift{};
+        lift.step = m_steps.size();
+        lift.platform = object( config.at( "platform" ) );
+        lift.platform->setHidden( false );
+        lift.platform->setAnimation( 4 );
+        for( unsigned i = 0; i < 2; ++i )
+        {
+          const auto& floor = config.at( "floors" ).at( i );
+          lift.floors[ i ] = { object( floor.at( "gate" ) ), object( floor.at( "call" ) ),
+                               object( floor.at( "lever" ) ), point( floor.at( "center" ) ) };
+          // The 3.3 lift gate objects use mask 7 to clear the entire grille.
+          lift.floors[ i ].gate->setHideMask( 7 );
+        }
+        if( step.objects.size() != 1 || step.objects.front() != lift.floors[ 0 ].lever->getName() )
+          throw std::invalid_argument( name + " lift must start with its upper cabin lever" );
+        m_lifts.push_back( std::move( lift ) );
       }
       for( const auto& key : step.open )
       {
@@ -145,6 +169,8 @@ namespace Sapphire::World
       if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
         pShortcut->setHidden( true );
       initObjectives();
+      for( auto& lift : m_lifts )
+        setLiftControls( lift );
       beginStep();
     }
   }
@@ -162,6 +188,9 @@ namespace Sapphire::World
       return;
     }
     auto& step = m_steps[ m_step ];
+    for( auto& lift : m_lifts )
+      if( lift.step == m_step )
+        setLiftControls( lift );
     if( !step.skipIf.empty() && m_completed.count( step.skipIf ) )
     {
       finishStep();
@@ -174,7 +203,8 @@ namespace Sapphire::World
     }
     if( !m_visibleObjectives )
       for( const auto& key : step.objects )
-        m_instance.getEObjByName( key )->setPermissionInvisibility( 0 );
+        if( auto object = m_instance.getEObjByName( key ) )
+          object->setPermissionInvisibility( 0 );
     for( const auto& key : step.encounters )
       m_instance.getEncounter( key )->init();
   }
@@ -200,6 +230,7 @@ namespace Sapphire::World
   void Dungeon::update( uint64_t tickCount )
   {
     updateLoot( tickCount );
+    updateLifts( tickCount );
     for( auto it = m_optional.begin(); it != m_optional.end(); )
     {
       auto fight = m_instance.getEncounter( *it );
@@ -227,6 +258,117 @@ namespace Sapphire::World
     if( m_doomDeadline )
       updateDoom( tickCount );
     unlockTreasure();
+  }
+
+  void Dungeon::setLiftControls( Lift& lift )
+  {
+    // Spawn the car already docked upstairs. The sealed door gates access,
+    // and useLift checks route progress before accepting either control.
+    const bool ready = !lift.arrival;
+    for( unsigned i = 0; i < 2; ++i )
+    {
+      const auto& floor = lift.floors[ i ];
+      const bool docked = ready && lift.floor == i;
+      const auto doorState = docked ? eDoorState::Open : eDoorState::Closed;
+      if( floor.gate->getState() != doorState )
+        floor.gate->setState( doorState );
+      floor.gate->setHidden( docked );
+      if( floor.gate->isCollisionEnabled() == docked )
+        floor.gate->setCollisionEnabled( !docked );
+      floor.lever->setHidden( !docked );
+      floor.call->setHidden( !ready );
+    }
+  }
+
+  bool Dungeon::useLift( Entity::Player& player, Entity::EventObject& object )
+  {
+    for( auto& lift : m_lifts )
+    {
+      const auto& from = lift.floors[ lift.floor ];
+      const bool inside = from.lever.get() == &object;
+      const bool atLanding = from.call.get() == &object;
+      if( !inside && !atLanding && lift.floors[ 1 - lift.floor ].call.get() != &object )
+        continue;
+      if( lift.arrival || m_step < lift.step )
+        return true;
+
+      // A call from the other floor brings the car without moving the caller.
+      // At the docked floor the outside switch also lets a player board if
+      // the client has kept the gate collision or failed to draw the cabin lever.
+      if( atLanding )
+      {
+        player.setPos( from.center, true, true );
+        lift.boardedAtLanding = player.getAsPlayer();
+      }
+      auto board = [ & ]( Entity::Player& rider ) {
+        auto delta = rider.getPos() - from.center;
+        if( std::abs( delta.y ) > 3.f || std::abs( delta.x ) > 3.6f || std::abs( delta.z ) > 3.6f )
+          return false;
+        lift.riders.emplace_back( rider.getAsPlayer() );
+        return true;
+      };
+      if( ( inside || atLanding ) && !board( player ) )
+        return true;
+      for( const auto& [ id, rider ] : m_instance.getPlayers() )
+        if( rider.get() != &player && m_instance.isPlayerBound( id ) )
+          board( *rider );
+
+      lift.arrival = Common::Util::getTimeMs() + 10000;
+      setLiftControls( lift );
+      // elev3 SGSettings slots are up, down, parked above, parked below.
+      lift.platform->setAnimation( lift.floor ? 1 : 2 );
+      return true;
+    }
+    return false;
+  }
+
+  void Dungeon::updateLifts( uint64_t now )
+  {
+    for( auto& lift : m_lifts )
+    {
+      if( !lift.arrival || now < lift.arrival )
+        continue;
+      lift.arrival = 0;
+      lift.floor = 1 - lift.floor;
+      lift.platform->setAnimation( lift.floor ? 8 : 4 );
+      setLiftControls( lift );
+      const auto& landing = lift.floors[ lift.floor ];
+      const auto& center = landing.center;
+      for( const auto& weak : lift.riders )
+      {
+        auto rider = weak.lock();
+        if( !rider || rider->getTerritoryId() != m_instance.getGuId() || !m_instance.isPlayerBound( rider->getId() ) )
+          continue;
+        auto position = rider->getPos();
+        if( std::abs( position.x - center.x ) > 4.f || std::abs( position.z - center.z ) > 4.f )
+          continue;
+        if( rider == lift.boardedAtLanding.lock() )
+        {
+          // Step out on the landing beside the switch, clear of the gate.
+          const auto& call = landing.call->getPos();
+          auto exit = center;
+          if( std::abs( call.x - center.x ) > std::abs( call.z - center.z ) )
+            exit.x = call.x;
+          else
+            exit.z = call.z;
+          rider->setPos( exit, true, true );
+          OfflineParty::rideLift( *rider, exit );
+          continue;
+        }
+        // The moving platform normally carries the client. Correct stale height
+        // without starting a zone transfer or losing the rider's place in the car.
+        if( std::abs( position.y - center.y ) > 1.f )
+        {
+          position.y = center.y;
+          rider->setPos( position, true, true );
+        }
+        OfflineParty::rideLift( *rider, center );
+      }
+      lift.riders.clear();
+      lift.boardedAtLanding.reset();
+      if( lift.floor && m_step == lift.step )
+        finishStep();
+    }
   }
 
   bool Dungeon::isCurrentObjective( const std::string& name ) const
@@ -260,7 +402,7 @@ namespace Sapphire::World
       return;
     }
     auto& step = m_steps[ m_step ];
-    if( interactObjective( player, object ) )
+    if( useLift( player, object ) || interactObjective( player, object ) )
       return;
     if( !step.encounters.empty() )
     {

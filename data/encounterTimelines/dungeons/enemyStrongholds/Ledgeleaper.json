@@ -1,0 +1,159 @@
+{
+  "version": 31,
+  "key": "Ledgeleaper",
+  "name": "Ledgeleaper",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -351,
+      15,
+      -646
+    ],
+    "radius": 48,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ledgeleaper1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3169657,
+      "hp": 2960,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Yarzon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169596,
+      "hp": 257,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Yarzon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169598,
+      "hp": 257,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Yarzon4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169599,
+      "hp": 257,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Yarzon5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169597,
+      "hp": 257,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1261,
+      "actionId": 349,
+      "cooldownMs": 8000,
+      "range": 4,
+      "fallbackPotency": 115,
+      "targetSelf": false
+    },
+    {
+      "nameId": 1261,
+      "actionId": 1006,
+      "cooldownMs": 16000,
+      "range": 6,
+      "fallbackPotency": 145,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "source": 3169657,
+      "hpMax": 70,
+      "actors": [
+        3169596,
+        3169598,
+        3169599
+      ]
+    },
+    {
+      "source": 3169657,
+      "hpMax": 35,
+      "actors": [
+        3169597
+      ]
+    }
+  ]
+}

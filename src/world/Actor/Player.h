@@ -10,6 +10,7 @@
 #include "Chara.h"
 #include "ContentFinder/DutyProgress.h"
 #include "Quest/Quest.h"
+#include "Quest/LeveJournal.h"
 #include "Event/EventHandler.h"
 
 #include <map>
@@ -665,6 +666,7 @@ namespace Sapphire::Entity
     // Content Finder handling
     //////////////////////////////////////////////////////////////////////////////////////////////////////
     World::DutyProgress& getDutyProgress();
+    World::LeveJournal& getLeveJournal() { return m_leveJournal; }
 
     /*! Get the time when the player can register in Content Finder again. */
     uint32_t getCFPenaltyTimestamp() const;
@@ -915,6 +917,7 @@ namespace Sapphire::Entity
     MountList m_mountGuide{};
     QuestComplete m_questCompleteFlags{};
     World::DutyProgress m_dutyProgress;
+    World::LeveJournal m_leveJournal;
     Discovery m_discovery{};
     AetheryteList m_aetheryte{};
     UnlockList m_unlocks{};

@@ -639,6 +639,27 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   update( *pOwner, 2200 );
   if( !rosters.at( 123 ).pNavigation || !rosters.at( 123 ).companions[ 0 ].visible )
     return false;
+  {
+    // Move both the actor and its crowd agent to a distant Central Shroud slope.
+    // Moving only the actor would let normal movement mask a stale route.
+    auto& field = rosters.at( 123 );
+    auto member = field.companions[ 0 ].pActor;
+    const auto nearby = field.companions[ 1 ].pActor->getPos();
+    const auto spawnId = pOwner->getSpawnIdForActorId( member->getId() );
+    const Common::Vector3 slope{ 106.555f, 16.1973f, -262.986f };
+    Common::Vector3 floor{};
+    if( !field.pNavigation->place( 0, slope, slope, floor ) || Common::Util::distance( floor, start ) <= 30.f )
+      return false;
+    member->Chara::setPos( floor, false );
+    update( *pOwner, 2300 );
+    if( !field.companions[ 0 ].visible || field.companions[ 0 ].pActor != member ||
+        !pOwner->hasSpawnedActor( member->getId() ) || pOwner->getSpawnIdForActorId( member->getId() ) != spawnId ||
+        Common::Util::distance( member->getPos(), start ) > 7.f ||
+        !field.pNavigation->sample( 0, floor ) || Common::Util::distance( floor, member->getPos() ) > 0.1f ||
+        Common::Util::distance( field.companions[ 1 ].pActor->getPos(), nearby ) > 1.f )
+      return false;
+    Logger::info( "Distant companion rejoined without replacing the actor or moving nearby allies" );
+  }
   handleCommand( *pOwner, "!vparty call all" );
   if( pFullParty->PartyCount != 8 )
     return false;
@@ -674,7 +695,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   for( int cycle = 0; cycle < 10; ++cycle )
   {
     handleCommand( *pOwner, "!vparty call all" );
-    update( *pOwner, 2300 + cycle * 300 );
+    update( *pOwner, 2400 + cycle * 300 );
     auto pParty = partyMgr.getParty( pOwner->getPartyId() );
     if( !pParty || pParty->PartyCount != 8 || !rosters.at( 123 ).companions[ 6 ].visible )
       return false;

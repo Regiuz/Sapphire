@@ -1,6 +1,7 @@
 {
   "version": 31,
   "key": "Ifrit",
+  "instanceOwned": true,
   "name": "Ifrit",
   "arena": {
     "type": "cylinder",
@@ -1725,6 +1726,39 @@
         },
         {
           "name": "Ifrit (LID 4126284) <subactor 8>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 9>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 10>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 11>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 12>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 13>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 14>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 15>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 16>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 17>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 18>"
+        },
+        {
+          "name": "Ifrit (LID 4126284) <subactor 19>"
         }
       ],
       "type": "bnpc",

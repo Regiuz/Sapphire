@@ -37,6 +37,24 @@ namespace Sapphire::World
     void applyDoom( Entity::CharaPtr source, Entity::CharaPtr target );
 
   private:
+    struct Lift {
+      struct Landing {
+        Entity::EventObjectPtr gate, call, lever;
+        Common::Vector3 center;
+      };
+      Landing floors[ 2 ];
+      Entity::EventObjectPtr platform;
+      size_t step;
+      unsigned floor{ 0 };
+      uint64_t arrival{ 0 };
+      std::vector< std::weak_ptr< Entity::Player > > riders;
+      std::weak_ptr< Entity::Player > boardedAtLanding;
+    };
+    std::vector< Lift > m_lifts;
+    void setLiftControls( Lift& lift );
+    bool useLift( Entity::Player& player, Entity::EventObject& object );
+    void updateLifts( uint64_t now );
+
     struct Step {
       std::vector< std::string > encounters;
       std::vector< std::string > objects;
@@ -68,6 +86,16 @@ namespace Sapphire::World
     bool interactObjective( Entity::Player& player, Entity::EventObject& object );
     void updateObjectives( const std::string& key, uint64_t now );
     void updateQarn( const std::string& key, uint64_t now );
+    void updateGyges( uint64_t now );
+    struct Breach {
+      uint32_t bossId{ 0 };
+      unsigned hits{ 0 };
+      unsigned servants{ 0 };
+      uint64_t nextServant{ 0 };
+      std::map< uint32_t, uint64_t > nextStrike;
+    } m_breach;
+    void updateBattrap( uint64_t now );
+    void updateRedbellies( uint64_t now );
     void openGate( const std::string& name );
     void updateDoom( uint64_t now );
     void unlockTreasure();
@@ -87,6 +115,9 @@ namespace Sapphire::World
     std::set< std::string > m_optional;
     std::set< std::string > m_completed;
     std::optional< Common::Vector3 > m_partyDestination;
+    Entity::AreaObjectPtr m_poisonPool;
+    uint64_t m_nextPool{ 0 };
+    uint64_t m_nextChanterCast{ 0 };
     std::vector< std::weak_ptr< Entity::Chara > > m_doomed;
     uint64_t m_doomDeadline{ 0 };
     size_t m_tile{ 0 };

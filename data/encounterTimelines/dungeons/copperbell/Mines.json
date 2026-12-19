@@ -11,6 +11,9 @@
     {"nameId": 631, "baseId": 1396, "autoAttackId": 7, "roamingHp": 1239},
     {"nameId": 629, "baseId": 1395, "autoAttackId": 7, "roamingHp": 1239}
   ],
+  "ambientActions": [
+    { "nameId": 117, "actionId": 968, "initialDelayMs": 900, "cooldownMs": 3600, "range": 25, "fallbackPotency": 95 }
+  ],
   "actors": [],
   "eobjs": [],
   "selectors": [],

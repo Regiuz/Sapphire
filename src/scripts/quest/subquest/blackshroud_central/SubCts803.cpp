@@ -85,7 +85,7 @@ public:
 
   void onEnterTerritory(World::Quest& quest, Entity::Player& player, uint16_t param1, uint16_t param2) override
   {
-    if (quest.getSeq() == Seq2)
+    if( quest.getSeq() == Seq2 && player.getTerritoryTypeId() == Territorytype0 )
       Scene00003( quest, player );
   }
 

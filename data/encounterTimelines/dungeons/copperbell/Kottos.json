@@ -2,6 +2,7 @@
   "version": 31,
   "key": "Kottos",
   "name": "Kottos",
+  "placeName": 679,
   "arena": {
     "type": "cylinder",
     "center": [ 47.1, -9.4, -92.6 ],
@@ -32,7 +33,7 @@
         "activation": "initial"
       },
       "layoutId": 4087098,
-      "hp": 320,
+      "hp": 96,
       "flags": [
         "NoRoam"
       ],
@@ -50,7 +51,7 @@
         "activation": "initial"
       },
       "layoutId": 4127514,
-      "hp": 320,
+      "hp": 96,
       "flags": [
         "NoRoam"
       ],
@@ -68,7 +69,7 @@
         "activation": "initial"
       },
       "layoutId": 4127515,
-      "hp": 320,
+      "hp": 96,
       "flags": [
         "NoRoam"
       ],
@@ -87,9 +88,10 @@
         "position": [ 37, -10, -92 ]
       },
       "layoutId": 4086956,
-      "hp": 320,
+      "hp": 96,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "NoDeaggro"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -103,12 +105,14 @@
       "binding": {
         "source": "definition",
         "activation": "timeline",
-        "position": [ 41, -10, -86 ]
+        "position": [ 47, -9.76, -86 ]
       },
       "layoutId": 4086957,
+      "priorityTarget": true,
       "hp": 320,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "NoDeaggro"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -127,7 +131,8 @@
       "layoutId": 2790179,
       "hp": 2200,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "NoDeaggro"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -149,7 +154,20 @@
   ],
   "waves": [
     {
-      "actors": [ 4086956, 4086957 ]
+      "reuseDefeated": true,
+      "actors": [ 4086956, 4127514, 4127515, 4087098 ]
+    },
+    {
+      "reuseDefeated": true,
+      "actors": [ 4086957, 4086956, 4127514, 4127515, 4087098 ]
+    },
+    {
+      "reuseDefeated": true,
+      "actors": [ 4086957, 4127514, 4127515, 4087098 ]
+    },
+    {
+      "reuseDefeated": true,
+      "actors": [ 4086957, 4086956, 4127514, 4127515, 4087098 ]
     },
     {
       "actors": [ 2790179 ]
@@ -159,14 +177,16 @@
     {
       "nameId": 548,
       "actionId": 422,
+      "initialDelayMs": 3000,
       "cooldownMs": 8500,
       "range": 6,
       "fallbackPotency": 150,
-      "targetSelf": false
+      "targetSelf": true
     },
     {
       "nameId": 983,
       "actionId": 337,
+      "selfDestruct": true,
       "cooldownMs": 12000,
       "range": 6,
       "fallbackPotency": 220,

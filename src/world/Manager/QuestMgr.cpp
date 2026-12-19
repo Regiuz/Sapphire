@@ -13,6 +13,7 @@
 #include "xiv_offline/OfflineRules.h"
 
 #include "QuestMgr.h"
+#include "Quest/BattleLeve.h"
 
 #include "Actor/Player.h"
 #include "Inventory/Crystal.h"
@@ -76,6 +77,7 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
     data.questInfo = player.getQuestByIndex( event.slot ).getQuestData();
 
   server.queueForPlayer( player.getCharacterId(), questUpdatePacket );
+  BattleLeve::onQuestChanged( player, event.questId, false );
   sendQuestTracker( player );
 }
 
@@ -87,6 +89,7 @@ void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
   questFinishPacket->data().flag1 = 1;
   questFinishPacket->data().flag2 = 1;
   server.queueForPlayer( player.getCharacterId(), questFinishPacket );
+  BattleLeve::onQuestChanged( player, questId, true );
 }
 
 bool QuestMgr::prepareQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice,
@@ -209,6 +212,7 @@ void QuestMgr::sendQuestsInfo( Entity::Player &player )
   auto completeQuestListPacket = makeZonePacket< FFXIVIpcQuestCompleteList >( player.getId() );
   memcpy( completeQuestListPacket->data().questCompleteMask, questCompleteFlags.data(), questCompleteFlags.size() );
   server.queueForPlayer( player.getCharacterId(), completeQuestListPacket );
+  BattleLeve::sendJournal( player );
 
   sendQuestTracker( player );
 }

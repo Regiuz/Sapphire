@@ -1,6 +1,7 @@
 {
   "version": 31,
   "key": "Ire",
+  "placeName": 680,
   "name": "Ire",
   "arena": {
     "type": "cylinder",
@@ -34,6 +35,7 @@
       "layoutId": 2790250,
       "hp": 640,
       "flags": [
+        "Invincible",
         "NoRoam"
       ],
       "completionRole": "required",
@@ -53,7 +55,7 @@
       "hp": 180,
       "flags": [
         "NoRoam",
-        "Invincible"
+        "DeviceCharge"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -69,7 +71,7 @@
         "activation": "timeline"
       },
       "layoutId": 4086968,
-      "hp": 640,
+      "hp": 320,
       "flags": [
         "NoRoam"
       ],
@@ -87,6 +89,7 @@
         "activation": "timeline"
       },
       "layoutId": 4086973,
+      "priorityTarget": true,
       "hp": 220,
       "flags": [
         "NoRoam"
@@ -105,7 +108,7 @@
         "activation": "timeline"
       },
       "layoutId": 4086969,
-      "hp": 640,
+      "hp": 160,
       "flags": [
         "NoRoam"
       ],
@@ -123,7 +126,7 @@
         "activation": "timeline"
       },
       "layoutId": 4086970,
-      "hp": 640,
+      "hp": 80,
       "flags": [
         "NoRoam"
       ],
@@ -150,41 +153,37 @@
       "source": 2790250,
       "device": "Improvedblastingdevice",
       "actors": [ 4086971 ],
-      "split": [ 4086968 ],
+      "fragments": { "layout": 4086968, "count": 2 },
       "fuseMs": 10000,
+      "detonationAction": 337,
+      "detonationPotency": 180,
       "radius": 6
     },
     {
       "source": 2790250,
       "device": "Improvedblastingdevice",
       "actors": [ 4086971, 4086973 ],
-      "split": [ 4086969, 4086970 ],
+      "fragments": { "layout": 4086969, "count": 2 },
       "fuseMs": 10000,
+      "detonationAction": 337,
+      "detonationPotency": 180,
       "radius": 6
     },
     {
       "source": 2790250,
       "device": "Improvedblastingdevice",
       "actors": [ 4086971, 4086973 ],
-      "split": [],
       "fuseMs": 10000,
+      "detonationAction": 337,
+      "detonationPotency": 180,
       "radius": 6,
       "fragments": {
         "layout": 4086970,
-        "count": 4
+        "count": 2
       }
     }
   ],
-  "actions": [
-    {
-      "nameId": 555,
-      "actionId": 337,
-      "cooldownMs": 12000,
-      "range": 6,
-      "fallbackPotency": 180,
-      "targetSelf": true
-    }
-  ],
+  "actions": [],
   "selectors": [],
   "mechanics": {}
 }

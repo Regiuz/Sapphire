@@ -23,6 +23,7 @@ namespace Sapphire::World
     static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );
     static void displace( Entity::Player& player, const Common::Vector3& destination );
+    static void rideLift( Entity::Player& owner, const Common::Vector3& destination );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );
     static void addActionTargets( Entity::Chara& source, std::set< Entity::GameObjectPtr >& targets, bool includeSelf, bool includeDead );

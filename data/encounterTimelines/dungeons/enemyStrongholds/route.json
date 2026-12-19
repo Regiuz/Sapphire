@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "encounter": "Hatchlings"
+    },
+    {
+      "encounter": "RasherHog"
+    },
+    {
+      "objects": [
+        "Ironlever"
+      ],
+      "open": [
+        "unknown_1"
+      ]
+    },
+    {
+      "encounter": "Spriggans"
+    },
+    {
+      "objects": [
+        "Ironlever_1"
+      ],
+      "open": [
+        "unknown_2",
+        "unknown_3"
+      ]
+    },
+    {
+      "encounter": "Ledgeleaper"
+    }
+  ],
+  "treasure": []
+}

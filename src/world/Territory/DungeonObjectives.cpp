@@ -4,9 +4,14 @@
 #include <Actor/BNpc.h>
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
+#include <AI/Controller/Controller.h>
 #include <Encounter/Encounter.h>
+#include <Manager/ActionMgr.h>
+#include <Network/Util/PacketUtil.h>
+#include <Service.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Util/UtilMath.h>
+#include <xiv_offline/OfflineParty.h>
 
 #include <array>
 
@@ -282,11 +287,238 @@ namespace Sapphire::World
     return false;
   }
 
+  void Dungeon::updateBattrap( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "ToxicBattrap" );
+    auto boss = fight->getBNpc( 3746647 );
+    const bool active = boss && boss->isAlive() && boss->hateListGetHighest() &&
+                        fight->getStatus() != Encounter::EncounterStatus::FAIL;
+    if( m_poisonPool && ( !active || now >= m_nextPool || boss->getId() != m_poisonPool->getOwnerId() ) )
+    {
+      m_instance.removeActor( m_poisonPool );
+      m_poisonPool.reset();
+    }
+    if( !active )
+      return;
+
+    // Leave the pool where the plant stood so the party can pull it away.
+    constexpr float radius = 5.f;
+    if( !m_poisonPool )
+    {
+      m_poisonPool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), 563, 35, 196,
+                                                             radius, boss, boss->getPos() );
+      m_instance.pushActor( m_poisonPool );
+      m_nextPool = now + 15000;
+    }
+    std::set< Entity::GameObjectPtr > targets;
+    for( const auto& [ id, player ] : m_instance.getPlayers() )
+    {
+      targets.insert( player );
+      OfflineParty::addActionTargets( *player, targets, false, false );
+    }
+    for( const auto& actor : targets )
+    {
+      auto player = actor->getAsPlayer();
+      if( !player || !player->isAlive() || player->getTerritoryId() != m_instance.getGuId() ||
+          player->hasStatusEffect( 18 ) || !onPanel( player->getPos(), m_poisonPool->getPos(), radius ) )
+        continue;
+      auto poison = StatusEffect::make_StatusEffect( 18, boss, player, 6500, 3000 );
+      poison->registerTickEffect( Common::ParamModifier::TickDamage, m_poisonPool->getActionPotency() );
+      player->addStatusEffect( poison );
+    }
+  }
+
+  void Dungeon::updateRedbellies( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Swarmpoint" );
+    auto boss = fight->getBNpc( 2083864 );
+    if( !boss || !boss->isAlive() || fight->getStatus() == Encounter::EncounterStatus::FAIL )
+      return;
+    auto target = boss->hateListGetHighest();
+    const bool cast = now >= m_nextChanterCast;
+    if( cast )
+      m_nextChanterCast = now + 5000;
+    for( const auto& [ id, npc ] : m_instance.getBNpcs() )
+    {
+      if( !npc->isAlive() || fight->getBNpc( npc->getLayoutId() ) != npc )
+        continue;
+      // The approach uses the layout link groups. Only the leader calls the
+      // surviving outlaws, and an existing tank keeps its target.
+      if( target && target->isAlive() && !npc->hateListGetHighest() )
+        npc->aggro( target );
+      // Chanter 148 carries a sword and shield. Only staff users cast Cure.
+      if( !cast || npc->getBNpcNameId() != 84 || ( npc->getWeaponMain() & 0xffff ) != 801 ||
+          !npc->hateListGetHighest() || npc->getCurrentAction() ||
+          npc->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) )
+        continue;
+      Entity::BNpcPtr wounded;
+      for( const auto& [ allyId, ally ] : m_instance.getBNpcs() )
+      {
+        if( !ally->isAlive() || !ally->hateListGetHighest() || ally->getHpPercent() >= 85 ||
+            fight->getBNpc( ally->getLayoutId() ) != ally || Common::Util::distance( npc->getPos(), ally->getPos() ) > 30.f )
+          continue;
+        if( !wounded || ally->getHpPercent() < wounded->getHpPercent() )
+          wounded = ally;
+      }
+      if( wounded )
+        Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *npc, 1009, wounded->getId(), 0 );
+    }
+  }
+
+  void Dungeon::updateGyges( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Gyges" );
+    auto boss = fight->getBNpc( 2790304 );
+    if( !boss || !boss->isAlive() )
+      return;
+    auto east = m_instance.getEObjByName( "unknown_3" );
+    auto west = m_instance.getEObjByName( "unknown_4" );
+    if( !east || !west )
+      return;
+    if( m_breach.bossId != boss->getId() )
+    {
+      m_breach = {};
+      m_breach.bossId = boss->getId();
+      for( auto wall : { east, west } )
+      {
+        wall->setHidden( false );
+        wall->setAnimation( 1 );
+        if( !wall->isCollisionEnabled() )
+          wall->setCollisionEnabled( true );
+      }
+    }
+    if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE ||
+        ( !m_breach.hits && m_breach.nextStrike.empty() && boss->getHpPercent() > 80 ) )
+      return;
+
+    // Both rock4 assets have show, three successive impacts, two partial
+    // damage states and a fully broken state in their shared-group slots.
+    constexpr uint32_t servants[] = { 3632936, 3632937 };
+    const auto release = []( const Entity::BNpcPtr& actor ) {
+      actor->removeFlag( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled );
+      actor->setFlag( Entity::NoRoam );
+      actor->setCanSwapTarget( true );
+    };
+    auto strike = [ & ]( const Entity::BNpcPtr& actor, uint32_t layout, const Common::Vector3& approach,
+                         const Entity::EventObjectPtr& wall, uint32_t action ) {
+      if( !actor || !actor->isAlive() || actor->getCurrentAction() )
+        return;
+      auto rock = fight->getBNpc( layout );
+      if( !rock )
+        rock = fight->spawnParticipant( layout );
+      if( !rock )
+        return;
+      auto& due = m_breach.nextStrike[ actor->getId() ];
+      if( !due )
+      {
+        for( const auto& [ id, player ] : m_instance.getPlayers() )
+          Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage,
+            actor == boss ? "Gyges the Great is attempting to break through the wall!" :
+                            "A stone servant is attempting to break through the wall!" );
+        actor->setCanSwapTarget( false );
+        actor->setTargetId( rock->getId() );
+        actor->setFlag( Entity::AutoAttackDisabled );
+        actor->removeFlag( Entity::NoRoam );
+        if( auto controller = actor->getController() )
+          controller->pathTo( approach, 1.f, AI::Controller::Controller::IgnoreActorCollision );
+        // A servant has to cross the entire arena before it can hit the far wall.
+        due = now + 18000;
+        return;
+      }
+      if( !actor->hasFlag( Entity::Immobile ) )
+      {
+        auto controller = actor->getController();
+        if( !controller )
+          return;
+        if( Common::Util::distance( actor->getPos(), wall->getPos() ) > 8.f )
+        {
+          if( !controller->getPath().m_active || now >= due )
+          {
+            controller->pathTo( approach, 1.f, AI::Controller::Controller::IgnoreNavmesh );
+            due = now + 18000;
+          }
+          return;
+        }
+        controller->getPath().m_active = false;
+        actor->face( rock->getPos() );
+        actor->sendPositionUpdate( now );
+        actor->setFlag( Entity::NoRoam | Entity::Immobile | Entity::TurningDisabled );
+        due = now + 1000;
+      }
+      if( now < due )
+        return;
+      due = now + 3500;
+      Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *actor, action, rock->getId(), 0 );
+      const auto hit = m_breach.hits++ % 3 + 1;
+      wall->setAnimation( 1u << hit );
+      if( hit < 3 )
+      {
+        rock->setHp( rock->getMaxHp() * ( 3 - hit ) / 3 );
+        return;
+      }
+      wall->setCollisionEnabled( false );
+      fight->removeBNpc( layout );
+      m_instance.removeActor( rock );
+      release( actor );
+    };
+
+    if( m_breach.hits < 3 )
+    {
+      strike( boss, 3445126, { -78.f, -57.f, 3.f }, east, 693 );
+      if( m_breach.hits < 3 )
+        return;
+    }
+    // The two servant layouts are reusable slots. Before the second breach
+    // both cross from the east. Afterwards both openings supply attackers.
+    if( now >= m_breach.nextServant )
+    {
+      for( size_t i = 0; i < std::size( servants ); ++i )
+      {
+        const auto slot = ( m_breach.servants + i ) % std::size( servants );
+        auto prior = fight->getBNpc( servants[ slot ] );
+        if( prior && prior->isAlive() )
+          continue;
+        if( prior )
+          m_breach.nextStrike.erase( prior->getId() );
+        const Common::Vector3 westSpawn{ -119.f, -57.f, 33.f };
+        auto add = fight->spawnParticipant( servants[ slot ], 0, 0, 0,
+          m_breach.hits == 6 && slot == 1 ? &westSpawn : nullptr, 0.f, boss->hateListGetHighest() );
+        if( add )
+        {
+          m_breach.servants = static_cast< unsigned >( slot + 1 );
+          m_breach.nextServant = now + ( m_breach.hits == 6 ? 12000 : 24000 );
+        }
+        break;
+      }
+    }
+    for( auto layout : servants )
+    {
+      auto add = fight->getBNpc( layout );
+      if( m_breach.hits < 6 )
+        strike( add, 3445130, { -119.f, -57.f, 33.f }, west, 695 );
+      if( m_breach.hits == 6 )
+        break;
+    }
+    if( m_breach.hits == 6 )
+    {
+      m_breach.nextServant = std::min( m_breach.nextServant, now + 12000 );
+      for( auto layout : servants )
+        if( auto add = fight->getBNpc( layout ); add && add->isAlive() && !add->getCanSwapTarget() )
+          release( add );
+    }
+  }
+
   void Dungeon::updateObjectives( const std::string& key, uint64_t now )
   {
     const auto content = m_instance.getInstanceContentId();
+    if( content == 3 && key == "Gyges" )
+      updateGyges( now );
     if( content == 9 )
       updateQarn( key, now );
+    if( content == 10005 )
+      updateBattrap( now );
+    if( content == 10006 )
+      updateRedbellies( now );
     if( content == 10004 && key == "GilTurtle" )
     {
       auto fight = m_instance.getEncounter( key );

@@ -14414,7 +14414,7 @@
     "flankPotency": 0,
     "frontPotency": 0,
     "rearPotency": 0,
-    "curePotency": 0,
+    "curePotency": 180,
     "restorePercentage": 0,
     "nextCombo": [],
     "targetFilter": 0,

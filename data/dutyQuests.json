@@ -8,6 +8,8 @@
   { "questId": 66337, "instanceContentId": 6, "unlockSeq": 2, "clearSeq": 3, "exitPopRange": 4332869 },
   { "questId": 66368, "instanceContentId": 8, "unlockSeq": 3, "clearSeq": 4 },
   { "questId": 66393, "instanceContentId": 20002, "unlockSeq": 2, "clearSeq": 255, "exitPopRange": 4332843 },
+  { "questId": 65594, "instanceContentId": 10001, "unlockSeq": 0, "clearSeq": 0 },
+  { "questId": 65595, "instanceContentId": 10001, "unlockSeq": 0, "clearSeq": 0 },
   { "questId": 65596, "instanceContentId": 10001, "unlockSeq": 0, "clearSeq": 0 },
   { "questId": 66718, "instanceContentId": 9, "unlockSeq": 2, "clearSeq": 255 },
   { "questId": 66720, "instanceContentId": 10004, "unlockSeq": 1, "clearSeq": 255 },

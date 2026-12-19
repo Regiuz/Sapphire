@@ -28,6 +28,7 @@
 #include "NativeScriptMgr.h"
 #include "WorldServer.h"
 
+#include "Quest/BattleLeve.h"
 #include "Quest/Quest.h"
 #include "Quest/QuestRequirements.h"
 
@@ -280,6 +281,9 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
     script->onTalk( eventId, player, actorId );
     return true;
   }
+  if( eventType == Event::EventHandler::EventHandlerType::GuildLeveAssignment )
+    return World::BattleLeve::openAssignment( player, actorId, eventId );
+
   // fallthrough to instance content check
   // todo: this zone check might fumbling it. need testing
   if( auto instance = zone ? zone->getAsInstanceContent() : nullptr )

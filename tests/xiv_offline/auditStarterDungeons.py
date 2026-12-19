@@ -1,4 +1,4 @@
-"""Cross-check the three starter duties against the supplied 3.3 actor export."""
+"""Cross-check early ARR duties against the supplied 3.3 actor export."""
 import csv
 import json
 import re
@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DUTIES = {157: ("sastasha", "s1d1"), 164: ("tamtara", "f1d1"), 161: ("copperbell", "w1d1")}
+DUTIES = {157: ("sastasha", "s1d1"), 164: ("tamtara", "f1d1"), 161: ("copperbell", "w1d1"),
+          192: ("stingingBack", "go006"), 202: ("IfritNormal", "w1fa")}
 
 
 def load(path):
@@ -20,7 +21,10 @@ def audit(territory, duty, zone, rows):
     participants = {}
     profiles = {}
     actions = set()
-    for path in (ROOT / "data/encounterTimelines/dungeons" / duty).glob("*.json"):
+    timelines = ROOT / "data/encounterTimelines"
+    paths = ([timelines / "trials/IfritNormal.json"] if territory == 202
+             else (timelines / "dungeons" / duty).glob("*.json"))
+    for path in paths:
         timeline = load(path)
         for actor in timeline.get("actors", []):
             if actor["type"] == "bnpc":
@@ -45,6 +49,10 @@ def audit(territory, duty, zone, rows):
         hp = actor.get("hp") if int(row["director_low16"]) else profile.get("roamingHp")
         if hp != int(row["max_hp"]):
             raise ValueError(f"{duty} layout {layout} HP {hp} differs from {row['max_hp']}")
+        if territory == 192 and actor["binding"]["activation"] != "initial":
+            raise ValueError(f"Stinging Back layout {layout} must be present at entry")
+        if layout == 4126284 and 1 + len(actor["subactors"]) != int(row["creates"]):
+            raise ValueError("Ifrit helper group size differs from the entry capture")
         scheduled = {point["data"]["actionId"] for phase in actor.get("phases", [])
                      for schedule in phase["schedules"] for point in schedule["timepoints"]
                      if point["type"] == "castAction"}

@@ -31,7 +31,12 @@ namespace Sapphire::World::Action
     bool init( uint16_t fallbackPotency = 0 );
 
     void setPos( const Common::Vector3& pos );
-    void setCastOrigin( const Common::Vector3& origin ) { m_castOrigin = origin; }
+    void setCastOrigin( const Common::Vector3& origin, uint32_t actorId = 0 )
+    {
+      m_castOrigin = origin;
+      m_castActorId = actorId;
+    }
+    uint32_t getCastActorId() const;
     const Common::Vector3& getPos() const;
 
     void setRot( float rot );
@@ -238,6 +243,7 @@ namespace Sapphire::World::Action
 
     Common::Vector3 m_pos{};
     std::optional< Common::Vector3 > m_castOrigin;
+    uint32_t m_castActorId{ 0 };
     float m_rot{};
 
     ActionResultBuilderPtr m_actionResultBuilder;

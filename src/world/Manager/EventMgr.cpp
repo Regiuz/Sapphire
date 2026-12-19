@@ -327,6 +327,20 @@ void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, 
     PlayerMgr::sendDebug( player, "arg#{0}: {1} ({1:08X})", index++, r );
   }
 
+  // Interactive scenes can exchange several numeric requests before returning.
+  // Only pass the declared arguments, excluding the packet's unused capacity.
+  if( auto event = player.getEvent( eventId ); event && event->getSceneYieldCallback() )
+  {
+    if( !event->acceptsReturn( sceneId ) )
+      return;
+    std::vector< uint32_t > args;
+    if( numOfResults <= results.size() )
+      args.assign( results.begin(), results.begin() + numOfResults );
+    auto response = event->getSceneYieldCallback()( player, resumeId, args );
+    resumeScene( player, eventId, sceneId, resumeId, std::move( response ) );
+    return;
+  }
+
   std::string tmp{};
   if( !scriptMgr.onYield( player, eventId, sceneId, resumeId, tmp, 0 ) )
   {

@@ -12,6 +12,9 @@ namespace Sapphire::Entity
     Common::Vector3 pos;
     float rot;
     World::Action::ActionPtr pAction;
+    // A nonzero ID identifies an independent cast source on the client.
+    // Enmity and damage still belong to the encounter's BNpc.
+    uint32_t actorId{ 0 };
 
     void update();
     void interrupt();

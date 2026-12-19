@@ -1,6 +1,7 @@
 {
   "version": 31,
   "key": "Gyges",
+  "placeName": 681,
   "name": "Gyges",
   "arena": {
     "type": "cylinder",
@@ -11,7 +12,7 @@
   "completion": {
     "type": "allRequiredDefeated"
   },
-  "linkParticipants": true,
+  "linkParticipants": false,
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
@@ -51,11 +52,12 @@
         "position": [ -78, -57, 3 ]
       },
       "layoutId": 3632936,
+      "priorityTarget": true,
       "hp": 530,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -67,17 +69,32 @@
       "binding": {
         "source": "definition",
         "activation": "timeline",
-        "position": [ -119, -57, 33 ]
+        "position": [ -78, -57, 3 ]
       },
       "layoutId": 3632937,
+      "priorityTarget": true,
       "hp": 530,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 5, "name": "EastBoulder", "type": "bnpc", "layoutId": 3445126,
+      "binding": { "source": "definition", "activation": "timeline" },
+      "friendly": true, "hp": 300, "completionRole": "supporting",
+      "flags": [ "NoRoam", "Immobile", "AutoAttackDisabled", "Invincible" ],
+      "triggers": [], "phases": [], "subactors": []
+    },
+    {
+      "id": 6, "name": "WestBoulder", "type": "bnpc", "layoutId": 3445130,
+      "binding": { "source": "definition", "activation": "timeline" },
+      "friendly": true, "hp": 300, "completionRole": "supporting",
+      "flags": [ "NoRoam", "Immobile", "AutoAttackDisabled", "Invincible" ],
+      "triggers": [], "phases": [], "subactors": []
     }
   ],
   "eobjs": [
@@ -92,34 +109,25 @@
       "phases": []
     }
   ],
-  "waves": [
-    {
-      "source": 2790304,
-      "hpMax": 75,
-      "actors": [ 3632936 ]
-    },
-    {
-      "source": 2790304,
-      "hpMax": 40,
-      "actors": [ 3632937 ]
-    }
-  ],
   "actions": [
     {
       "nameId": 101,
       "actionId": 692,
-      "cooldownMs": 10000,
+      "hpMax": 80,
+      "initialDelayMs": 6500,
+      "cooldownMs": 15500,
       "range": 6,
       "fallbackPotency": 190,
-      "targetSelf": false
+      "targetSelf": true
     },
     {
       "nameId": 101,
-      "actionId": 422,
-      "cooldownMs": 8000,
+      "actionId": 989,
+      "initialDelayMs": 4000,
+      "cooldownMs": 11000,
       "range": 6,
       "fallbackPotency": 150,
-      "targetSelf": false
+      "targetSelf": true
     }
   ],
   "selectors": [],

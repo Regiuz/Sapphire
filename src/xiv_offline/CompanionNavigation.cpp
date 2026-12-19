@@ -501,6 +501,13 @@ bool CompanionNavigation::place( size_t slot, const Position& origin, const Posi
   return false;
 }
 
+bool CompanionNavigation::regroup( size_t slot, const Position& owner, Position& position )
+{
+  // Check visibility from the landing side. The old route may be on another floor.
+  Position landing{};
+  return chooseGoal( slot, owner, owner, owner, 0.f, landing ) && place( slot, owner, landing, position );
+}
+
 bool CompanionNavigation::walkTo( size_t slot, const Position& point, float speed, Position& destination )
 {
   auto& agent = m_agents[ slot ];

@@ -140,6 +140,10 @@ bool Player::loadFromDb( uint64_t characterId )
     std::copy( stands.begin(), stands.end(), m_chocoboTaxiStands.begin() );
 
   const auto dutyUnlocks = res->getBlobVector( "DutyUnlocks" );
+  const auto entries = res->getBlobVector( "LeveJournal" );
+  const auto history = res->getBlobVector( "LeveHistory" );
+  m_leveJournal.load( { entries.begin(), entries.end() }, { history.begin(), history.end() },
+                      res->getUInt( "LeveRefresh" ), res->getUInt( "LeveAllowances" ) );
   const auto dutyClears = res->getBlobVector( "DutyClears" );
   m_dutyProgress.load( { dutyUnlocks.begin(), dutyUnlocks.end() }, { dutyClears.begin(), dutyClears.end() } );
 
@@ -437,7 +441,8 @@ void Player::updateDbChara() const
   "ActiveTitle 36, TitleList 37, Achievement 38, Aetheryte 39, HowTo 40, Minions 41, Mounts 42, Orchestrion 43, "
   "EquippedMannequin 44, ConfigFlags 45, QuestCompleteFlags 46, OpeningSequence 47, "
   "QuestTracking 48, GrandCompany 49, GrandCompanyRank 50, Discovery 51, GMRank 52, Unlocks 53, "
-  "CFPenaltyUntil 54, Pose 55, DutyUnlocks 56, DutyClears 57, ChocoboTaxiStands 58"*/
+  "CFPenaltyUntil 54, Pose 55, DutyUnlocks 56, DutyClears 57, ChocoboTaxiStands 58, "
+  "LeveJournal 59, LeveHistory 60, LeveRefresh 61, LeveAllowances 62"*/
 
   auto stmt = db.getPreparedStatement( Db::CHARA_UP );
 
@@ -553,7 +558,11 @@ void Player::updateDbChara() const
   stmt->setBinary( 56, std::vector< uint8_t >( unlocks.begin(), unlocks.end() ) );
   stmt->setBinary( 57, std::vector< uint8_t >( clears.begin(), clears.end() ) );
   stmt->setBinary( 58, std::vector< uint8_t >( m_chocoboTaxiStands.begin(), m_chocoboTaxiStands.end() ) );
-  stmt->setUInt64( 59, m_characterId );
+  stmt->setBinary( 59, m_leveJournal.saveSlots() );
+  stmt->setBinary( 60, std::vector< uint8_t >( m_leveJournal.completed.begin(), m_leveJournal.completed.end() ) );
+  stmt->setUInt( 61, m_leveJournal.lastRefresh );
+  stmt->setUInt( 62, m_leveJournal.allowances );
+  stmt->setUInt64( 63, m_characterId );
 
   db.execute( stmt );
 }

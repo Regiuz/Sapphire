@@ -19,7 +19,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   class NpcSpawnPacket : public ZoneChannelPacket< FFXIVIpcPlayerSpawn >
   {
   public:
-    NpcSpawnPacket( Entity::BNpc& bnpc, Entity::Player& target, const Entity::SubActor* pSubActor = nullptr ) : ZoneChannelPacket< FFXIVIpcPlayerSpawn >( pSubActor ? Common::INVALID_GAME_OBJECT_ID : bnpc.getId(), target.getId() )
+    NpcSpawnPacket( Entity::BNpc& bnpc, Entity::Player& target, const Entity::SubActor* pSubActor = nullptr ) :
+      ZoneChannelPacket< FFXIVIpcPlayerSpawn >( !pSubActor ? bnpc.getId() :
+        ( pSubActor->actorId ? pSubActor->actorId : Common::INVALID_GAME_OBJECT_ID ), target.getId() )
     {
       initialize( bnpc, target, pSubActor );
     };
@@ -111,11 +113,22 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       assert( target.getId() != bnpc.getId() );
 
-      m_data.Index = target.getSpawnIdForActorId( bnpc.getId(), pSubActor ? pSubActor->ordinal : 0 );
+      if( bnpc.getLayoutId() == 4126284 )
+      {
+        // The helper model is invisible. The capture sets only untargetable
+        // and leaves visibility permissions clear so the client can show casts.
+        m_data.ParentId = 0;
+        m_data.PermissionInvisibility = 0;
+      }
+      m_data.Index = pSubActor && pSubActor->actorId ? target.getSpawnIdForActorId( pSubActor->actorId ) :
+                     target.getSpawnIdForActorId( bnpc.getId(), pSubActor ? pSubActor->ordinal : 0 );
       if( pSubActor )
       {
-        m_data.ParentId = bnpc.getId();
-        m_data.PermissionInvisibility = 1;
+        if( !pSubActor->actorId )
+        {
+          m_data.ParentId = bnpc.getId();
+          m_data.PermissionInvisibility = 1;
+        }
         m_data.Flag |= 0x08;
         m_data.MainTarget = Common::INVALID_GAME_OBJECT_ID64;
         m_data.Pos[ 0 ] = pSubActor->pos.x;

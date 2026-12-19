@@ -121,6 +121,8 @@ namespace Sapphire::Event
     };
 
     using SceneReturnCallback = std::function< void( Entity::Player&, const SceneResult& ) >;
+    using SceneYieldCallback = std::function< std::vector< uint32_t >(
+      Entity::Player&, uint8_t, const std::vector< uint32_t >& ) >;
     using QuestSceneReturnCallback = std::function< void( World::Quest&, Entity::Player&, const SceneResult& ) >;
     using SceneChainCallback = std::function< void( Entity::Player& ) >;
     using QuestSceneChainCallback = std::function< void( World::Quest&, Entity::Player& ) >;
@@ -157,6 +159,7 @@ namespace Sapphire::Event
     bool isEventAction() const { return m_sceneState == SceneState::EventAction; }
     void setSceneState( SceneState state, uint16_t sceneId = 0 )
     {
+      m_sceneYieldCallback = nullptr;
       m_sceneState = state;
       m_sceneId = sceneId;
     }
@@ -167,6 +170,9 @@ namespace Sapphire::Event
     }
 
     SceneReturnCallback getEventReturnCallback() const;
+
+    void setSceneYieldCallback( SceneYieldCallback callback ) { m_sceneYieldCallback = std::move( callback ); }
+    const SceneYieldCallback& getSceneYieldCallback() const { return m_sceneYieldCallback; }
 
     void setEventReturnCallback( SceneReturnCallback callback );
 
@@ -204,6 +210,7 @@ namespace Sapphire::Event
     uint16_t m_sceneId{ 0 };
     SceneState m_sceneState = SceneState::Idle;
     SceneReturnCallback m_returnCallback;
+    SceneYieldCallback m_sceneYieldCallback;
     SceneChainCallback m_chainCallback;
     QuestSceneChainCallback m_questChainCallback;
     EventFinishCallback m_finishCallback;

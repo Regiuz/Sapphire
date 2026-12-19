@@ -1,6 +1,9 @@
 [
   {
     "leve": 546,
+    "name": "Too Close to Home",
+    "directions": "Go northwest of Bentbranch Meadows to Central Shroud (X 18.8, Y 19.3). The trial starts automatically there. Defeat the three trial anoles. No leve allowance is needed.",
+    "turnIn": "Return to Tierney at Bentbranch Meadows for your reward.",
     "quest": 65756,
     "sequence": 2,
     "territory": 148,

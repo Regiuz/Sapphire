@@ -232,7 +232,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
   {
     // Self-centred attacks name the caster even when everyone dodges.
     const auto mainTarget = m_mainTarget.value_or( targetList.empty() ? Common::INVALID_GAME_OBJECT_ID : targetList.front()->getId() );
-    auto actionResult = makeEffectPacket( m_sourceChara->getId(), mainTarget, m_actionId );
+    auto actionResult = makeEffectPacket( m_castActorId.value_or( m_sourceChara->getId() ), mainTarget, m_actionId );
     actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );
     actionResult->setRequestId( m_requestId );
     actionResult->setResultId( m_resultId );
@@ -260,7 +260,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
   else  // use Effect for single target
   {
     uint32_t mainTargetId = targetList.empty() ? m_sourceChara->getId() : targetList[ 0 ]->getId();
-    auto actionResult = makeEffectPacket1( m_sourceChara->getId(), mainTargetId, m_actionId );
+    auto actionResult = makeEffectPacket1( m_castActorId.value_or( m_sourceChara->getId() ), mainTargetId, m_actionId );
     if( m_itemKey )
       actionResult->setItemKey( m_itemKey );
     actionResult->setRotation( m_castPosition ? m_castRotation : m_sourceChara->getRotUInt16() );

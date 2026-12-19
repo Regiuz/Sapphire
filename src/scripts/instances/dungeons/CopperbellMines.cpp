@@ -2,12 +2,20 @@
 #include <Territory/InstanceContent.h>
 #include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
+#include <Actor/BNpc.h>
+#include <Actor/Player.h>
+#include <DatCategories/InstanceObject.h>
+#include <Network/Util/PacketUtil.h>
 #include <Encounter/Encounter.h>
 
 using namespace Sapphire;
 
 class CopperbellMines : public Sapphire::ScriptAPI::InstanceContentScript
 {
+  // Copperbell's 3.3 duty UI reads checkpoint bits, tiny keys (2000441)
+  // and pinches of firesand (2000442) from separate director bytes.
+  enum Objective : uint8_t { Checkpoints, TinyKeyCount, FiresandCount };
+
 public:
   CopperbellMines() : Sapphire::ScriptAPI::InstanceContentScript( 3 )
   { }
@@ -15,8 +23,6 @@ public:
   void onInit( InstanceContent& instance ) override
   {
     Entity::EventObjectPtr pEObj;
-
-    pEObj = instance.addEObj( "Tinykey", 2000159, 0, 2790159, 4, { -209.307999f, 23.619301f, -210.254105f }, 0.991760f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "Sealedblastingdoor", 2000160, 4025573, 2790160, 4, { -205.498901f, 23.819269f, -208.536697f }, 0.991760f, 0.000048f, 0 ); 
     pEObj->addCollisionBox( { -205.498779, 26.378010, -208.536819 }, 0.000048, 3.114127, 2.826517, 0.257858 );
@@ -52,10 +58,6 @@ public:
 
     pEObj = instance.addEObj( "Liftlever_7", 2000177, 0, 2790226, 4, { 55.985229f, -38.263531f, 6.003702f }, 0.991760f, 0.000048f, 0 ); 
 
-    pEObj = instance.addEObj( "Tinykey_1", 2000178, 0, 2790239, 4, { 42.903980f, -9.979086f, -69.086594f }, 0.991760f, 0.000048f, 0 ); 
-
-    pEObj = instance.addEObj( "Firesand_2", 2000179, 0, 2790240, 4, { 14.572330f, -42.069149f, 43.503422f }, 0.991760f, 0.000048f, 0 ); 
-
     pEObj = instance.addEObj( "Blastingdevice_1", 2000180, 4053821, 2790241, 4, { 56.726372f, -37.999741f, 47.990452f }, 0.991760f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "unknown_17", 2000181, 3163079, 2790242, 4, { 57.479050f, -38.038540f, 56.536980f }, 1.000000f, 0.000000f, 0 ); 
@@ -83,8 +85,6 @@ public:
     pEObj->addCollisionBox( { 42.862770, -7.234462, -118.006302 }, -0.000000, 7.500000, 4.000000, 0.750000 );
 
     pEObj = instance.addEObj( "unknown_11", 2001529, 4024331, 4056538, 4, { 58.267658f, -19.085461f, 6.177349f }, 1.000000f, 0.000000f, 0 ); 
-
-    pEObj = instance.addEObj( "Firesand_3", 2001531, 0, 4056589, 4, { 93.184647f, -41.640049f, 67.395599f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "Firesand_4", 2001532, 0, 4056659, 4, { 38.064529f, -38.712662f, 60.511768f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -148,11 +148,115 @@ public:
     instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/copperbell/Mines" ),
                                           instance.getAsInstanceContent() )->init();
     instance.getDungeon().load( "copperbell" );
+    // The keyed doors start closed in the layout. Leave their interaction
+    // controllers in the layout's default state until the player unlocks them.
+    for( const auto* name : { "unknown_14", "unknown_17", "unknown_15" } )
+      instance.getEObjByName( name )->setState( eDoorState::Closed );
+  }
+
+  void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
+  {
+    auto npc = chara.getAsBNpc();
+    if( !npc )
+      return;
+
+    // Each cap drops its own pinch even while the other shaft is occupied.
+    // Retain drops through wipes and never replace consumed ones.
+    struct Drop
+    {
+      uint32_t carrier;
+      const char* name;
+      uint32_t base, layout, item;
+    };
+    static constexpr Drop drops[] = {
+      { 4021731, "Tinykey", 2000159, 2790159, 2000441 },
+      { 2790179, "Tinykey_1", 2000178, 2790239, 2000441 },
+      { 2790237, "Firesand_2", 2000179, 2790240, 2000442 },
+      { 2790234, "Firesand_3", 2001531, 4056589, 2000442 }
+    };
+    for( const auto& drop : drops )
+    {
+      if( npc->getLayoutId() != drop.carrier || instance.getEObjByName( drop.name ) )
+        continue;
+      instance.addEObj( drop.name, drop.base, 0, drop.layout, 4, npc->getPos(), 1.f, 0.f, 0 );
+      for( const auto& [ id, player ] : instance.getPlayers() )
+        instance.sendEventLogMessage( *player, instance, 2069, { npc->getBNpcNameId(), drop.item } );
+      return;
+    }
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-    instance.getDungeon().interact( player, eobj );
+    const auto& name = eobj.getName();
+    const bool key = name.find( "Tinykey" ) == 0;
+    const bool door = name.find( "Sealedblastingdoor" ) == 0;
+    const bool sand = name.find( "Firesand" ) == 0;
+    const bool chamber = name.find( "Powderchamber" ) == 0;
+    const bool blast = name.find( "Blastingdevice" ) == 0;
+    const bool lever = name.find( "Liftlever" ) == 0;
+    if( !key && !door && !sand && !chamber && !blast && !lever )
+    {
+      instance.getDungeon().interact( player, eobj );
+      return;
+    }
+
+    if( player.hasAction() || eobj.getPermissionInvisibility() || instance.getState() != InstanceContentState::DutyInProgress )
+      return;
+    if( !lever && !instance.getDungeon().isCurrentObjective( name ) )
+    {
+      if( door )
+        Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You need a tiny key to open the sealed door." );
+      else if( chamber || blast )
+      {
+        const char* hint;
+        if( instance.getDirectorVar( FiresandCount ) == 2 )
+          hint = "Set the firesand in the powder chamber before blasting.";
+        else if( name == "Powderchamber" || name == "Blastingdevice" )
+          hint = "Two pinches of firesand are needed. Check the ground at (10.8, 8.0) and (12.3, 8.2).";
+        else if( name == "Powderchamber_1" || name == "Blastingdevice_1" )
+          hint = "Collect the firesand dropped by the blasting caps in both side shafts.";
+        else
+          hint = "Look for firesand before and after the Ichorous Ire's chamber.";
+        Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, hint );
+      }
+      return;
+    }
+    // The client starts a GimmickAccessor event on the clicked object.
+    // Keep the cast and its completion on that event and actor.
+    eventMgr().eventActionStart( player, eventId, 24,
+      [ area = instance.getAsInstanceContent(), name, key, door, sand, chamber, lever ]( Entity::Player& user, uint32_t, uint64_t ) {
+        auto object = area->getEObjByName( name );
+        auto& dungeon = area->getDungeon();
+        if( !object || ( !lever && !dungeon.isCurrentObjective( name ) ) )
+          return;
+        dungeon.interact( user, *object );
+        if( lever || dungeon.isCurrentObjective( name ) )
+          return;
+
+        if( key || sand )
+        {
+          area->sendEventLogMessage( user, *area, 2031, { key ? 2000441u : 2000442u } );
+          const auto counter = key ? TinyKeyCount : FiresandCount;
+          area->setVar( counter, area->getDirectorVar( counter ) + 1 );
+        }
+        else if( door )
+        {
+          area->setVar( TinyKeyCount, 0 );
+          object->setState( eDoorState::Open );
+          Network::Util::Packet::sendChat( user, Common::ChatType::SystemMessage, "The sealed door opens." );
+        }
+        else if( chamber )
+        {
+          area->setVar( FiresandCount, 0 );
+          Network::Util::Packet::sendChat( user, Common::ChatType::SystemMessage, "The firesand is set. Use the blasting device." );
+        }
+        else
+        {
+          const auto wall = name == "Blastingdevice" ? "unknown_14" : name == "Blastingdevice_1" ? "unknown_17" : "unknown_15";
+          object->setState( eDoorState::Open );
+          area->getEObjByName( wall )->setState( eDoorState::Open );
+        }
+      }, nullptr, 0 );
   }
 
 };

@@ -11,6 +11,11 @@ public:
     step( 0, Trigger::Talk, 1001796, { prompt( 0 ), dialogue( 1 ) } );
     step( SeqFinish, Trigger::Talk, 1004743, { rewards( 2 ) } );
   }
+
+  void completed( Entity::Player& player ) override
+  {
+    player.getDutyProgress().unlock( player, 10001 );
+  }
 };
 
 EXPOSE_SCRIPT( SubWil154 );

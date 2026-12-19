@@ -1,0 +1,107 @@
+{
+  "version": 31,
+  "key": "RasherHog",
+  "name": "RasherHog",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -417,
+      24,
+      -482
+    ],
+    "radius": 52,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Hog1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3169545,
+      "hp": 925,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Lemur2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169533,
+      "hp": 240,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Lemur3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3169534,
+      "hp": 240,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1259,
+      "actionId": 520,
+      "cooldownMs": 9800,
+      "range": 4,
+      "fallbackPotency": 125,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "source": 3169545,
+      "hpMax": 90,
+      "actors": [
+        3169533,
+        3169534
+      ]
+    }
+  ]
+}

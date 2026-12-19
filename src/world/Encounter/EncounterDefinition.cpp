@@ -203,6 +203,7 @@ namespace Sapphire::World::Encounter
           rule.rotation.push_back( positive( action.at( "actionId" ) ) );
         rule.hpMin = action.value( "hpMin", 0u );
         rule.once = action.value( "once", false );
+        rule.selfDestruct = action.value( "selfDestruct", false );
         if( action.contains( "afterConsume" ) )
         {
           rule.afterConsume = positive( action.at( "afterConsume" ) );
@@ -262,6 +263,7 @@ namespace Sapphire::World::Encounter
 
     static const std::map< std::string, uint32_t > flags = {
             { "NoRoam", Entity::NoRoam },
+            { "DeviceCharge", Entity::DeviceCharge },
             { "Untargetable", Entity::Untargetable },
             { "Invisible", Entity::Invisible },
             { "AutoAttackDisabled", Entity::AutoAttackDisabled },
@@ -425,10 +427,12 @@ namespace Sapphire::World::Encounter
     {
       const auto& waves = data.at( "waves" );
       require( required && def.retreatPhase.empty() && waves.is_array() && !waves.empty(), "Invalid encounter waves" );
-      std::set< uint32_t > initial, pending, used, tetherLayouts;
+      std::set< uint32_t > initial, pending, used, tetherLayouts, supporting;
       for( const auto& npc : def.participants )
         if( npc.completionRole == EncounterBNpcCompletionRole::Required )
           ( npc.timelineOnly ? pending : initial ).insert( npc.layoutId );
+        else if( npc.timelineOnly && npc.type == Common::BNpcType::Enemy && npc.spawnEvent.empty() )
+          supporting.insert( npc.layoutId );
       require( !initial.empty(), "A wave needs an initial participant" );
       for( const auto& entry : waves )
       {
@@ -471,8 +475,15 @@ namespace Sapphire::World::Encounter
           // summons a fresh imp at the same layout in each of his three waves.
           const bool tether = wave.tetherProtectors &&
                               std::find( wave.protectors.begin(), wave.protectors.end(), id ) != wave.protectors.end();
-          require( unique.insert( id ).second && pending.count( id ) &&
-                   ( used.insert( id ).second || !wave.device.empty() || ( tether && tetherLayouts.count( id ) ) ),
+          // Ordinary boss reinforcements can survive the boss. Never use a
+          // supporting actor as a mandatory objective, tether or device.
+          const bool optional = supporting.count( id ) && wave.source && wave.protectors.empty() &&
+                                wave.device.empty() && !wave.deadlineMs && !wave.captiveStatus && !entry.contains( "consumeAction" );
+          // A clear-triggered wave cannot overlap its predecessors. It can reuse
+          // a defeated layout (the sifter and flambeau groups in Copperbell).
+          const bool cleared = !wave.source && entry.value( "reuseDefeated", false );
+          require( unique.insert( id ).second && ( pending.count( id ) || optional || ( cleared && initial.count( id ) ) ) &&
+                   ( used.insert( id ).second || cleared || !wave.device.empty() || ( tether && tetherLayouts.count( id ) ) ),
                    "Invalid wave participant" );
           if( tether )
             tetherLayouts.insert( id );
@@ -492,30 +503,27 @@ namespace Sapphire::World::Encounter
         if( !wave.device.empty() )
         {
           wave.fuseMs = positive( entry.at( "fuseMs" ) );
+          if( entry.contains( "detonationAction" ) )
+          {
+            wave.detonationAction = positive( entry.at( "detonationAction" ) );
+            const auto potency = positive( entry.at( "detonationPotency" ) );
+            require( potency <= UINT16_MAX, "Invalid detonation potency" );
+            wave.detonationPotency = static_cast< uint16_t >( potency );
+          }
           wave.radius = entry.at( "radius" ).get< float >();
           require( wave.radius > 0 && wave.protectors.empty(), "Invalid detonation" );
-          if( entry.contains( "fragments" ) )
-          {
-            const auto& fragments = entry.at( "fragments" );
-            wave.fragmentLayout = positive( fragments.at( "layout" ) );
-            wave.fragmentCount = positive( fragments.at( "count" ) );
-            require( pending.count( wave.fragmentLayout ) && used.count( wave.fragmentLayout ) && wave.fragmentCount <= 32,
-                     "Invalid fragment template" );
-          }
-        }
-        if( entry.contains( "split" ) )
-        {
-          require( !wave.device.empty() && entry.at( "split" ).is_array(), "Invalid split trigger" );
-          for( const auto& actor : entry.at( "split" ) )
-          {
-            auto id = positive( actor );
-            require( pending.count( id ) && used.insert( id ).second, "Invalid split participant" );
-            wave.split.push_back( id );
-          }
+          const auto& fragments = entry.at( "fragments" );
+          wave.fragmentLayout = positive( fragments.at( "layout" ) );
+          wave.fragmentCount = positive( fragments.at( "count" ) );
+          require( pending.count( wave.fragmentLayout ) && used.insert( wave.fragmentLayout ).second && wave.fragmentCount <= 32,
+                   "Invalid fragment template" );
+          require( def.waves.empty() || ( def.waves.front().source == wave.source && def.waves.front().device == wave.device ),
+                   "Device stages must use the same source and switch" );
         }
         def.waves.push_back( std::move( wave ) );
       }
-      require( pending == used, "Unreachable required participant" );
+      for( auto layout : pending )
+        require( used.count( layout ), "Unreachable required participant" );
     }
     if( def.fate.id )
     {

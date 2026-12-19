@@ -151,6 +151,7 @@ namespace Sapphire::Network::Packets
     AlliancePos = 0x14D,
 
     GrandCompany = 0x14F,
+    LeveAllowances = 0x15A,
 
     Create = 0x0190,
     Delete = 0x0191,

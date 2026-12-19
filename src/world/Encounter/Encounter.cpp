@@ -3,6 +3,7 @@
 #include "TimelinePack.h"
 #include "Timepoint.h"
 #include "Manager/ActionMgr.h"
+#include "Network/Util/PacketUtil.h"
 #include "StatusEffect/StatusEffect.h"
 #include "Action/Action.h"
 #include "Actor/BNpc.h"
@@ -93,7 +94,9 @@ namespace Sapphire::World::Encounter
     m_consumingLayout = m_consumedName = 0;
     m_consumeCast.reset();
     m_nextActionUpdate = 0;
+    m_selfDestructs.clear();
     m_detonationTime = 0;
+    m_detonationCast.reset();
     m_deviceActive = false;
     m_status = EncounterStatus::IDLE;
     m_startTime = 0;
@@ -339,6 +342,11 @@ namespace Sapphire::World::Encounter
     if( m_definition.fate.id && type == Common::BNpcType::Friendly )
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
+    // The Bowl of Embers creates twenty actors at one layout. Reserve IDs
+    // from the territory before any viewer receives the spawn group.
+    if( layoutId == 4126284 )
+      for( const auto& name : names )
+        pBNpc->getSubActor( name )->actorId = m_pTeri->getNextActorId();
     addBNpc( pBNpc, isLocked() );
     if( !m_definition.ambient )
       applyCombatProfile( *pBNpc );
@@ -583,6 +591,85 @@ namespace Sapphire::World::Encounter
     }
   }
 
+  Entity::BNpcPtr Encounter::deviceSource() const
+  {
+    // The device is reusable until every living piece has reached the last
+    // size. A later blast may hit pieces of several different sizes at once.
+    for( const auto& [ id, actor ] : m_bossBnpcs )
+      if( actor->isAlive() && actor->hasFlag( Entity::Invincible ) )
+        return actor;
+    return nullptr;
+  }
+
+  void Encounter::splitInBlast( const Common::Vector3& origin, float radius )
+  {
+    std::vector< Entity::BNpcPtr > hit;
+    for( const auto& [ id, actor ] : m_bossBnpcs )
+      if( actor->isAlive() && actor->hasFlag( Entity::Invincible ) &&
+          Common::Util::distance( origin, actor->getPos() ) <= radius + actor->getRadius() )
+        hit.push_back( actor );
+
+    const auto& waves = m_definition.waves;
+    for( const auto& parent : hit )
+    {
+      size_t stage = 0;
+      while( stage < waves.size() && parent->getLayoutId() != ( stage ? waves[ stage - 1 ].fragmentLayout : waves.front().source ) )
+        ++stage;
+      if( stage == waves.size() )
+        continue;
+      const auto& wave = waves[ stage ];
+      auto prototype = std::find_if( m_definition.participants.begin(), m_definition.participants.end(),
+        [ & ]( const auto& actor ) { return actor.layoutId == wave.fragmentLayout; } );
+      if( prototype == m_definition.participants.end() )
+        continue;
+
+      // Build both children before replacing the parent. Spawn on the actual
+      // impact site, not at the template's authored start position.
+      std::vector< Entity::BNpcPtr > children;
+      for( uint32_t i = 0; i < wave.fragmentCount; ++i )
+      {
+        auto pos = parent->getPos();
+        pos.x += ( static_cast< float >( i ) - ( wave.fragmentCount - 1 ) * 0.5f ) * 1.2f;
+        auto child = m_pTeri->createEncounterBNpc( *prototype, wave.fragmentLayout, parent->getLevel(), pos );
+        if( !child )
+          break;
+        child->setTriggerOwnerId( parent->getId() );
+        child->setDirectorId( parent->getDirectorId() );
+        child->resetFlags( prototype->flags );
+        child->setEncounterHp( prototype->hp );
+        if( stage + 1 < waves.size() )
+        {
+          child->setFlag( Entity::Invincible );
+          child->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+        }
+        children.push_back( child );
+      }
+      if( children.size() != wave.fragmentCount )
+        continue;
+      for( const auto& child : children )
+      {
+        m_spawnSlots[ { parent->getId(), wave.fragmentLayout } ].push_back( child->getId() );
+        m_bossBnpcs.emplace( child->getId(), child );
+        if( isLocked() )
+          bindActor( child );
+        engageAdd( *child, parent->hateListGetHighest(), true );
+      }
+      parent->hateListClear();
+      if( getBNpc( parent->getLayoutId() ) == parent )
+        removeBNpc( parent->getLayoutId() );
+      else
+      {
+        m_bossBnpcs.erase( parent->getId() );
+        unbindActor( parent );
+      }
+      m_pTeri->removeActor( parent );
+      m_nextWave = std::max( m_nextWave, std::min( stage + 1, waves.size() - 1 ) );
+    }
+    if( !deviceSource() )
+      m_nextWave = waves.size();
+    m_completedWaves = m_nextWave;
+  }
+
   Entity::EventObjectPtr Encounter::getAvailableDevice() const
   {
     if( m_status == EncounterStatus::ACTIVE && m_nextWave > m_completedWaves )
@@ -602,10 +689,7 @@ namespace Sapphire::World::Encounter
       return nullptr;
 
     const auto& wave = m_definition.waves[ m_nextWave ];
-    if( wave.device.empty() )
-      return nullptr;
-    auto pSource = getBNpc( wave.source );
-    if( !pSource || !pSource->isAlive() )
+    if( wave.device.empty() || !deviceSource() )
       return nullptr;
 
     auto pInstance = m_pTeri->getAsInstanceContent();
@@ -624,14 +708,25 @@ namespace Sapphire::World::Encounter
     }
 
     const auto& wave = m_definition.waves[ m_nextWave ];
-    auto pSource = getBNpc( wave.source );
+    auto pSource = deviceSource();
+    if( !pSource )
+      return false;
+    Entity::BNpcPtr charge;
     for( auto layout : wave.layouts )
     {
-      auto pNpc = spawnParticipant( layout, 0, 0, 0, nullptr, 0.f, pSource->hateListGetHighest() );
+      auto pNpc = spawnParticipant( layout, 0, 0, 0, nullptr, 0.f, charge ? charge : pSource->hateListGetHighest() );
       if( !pNpc )
         return false;
+      if( layout == wave.layouts.front() && pNpc->hasFlag( Entity::DeviceCharge ) )
+        charge = pNpc;
+      else if( charge && !pNpc->hateListHasActor( charge ) )
+        pNpc->aggro( charge ); // A surviving quencher can intercept the replacement cap.
     }
+    if( charge && wave.layouts.size() > 1 )
+      for( const auto& [ id, player ] : m_pTeri->getPlayers() )
+        Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage, "A spriggan is attacking the blasting cap!" );
     m_detonationTime = 0;
+    m_detonationCast.reset();
     m_deviceActive = true;
     return true;
   }
@@ -742,9 +837,9 @@ namespace Sapphire::World::Encounter
     if( auto pTarget = m_pCaptive.lock(); pTarget && ( !pTarget->isAlive() || pTarget->getTerritoryId() != m_pTeri->getGuId() ) )
       releaseCaptive();
 
-    auto alive = [ this ]( uint32_t layout ) {
+    auto requiredAndAlive = [ this ]( uint32_t layout ) {
       auto pNpc = getBNpc( layout );
-      return pNpc && pNpc->isAlive();
+      return pNpc && pNpc->isAlive() && m_bossBnpcs.count( pNpc->getId() );
     };
     auto spawn = [ this ]( const std::vector< uint32_t >& layouts, Entity::CharaPtr pTarget,
                            const Common::Vector3* pPosition = nullptr ) {
@@ -768,7 +863,7 @@ namespace Sapphire::World::Encounter
         return;
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
-      if( std::any_of( blocking.begin(), blocking.end(), alive ) || m_nextSwitch < previous.switches.size() )
+      if( std::any_of( blocking.begin(), blocking.end(), requiredAndAlive ) || m_nextSwitch < previous.switches.size() )
       {
         if( m_waveDeadline && time >= m_waveDeadline )
         {
@@ -804,7 +899,7 @@ namespace Sapphire::World::Encounter
       return;
 
     const auto& wave = m_definition.waves[ m_nextWave ];
-    auto pSource = getBNpc( wave.source );
+    auto pSource = wave.device.empty() ? getBNpc( wave.source ) : deviceSource();
     if( !wave.source )
     {
       for( const auto& [ id, pNpc ] : m_bossBnpcs )
@@ -825,18 +920,25 @@ namespace Sapphire::World::Encounter
 
     if( !wave.device.empty() )
     {
-      // Device waves keep the source and its fragments shielded until the last detonation.
-      const auto protect = [ this, &wave ]( bool enabled ) {
-        for( const auto& [ id, pNpc ] : m_bossBnpcs )
-          if( pNpc->isAlive() && std::find( wave.layouts.begin(), wave.layouts.end(), pNpc->getLayoutId() ) == wave.layouts.end() )
-            pNpc->setInvincibilityType( enabled ? Common::InvincibilityIgnoreDamage : Common::InvincibilityNone );
-      };
-      protect( true );
       if( !m_deviceActive )
         return;
       auto pCharge = getBNpc( wave.layouts.front() );
+      auto releaseAttackers = [ & ] {
+        if( !pCharge || !pCharge->hasFlag( Entity::DeviceCharge ) )
+          return;
+        for( auto layout : wave.layouts )
+        {
+          auto add = getBNpc( layout );
+          if( !add || !add->isAlive() || add == pCharge )
+            continue;
+          add->hateListRemove( pCharge );
+          engageAdd( *add, pSource->hateListGetHighest() );
+        }
+      };
       if( !pCharge || !pCharge->isAlive() )
       {
+        releaseAttackers();
+        m_detonationCast.reset();
         m_deviceActive = false;
         return;
       }
@@ -845,27 +947,43 @@ namespace Sapphire::World::Encounter
       if( time < m_detonationTime )
         return;
 
+      // The fuse is the chase period. Resolve the split at the end of the
+      // actual Self-destruct cast so the floor warning and damage agree.
+      if( wave.detonationAction )
+      {
+        if( pCharge->getCurrentAction() )
+          return;
+        if( !m_detonationCast )
+        {
+          if( pCharge->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) )
+            return;
+          auto& actions = Common::Service< Manager::ActionMgr >::ref();
+          if( !actions.handleTargetedAction( *pCharge, wave.detonationAction, pCharge->getId(), 0, wave.detonationPotency ) )
+            return;
+          m_detonationCast = pCharge->getCurrentAction();
+          if( m_detonationCast )
+            return;
+        }
+        else
+        {
+          const bool interrupted = m_detonationCast->isInterrupted();
+          m_detonationCast.reset();
+          if( interrupted )
+          {
+            m_detonationTime = time + wave.fuseMs;
+            return;
+          }
+        }
+      }
+
       // A missed detonation or a destroyed charge leaves the device available for another attempt.
       m_deviceActive = false;
       const auto origin = pCharge->getPos();
+      releaseAttackers();
       pCharge->hateListClear();
       removeBNpc( pCharge->getLayoutId() );
       m_pTeri->removeActor( pCharge );
-      if( Common::Util::distance( origin, pSource->getPos() ) > wave.radius + pSource->getRadius() )
-        return;
-      if( !spawn( wave.split, pSource->hateListGetHighest() ) )
-        return;
-      if( wave.fragmentCount )
-      {
-        TimepointDataBNpcSpawner spawner;
-        spawner.m_layoutId = wave.fragmentLayout;
-        spawner.m_count = wave.fragmentCount;
-        spawner.m_maxCount = wave.fragmentCount;
-        spawnWave( pSource, spawner );
-      }
-      ++m_nextWave;
-      if( m_nextWave == m_definition.waves.size() )
-        protect( false );
+      splitInBlast( origin, wave.radius );
       return;
     }
     pSource->setInvincibilityType( Common::InvincibilityStayAlive );
@@ -1032,7 +1150,7 @@ namespace Sapphire::World::Encounter
         if( rules == m_definition.actions.end() || !processed.insert( pEnemy->getId() ).second )
           continue;
         auto pHighest = pEnemy->hateListGetHighest();
-        if( !pHighest || !pHighest->isAlive() )
+        if( !pHighest || !pHighest->isAlive() || ( !pEnemy->getCanSwapTarget() && pEnemy->getTargetId() != pHighest->getId() ) )
           continue;
 
         for( size_t index = 0; index < rules->second.size(); ++index )
@@ -1073,6 +1191,8 @@ namespace Sapphire::World::Encounter
             if( !actionMgr.handleTargetedAction( *pEnemy, actionId, targetId, 0, rule.fallbackPotency ) )
               continue;
 
+            if( rule.selfDestruct && pEnemy->getCurrentAction() )
+              m_selfDestructs[ pEnemy->getId() ] = pEnemy->getCurrentAction();
             const uint32_t recastMs = pAction->data().RecastTime * 100;
             state.due = rule.once ? UINT64_MAX : time + std::max( rule.cooldownMs, recastMs );
             state.index = ( state.index + 1 ) % rule.rotation.size();
@@ -1138,6 +1258,22 @@ namespace Sapphire::World::Encounter
         m_retreatEnd = 0;
       }
       return;
+    }
+
+    // Resolve Self-destruct before advancing waves. Otherwise a final bomb
+    // can leave the encounter with no enmity and trigger a false wipe.
+    for( auto it = m_selfDestructs.begin(); it != m_selfDestructs.end(); )
+    {
+      auto cast = it->second;
+      auto source = cast->getSourceChara();
+      if( source && source->isAlive() && source->getCurrentAction() == cast )
+      {
+        ++it;
+        continue;
+      }
+      it = m_selfDestructs.erase( it );
+      if( source && source->isAlive() && !cast->isInterrupted() )
+        source->takeDamage( source->getHp(), false );
     }
 
     if( m_definition.ambient || m_definition.fate.id )
@@ -1302,6 +1438,7 @@ namespace Sapphire::World::Encounter
           m_pTeri->removeActor( pChild );
         }
     m_spawnSlots.clear();
+    m_selfDestructs.clear();
     if( removeBoss )
       m_bossBnpcs.clear();
     m_actionStates.clear();

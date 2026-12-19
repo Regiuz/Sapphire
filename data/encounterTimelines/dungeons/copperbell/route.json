@@ -1,9 +1,9 @@
 {
+  "visibleObjectives": true,
   "steps": [
     {
-      "encounter": "Gatekeepers"
-    },
-    {
+      "optional": [ "Gatekeepers" ],
+      "dropped": true,
       "objects": [
         "Tinykey"
       ]
@@ -17,18 +17,15 @@
       ]
     },
     {
-      "objects": [
-        "Liftlever"
-      ],
-      "open": [
-        "unknown_8",
-        "unknown_12"
-      ],
-      "destination": [
-        -178,
-        -7,
-        -208
-      ],
+      "objects": [ "Liftlever_1" ],
+      "open": [ "unknown_9", "unknown_10" ],
+      "lift": {
+        "platform": "unknown_7",
+        "floors": [
+          { "gate": "unknown_8", "call": "Liftlever", "lever": "Liftlever_1", "center": [ -184, 23.45, -208 ] },
+          { "gate": "unknown_12", "call": "Liftlever_5", "lever": "Liftlever_4", "center": [ -184, -6.55, -208 ] }
+        ]
+      },
       "checkpoint": [
         -178,
         -7,
@@ -36,13 +33,7 @@
       ]
     },
     {
-      "encounter": "Stonehauler",
-      "open": [
-        "unknown_9",
-        "unknown_10"
-      ]
-    },
-    {
+      "optional": [ "Stonehauler" ],
       "objects": [
         "Firesand",
         "Firesand_1"
@@ -66,6 +57,7 @@
       "encounter": "Kottos"
     },
     {
+      "dropped": true,
       "objects": [
         "Tinykey_1"
       ]
@@ -79,18 +71,14 @@
       ]
     },
     {
-      "objects": [
-        "Liftlever_2"
-      ],
-      "open": [
-        "unknown_13",
-        "unknown_16"
-      ],
-      "destination": [
-        58,
-        -38,
-        13
-      ],
+      "objects": [ "Liftlever_3" ],
+      "lift": {
+        "platform": "unknown_11",
+        "floors": [
+          { "gate": "unknown_13", "call": "Liftlever_2", "lever": "Liftlever_3", "center": [ 58, -8.85, 6 ] },
+          { "gate": "unknown_16", "call": "Liftlever_6", "lever": "Liftlever_7", "center": [ 58, -38.85, 6 ] }
+        ]
+      },
       "checkpoint": [
         58,
         -38,
@@ -98,12 +86,11 @@
       ]
     },
     {
-      "encounters": [
+      "optional": [
         "WestShaft",
         "EastShaft"
-      ]
-    },
-    {
+      ],
+      "dropped": true,
       "objects": [
         "Firesand_2",
         "Firesand_3"
@@ -121,7 +108,7 @@
       "open": [
         "unknown_17"
       ],
-      "sequence": 2
+      "sequence": 3
     },
     {
       "objects": [
@@ -148,7 +135,7 @@
       "open": [
         "unknown_15"
       ],
-      "sequence": 3,
+      "sequence": 7,
       "checkpoint": [
         28,
         -38,
@@ -177,9 +164,15 @@
       "table": "copperbell_ichorous_ire"
     },
     {
+      "encounter": "Ire",
+      "layoutId": 2790190,
+      "table": "copperbell_ichorous_ire"
+    },
+    {
       "encounter": "Gyges",
       "layoutId": 2790310,
       "table": "copperbell_gyges_the_great"
-    }
+    },
+    { "availableOnEntry": true, "layoutId": 4056806, "directItem": 4551 }
   ]
 }

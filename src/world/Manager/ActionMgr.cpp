@@ -145,8 +145,8 @@ bool ActionMgr::handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor
     return false;
 
   auto pAction = Action::make_Action( src.getAsChara(), actionId, 0 );
-  pAction->setTargetId( targetId );
-  pAction->setCastOrigin( actor.pos );
+  pAction->setTargetId( actor.actorId && targetId == src.getId() ? actor.actorId : targetId );
+  pAction->setCastOrigin( actor.pos, actor.actorId );
   pAction->setPos( targetPos );
   pAction->setRot( actor.rot );
   if( !pAction->init() )

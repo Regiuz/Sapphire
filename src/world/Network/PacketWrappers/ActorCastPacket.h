@@ -12,7 +12,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   {
   public:
     explicit ActorCastPacket( const Sapphire::World::Action::Action& action ) :
-      ZoneChannelPacket< FFXIVIpcActorCast >( action.getSourceChara()->getId() )
+      ZoneChannelPacket< FFXIVIpcActorCast >( action.getCastActorId() )
     {
       m_data.Action = static_cast< uint16_t >( action.getId() );
       m_data.ActionKey = action.getId();

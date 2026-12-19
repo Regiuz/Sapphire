@@ -351,6 +351,7 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
   }
 
   teri.onPlayerZoneIn( player );
+  BattleLeve::showTrialGuide( player );
   if( updateLevelSync )
   {
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), SetLevelSync, levelSync, player.getId() );

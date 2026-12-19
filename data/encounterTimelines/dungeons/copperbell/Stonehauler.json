@@ -48,7 +48,7 @@
       "cooldownMs": 10500,
       "range": 6,
       "fallbackPotency": 150,
-      "targetSelf": false
+      "targetSelf": true
     }
   ],
   "selectors": [],

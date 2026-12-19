@@ -1,0 +1,185 @@
+{
+  "version": 31,
+  "key": "Bockman",
+  "name": "Bockman",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -102,
+      -40,
+      312
+    ],
+    "radius": 45,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Bockman1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3757576,
+      "hp": 2050,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Bones2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3794370,
+      "hp": 145,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Bones3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3794371,
+      "hp": 145,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Bones4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3794372,
+      "hp": 145,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Bones5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3794373,
+      "hp": 145,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Mage6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3794374,
+      "hp": 175,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 72,
+      "actionId": 720,
+      "cooldownMs": 9500,
+      "range": 6,
+      "fallbackPotency": 120,
+      "targetSelf": true
+    },
+    {
+      "nameId": 19,
+      "actionId": 966,
+      "cooldownMs": 4500,
+      "range": 25,
+      "fallbackPotency": 85,
+      "targetSelf": false
+    }
+  ],
+  "waves": [
+    {
+      "source": 3757576,
+      "hpMax": 75,
+      "actors": [
+        3794370,
+        3794371
+      ]
+    },
+    {
+      "source": 3757576,
+      "hpMax": 40,
+      "actors": [
+        3794372,
+        3794373,
+        3794374
+      ]
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 19,
+      "autoAttackId": null,
+      "range": 20
+    }
+  ]
+}

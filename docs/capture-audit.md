@@ -6,6 +6,13 @@ The numbered findings and CSV exports describe the checkout before the fixes bel
 
 [Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
 
+## Remaining ARR priorities
+
+1. **Verify the early duty path in the client.** Check the Strongholds gates, poison marker, Chanter casts and Ifrit's simultaneous plume warnings. Wipe mid-cast and check for stale effects on retry. Confirm direct, periodic and companion kills in the battle log. The server tests cannot confirm rendering or chat filters.
+2. **Trace transfers and duty exits.** Compare same-zone warps, rejected party teleports and duty exits with the recordings. The login path now releases condition 37 on FINISH_LOADING even when SetLanguage already enabled actor visibility. In the guildhest and Tam-Tara exit clips, command 0x330 follows FINISH_LOADING. Its purpose is still unknown. Check the three MVPRequest examples independently of the exit acknowledgement.
+3. **Continue the guildhest chain.** All's Well that Ends in the Well and Flicking Sticks and Taking Names are the next unimplemented duties between Stinging Back and More than a Feeler. The roulette entry recording does not cover them. Get encounter data before setting their rewards.
+4. **Fill the remaining service gaps.** The wishlist recording covers a complete add, fetch, remove and empty fetch. Retainers and delivery require separate persistence and transaction work. Both are lower priority for offline progression.
+
 ## Implementation and verification
 
 The offline smoke suite passed with the following changes on 18 December 2026.
@@ -16,7 +23,7 @@ The offline smoke suite passed with the following changes on 18 December 2026.
 - **Sastasha.** The two Rambade recordings identify the parrot as BNpcName 108 in the third 32-bit field of NpcYell. The first fight uses escape line 922 and the second uses 923. The schedules approximate observed calls and the bird follows Madison at its original offset. Scene 3 now gates Denn's first spawn. Offline wipes keep the existing director and return the party within the same instance. A two-wipe test checks the entrance lock, party and boss reset with Denn engaged on the second attempt.
 - **Other packet handling.** The server handles quest speech, including Golems Begone, party target marks and class attribute allocation and reset. The launcher applies the new `PhysicalBonus` migration. ContentBonus uses the captured 16-byte size and a fixed offline role sample. It grants no roulette rewards.
 
-**Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. The Golems Begone tests seed the active objective because prerequisite quest 67191 is still unavailable. The second speech target comes from scene data and needs a live check.
+**Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. The Golems Begone speech tests seed the active objective. Quest 67191 now has a prerequisite script. The second speech target comes from scene data and needs a live check.
 
 ### Combat and rewards follow-up
 
@@ -35,9 +42,33 @@ Run `python tests/xiv_offline/auditStarterDungeons.py` from Sapphire to check la
 - The full Tam-Tara recording has 11 CreateTreasure packets for nine layouts. An OpenTreasure for 2350008 is followed immediately by a GameLog for one potion (4551) without LootItems or LootRight. The offline opener receives it. Layout 4108247 keeps the observed 3778. Layouts 2350006, 2350009 and 4108248 were never opened. Their shared equal-weight equipment pool uses the [FFXIV Info open area listing](https://www.ffxivinfo.com/dungeons/the-tam-tara-deepcroft). The individual assignments and weights are estimates. Unopened coffer time counts down from creation and can reach zero without removing the coffer. A roll starts its own five-minute timer.
 - The Copperbell entry clip adds roaming layouts 4023381 and 4023431 to the three known gatekeepers. Profiles apply 1,239 HP to roaming enemies of the same two bases. The clip does not establish boss HP, ability timings or EXP. Hostiles in all three starter duties use Create active type 3. Madison's parrot uses type 1.
 
+### Copperbell Mines boss coverage
+
+The target is the original ARR dungeon. The entry capture ends before the bosses. The [2013 guide](https://www.gameskinny.com/tips/ffxiv-copperbell-mines-guide-part-1/) and the linked run give the sequence of mechanics. Exact HP, damage, wave composition and repeat intervals remain estimates.
+
+- [The Screaming Dark](https://www.youtube.com/watch?v=hK1rXlflsdM&t=379s) starts with weak spriggans and Flambeaux before Kottos enters. A Flambeau can be killed before Self-destruct finishes. A completed cast consumes it even when it is the last enemy in the pack.
+- [Ichorous Ire](https://www.youtube.com/watch?v=hK1rXlflsdM&t=628s) splits each large or intermediate slime inside a blasting cap's explosion into two smaller ones. Three well-placed explosions yield eight vulnerable slimes. A partial hit can leave several sizes alive. The device remains usable while a larger piece survives. Spriggan Quenchers attack the caps.
+- [Gyges](https://www.youtube.com/watch?v=hK1rXlflsdM&t=807s) breaks the first wall. [Stone Servants](https://ffxiv.guide/arr/copperbell-mines) can be intercepted on their way to the second. Both openings supply reinforcements after the second breach. Defeating Gyges ends the fight even if servants remain.
+
+The offline route test exercises these mechanics with controlled movement, damage and clock advancement. It also checks resets, loot and the exit. A client run is still needed to verify visuals and party balance.
+
 ### The Bowl of Embers
 
-The 20 helper creates in `df_bowl_of_embers` use layout 4126284, base 401, 445 HP, active type 1 and flag 8. The boss uses layout 4126276, active type 3 and 13,884 HP. These values now apply on spawn and reset. The Infernal Nail retains its previous HP. The recording uses distinct helper actor IDs and zero parent IDs. Sapphire still groups eight simultaneous plume casts under one hidden helper. Replicating the full actor allocation and visibility model needs further client testing.
+The 20 helper creates in `df_bowl_of_embers` use layout 4126284, base 401, 445 HP, active type 1 and flag 8. The boss uses layout 4126276, active type 3 and 13,884 HP. These values now apply on spawn and reset. The Infernal Nail retains its previous HP. The recording shows twenty distinct helper actor IDs, zero parent IDs and clear visibility bytes. Sapphire allocates one server BNpc and nineteen independent client IDs for the same layout. Spawn, cast, interruption, result and deletion use the individual IDs. The eight outer plume positions come from the existing schedule. This entry clip does not show casts, so the visual effects, timing and order of emitter reuse still need a client check.
+
+### Early guildhests
+
+All three Simply the Hest turn-ins open Basic Training. Clearing each guildhest unlocks the next through Stinging Back. Returning characters recover the next unlock from saved clears. Existing quest-specific unlocks remain available.
+
+The `df_guildhest_roulette.pcap` entry clip shows eight pairs of level 20 enemies, each with 445 HP, active type 2 and a link range of 20. The pairs use link groups 2, 3, 5, 6, 9, 10, 14 and 15. Name 84 includes both staff model 801 and sword/shield 201/101. Only the staff users cast Cure. The clip ends before combat. The [encounter notes](duties.md#early-guildhests) distinguish estimated mechanics from the entry data. The actor audit now checks all sixteen placements and both Bowl of Embers layouts in addition to the three starter dungeons.
+
+### Levequest journal
+
+The 3.3 login captures include a 160-byte guildleve list (`0x1E4`), a 200-byte completion bitmap (`0x1E6`) and a 16-byte allowance packet (`0x15A`). The allowance packet starts with the UTC refresh boundary in seconds followed by the balance byte. New characters had zeros for both values. The server persists all three payloads per character and regenerates allowances at each half-day boundary.
+
+The sampled logins had no active levequests. Sapphire sends the full 16-slot list after changes. A client run with a populated journal is still needed to verify active entries, difficulty and refresh behavior.
+
+Tierney uses GuildleveAssignment 393217, scene 0. The 3.3 client requests a list on yield 0. The battlecraft response places the count in bits 7–15 of the first word, the reward seed in the second and pairs of leve IDs in subsequent words, high half first. Yield 1 carries the chosen ID. The server updates the journal and allowance balance before acknowledging the ID and success flag. These exchanges are based on the client interface and covered by simulated event tests. A live menu capture is still needed to confirm the presentation and reward preview.
 
 ### Solo quest battle follow-up
 
@@ -57,7 +88,7 @@ Trial by Water now includes the three recorded groups and four allies. Trial by 
 
 [QuestTests.cpp](../tests/xiv_offline/QuestTests.cpp) exercises failure, cleanup, retry, actor HP, quest sequence changes, prompt cancellation, and post-duty interactions. The timeline tests manipulate HP and advance the clock. Playtest damage, skill rotations, timing and scene playback with the client. The three failure-only recordings (76, 109, 112) do not establish the final objectives or victory scenes. Their success paths are inferred. Hands of Healing uses health thresholds to approximate the observed dragon returns.
 
-The tests seed active quests. The quest coverage export still lists missing prerequisite scripts for Fire and Blood (67532), Familiar Faces (67179), Destruction in the Name of Justice (67217), A Journey of Purification (67255), and Hands of Healing (67260). Golems Begone, which precedes An Illuminati Incident, also has a missing prerequisite (67191). No prerequisite checks were relaxed.
+The battle tests seed active quests. The original coverage export predates the prerequisite scripts added in commit `237cfca3`. Recheck the current quest routes before using that export as a backlog.
 
 ## 1. Combat and instance movement
 

@@ -43,6 +43,7 @@ namespace Sapphire::Entity
     AutoAttackDisabled = 0x040,
     Invisible = 0x080,
     NoRoam = 0x100,
+    DeviceCharge = 0x200,
 
     Intermission = 0x77// for transition phases to ensure boss only moves/acts when scripted
   };

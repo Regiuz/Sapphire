@@ -25,6 +25,18 @@ A single-actor wave can specify captiveStatus to restrain an eligible player oth
 
 Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per spawn or afterWave for a one-based wave completion requirement. On a cylindrical arena, arenaRadius on a one-time action sets the lethal outer boundary after the cast time. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
 
+## Copperbell Mines
+
+The [walkthrough](https://www.youtube.com/watch?v=hK1rXlflsdM) shows the first lift at 1:04, Kottos's waves at 4:34, a quencher attacking the cap at 10:17 and Gyges moving to the wall at 13:23. The 3.3 entry captures only cover the approach. Treat wave sizes, damage, HP and timers as estimates.
+
+* `route.json` pairs each lift platform with two landings. Each landing needs a gate, a call switch, a cabin lever and a center for boarding and height correction. Only the first descent advances the route.
+* Copperbell's 3.3 duty display uses director byte 0 for cumulative milestones (1, 3, 7), byte 1 for tiny keys (2000441) and byte 2 for firesand (2000442). Loading a chamber spends both pinches.
+* Keep the Flambeau spawn on the connected arena floor. The old point (41, -10, -86) sits on an isolated part of the navigation mesh. The three repositioned wave actors use `NoDeaggro` so they cannot retreat to their original layout positions during combat. The encounter still handles wipes.
+* Kottos uses `reuseDefeated` to replace cleared packs without duplicating live actors. Flambeaux use `selfDestruct` on action 337. Finishing the cast kills the caster before the wave checks for surviving enemies.
+* In Ire's device waves the first actor carries `DeviceCharge`. The remaining actors pursue it and companions prioritize the quenchers. The fuse starts the Self-destruct cast. An interruption postpones the blast.
+* Each device stage specifies a `fragments` layout and count per parent. The first stage replaces the original source. Each subsequent stage replaces pieces created by the previous stage. A blast checks the size and position of each surviving parent independently. Only the final pieces take normal damage.
+* `Dungeon::updateGyges` manages the two breakable walls. The actor must get within striking distance. The two servant layouts can be reused after death. A wipe restores collision, removes the supporting actors and resets both walls.
+
 ## Territory timelines and waves
 
 Use `arena.type: "territory"` with `completion.type: "ambient"`, no required actors and disabled lockout for a timeline that runs throughout a duty. A boss wipe preserves territory progress. In [Reef.json](../data/encounterTimelines/dungeons/sastasha/Reef.json), the instance calls `notifyEvent` when a player interacts with a coral or door. A dormant actor can specify `binding.spawnEvent`, `binding.despawnEvent` and `binding.targetInstigator`. The first ready `ambientActions` rule for a BNpc name ID and HP band controls its action.
@@ -197,11 +209,11 @@ Bound objects accept initial phases, triggers, schedules and entry or exit actio
 
 ## Subactors
 
-Declare children in order, for example `"subactors": [{"name": "North"}, {"name": "South"}]`. Use the child's name in a cast's `sourceActor`, a position step's `actorName` or an interrupt. A subactor belongs to its BNpc and shares the parent's layout. It has a transform and one independent cast. It has no entity ID, territory entry, AI controller, navigation agent, hate list or independent HP. A targetable add such as the Infernal Nail needs a BNpc definition.
+Declare children in order, for example `"subactors": [{"name": "North"}, {"name": "South"}]`. Use the child's name in a cast's `sourceActor`, a position step's `actorName` or an interrupt. A subactor belongs to its BNpc and shares the parent's layout. It has a transform and one independent cast. It shares the parent's territory entry, AI controller, navigation agent, hate list and HP. A targetable add such as the Infernal Nail needs a BNpc definition.
 
-Each viewer receives the parent spawn followed immediately by the declared children. The viewer allocator uses the parent ID and a one-based ordinal internally. The packets carry individual display slots, the invalid entity sentinel for each child and a parent reference. If the viewer has insufficient free slots, the group is skipped as a unit. Removal frees the children before the parent. Reset, death and zone removal interrupt pending casts.
+Each viewer receives the parent spawn followed immediately by the declared children. By default the viewer allocator uses the parent ID and a one-based ordinal internally. The packets carry individual display slots, the invalid entity sentinel for each child and a parent reference. If the viewer has insufficient free slots, the group is skipped as a unit. Removal frees the children before the parent. Reset, death and zone removal interrupt pending casts.
 
-Subactor casts use the normal action pipeline with the parent as the combat and packet source. Position steps update the child transform. Ground positions and cast rotations are captured per action, so parallel casts leave the parent's transform, current cast and navigation agent intact.
+For Ifrit Normal layout 4126284, each child gets a distinct actor ID from the territory and a zero parent field, matching the twenty helper creates in the 3.3 entry recording. Display slots use those IDs directly. Casts, effects and interruptions identify the casting child. Combat calculations still use the owner. Other subactors use their parent as the packet source. Position steps update the child transform. Ground positions and cast rotations are captured per action, so parallel casts leave the parent's transform, current cast and navigation agent intact.
 
 ## Client evidence and limitations
 

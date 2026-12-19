@@ -12,6 +12,7 @@
 #include <Service.h>
 #include <Util/Util.h>
 #include <Actor/EventObject.h>
+#include <DatCategories/InstanceObject.h>
 #include <Encounter/Encounter.h>
 #include <Encounter/TimelinePack.h>
 #include <Encounter/TimelineActor.h>
@@ -24,6 +25,7 @@
 #include <Manager/TerritoryMgr.h>
 #include <Navi/NaviProvider.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
+#include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Network/PacketWrappers/InitZonePacket.h>
 #include <Network/GameConnection.h>
 #include <Network/PacketWrappers/LootPacket.h>
@@ -106,7 +108,7 @@ namespace Sapphire::World::Tests
         if( def.key == "Denn" && ( def.objectBindings.at( "EntranceWall" ) != "sgpl_s1d1_bosswall" ||
                                    !def.participants.at( 1 ).timelineOnly || def.lifecycle.at( "onReset" ).size() != 4 ) )
           return false;
-        if( def.key == "Ifrit" && ( pTimeline->getSubActorNames( 4126284 ).size() != 8 || !pTimeline->getSubActorNames( 4126276 ).empty() ) )
+        if( def.key == "Ifrit" && ( pTimeline->getSubActorNames( 4126284 ).size() != 19 || !pTimeline->getSubActorNames( 4126276 ).empty() ) )
           return false;
       } catch( const std::exception& e )
       {
@@ -904,6 +906,11 @@ namespace Sapphire::World::Tests
     pPlayer->setId( 0x10000003 );
     pPlayer->setTerritoryId( instance.getGuId() );
     pPlayer->setTerritoryTypeId( instance.getTerritoryTypeId() );
+    if( name == "copperbell" )
+    {
+      pPlayer->setClassJob( Common::ClassJob::Lancer );
+      pPlayer->setLevel( 17 );
+    }
     pPlayer->setHp( 100 );
     pPlayer->setIsLogin( false );
     if( InitZonePacket( *pPlayer, instance ).data().Flag != 0x0A )
@@ -914,17 +921,34 @@ namespace Sapphire::World::Tests
     if( !dungeon.getCoffers( *pPlayer ).empty() )
       return failed( __LINE__ );
     auto now = Common::Util::getTimeMs();
-    auto tick = [ & ] { dungeon.update( now += 100 ); };
+    auto tick = [ & ] {
+      if( name == "copperbell" )
+        instance.getNaviProvider()->update( 0.1f );
+      dungeon.update( now += 100 );
+    };
     auto use = [ & ]( const std::string& key, bool cancel = false ) {
       auto pObject = instance.getEObjByName( key );
       pPlayer->setPos( pObject->getPos(), false );
       auto& events = Common::Service< Manager::EventMgr >::ref();
-      const auto director = instance.getDirectorId();
-      events.eventStart( *pPlayer, pObject->getId(), director, Event::EventHandler::Talk, 0, 0 );
-      instance.onTalk( *pPlayer, director, pObject->getId() );
+      auto eventId = instance.getDirectorId();
+      if( name == "copperbell" )
+      {
+        const auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EObj >( pObject->getBaseId() );
+        if( !row )
+          throw std::runtime_error( "Missing Copperbell interaction data" );
+        eventId = row->data().EventHandler;
+        if( ( key == "Tinykey" && eventId != 0x000F0008 ) || ( key == "Sealedblastingdoor" && eventId != 0x000F000A ) )
+          throw std::runtime_error( "Unexpected Copperbell key or door handler" );
+      }
+      events.eventStart( *pPlayer, pObject->getId(), eventId, Event::EventHandler::Talk, 0, 0 );
+      instance.onTalk( *pPlayer, eventId, pObject->getId() );
+      events.checkEvent( *pPlayer, eventId );
       if( auto cast = pPlayer->getCurrentAction() )
       {
-        if( name != "tamtara" || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
+        if( name == "copperbell" && ( !pPlayer->getEvent( eventId ) || !pPlayer->getEvent( eventId )->isEventAction() ||
+                                     pPlayer->getEvent( eventId )->getActorId() != pObject->getId() ) )
+          throw std::runtime_error( "Copperbell cast lost its interaction target" );
+        if( ( name != "tamtara" && name != "copperbell" ) || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
           throw std::runtime_error( "Invalid dungeon interaction" );
         if( cancel )
           cast->interrupt();
@@ -934,7 +958,8 @@ namespace Sapphire::World::Tests
       }
       else if( cancel )
         throw std::runtime_error( "Expected a cancellable objective" );
-      events.checkEvent( *pPlayer, director );
+      if( name == "copperbell" && pPlayer->getEvent( eventId ) )
+        throw std::runtime_error( "Copperbell interaction was left active" );
     };
     auto path = "dungeons/" + name + "/";
     std::ifstream input( "data/encounterTimelines/" + path + "route.json" );
@@ -981,7 +1006,57 @@ namespace Sapphire::World::Tests
             NpcSpawnPacket( *enemy, *pPlayer ).data().ActiveType != 3 )
           return failed( __LINE__ );
       }
-      use( "Tinykey" );
+      if( instance.getEObjByName( "Tinykey" ) || instance.getEObjByName( "Tinykey_1" ) ||
+          instance.getEObjByName( "Firesand_2" ) || instance.getEObjByName( "Firesand_3" ) )
+        return failed( __LINE__ );
+      for( auto key : { "Firesand", "Firesand_1", "Firesand_4", "Firesand_5", "Powderchamber", "Powderchamber_1",
+                        "Powderchamber_2", "Blastingdevice", "Blastingdevice_1", "Blastingdevice_2" } )
+        if( !instance.getEObjByName( key ) || instance.getEObjByName( key )->getPermissionInvisibility() )
+          return failed( __LINE__ );
+      // The outside lever must be present in CreateObject even if the player
+      // streams the lift in before the sealed door has been unlocked.
+      for( const auto& step : route.at( "steps" ) )
+        if( step.contains( "lift" ) )
+        {
+          const auto& upper = step.at( "lift" ).at( "floors" ).at( 0 );
+          auto gate = instance.getEObjByName( upper.at( "gate" ) );
+          if( gate->getPermissionInvisibility() != 7 || gate->isCollisionEnabled() ||
+              instance.getEObjByName( upper.at( "call" ) )->getPermissionInvisibility() ||
+              instance.getEObjByName( upper.at( "lever" ) )->getPermissionInvisibility() )
+            return failed( __LINE__ );
+        }
+      use( "Sealedblastingdoor" );
+      if( !gateMatches( "Sealedblastingdoor", true ) )
+        return failed( __LINE__ );
+      auto guards = instance.getEncounter( "Gatekeepers" );
+      for( auto layout : { 4021731u, 4021732u, 4021733u } )
+      {
+        auto guard = guards->getBNpc( layout );
+        if( !guard || guard->getMaxHp() != 1239 || guard->getHp() != 1239 )
+          return failed( __LINE__ );
+      }
+      // Reproduce the live kill order. The second coblyn is still alive at pickup.
+      auto coblyn = guards->getBNpc( 4021733 );
+      coblyn->takeDamage( coblyn->getHp(), false );
+      tick();
+      if( instance.getEObjByName( "Tinykey" ) )
+        return failed( __LINE__ );
+      auto spriggan = guards->getBNpc( 4021731 );
+      auto deathPos = spriggan->getPos() + Common::Vector3{ -5.f, 0.f, 3.f };
+      spriggan->setPos( deathPos, false );
+      spriggan->takeDamage( spriggan->getHp(), false );
+      tick();
+      auto drop = instance.getEObjByName( "Tinykey" );
+      if( !drop || drop->getPermissionInvisibility() || drop->getInstanceId() != 2790159 ||
+          Common::Util::distance( deathPos, drop->getPos() ) > 0.01f || !dungeon.isCurrentObjective( "Tinykey" ) )
+        return failed( __LINE__ );
+    }
+    if( contentId == 10003 )
+    {
+      use( "Ironlever" );
+      use( "Ironlever_1" );
+      if( !gateMatches( "unknown_1", true ) || !gateMatches( "unknown_2", true ) || !gateMatches( "unknown_3", true ) )
+        return failed( __LINE__ );
     }
     if( contentId == 9 && !solveScales )
     {
@@ -990,6 +1065,7 @@ namespace Sapphire::World::Tests
         return entry.contains( "objective" );
       } ), rewards.end() );
     }
+    unsigned firesand = 0;
     for( const auto& step : route.at( "steps" ) )
     {
       if( contentId == 9 && step.contains( "skipIf" ) )
@@ -1011,6 +1087,31 @@ namespace Sapphire::World::Tests
         const auto gates = step.value( "open", std::vector< std::string >{} );
         for( const auto& key : step.at( "objects" ).get< std::vector< std::string > >() )
         {
+          if( name == "copperbell" && key == "Firesand" )
+          {
+            // The player walked past the Stonehauler and tried the plunger first.
+            auto giant = instance.getEncounter( "Stonehauler" )->getBNpc( 4023421 );
+            use( "Blastingdevice" );
+            use( "Powderchamber" );
+            if( !giant || !giant->isAlive() || !dungeon.isCurrentObjective( key ) ||
+                !dungeon.isCurrentObjective( "Firesand_1" ) || !gateMatches( "unknown_14", true ) )
+              return failed( __LINE__ );
+          }
+          if( name == "copperbell" && ( key == "Firesand_2" || key == "Firesand_3" ) )
+          {
+            const bool west = key == "Firesand_2";
+            auto cap = instance.getEncounter( west ? "WestShaft" : "EastShaft" )->getBNpc( west ? 2790237 : 2790234 );
+            if( !cap || instance.getEObjByName( key ) )
+              return failed( __LINE__ );
+            auto position = cap->getPos() + Common::Vector3{ 3.f, 0.f, 1.f };
+            cap->setPos( position, false );
+            cap->takeDamage( cap->getHp(), false );
+            tick();
+            auto drop = instance.getEObjByName( key );
+            if( !drop || Common::Util::distance( position, drop->getPos() ) > 0.01f ||
+                ( west && instance.getEObjByName( "Firesand_3" ) ) )
+              return failed( __LINE__ );
+          }
           if( name == "tamtara" )
             for( const auto& gate : gates )
               if( !gateMatches( gate, true ) )
@@ -1034,7 +1135,114 @@ namespace Sapphire::World::Tests
             use( "Leftpan" );
             use( "Rightpan" );
           }
+          if( name == "copperbell" )
+          {
+            if( key.find( "Sealedblastingdoor" ) == 0 &&
+                ( !gateMatches( key, true ) || instance.getEObjByName( key )->getState() != 4 ) )
+              return failed( __LINE__ );
+            use( key, true );
+            if( !dungeon.isCurrentObjective( key ) || instance.getEObjByName( key )->getPermissionInvisibility() )
+              return failed( __LINE__ );
+          }
           use( key );
+          if( name == "copperbell" && key.find( "Firesand" ) == 0 )
+          {
+            ++firesand;
+            use( key );
+            if( instance.getDirectorVar( 2 ) != firesand || instance.getDirectorVar( 1 ) || firesand > 2 )
+              return failed( __LINE__ );
+          }
+          if( name == "copperbell" && key.find( "Powderchamber" ) == 0 )
+          {
+            if( firesand != 2 || instance.getDirectorVar( 2 ) )
+              return failed( __LINE__ );
+            firesand = 0;
+          }
+          if( name == "copperbell" && key.find( "Tinykey" ) == 0 &&
+              ( instance.getDirectorVar( 1 ) != 1 || instance.getDirectorVar( 2 ) ) )
+            return failed( __LINE__ );
+          if( name == "copperbell" && key.find( "Blastingdevice" ) == 0 )
+          {
+            const auto expected = key == "Blastingdevice" ? 1 : key == "Blastingdevice_1" ? 3 : 7;
+            if( instance.getDirectorVar( 0 ) != expected || instance.getDirectorVar( 2 ) )
+              return failed( __LINE__ );
+          }
+          if( name == "copperbell" && key == "Tinykey" )
+          {
+            auto guards = instance.getEncounter( "Gatekeepers" );
+            auto last = guards->getBNpc( 4021732 );
+            if( !last || !last->isAlive() || !dungeon.isCurrentObjective( "Sealedblastingdoor" ) )
+              return failed( __LINE__ );
+            last->takeDamage( last->getHp(), false );
+            tick();
+            if( guards->getStatus() != EncounterStatus::SUCCESS )
+              return failed( __LINE__ );
+            Logger::info( "Copperbell spriggan dropped the tiny key at death before the last coblyn" );
+          }
+          if( name == "copperbell" && key.find( "Sealedblastingdoor" ) == 0 &&
+              ( instance.getDirectorVar( 1 ) || !gateMatches( key, false ) || instance.getEObjByName( key )->getState() != eDoorState::Open ) )
+            return failed( __LINE__ );
+          if( step.contains( "lift" ) )
+          {
+            const auto& lift = step.at( "lift" );
+            const auto& upper = lift.at( "floors" ).at( 0 );
+            const auto& lower = lift.at( "floors" ).at( 1 );
+            auto car = instance.getEObjByName( lift.at( "platform" ) );
+            auto top = instance.getEObjByName( upper.at( "gate" ) );
+            auto bottom = instance.getEObjByName( lower.at( "gate" ) );
+            auto controls = [ & ]( const auto& floor, bool docked, bool moving ) {
+              auto gate = instance.getEObjByName( floor.at( "gate" ) );
+              return gate->isCollisionEnabled() != docked && gate->getPermissionInvisibility() == ( docked ? 7 : 0 ) &&
+                     ( !instance.getEObjByName( floor.at( "lever" ) )->getPermissionInvisibility() ) == docked &&
+                     ( !instance.getEObjByName( floor.at( "call" ) )->getPermissionInvisibility() ) == !moving;
+            };
+            if( !controls( upper, false, true ) || !controls( lower, false, true ) )
+              return failed( __LINE__ );
+            if( car->getAnimation() != 2 || !top->isCollisionEnabled() || !bottom->isCollisionEnabled() ||
+                !dungeon.isCurrentObjective( key ) )
+              return failed( __LINE__ );
+            now += 11000;
+            tick();
+            if( car->getAnimation() != 8 || !top->isCollisionEnabled() || bottom->isCollisionEnabled() ||
+                dungeon.isCurrentObjective( key ) || std::abs( pPlayer->getPos().y - lower.at( "center" ).at( 1 ).get< float >() ) > 1.f )
+              return failed( __LINE__ );
+            const auto checkpoint = dungeon.getCheckpoint();
+            if( !controls( upper, false, false ) || !controls( lower, true, false ) )
+              return failed( __LINE__ );
+            use( upper.at( "call" ) );
+            if( car->getAnimation() != 1 || !bottom->isCollisionEnabled() )
+              return failed( __LINE__ );
+            now += 11000;
+            tick();
+            if( car->getAnimation() != 4 || !controls( upper, true, false ) || !controls( lower, false, false ) ||
+                Common::Util::distance( pPlayer->getPos(), instance.getEObjByName( upper.at( "call" ) )->getPos() ) > 0.1f )
+              return failed( __LINE__ );
+            // Pulling the docked landing lever boards the player and deposits
+            // them on the opposite landing, even if the cabin is inaccessible.
+            use( upper.at( "call" ), true );
+            if( car->getAnimation() != 4 )
+              return failed( __LINE__ );
+            use( upper.at( "call" ) );
+            if( car->getAnimation() != 2 || Common::Util::distance( pPlayer->getPos(), top->getPos() ) > 6.f )
+              return failed( __LINE__ );
+            now += 11000;
+            tick();
+            if( car->getAnimation() != 8 || !checkpoint || !dungeon.getCheckpoint() ||
+                !controls( lower, true, false ) ||
+                Common::Util::distance( pPlayer->getPos(), instance.getEObjByName( lower.at( "call" ) )->getPos() ) > 3.5f ||
+                Common::Util::distance( *checkpoint, *dungeon.getCheckpoint() ) > 0.f )
+              return failed( __LINE__ );
+            use( lower.at( "call" ) );
+            now += 11000;
+            tick();
+            if( !controls( upper, true, false ) ||
+                Common::Util::distance( pPlayer->getPos(), instance.getEObjByName( upper.at( "call" ) )->getPos() ) > 3.5f )
+              return failed( __LINE__ );
+            use( key );
+            now += 11000;
+            tick();
+            Logger::info( "Copperbell {} cabin, landing switches, gate visibility and return trips passed", key );
+          }
           if( name == "tamtara" )
           {
             // The five objective bytes captured in each 0x226 update.
@@ -1078,6 +1286,89 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( key == "Bockman" )
+        {
+          auto boss = pFight->getBNpc( 3757576 );
+          pPlayer->setPos( boss->getPos(), false );
+          boss->aggro( pPlayer );
+          boss->setHp( boss->getMaxHp() / 2 );
+          tick();
+          auto skeleton = pFight->getBNpc( 3794370 );
+          if( !skeleton || !skeleton->isAlive() )
+            return failed( __LINE__ );
+          boss->setHp( 0 );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS || instance.getState() != InstanceContentState::DutyFinished )
+            return failed( __LINE__ );
+          continue;
+        }
+        if( key == "ToxicBattrap" )
+        {
+          auto boss = pFight->getBNpc( 3746647 );
+          pPlayer->setPos( boss->getPos(), false );
+          instance.pushActor( pPlayer );
+          boss->aggro( pPlayer );
+          tick();
+          if( !pPlayer->hasStatusEffect( 18 ) )
+            return failed( __LINE__ );
+          pPlayer->removeSingleStatusEffectById( 18 );
+          const auto away = boss->getPos() + Common::Vector3{ 10.f, 0.f, 0.f };
+          boss->setPos( away, false );
+          pPlayer->setPos( away, false );
+          tick();
+          if( pPlayer->hasStatusEffect( 18 ) )
+            return failed( __LINE__ );
+          now += 15000;
+          tick();
+          if( !pPlayer->hasStatusEffect( 18 ) )
+            return failed( __LINE__ );
+          pPlayer->removeSingleStatusEffectById( 18 );
+          instance.removeActor( pPlayer );
+        }
+        if( key == "Swarmpoint" )
+        {
+          // All eight pairs from the entry capture. Pulling one must leave the leader idle.
+          const uint32_t pairs[][ 3 ] = {
+            { 2, 3804020, 3804021 }, { 3, 3804023, 3804024 }, { 5, 3804030, 3804031 }, { 6, 3804032, 3804053 },
+            { 9, 3804049, 3804050 }, { 10, 2083867, 2083868 }, { 14, 2083870, 3804069 }, { 15, 2083876, 3804079 }
+          };
+          for( const auto& pair : pairs )
+            for( auto layout : { pair[ 1 ], pair[ 2 ] } )
+            {
+              auto mob = pFight->getBNpc( layout );
+              if( !mob || mob->getLevel() != 20 || mob->getMaxHp() != 445 )
+                return failed( __LINE__ );
+              auto packet = NpcSpawnPacket( *mob, *pPlayer ).data();
+              if( packet.ActiveType != 2 || packet.LinkGroup != pair[ 0 ] || packet.LinkRange != 20 ||
+                  packet.ContentId != instance.getDirectorId() || packet.Flag != 0 )
+                return failed( __LINE__ );
+            }
+          auto boss = pFight->getBNpc( 2083864 );
+          auto staff = pFight->getBNpc( 3804030 );
+          auto shield = pFight->getBNpc( 3804031 );
+          pPlayer->setPos( staff->getPos(), false );
+          shield->addInRangeActor( pPlayer );
+          staff->addInRangeActor( shield );
+          staff->aggro( pPlayer );
+          shield->setHp( 120 );
+          tick();
+          auto cast = staff->getCurrentAction();
+          if( boss->hateListGetHighest() || !shield->hateListGetHighest() || shield->getCurrentAction() ||
+              !cast || cast->getId() != 1009 || cast->getTargetId() != shield->getId() )
+            return failed( __LINE__ );
+          cast->execute();
+          staff->setCurrentAction( nullptr );
+          resolveActionResults();
+          if( shield->getHp() <= 120 )
+            return failed( __LINE__ );
+          staff->removeInRangeActor( *shield );
+          shield->removeInRangeActor( *pPlayer );
+          pPlayer->setPos( boss->getPos(), false );
+          boss->aggro( pPlayer );
+          tick();
+          if( !pFight->getBNpc( 3804020 )->hateListGetHighest() )
+            return failed( __LINE__ );
+        }
         if( key == "Teratotaur" )
         {
           auto boss = pFight->getBNpc( 4002742 );
@@ -1110,13 +1401,6 @@ namespace Sapphire::World::Tests
                                "Stonepedestal", "Stonepedestal_1", "Stonepedestal_2", "Stonepedestal_3" } )
             use( object );
         }
-        if( name == "copperbell" && key == "Gatekeepers" )
-          for( auto layout : { 4021731u, 4021732u, 4021733u } )
-          {
-            auto guard = pFight->getBNpc( layout );
-            if( !guard || guard->getMaxHp() != 1239 || guard->getHp() != 1239 )
-              return failed( __LINE__ );
-          }
         if( name == "sohmAl" )
         {
           auto matches = [ & ]( uint32_t layout, uint32_t hp, uint32_t attack, uint32_t exp ) {
@@ -1206,11 +1490,237 @@ namespace Sapphire::World::Tests
               ( pNpc->getAutoAttackId() || pNpc->getCombatRange() != 20.f ||
                 pNpc->getMaxHp() != 577 || monsterBaseExp( *pNpc ) != 386 ) )
             throw std::runtime_error( "Invalid gravedigger" );
-          pNpc->setHp( 0 );
+          if( key == "Kottos" && layout == 2790179 )
+          {
+            auto deathPos = pNpc->getPos() + Common::Vector3{ 2.f, 0.f, -4.f };
+            pNpc->setPos( deathPos, false );
+            pNpc->takeDamage( pNpc->getHp(), false );
+            auto drop = instance.getEObjByName( "Tinykey_1" );
+            if( !drop || drop->getPermissionInvisibility() || drop->getInstanceId() != 2790239 ||
+                Common::Util::distance( deathPos, drop->getPos() ) > 0.01f )
+              throw std::runtime_error( "Missing Kottos key at death position" );
+          }
+          else if( name == "copperbell" )
+          {
+            // Exercise the damage gate instead of bypassing immunity via setHp.
+            for( int strike = 0; pNpc->isAlive() && strike < 200; ++strike )
+              pNpc->takeDamage( 50, false );
+            if( pNpc->isAlive() )
+              throw std::runtime_error( "Copperbell enemy ignored damage " + std::to_string( layout ) );
+          }
+          else
+            pNpc->setHp( 0 );
         };
         for( const auto& npc : def.participants )
           if( npc.timelineOnly == static_cast< bool >( pFight->getBNpc( npc.layoutId ) ) )
             return failed( __LINE__ );
+        auto dodgeSlam = [ & ]( const Entity::BNpcPtr& boss, uint32_t action, uint32_t castMs ) {
+          if( !boss || boss->hateListGetHighest() != pPlayer )
+            return false;
+          pPlayer->addInRangeActor( boss );
+          pPlayer->setPos( boss->getPos() + Common::Vector3{ 2.f, 0.f, 0.f }, false );
+          for( int i = 0; i < 80 && !boss->getCurrentAction(); ++i )
+            tick();
+          auto cast = boss->getCurrentAction();
+          if( !cast || cast->getId() != action || cast->getCastTime() != castMs || !cast->isAreaAttack() )
+            return false;
+          const auto hp = pPlayer->getHp();
+          pPlayer->setPos( boss->getPos() + Common::Vector3{ -12.f, 0.f, 0.f }, false );
+          now += castMs;
+          cast->execute();
+          boss->setCurrentAction( nullptr );
+          tick();
+          return hp && pPlayer->getHp() == hp;
+        };
+        if( name == "copperbell" && key == "Ire" )
+        {
+          constexpr uint32_t root = 2790250, cap = 4086971, quencher = 4086973;
+          const auto center = pFight->getBNpc( root )->getPos();
+          const auto& wave = def.waves.front();
+          auto slimes = [ & ] {
+            std::vector< Entity::BNpcPtr > result;
+            for( const auto& [ id, actor ] : instance.getBNpcs() )
+              if( actor->getBNpcNameId() == 554 && actor->isAlive() )
+                result.push_back( actor );
+            return result;
+          };
+          auto pull = [ & ] {
+            auto boss = pFight->getBNpc( root );
+            pPlayer->setPos( center, false );
+            pFight->onEnterRange( pPlayer );
+            boss->aggro( pPlayer );
+            boss->takeDamage( boss->getHp(), false );
+            tick();
+            if( !boss->isAlive() || !pFight->getAvailableDevice() )
+              return false;
+            if( !pFight->isLocked() )
+              pFight->onLockout();
+            return true;
+          };
+          auto detonate = [ & ]( const Common::Vector3& pos ) {
+            if( !pFight->getAvailableDevice() )
+              return false;
+            use( wave.device );
+            auto bomb = pFight->getBNpc( cap );
+            if( !bomb || !bomb->isAlive() || !bomb->hateListGetHighest() ||
+                pFight->getAvailableDevice() || pFight->activateDevice( wave.device ) )
+              return false;
+            if( auto add = pFight->getBNpc( quencher ); add && add->isAlive() )
+            {
+              if( !pFight->isPriorityTarget( *add ) || add->hateListGetHighest() != bomb || !add->isHostile( *bomb ) )
+                return false;
+              add->takeDamage( add->getHp(), false );
+            }
+            bomb->setPos( pos, false );
+            tick();
+            now += wave.fuseMs;
+            tick();
+            auto cast = bomb->getCurrentAction();
+            if( !cast || cast->getId() != wave.detonationAction || cast->getCastTime() != 3000 )
+              return false;
+            cast->execute();
+            bomb->setCurrentAction( nullptr );
+            tick();
+            return !pFight->getBNpc( cap );
+          };
+          const auto missPosition = center + Common::Vector3{ 15.f, 0.f, 0.f };
+          if( !pull() || !detonate( missPosition ) || slimes().size() != 1 || !detonate( center ) || slimes().size() != 2 )
+            return failed( __LINE__ );
+          // Destroying the cap leaves a live quencher and permits another try.
+          use( wave.device );
+          auto bomb = pFight->getBNpc( cap );
+          auto add = pFight->getBNpc( quencher );
+          if( !bomb || !add || add->hateListGetHighest() != bomb )
+            return failed( __LINE__ );
+          bomb->takeDamage( bomb->getHp(), false );
+          tick();
+          if( !pFight->getAvailableDevice() || add->hateListHasActor( bomb ) )
+            return failed( __LINE__ );
+          auto missed = slimes().front();
+          missed->setPos( missPosition, false );
+          if( !detonate( center ) || slimes().size() != 3 || !missed->isAlive() ||
+              missed->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+            return failed( __LINE__ );
+          // A missed piece remains independently splittable on later uses.
+          if( !detonate( center ) || slimes().size() != 5 || !pFight->getAvailableDevice() ||
+              !detonate( missPosition ) || slimes().size() != 6 || !detonate( missPosition ) || slimes().size() != 8 )
+            return failed( __LINE__ );
+          pFight->setStatus( EncounterStatus::FAIL );
+          tick();
+          if( slimes().size() != 1 || pFight->getBNpc( cap ) || pFight->getBNpc( quencher ) || !pull() )
+            return failed( __LINE__ );
+          for( size_t count : { 2, 4, 8 } )
+          {
+            if( !detonate( center ) || slimes().size() != count )
+              return failed( __LINE__ );
+            for( const auto& piece : slimes() )
+            {
+              if( piece->getBoundEncounterId() != pFight->getId() || piece->hateListGetHighest() != pPlayer ||
+                  Common::Util::distance( piece->getPos(), center ) > 4.f ||
+                  piece->getMaxHp() != 640 / count ||
+                  ( piece->getInvincibilityType() == Common::InvincibilityNone ) != ( count == 8 ) )
+                return failed( __LINE__ );
+            }
+          }
+          if( pFight->getAvailableDevice() )
+            return failed( __LINE__ );
+          auto final = slimes();
+          for( const auto& piece : final )
+          {
+            if( pFight->getStatus() != EncounterStatus::ACTIVE )
+              return failed( __LINE__ );
+            piece->takeDamage( piece->getHp(), false );
+            tick();
+          }
+          if( pFight->getStatus() != EncounterStatus::SUCCESS )
+            return failed( __LINE__ );
+          Logger::info( "Copperbell Ire misses, replacement caps, mixed sizes, wipe and eight final kills passed" );
+          continue;
+        }
+        if( name == "copperbell" && key == "Gyges" )
+        {
+          auto east = instance.getEObjByName( "unknown_3" );
+          auto west = instance.getEObjByName( "unknown_4" );
+          auto startBreach = [ & ] {
+            auto boss = pFight->getBNpc( 2790304 );
+            pPlayer->setPos( boss->getPos(), false );
+            boss->aggro( pPlayer );
+            tick();
+            boss->setHp( boss->getMaxHp() * 4 / 5 );
+            tick();
+            return boss;
+          };
+          auto strikes = [ & ]( const Entity::BNpcPtr& attacker, const Entity::EventObjectPtr& wall ) {
+            if( !attacker || !attacker->getController() )
+              return false;
+            auto& path = attacker->getController()->getPath();
+            for( int i = 0; i < 180 && path.m_active; ++i )
+            {
+              attacker->update( now += 100 );
+              instance.getNaviProvider()->update( 0.1f );
+              tick();
+            }
+            const auto distance = Common::Util::distance( attacker->getPos(), wall->getPos() );
+            if( path.m_active || distance > 8.f )
+            {
+              Logger::error( "Copperbell actor {} ended {} from its wall", attacker->getLayoutId(), distance );
+              return false;
+            }
+            tick();
+            for( int i = 0; i < 3; ++i )
+            {
+              now += 3500;
+              tick();
+            }
+            return true;
+          };
+          auto boss = startBreach();
+          if( !pFight->getBNpc( 3445126 ) || boss->getCanSwapTarget() || !east->isCollisionEnabled() )
+            return failed( __LINE__ );
+          if( !strikes( boss, east ) )
+            return failed( __LINE__ );
+          auto servant = pFight->getBNpc( 3632936 );
+          if( !servant || pFight->getBNpc( 3445126 ) || !boss->getCanSwapTarget() || east->isCollisionEnabled() ||
+              east->getAnimation() != 8 || !west->isCollisionEnabled() || !pFight->getBNpc( 3445130 ) )
+            return failed( __LINE__ );
+          if( !pFight->isPriorityTarget( *servant ) )
+            return failed( __LINE__ );
+          defeat( 3632936 );
+          const auto intercepted = now;
+          if( !dodgeSlam( boss, 692, 4000 ) )
+            return failed( __LINE__ );
+          now = intercepted + 15000;
+          tick();
+          if( west->getAnimation() != 1 || pFight->getBNpc( 3632937 ) )
+            return failed( __LINE__ );
+          now += 10000;
+          tick();
+          defeat( 3632937 );
+          now += 25000;
+          tick();
+          auto replacement = pFight->getBNpc( 3632936 );
+          if( !replacement || replacement == servant || !replacement->isAlive() || west->getAnimation() != 1 )
+            return failed( __LINE__ );
+          pFight->setStatus( EncounterStatus::FAIL );
+          tick();
+          if( !east->isCollisionEnabled() || east->getAnimation() != 1 || pFight->getBNpc( 3445130 ) )
+            return failed( __LINE__ );
+          if( !strikes( startBreach(), east ) || !strikes( pFight->getBNpc( 3632936 ), west ) )
+            return failed( __LINE__ );
+          if( west->isCollisionEnabled() || west->getAnimation() != 8 || !pFight->getBNpc( 3632936 ) )
+            return failed( __LINE__ );
+          now += 13000;
+          tick();
+          auto reinforcement = pFight->getBNpc( 3632937 );
+          if( !reinforcement || !reinforcement->getCanSwapTarget() || !reinforcement->hateListGetHighest() )
+            return failed( __LINE__ );
+          defeat( 2790304 );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS )
+            return failed( __LINE__ );
+          Logger::info( "Copperbell boulder strikes, servant interception, reset and Gyges kill passed" );
+          continue;
+        }
         if( !def.waves.empty() && def.waves.front().deadlineMs )
         {
           const auto& wave = def.waves.front();
@@ -1233,6 +1743,21 @@ namespace Sapphire::World::Tests
         }
         if( !def.waves.empty() && !def.waves.front().source )
         {
+          if( key == "Kottos" )
+          {
+            auto navi = instance.getNaviProvider();
+            pPlayer->setPos( navi->findNearestPosition( 47.f, -9.4f, -92.f ), false );
+            pFight->onEnterRange( pPlayer );
+            pFight->getBNpc( 4087098 )->aggro( pPlayer );
+            tick();
+            pFight->setStatus( EncounterStatus::FAIL );
+            tick();
+            if( pFight->getBNpc( 2790179 ) || !pFight->getBNpc( 4087098 ) )
+              return failed( __LINE__ );
+            pFight->onEnterRange( pPlayer );
+            pFight->getBNpc( 4087098 )->aggro( pPlayer );
+            tick();
+          }
           for( const auto& npc : def.participants )
             if( !npc.timelineOnly )
               defeat( npc.layoutId );
@@ -1278,15 +1803,6 @@ namespace Sapphire::World::Tests
                   Common::Util::distance( pAlly->getPos(), pPrison->getPos() ) > 0.1f )
                 return failed( __LINE__ );
             }
-            if( !wave.device.empty() )
-            {
-              auto pDevice = pFight->getAvailableDevice();
-              if( !pDevice || pDevice->getName() != wave.device )
-                return failed( __LINE__ );
-              use( wave.device );
-              if( pFight->getAvailableDevice() || pFight->activateDevice( wave.device ) )
-                return failed( __LINE__ );
-            }
             for( auto layout : wave.protectors )
             {
               auto pProtector = pFight->getBNpc( layout );
@@ -1325,54 +1841,60 @@ namespace Sapphire::World::Tests
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
               return failed( __LINE__ );
           }
-          if( !wave.device.empty() )
+          bool exploded = false;
+          if( key == "Kottos" && wave.layouts.front() == 2790179 && !dodgeSlam( pFight->getBNpc( 2790179 ), 422, 2500 ) )
+            return failed( __LINE__ );
+          if( key == "Kottos" && wave.layouts.front() == 4086957 )
           {
-            auto pSource = pFight->getBNpc( wave.source );
-            auto pCharge = pFight->getBNpc( wave.layouts.front() );
-            if( !pCharge )
+            auto bomb = pFight->getBNpc( 4086957 );
+            if( !bomb )
               return failed( __LINE__ );
-            if( &wave == &def.waves.front() && !wave.split.empty() )
+            // Exercise the combat controller before damaging the add. A disconnected
+            // spawn used to put it in invulnerable retreat before the first hit.
+            const auto start = bomb->getPos();
+            if( !instance.getNaviProvider()->isPointReachable( start, pPlayer->getPos() ) )
+              return failed( __LINE__ );
+            for( int i = 0; i < 12; ++i )
             {
-              pCharge->setPos( pSource->getPos() + Common::Vector3{ 15.f, 0.f, 0.f }, false );
+              bomb->update( now += 100 );
               tick();
-              now += wave.fuseMs;
-              tick();
-              if( pFight->getBNpc( wave.layouts.front() ) || pFight->getBNpc( wave.split.front() ) )
-                return failed( __LINE__ );
-              use( wave.device );
-              pCharge = pFight->getBNpc( wave.layouts.front() );
-              if( !pCharge )
-                return failed( __LINE__ );
             }
-            if( wave.fragmentCount && !pFight->isLocked() )
+            const auto hp = bomb->getHp();
+            bomb->takeDamage( 50, false );
+            if( bomb->hateListGetHighest() != pPlayer || bomb->getHp() != hp - 50 ||
+                Common::Util::distance( bomb->getPos(), pPlayer->getPos() ) >= Common::Util::distance( start, pPlayer->getPos() ) )
+              return failed( __LINE__ );
+            if( !pFight->isPriorityTarget( *bomb ) )
+              return failed( __LINE__ );
+            if( &wave == &def.waves[ 1 ] )
             {
+              instance.pushActor( pPlayer );
+              pPlayer->addInRangeActor( bomb );
+              now += 500;
+              tick();
+              now += 6100;
+              tick();
+              auto cast = bomb->getCurrentAction();
+              if( !cast || cast->getId() != 337 || cast->getCastTime() != 3000 )
+                return failed( __LINE__ );
+              pPlayer->setPos( start + Common::Vector3{ 15.f, 0.f, 0.f }, false );
+              // Leave the bomb as the last member of the pack.
+              for( auto layout : wave.layouts )
+                if( layout != 4086957 )
+                  defeat( layout );
+              cast->execute();
+              bomb->setCurrentAction( nullptr );
+              now += 3000;
+              tick();
+              if( bomb->isAlive() )
+                return failed( __LINE__ );
+              pPlayer->setPos( instance.getNaviProvider()->findNearestPosition( 47.f, -9.4f, -92.f ), false );
               pFight->onEnterRange( pPlayer );
-              pFight->onLockout();
-            }
-            pCharge->setPos( pSource->getPos(), false );
-            tick();
-            now += wave.fuseMs;
-            tick();
-            if( pFight->getBNpc( wave.layouts.front() ) )
-              return failed( __LINE__ );
-            if( wave.fragmentCount )
-            {
-              size_t count = 0;
-              for( const auto& [ id, pNpc ] : instance.getBNpcs() )
-                if( pNpc->getTriggerOwnerId() == pSource->getId() && pNpc->getLayoutId() == wave.fragmentLayout )
-                {
-                  if( pNpc->getBoundEncounterId() != pFight->getId() ||
-                      pNpc->hateListGetHighest() != pSource->hateListGetHighest() )
-                    return failed( __LINE__ );
-                  ++count;
-                  pNpc->setHp( 0 );
-                }
-              if( count != wave.fragmentCount )
-                return failed( __LINE__ );
+              exploded = true;
             }
           }
-          for( auto layout : wave.layouts )
-            if( wave.device.empty() || layout != wave.layouts.front() )
+          if( !exploded )
+            for( auto layout : wave.layouts )
               defeat( layout );
           if( wave.holdSource )
           {
@@ -1405,9 +1927,6 @@ namespace Sapphire::World::Tests
           }
           if( wave.captiveStatus && ( pFight->isCaptive( *pAlly ) || pAlly->hasStatusEffect( wave.captiveStatus ) ) )
             return failed( __LINE__ );
-          for( auto layout : wave.split )
-            if( !pFight->getBNpc( layout ) )
-              return failed( __LINE__ );
         }
         if( key == "GilTurtle" )
         {
@@ -1439,16 +1958,18 @@ namespace Sapphire::World::Tests
     }
     tick();
     const auto firstOpened = now + 60000;
-    if( name == "tamtara" )
+    if( name == "tamtara" || name == "copperbell" )
     {
       auto coffers = dungeon.getCoffers( *pPlayer );
-      if( coffers.size() != 9 || coffers.back().LayoutId != 2350008 || coffers.back().BaseId != 14 )
+      const bool copper = name == "copperbell";
+      if( coffers.size() != ( copper ? 5 : 9 ) || coffers.back().LayoutId != ( copper ? 4056806 : 2350008 ) ||
+          coffers.back().BaseId != ( copper ? 56 : 14 ) )
         return failed( __LINE__ );
       auto& coffer = coffers.back();
       auto decode = []( uint16_t value ) { return value * ( 2000.f / 65535.f ) - 1000.f; };
       pPlayer->setPos( { decode( coffer.Pos[ 0 ] ), decode( coffer.Pos[ 1 ] ), decode( coffer.Pos[ 2 ] ) }, false );
       if( !dungeon.openTreasure( *pPlayer, coffer.TreasureId ) || dungeon.openTreasure( *pPlayer, coffer.TreasureId ) ||
-          !dungeon.getLootRights( *pPlayer ).empty() || dungeon.getCoffers( *pPlayer ).size() != 8 )
+          !dungeon.getLootRights( *pPlayer ).empty() || dungeon.getCoffers( *pPlayer ).size() != coffers.size() - 1 )
         return failed( __LINE__ );
       auto item = pPlayer->getItemAt( Common::Bag0, 0 );
       if( !item || item->getId() != 4551 || item->getStackSize() != 1 || !pPlayer->removeItem( 4551 ) )
@@ -1572,7 +2093,10 @@ namespace Sapphire::World::Tests
         instance.getState() != InstanceContentState::DutyFinished ||
         ( !guildhest && ( ( contentId < 10000 && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return failed( __LINE__ );
-    instance.unbindPlayer( pPlayer->getId() );
+    if( name == "copperbell" )
+      instance.removeActor( pPlayer );
+    else
+      instance.unbindPlayer( pPlayer->getId() );
     Logger::info( "{} objectives, waves, resets, treasure and exit passed", name );
     return true;
   }
@@ -1581,7 +2105,7 @@ namespace Sapphire::World::Tests
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 20001u, 20002u,
+    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 20001u, 20002u,
                              9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
     {
       InstanceContentPtr pInstance;
@@ -1605,7 +2129,11 @@ namespace Sapphire::World::Tests
         { 34, "theVault" },
         { 37, "sohmAl" },
         { 39, "theAery" },
+        { 10002, "underTheArmor" },
+        { 10003, "enemyStrongholds" },
         { 10004, "heroontheHalfshell" },
+        { 10005, "pullingPoisonPosies" },
+        { 10006, "stingingBack" },
         { 10009, "morethanaFeeler" },
         { 20004, "theBowlofEmbersHard" },
         { 20005, "theNavelHard" },
@@ -1654,13 +2182,31 @@ namespace Sapphire::World::Tests
           return false;
         auto pHelper = pEncounter->getBNpc( 4126284 );
         auto pBoss = pEncounter->getBNpc( 4126276 );
-        if( !pHelper || !pBoss || pHelper->getSubActorCount() != 8 || pBoss->getSubActorCount() ||
+        if( !pHelper || !pBoss || pHelper->getSubActorCount() != 19 || pBoss->getSubActorCount() ||
             pHelper->getHp() != 445 || pHelper->getMaxHp() != 445 ||
             !pHelper->hasFlag( Entity::Invisible ) || pEncounter->getBNpc( 4126281 ) || pBoss->getMaxHp() != 13884 )
           return false;
         auto viewer = Entity::make_Player();
         viewer->setId( 0x10000003 );
         NpcSpawnPacket helperSpawn( *pHelper, *viewer );
+        std::set< uint32_t > helperIds{ pHelper->getId() };
+        std::set< uint8_t > spawnSlots{ helperSpawn.data().Index };
+        if( helperSpawn.data().ParentId || helperSpawn.data().PermissionInvisibility ||
+            helperSpawn.data().ContentId != pInstance->getDirectorId() )
+          return false;
+        for( const auto& child : pHelper->getSubActors() )
+        {
+          NpcSpawnPacket packet( *pHelper, *viewer, &child );
+          if( !child.actorId || packet.getSourceActor() != child.actorId || !helperIds.insert( child.actorId ).second ||
+              !spawnSlots.insert( packet.data().Index ).second || packet.data().ParentId || packet.data().PermissionInvisibility ||
+              packet.data().Flag != 8 || packet.data().ActiveType != 1 || packet.data().HpMax != 445 ||
+              packet.data().LayoutId != 4126284 || packet.data().ContentId != pInstance->getDirectorId() )
+            return false;
+        }
+        pHelper->despawn( viewer );
+        for( auto id : helperIds )
+          if( viewer->hasSpawnedActor( id ) )
+            return false;
         if( helperSpawn.data().ActiveType != 1 || helperSpawn.data().HpMax != 445 ||
             !( helperSpawn.data().Flag & 8 ) || NpcSpawnPacket( *pBoss, *viewer ).data().ActiveType != 3 )
           return false;
@@ -1678,10 +2224,17 @@ namespace Sapphire::World::Tests
         pTimeline->update( now );
         pTimeline->update( now + 150 );
         std::set< uint32_t > results;
+        std::set< uint32_t > casters;
         for( const auto& name : pTimeline->getSubActorNames( 4126284 ) )
         {
           auto pChild = pHelper->getSubActor( name );
-          if( !pChild || !pChild->pAction || pChild->pAction->getId() != 734 ||
+          if( !pChild )
+            return false;
+          if( !pChild->pAction )
+            continue;
+          ActorCastPacket cast( *pChild->pAction );
+          if( pChild->pAction->getId() != 734 || cast.getSourceActor() != pChild->actorId || cast.data().Target != pChild->actorId ||
+              !casters.insert( cast.getSourceActor() ).second ||
               pChild->pAction->getPos().x != pChild->pos.x || pChild->pAction->getPos().z != pChild->pos.z )
           {
             Logger::error( "Missing or misplaced plume {}", name );
@@ -1701,10 +2254,11 @@ namespace Sapphire::World::Tests
         pEncounter->reset();
         if( pHelper->getSubActor( "Ifrit (LID 4126284) <subactor 1>" )->pAction )
           return false;
-        Logger::info( "Eight simultaneous outer plumes and cast cleanup passed" );
+        Logger::info( "Twenty Ifrit helper IDs, eight simultaneous plume casters and cleanup passed" );
         auto pReplacement = pEncounter->getBNpc( 4126284 );
         if( pInstance->getActiveBNpcByEntityId( pHelper->getId() ) || pEncounter->getBNpc( 4126281 ) ||
-            !pReplacement || pReplacement->getMaxHp() != 445 || pReplacement->getSubActorCount() != 8 )
+            !pReplacement || pReplacement->getMaxHp() != 445 || pReplacement->getSubActorCount() != 19 ||
+            helperIds.count( pReplacement->getId() ) )
           return false;
         pEncounter->getBNpc( 4126276 )->setHp( 0 );
         pEncounter->update( Common::Util::getTimeMs() );

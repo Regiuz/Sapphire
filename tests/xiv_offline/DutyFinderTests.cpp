@@ -94,7 +94,31 @@ namespace
     if( loaded.unlocks()[ 28 ] != 175 || loaded.clears()[ 56 ] != 3 || loaded.isUnlocked( 5 ) ||
         loaded.isUnlocked( 0 ) || loaded.isCleared( 20043 ) || loaded.isUnlocked( 47 ) )
       return false;
-    Logger::info( "Duty territory links, unlock sequences, completion and save flags passed" );
+    for( uint32_t quest : { 65594u, 65595u, 65596u } )
+    {
+      auto adventurer = Entity::make_Player();
+      adventurer->updateQuestsCompleted( quest );
+      auto& hests = adventurer->getDutyProgress();
+      hests.restore( *adventurer );
+      if( !hests.isUnlocked( 10001 ) || hests.isCleared( 10001 ) || hests.isUnlocked( 10002 ) )
+        return false;
+    }
+    if( !progress.unlock( *pPlayer, 10001 ) || progress.complete( *pPlayer, 10002 ) )
+      return false;
+    for( uint32_t id = 10001; id <= 10006; ++id )
+    {
+      if( !progress.isUnlocked( id ) || progress.isUnlocked( id + 1 ) || !progress.complete( *pPlayer, id ) ||
+          progress.complete( *pPlayer, id ) || progress.isUnlocked( id + 1 ) != ( id < 10006 ) )
+        return false;
+    }
+    // An older save can have a clear flag with no subsequent unlock.
+    auto oldClears = progress.clears();
+    oldClears[ 46 ] = 1;
+    loaded.load( {}, { oldClears.begin(), oldClears.end() } );
+    loaded.restore( *pPlayer );
+    if( !loaded.isUnlocked( 10002 ) || loaded.isUnlocked( 10003 ) || loaded.isCleared( 10002 ) )
+      return false;
+    Logger::info( "Duty territory links, guildhest progression, completion and save flags passed" );
     return true;
   }
 }// namespace
@@ -358,6 +382,14 @@ bool Tests::testDutyFinder( Entity::Player& player )
   denn->update( now + 22500 );
   if( denn->getStatus() != Encounter::EncounterStatus::ACTIVE )
     return false;
+  // The player has crossed the dungeon and pulled immediately. The party must
+  // catch up during combat without waiting for the encounter to reset.
+  OfflineParty::update( player, 2850 );
+  for( const auto& slot : roster.companions )
+    if( slot.pActor && ( !slot.visible || !player.hasSpawnedActor( slot.pActor->getId() ) ||
+                         Common::Util::distance( player.getPos(), slot.pActor->getPos() ) > 7.f ) )
+      return false;
+  Logger::info( "Distant companions regrouped during the Denn pull" );
   player.die();
   pInstance->updateState( now + 23000 );
   pInstance->updateState( now + 35000 );
@@ -370,7 +402,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
       !entrance->getPermissionInvisibility() || Common::Util::distance( player.getPos(), entrance->getPos() ) > 1.f )
     return false;
   Common::Service< Manager::WarpMgr >::ref().finishWarp( player );
-  OfflineParty::update( player, 2900 );
+  OfflineParty::update( player, 2950 );
   pInstance->updateState( now + 43300 );
   auto resetBoss = denn->getBNpc( 3978771 );
   if( !resetBoss || resetBoss == boss || resetBoss->getHp() != resetBoss->getMaxHp() ||
@@ -389,7 +421,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   player.setLoadingComplete( true );
   player.removeCondition( Common::PlayerCondition::BetweenAreas );
-  OfflineParty::update( player, 3000 );
+  OfflineParty::update( player, 3100 );
   if( roster.companions[ reserve ].pActor || pParty->PartyCount != 7 )
     return false;
   team[ reserve ].active = true;

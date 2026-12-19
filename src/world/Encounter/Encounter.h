@@ -108,6 +108,7 @@ namespace Sapphire::World::Encounter
     uint16_t fallbackPotency{ 0 };
     uint32_t hpMin{ 0 };
     bool once{ false };
+    bool selfDestruct{ false };
     uint32_t afterWave{ 0 };
     uint32_t afterConsume{ 0 };
     float arenaRadius{ 0.f };
@@ -212,11 +213,12 @@ namespace Sapphire::World::Encounter
     uint32_t captiveStatus{ 0 };
     bool spawnAtSource{ false };
     uint32_t fuseMs{ 0 };
+    uint32_t detonationAction{ 0 };
+    uint16_t detonationPotency{ 0 };
     float radius{ 0 };
     uint32_t fragmentLayout{ 0 };
     uint32_t fragmentCount{ 0 };
     std::string device;
-    std::vector< uint32_t > split;
   };
 
   struct DutySupport
@@ -435,6 +437,10 @@ namespace Sapphire::World::Encounter
     size_t m_nextSwitch{ 0 };
     std::map< uint32_t, uint64_t > m_staggerUntil;
     uint64_t m_detonationTime{ 0 };
+    Action::ActionPtr m_detonationCast;
+    std::map< uint32_t, Action::ActionPtr > m_selfDestructs;
+    Entity::BNpcPtr deviceSource() const;
+    void splitInBlast( const Common::Vector3& origin, float radius );
     void updateWaves( uint64_t time );
     bool updateConsumption( const EncounterWave& wave, uint64_t time );
     void updateActions( uint64_t time );

@@ -13,6 +13,10 @@ using namespace Sapphire::World;
 
 namespace
 {
+  // Only offer the next guildhest when it has a playable route.
+  constexpr uint32_t firstGuildhest = 10001;
+  constexpr uint32_t lastGuildhestInChain = 10006;
+
   struct DutyQuest {
     uint16_t questId;
     uint32_t contentId;
@@ -128,6 +132,9 @@ void DutyProgress::restore( Entity::Player& player )
     if( entry.clearSeq && ( finished || ( quest && quest->getSeq() >= entry.clearSeq ) ) )
       setFlag( m_clears, entry.contentId );
   }
+  for( auto id = firstGuildhest; id < lastGuildhestInChain; ++id )
+    if( isCleared( id ) )
+      setFlag( m_unlocks, id + 1 );
 }
 
 void DutyProgress::onQuest( Entity::Player& player, const Quest& quest )
@@ -154,6 +161,8 @@ bool DutyProgress::complete( Entity::Player& player, uint32_t contentId )
   const bool firstClear = setFlag( m_clears, contentId );
   if( firstClear )
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), Network::ActorControl::SetContentClearFlag, contentId, 1 );
+  if( contentId >= firstGuildhest && contentId < lastGuildhestInChain )
+    unlock( player, contentId + 1 );
 
   // A repeated clear can still satisfy a quest that was abandoned and accepted again.
   for( const auto& entry : dutyQuests() )

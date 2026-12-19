@@ -95,6 +95,7 @@ namespace Sapphire::World
     CompanionNavigation& operator=( const CompanionNavigation& ) = delete;
 
     bool place( size_t slot, const Position& origin, const Position& point, Position& position );
+    bool regroup( size_t slot, const Position& owner, Position& position );
     bool walkTo( size_t slot, const Position& point, float speed, Position& destination );
     bool sample( size_t slot, Position& position );
     void remove( size_t slot );
