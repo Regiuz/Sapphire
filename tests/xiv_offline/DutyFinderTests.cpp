@@ -253,6 +253,9 @@ bool Tests::testDutyFinder( Entity::Player& player )
   }
   persist( path + ".party", Common::OfflineRoster::write( team ) );
   OfflineParty::update( player, 1000 );
+  if( player.getPartyId() || !OfflineParty::handleCommand( player, "!vparty call" ) )
+    return false;
+  OfflineParty::update( player, 1100 );
   auto pParty = parties.getParty( player.getPartyId() );
   DutyParty party;
   if( !pParty || pParty->PartyCount != 8 || !OfflineDuty::selectParty( player, 4, false, party ).empty() ||

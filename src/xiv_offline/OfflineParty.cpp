@@ -123,6 +123,16 @@ namespace Sapphire::World::OfflinePartyDetail
   const bool enabled = Common::isOfflineSession();
   std::string partyFolder = "../../../local/party/";
 
+  const char* loginMessage( const OfflineRoster::Lineup& lineup )
+  {
+    if( std::none_of( lineup.begin(), lineup.end(), []( const auto& member ) { return member.job != 0; } ) )
+      return "No virtual party is configured for this character. Add companions on the launcher's Party page, "
+             "then type !vparty call in Say. Use !vparty help for all commands.";
+
+    return "In Say, use !vparty call to summon all companions or !vparty light and !vparty full for saved lineups. "
+           "Use !vparty list to see slots, !vparty dismiss to send companions home, and !vparty help for more.";
+  }
+
   auto& getExdData()
   {
     return Common::Service< Data::ExdData >::ref();
@@ -1219,6 +1229,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     reply( "Use !vparty switch to toggle saved parties, or !vparty switch light or !vparty switch full to choose one." );
     reply( "Save your current lineup with !vparty save light or !vparty save full." );
     reply( "Gear commands are !vparty gear <slot>, !vparty bag <slot> [page] and !vparty equip <slot> <number or auto>." );
+    reply( "Use !vparty light or !vparty full to call a saved lineup and !vparty raise to accept a resurrection." );
     bool any = false;
     for( size_t i = 0; i < state.lineup.size(); ++i )
     {
@@ -1432,7 +1443,13 @@ void OfflineParty::refreshLineup( Entity::Player& owner )
   const auto previous = state.lineup;
   state.lineup = lineup;
   state.lineupTime = modified;
+  // The initial read establishes the saved settings for this session. Only
+  // later edits can be explicit launcher requests to change membership.
+  const bool initial = !state.loaded;
   state.loaded = true;
+  if( initial )
+    return;
+
   bool changed = false;
   for( size_t i = 0; i < lineup.size(); ++i )
   {
@@ -1445,7 +1462,7 @@ void OfflineParty::refreshLineup( Entity::Player& owner )
     {
       dismissByName( owner, pMember->getName() );
     }
-    else if( !pMember && membershipChanged && member.active )
+    else if( !pMember && membershipChanged && member.active && ( before.job || state.party ) )
     {
       summon( owner, i );
     }
@@ -1501,7 +1518,12 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   {
     state.nextRosterCheck = tickCount + 500;
     if( !state.inDuty )
+    {
+      const bool initial = !state.loaded;
       refreshLineup( owner );
+      if( initial && state.loaded )
+        Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, loginMessage( state.lineup ) );
+    }
     if( !owner.isInCombat() )
     {
       for( size_t i = 0; i < state.companions.size(); ++i )

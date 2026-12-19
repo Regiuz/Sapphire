@@ -146,6 +146,16 @@ void Tests::equipAdventurer( Entity::Player& player, const Equipment& items )
   player.resetMp();
 }
 
+static bool loginAndCall( Entity::Player& owner, uint64_t tick )
+{
+  OfflineParty::update( owner, tick - 100 );
+  if( owner.getPartyId() || OfflineParty::find( FIRST_COMPANION_ID ) ||
+      !OfflineParty::handleCommand( owner, "!vparty call" ) )
+    return false;
+  OfflineParty::update( owner, tick );
+  return owner.getPartyId() != 0;
+}
+
 bool OfflinePartyTest::testIfrit()
 {
   SimulationClock::Scope clock( Common::Util::getTimeMs() );
@@ -186,7 +196,8 @@ bool OfflinePartyTest::testIfrit()
   equipAdventurer( *owner, {} );
   players.m_playerMapById[ owner->getId() ] = owner;
   persist( partyFolder + "127.party", "1 5 6" );
-  update( *owner, Common::Util::getTimeMs() );
+  if( !loginAndCall( *owner, Common::Util::getTimeMs() ) )
+    return false;
   auto tank = find( FIRST_COMPANION_ID );
   auto archer = find( FIRST_COMPANION_ID + 1 );
   auto healer = find( FIRST_COMPANION_ID + 2 );
@@ -652,6 +663,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->setLevel( 1 );
   persist( partyFolder + "123-0-1.progress", "55 999" ); // Stale progression must not affect a new summon.
   persist( partyFolder + "123.party", "1 19 1" );
+  update( *pOwner, 300 );
+  update( *pOwner, 800 );
+  const std::string tip = loginMessage( rosters.at( 123 ).lineup );
+  if( tip.find( "!vparty call" ) == std::string::npos || tip.find( "!vparty help" ) == std::string::npos ||
+      !handleCommand( *pOwner, "!vparty list" ) || pOwner->getPartyId() || find( FIRST_COMPANION_ID ) ||
+      !handleCommand( *pOwner, "!vparty call" ) )
+    return false;
   update( *pOwner, 1000 );
   auto& companions = rosters.at( 123 ).companions;
   auto pFirst = companions[ 0 ].pActor;
@@ -707,7 +725,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       find( FIRST_COMPANION_ID + 2 ) != pThird || companions[ 0 ].nextAction != 4500 )
     return false;
   logout( *pOwner );
-  update( *pOwner, 1600 );
+  if( !loginAndCall( *pOwner, 1600 ) )
+    return false;
   auto pRestored = find( FIRST_COMPANION_ID + 2 );
   if( !pRestored || pRestored->getLevel() != pThird->getLevel() ||
       pRestored->getCurrentExp() != pThird->getCurrentExp() || pRestored->getMaxHp() != pThird->getMaxHp() )
@@ -730,7 +749,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   team[ 6 ].rules[ 1 ] = { OfflineRoster::Finish, OfflineRoster::Attack };
   persist( partyFolder + "123.party", OfflineRoster::write( team ) );
   pOwner->m_hp = 25;
-  update( *pOwner, 1900 );
+  if( !loginAndCall( *pOwner, 1900 ) )
+    return false;
   auto& tactics = rosters.at( 123 ).lineup[ 6 ];
   auto pSupport = find( FIRST_COMPANION_ID + 6 );
   if( !pSupport || pSupport->hasAction() )
@@ -1052,6 +1072,9 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   team[ 5 ].name = "edric valmont";
   persist( partyFolder + "123.party", OfflineRoster::write( team ) );
   update( *pOwner, 2500 );
+  if( pOwner->getPartyId() || !handleCommand( *pOwner, "!vparty call 1" ) ||
+      !handleCommand( *pOwner, "!vparty call 7" ) )
+    return false;
   if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() ||
       !find( FIRST_COMPANION_ID + 6 ) )
     return false;
@@ -1072,6 +1095,9 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   logout( *pOwner );
   update( *pOwner, 2800 );
+  if( pOwner->getPartyId() || !handleCommand( *pOwner, "!vparty call 1" ) ||
+      !handleCommand( *pOwner, "!vparty call 7" ) )
+    return false;
   if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID + 1 ) || !find( FIRST_COMPANION_ID + 6 ) )
     return false;
 
@@ -1136,13 +1162,24 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->m_characterId = 124;
   pOwner->setClassJob( Common::ClassJob::Lancer );
   pOwner->setLevel( 1 );
-  update( *pOwner, 3000 );
+  update( *pOwner, 2900 );
   bool ok = !pOwner->getPartyId() && !find( FIRST_COMPANION_ID );
+  const std::string setup = loginMessage( rosters.at( 124 ).lineup );
+  if( setup.find( "launcher's Party page" ) == std::string::npos || setup.find( "!vparty call" ) == std::string::npos )
+    return false;
   OfflineRoster::Lineup created{};
   created[ 0 ] = { 5, 1, true, "New Companion" };
   OfflineRoster::applyDefaults( created[ 0 ] );
+  auto reserves = created;
+  reserves[ 0 ].active = false;
+  if( loginMessage( reserves ) != tip )
+    return false;
   persist( partyFolder + "124.party", OfflineRoster::write( created ) );
+  update( *pOwner, 3400 );
+  if( pOwner->getPartyId() || !handleCommand( *pOwner, "!vparty call" ) )
+    return false;
   update( *pOwner, 3500 );
+  Logger::info( "Manual companion calls, relog, empty roster and reserve-only login tips passed" );
   auto pCreated = find( FIRST_COMPANION_ID );
   if( !pCreated || pCreated->getName() != created[ 0 ].name || pCreated->getLevel() != 1 )
     return false;
@@ -1410,7 +1447,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   OfflineRoster::applyDefaults( combat[ 1 ] );
   combat[ 1 ].rules[ 1 ] = { OfflineRoster::Always, OfflineRoster::Wait };
   persist( partyFolder + "125.party", OfflineRoster::write( combat ) );
-  update( *pOwner, 10000 );
+  if( !loginAndCall( *pOwner, 10000 ) )
+    return false;
   auto pDefender = find( FIRST_COMPANION_ID );
   auto pMedic = find( FIRST_COMPANION_ID + 1 );
   if( !pDefender || !pMedic || pOwner->lookupTargetById( pDefender->getId() ) != pDefender )
@@ -1758,7 +1796,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   combat[ 2 ] = { 1, 1, true, "Second Tank" };
   OfflineRoster::applyDefaults( combat[ 2 ] );
   persist( partyFolder + "126.party", OfflineRoster::write( combat ) );
-  update( *pOwner, 30000 );
+  if( !loginAndCall( *pOwner, 30000 ) )
+    return false;
   auto& defenders = rosters.at( 126 ).companions;
   auto mainTank = defenders[ 0 ].pActor;
   auto healer = defenders[ 1 ].pActor;

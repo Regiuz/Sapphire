@@ -71,6 +71,7 @@ namespace Sapphire::World::OfflinePartyDetail
   using PartyRosters = std::map< uint64_t, Roster >;
   extern PartyRosters& rosters;
   extern std::string partyFolder;
+  const char* loginMessage( const OfflineRoster::Lineup& lineup );
   OfflineRoster::Parties readParties( uint64_t characterId );
 
   std::shared_ptr< Network::Packets::WorldPackets::Server::MoveActorPacket >
