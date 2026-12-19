@@ -37,6 +37,7 @@
 #include "Network/PacketWrappers/PlayerSpawnPacket.h"
 #include "Network/PacketWrappers/EffectPacket1.h"
 #include "Network/PacketWrappers/InitZonePacket.h"
+#include "Network/PacketWrappers/WarpPacket.h"
 
 #include "Network/Util/PacketUtil.h"
 
@@ -2018,11 +2019,9 @@ void Entity::Player::setPos( float x, float y, float z, bool broadcastUpdate, bo
 {
   Chara::setPos( x, y, z, broadcastUpdate );
 
-  auto setActorPosPacket = makeZonePacket< FFXIVIpcWarp >( getId() );
-  setActorPosPacket->data().x = x;
-  setActorPosPacket->data().y = y;
-  setActorPosPacket->data().z = z;
-  setActorPosPacket->data().Dir = getRotUInt16();
-
-  server().queueForPlayers( getInRangePlayerIds( sendPacketToSelf ), setActorPosPacket );
+  auto observers = getInRangePlayerIds();
+  if( !observers.empty() )
+    server().queueForPlayers( observers, makeWarp( getId(), WARP_TYPE_NON, getPos(), getRot() ) );
+  if( sendPacketToSelf )
+    server().queueForPlayer( getCharacterId(), makeSelfWarp( *this, WARP_TYPE_NON, getPos(), getRot() ) );
 }

@@ -354,7 +354,10 @@ void Util::Packet::sendInitZone( Entity::Player& player )
     return;
   }
   auto& teri = *pZone;
-  server().queueForPlayer( player.getCharacterId(), makeInitZone( player, teri ) );
+  auto packet = makeInitZone( player, teri );
+  if( packet->data().LayerSetId )
+    Logger::info( "InitZone territory {} story layer {}", packet->data().TerritoryType, packet->data().LayerSetId );
+  server().queueForPlayer( player.getCharacterId(), packet );
 }
 
 void Util::Packet::sendDailyQuests( Entity::Player& player )

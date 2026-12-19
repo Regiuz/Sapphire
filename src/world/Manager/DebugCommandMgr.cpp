@@ -243,23 +243,13 @@ void DebugCommandMgr::set( char* data, Entity::Player& player, std::shared_ptr< 
       return;
     }
 
-    if( subCommand == "pos" )
-      player.setPos( fPosX, fPosY, fPosZ );
-    else
-      player.setPos( player.getPos().x + fPosX,
-                     player.getPos().y + fPosY,
-                     player.getPos().z + fPosZ );
-
     if( parsedCount == 4 )
       player.setRot( fRot );
 
-    auto setActorPosPacket = makeZonePacket< FFXIVIpcWarp >( player.getId() );
-    setActorPosPacket->data().x = player.getPos().x;
-    setActorPosPacket->data().y = player.getPos().y;
-    setActorPosPacket->data().z = player.getPos().z;
-    setActorPosPacket->data().Dir = player.getRotUInt16();
-
-    server.queueForPlayers( player.getInRangePlayerIds( true ), setActorPosPacket );
+    Common::Vector3 destination{ fPosX, fPosY, fPosZ };
+    if( subCommand == "posr" )
+      destination = player.getPos() + destination;
+    player.setPos( destination, true, true );
   }
   else if( ( subCommand == "tele" ) && ( !params.empty() ) )
   {
@@ -1046,7 +1036,7 @@ void DebugCommandMgr::nudge( char* data, Entity::Player& player, std::shared_ptr
 {
   const auto tmpCommand = extractCommandArgs( data, command->getName() );
 
-  auto& pos = player.getPos();
+  auto pos = player.getPos();
 
   int32_t offset = 0;
   char direction[20]{};
@@ -1080,14 +1070,7 @@ void DebugCommandMgr::nudge( char* data, Entity::Player& player, std::shared_ptr
     PlayerMgr::sendServerNotice( player, "nudge: Placing forward {0} yalms", offset );
   }
   if( offset != 0 )
-  {
-    auto setActorPosPacket = makeZonePacket< FFXIVIpcWarp >( player.getId() );
-    setActorPosPacket->data().x = player.getPos().x;
-    setActorPosPacket->data().y = player.getPos().y;
-    setActorPosPacket->data().z = player.getPos().z;
-    setActorPosPacket->data().Dir = player.getRotUInt16();
-    server().queueForPlayer( player.getCharacterId(), setActorPosPacket );
-  }
+    player.setPos( pos, true, true );
 }
 
 void DebugCommandMgr::serverInfo( char* data, Entity::Player& player, std::shared_ptr< DebugCommand > command )

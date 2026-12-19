@@ -35,6 +35,7 @@
 #include <Manager/WarpMgr.h>
 #include <Network/PacketWrappers/ConditionPacket.h>
 #include <Network/PacketWrappers/InitZonePacket.h>
+#include <Network/PacketWrappers/WarpPacket.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
@@ -1519,12 +1520,22 @@ namespace Sapphire::World::Tests
   {
     using namespace Network::Packets::WorldPackets::Server;
     static_assert( offsetof( FFXIVIpcInitZone, LayerSetId ) == 0x08 );
+    static_assert( offsetof( FFXIVIpcWarp, LayerSet ) == 0x04 );
     auto sands = std::make_shared< Sapphire::Territory >( 212, 10001, "w1e6", "The Waking Sands" );
     auto player = Entity::make_Player();
+    player->setId( 0x1000000a );
+    player->setTerritoryTypeId( sands->getTerritoryTypeId() );
+    player->setTerritoryId( sands->getGuId() );
+    player->setConnected( true );
     auto& quest = player->getQuestByIndex( 0 );
+    const auto solar = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( 4148347 );
+    if( !solar || solar->m_territoryTypeId != 212 )
+      return false;
     const auto enter = [ & ]( uint32_t expected ) {
       InitZonePacket packet( *player, *sands );
+      auto warp = makeSelfWarp( *player, Common::WARP_TYPE_NORMAL, solar->m_pos, solar->m_rotation );
       return packet.data().TerritoryType == 212 && packet.data().LayerSetId == expected &&
+             warp->data().LayerSet == expected && warp->data().Type == Common::WARP_TYPE_NORMAL &&
              packet.data().LayoutId == 0 && packet.data().Flag == ( player->isLogin() ? 1 : 0 );
     };
     const auto layer = [ & ]( uint16_t territory ) {
@@ -1540,6 +1551,19 @@ namespace Sapphire::World::Tests
     player->setIsLogin( false );
     quest = Quest( 66045 - 65536, 2, 0 );
     if( !enter( 90338 ) || layer( 395 ) != 105004 || layer( 427 ) != 119867 || layer( 433 ) != 119935 )
+      return false;
+    // ManFst206 finishes The Scions of the Seventh Dawn before moving
+    // the player into the Solar. No new InitZone follows this warp.
+    player->updateQuestsCompleted( 66045 );
+    quest = Quest();
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    warps.requestPopRange( *player, Common::WARP_TYPE_NORMAL, 4148347 );
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 1100 );
+    if( Common::Util::distance( player->getPos(), solar->m_pos ) > 0.01f ||
+        !warps.acknowledgeWarp( *player ) || !warps.finishWarp( *player ) || !enter( 90338 ) ||
+        makeWarp( player->getId(), Common::WARP_TYPE_NORMAL, solar->m_pos, solar->m_rotation )->data().LayerSet )
       return false;
     quest = Quest( 66046 - 65536, 1, 0 );
     if( !enter( 90339 ) )
@@ -1578,6 +1602,10 @@ namespace Sapphire::World::Tests
     quest = Quest( 67166 - 65536, 2, 0 );
     if( !enter( 96536 ) || layer( 133 ) )
       return false;
+    player->setTerritoryTypeId( 133 );
+    if( makeSelfWarp( *player, Common::WARP_TYPE_TELEPO, player->getPos(), player->getRot() )->data().LayerSet )
+      return false;
+    player->setTerritoryTypeId( 212 );
 
     // The Rising Stones spans three Story rows. Later rows can override
     // earlier ones even when their sequence numbers or layer IDs are lower.

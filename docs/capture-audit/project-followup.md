@@ -52,7 +52,9 @@ The following are the first five words of self control `WarpStart` (`0xCF`). Ent
 
 The resolver checks later Story rows first, then descending sequence within each row. It preserves the previous layer across zero entries and treats a completed quest as having passed its acceptance thresholds. Unmatched destinations retain zero. The supplied captures contain no Waking Sands entry, so the ordering and persistence rules are inferred from the client data.
 
-For a client check, enter the Waking Sands during The Scions of the Seventh Dawn (90338) and return after accepting A Wild Rose by Any Other Name (90339). Check that the previous NPC group disappears. Reconnect inside and compare the room and NPCs with a fresh entry.
+The Solar is part of territory 212. After turning in The Scions of the Seventh Dawn, ManFst206 moves the player to pop range 4148347 with a local Warp. No InitZone follows that move. [WarpTask](../../src/world/Task/WarpTask.cpp) resolves the moving player's layer at execution time and sends it at Warp offset 0x04. Observer and companion packets keep zero. The captures do not include a local warp in a story-layer territory.
+
+For a client check, turn in The Scions of the Seventh Dawn and check the Solar for duplicate Scions. Both InitZone and the subsequent Warp should log layer 90338. Leave and re-enter the Solar after accepting A Wild Rose by Any Other Name (90339). Check that the previous NPC group disappears. Reconnect inside and compare the room and NPCs with a fresh entry.
 
 ### Transfer follow-up
 

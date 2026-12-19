@@ -6,6 +6,8 @@
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <Common.h>
+#include <Actor/Player.h>
+#include <Quest/QuestRequirements.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/CommonActorControl.h>
 #include "ActorControlSelfPacket.h"
@@ -43,14 +45,14 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   class WarpPacket : public ZoneChannelPacket< FFXIVIpcWarp >
   {
   public:
-    WarpPacket( uint32_t playerId, Common::WarpType warpType, Common::Vector3& targetPos, float rotation ) :
+    WarpPacket( uint32_t playerId, Common::WarpType warpType, const Common::Vector3& targetPos, float rotation ) :
       ZoneChannelPacket< FFXIVIpcWarp >( playerId, playerId )
     {
       initialize( warpType, targetPos, rotation );
     };
 
   private:
-    void initialize( Common::WarpType warpType, Common::Vector3& targetPos, float rotation )
+    void initialize( Common::WarpType warpType, const Common::Vector3& targetPos, float rotation )
     {
       m_data.Dir = Sapphire::Common::Util::floatToUInt16Rot( rotation );
       m_data.Type = warpType;
@@ -63,6 +65,15 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   std::shared_ptr< WarpPacket > makeWarp( Args... args )
   {
     return std::make_shared< WarpPacket >( args... );
+  }
+
+  // Local transfers (including the Solar) do not send another InitZone.
+  // Only the moving client should load its own quest-dependent layer.
+  inline auto makeSelfWarp( Entity::Player& player, Common::WarpType type, const Common::Vector3& pos, float rotation )
+  {
+    auto packet = makeWarp( player.getId(), type, pos, rotation );
+    packet->data().LayerSet = World::QuestRequirements::storyLayerSet( player, player.getTerritoryTypeId() );
+    return packet;
   }
 }
 

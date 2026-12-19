@@ -34,8 +34,12 @@ void WarpTask::execute()
     return;
 
   auto inRangePlayerIds = pPlayer->getInRangePlayerIds();
-  auto warpPacket = makeWarp( pPlayer->getId(), m_warpInfo.m_warpType, m_warpInfo.m_targetPos, m_warpInfo.m_targetRot );
-  server.queueForPlayers( inRangePlayerIds, warpPacket );
+  if( !inRangePlayerIds.empty() )
+    server.queueForPlayers( inRangePlayerIds, makeWarp( pPlayer->getId(), m_warpInfo.m_warpType,
+                                                        m_warpInfo.m_targetPos, m_warpInfo.m_targetRot ) );
+  auto warpPacket = makeSelfWarp( *pPlayer, m_warpInfo.m_warpType, m_warpInfo.m_targetPos, m_warpInfo.m_targetRot );
+  if( warpPacket->data().LayerSet )
+    Logger::info( "Warp territory {} story layer {}", pPlayer->getTerritoryTypeId(), warpPacket->data().LayerSet );
   server.queueForPlayer( pPlayer->getCharacterId(), warpPacket );
 
   // Player::setPos broadcasts a second Warp with type zero.
