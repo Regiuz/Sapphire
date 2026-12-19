@@ -5,6 +5,7 @@
 #include <Exd/ExdData.h>
 #include <Inventory/Crystal.h>
 #include <Inventory/Item.h>
+#include <Quest/HuntingLog.h>
 #include <Network/PacketWrappers/EventLogMessagePacket.h>
 #include <Service.h>
 #include <WorldServer.h>
@@ -29,6 +30,87 @@ namespace
     Common::Service< World::WorldServer >::ref().queueForPlayer( player.getCharacterId(), packet );
   }
 }// namespace
+
+ShopMgr::ExchangeResult ShopMgr::exchangeSeals( Entity::Player& player, uint32_t shopId, uint32_t category,
+                                                uint32_t index, uint32_t itemId, uint32_t quantity, uint32_t total ) const
+{
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  const auto gc = player.getGc();
+  auto shop = exd.getRow< Excel::GCShop >( shopId );
+  auto group = exd.getRow< Excel::GCScripShopCategory >( category );
+  if( !gc || gc > player.getGcRankArray().size() || !shop || !group ||
+      shop->data().GrandCompany != gc || group->data().GrandCompany != gc )
+    return ExchangeResult::WrongCompany;
+
+  auto offer = exd.getRow< Excel::GCScripShopItem >( category, index );
+  if( !offer || !itemId || offer->data().ItemId != itemId || !quantity || !total ||
+      static_cast< uint64_t >( offer->data().Seal ) * quantity != total )
+    return ExchangeResult::Unavailable;
+  auto item = exd.getRow< Excel::Item >( itemId );
+  if( !item || quantity > item->data().StackMax )
+    return ExchangeResult::Unavailable;
+  if( player.getGcRankArray()[ gc - 1 ] < offer->data().ValidRank )
+    return ExchangeResult::RankRequired;
+
+  const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + gc - 1 );
+  if( player.getCurrency( currency ) < total )
+    return ExchangeResult::InsufficientSeals;
+  if( itemId >= 6017 && itemId <= 6019 && player.hasMount( 1 ) )
+    return ExchangeResult::AlreadyOwned;
+  if( item->data().OnlyOne )
+  {
+    if( quantity != 1 || !player.getSlotsOfItemsInInventory( itemId ).empty() )
+      return ExchangeResult::AlreadyOwned;
+    const auto armory = ItemMgr::getCharaEquipSlotCategoryToArmoryId( item->data().Slot );
+    if( armory )
+    {
+      for( uint16_t slot = 0; slot < 25; ++slot )
+      {
+        auto stored = player.getItemAt( armory, slot );
+        auto worn = slot <= Common::GearSetSlot::SoulCrystal ? player.getItemAt( Common::GearSet0, slot ) : nullptr;
+        if( ( stored && stored->getId() == itemId ) || ( worn && worn->getId() == itemId ) )
+          return ExchangeResult::AlreadyOwned;
+      }
+    }
+  }
+
+  if( !player.canReceiveItems( { { itemId, quantity } } ) || !player.addItem( itemId, quantity ) )
+    return ExchangeResult::InventoryFull;
+  player.removeCurrency( currency, total );
+  receipt( player, shopId, 1783, itemId, quantity, total );
+  return ExchangeResult::Success;
+}
+
+bool ShopMgr::promote( Entity::Player& player ) const
+{
+  const auto gc = player.getGc();
+  if( !gc || gc > player.getGcRankArray().size() )
+    return false;
+  const auto rank = player.getGcRankArray()[ gc - 1 ];
+  if( !rank || rank >= 9 )
+    return false;
+
+  // The current rank sets the price. Prerequisites belong to the destination rank.
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto current = exd.getRow< Excel::GrandCompanyRank >( rank );
+  auto next = exd.getRow< Excel::GrandCompanyRank >( rank + 1 );
+  if( !current || !next || !current->data().NextCS )
+    return false;
+  const auto& requirements = next->data();
+  const int32_t quests[] = { requirements.RankUpQuestOfLimsa, requirements.RankUpQuestOfGridania,
+                             requirements.RankUpQuestOfUldah };
+  if( quests[ gc - 1 ] && !player.isQuestCompleted( quests[ gc - 1 ] ) )
+    return false;
+  if( requirements.RankOfMonsterNoteCondition &&
+      player.getHuntingLogEntry( World::HuntingLog::companyCategory( gc ) ).rank < requirements.RankOfMonsterNoteCondition )
+    return false;
+  const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + gc - 1 );
+  if( player.getCurrency( currency ) < current->data().NextCS )
+    return false;
+  player.removeCurrency( currency, current->data().NextCS );
+  player.setGrandCompanyRankAt( gc - 1, rank + 1 );
+  return true;
+}
 
 std::vector< uint32_t > ShopMgr::getGilShopList( Entity::Player& player, uint32_t shopId ) const
 {

@@ -134,6 +134,9 @@ std::string EventMgr::getEventName( uint32_t eventId )
       return "GilShop" + std::to_string( eventId );
     }
 
+    case Event::EventHandler::EventHandlerType::GCShop:
+      return "GCShop" + std::to_string( eventId );
+
     case Event::EventHandler::EventHandlerType::SwitchTalk:
     {
       return "FcTalk";

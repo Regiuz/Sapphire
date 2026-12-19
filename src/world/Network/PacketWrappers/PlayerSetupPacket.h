@@ -56,6 +56,11 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         m_data.Exp[ i ] = player.getExpArray()[ i ];
       }
 
+      // The supply list indexes the eight crafting classes followed by the three gatherers.
+      for( size_t i = 0; i < std::size( m_data.GCSupplyClassLevel ); ++i )
+        m_data.GCSupplyClassLevel[ i ] = player.getLevelForClass(
+          static_cast< Common::ClassJob >( static_cast< uint8_t >( Common::ClassJob::Carpenter ) + i ) );
+
     //  memcpy( m_data.orchestrionMask, player.getOrchestrionBitmask(), sizeof( m_data.orchestrionMask ) );
 
       memcpy( m_data.Companion, player.getMinionGuideBitmask().data(), sizeof( m_data.Companion ) );

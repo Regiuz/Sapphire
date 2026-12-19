@@ -3894,8 +3894,8 @@ namespace Excel
   /* 362492 */
   struct GCShop
   {
-    int32_t ItemStartIndex;
-    int32_t ItemEndIndex;
+    int8_t GrandCompany;
+    int8_t padding0[3];
   };
 
   /* 362493 */
@@ -4020,14 +4020,19 @@ namespace Excel
     int8_t padding1[3];
   };
 
-  /* 367160 */
-  struct GrandCompanySealShopItem
+  struct GCScripShopCategory
   {
-    uint32_t SetNum;
+    int8_t GrandCompany;
+    int8_t Tier;
+    int8_t SubCategory;
+    int8_t padding0;
+  };
+
+  struct GCScripShopItem
+  {
     uint32_t Seal;
     int32_t ItemId;
     int32_t ValidRank;
-    int32_t Category;
   };
 
   /* 367161 */

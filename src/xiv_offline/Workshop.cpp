@@ -6,6 +6,7 @@
 #include <Exd/ExdData.h>
 #include <Inventory/Item.h>
 #include <Manager/PlayerMgr.h>
+#include <Manager/ShopMgr.h>
 #include <Logging/Logger.h>
 #include <Network/Util/PacketUtil.h>
 #include <Service.h>
@@ -87,8 +88,7 @@ namespace Sapphire::World::Workshop
       const auto rank = player.getGcRankArray()[ gc - 1 ];
       const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + gc - 1 );
       const auto balance = player.getCurrency( currency );
-      // Further promotions require hunting log and mission checks.
-      constexpr uint32_t promotions[] = { 0, 2000, 3000, 4000 };
+      auto& shops = Common::Service< Manager::ShopMgr >::ref();
       constexpr uint32_t issuanceCost = 200;
       constexpr uint32_t issuances[] = { 6017, 6018, 6019 };
       const auto item = issuances[ gc - 1 ];
@@ -99,20 +99,22 @@ namespace Sapphire::World::Workshop
           return reply( player, "You cannot purchase another chocobo issuance." );
         if( balance < issuanceCost )
           return reply( player, "You need 200 company seals for a chocobo issuance." );
-        if( !player.addItem( item ) )
+        // The issuance is subrow 6 in the first materiel category of each company.
+        if( shops.exchangeSeals( player, 0x160000 + gc, 1 + 9 * ( gc - 1 ), 6, item, 1, issuanceCost ) !=
+            Manager::ShopMgr::ExchangeResult::Success )
           return reply( player, "Make room in your inventory first." );
-        player.removeCurrency( currency, issuanceCost );
         return reply( player, "Purchased " + name( item ) + "." );
       }
 
       if( option == "promote" )
       {
-        if( !rank || rank >= std::size( promotions ) )
-          return reply( player, "No further seal-only promotions are available." );
-        if( balance < promotions[ rank ] )
-          return reply( player, "Promotion requires " + std::to_string( promotions[ rank ] ) + " company seals." );
-        player.removeCurrency( currency, promotions[ rank ] );
-        player.setGrandCompanyRankAt( gc - 1, rank + 1 );
+        if( !shops.promote( player ) )
+        {
+          auto current = exd().getRow< Excel::GrandCompanyRank >( rank );
+          if( current && rank < 9 && balance < current->data().NextCS )
+            return reply( player, "Promotion requires " + std::to_string( current->data().NextCS ) + " company seals." );
+          return reply( player, "Talk to your personnel officer about promotion requirements." );
+        }
         return reply( player, "You have been promoted to rank " + std::to_string( rank + 1 ) + "." );
       }
 

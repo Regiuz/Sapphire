@@ -28,6 +28,12 @@
   { "questId": 67176, "instanceContentId": 34, "unlockSeq": 3, "clearSeq": 4, "exitPopRange": 5865411 },
   { "questId": 67183, "instanceContentId": 20033, "unlockSeq": 4, "clearSeq": 5, "exitPopRange": 5861511 },
   { "questId": 66584, "instanceContentId": 20004, "unlockSeq": 0, "clearSeq": 0 },
+  { "questId": 66664, "instanceContentId": 13, "unlockSeq": 2, "clearSeq": 255 },
+  { "questId": 66665, "instanceContentId": 13, "unlockSeq": 2, "clearSeq": 255 },
+  { "questId": 66666, "instanceContentId": 13, "unlockSeq": 2, "clearSeq": 255 },
+  { "questId": 66667, "instanceContentId": 5, "unlockSeq": 2, "clearSeq": 255 },
+  { "questId": 66668, "instanceContentId": 5, "unlockSeq": 2, "clearSeq": 255 },
+  { "questId": 66669, "instanceContentId": 5, "unlockSeq": 2, "clearSeq": 255 },
   { "questId": 66693, "instanceContentId": 20006, "unlockSeq": 0, "clearSeq": 0 },
   { "questId": 66694, "instanceContentId": 20005, "unlockSeq": 0, "clearSeq": 0 }
 ]

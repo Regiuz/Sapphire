@@ -1,6 +1,11 @@
 #include "TestSuites.h"
 
 #include <Actor/Player.h>
+#include <Actor/BNpc.h>
+#include <ContentFinder/DutyProgress.h>
+#include <Exd/ExdData.h>
+#include <Manager/PlayerMgr.h>
+#include <Notifications/PlayerEvents.h>
 #include <Database/DatabaseDef.h>
 #include <Inventory/Item.h>
 #include <Logging/Logger.h>
@@ -247,6 +252,162 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testCompanyMissions( Entity::Player& player )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& shops = Common::Service< Manager::ShopMgr >::ref();
+    player.setLevel( 50 );
+    player.setGrandCompany( 2 );
+    player.setGrandCompanyRankAt( 1, 7 );
+    player.addCurrency( Common::SerpentSeal, 17000 );
+    auto& quest = player.getQuestByIndex( 0 );
+    auto talk = [&]( uint32_t id, uint64_t npc, uint16_t scene ) {
+      events.eventStart( player, npc, id, Event::EventHandler::Talk, 0, 0 );
+      return scripts.onTalk( player, npc, id ) && player.getEvent( id ) &&
+             player.getEvent( id )->acceptsReturn( scene );
+    };
+    auto& duties = player.getDutyProgress();
+    for( auto id : { 66665u, 66668u } )
+    {
+      const auto duty = id == 66665 ? 13u : 5u;
+      const auto contact = id == 66665 ? 4273881u : 4323577u;
+      quest = Quest( static_cast< uint16_t >( id ), 0, 0 );
+      if( shops.promote( player ) || !talk( id, 1141151, 0 ) )
+        return false;
+      events.handleReturnEventScene( player, id, 0, 0, 1, { 1 } );
+      events.handleReturnEventScene( player, id, 1, 0, 0, {} );
+      if( quest.getSeq() != 1 || duties.isUnlocked( duty ) || !talk( id, contact, 2 ) )
+        return false;
+      events.handleReturnEventScene( player, id, 2, 0, 0, {} );
+      if( quest.getSeq() != 2 || !duties.isUnlocked( duty ) || !duties.complete( player, duty ) ||
+          quest.getSeq() != 255 || !talk( id, 1141151, 3 ) )
+        return false;
+      events.handleReturnEventScene( player, id, 3, 0, 2, { 1, 0 } );
+      if( !player.isQuestCompleted( id ) || player.getEventCount() )
+        return false;
+      if( id == 66668 )
+      {
+        if( shops.promote( player ) )
+          return false;
+        player.getHuntingLogEntry( 9 ).rank = 2;
+      }
+      if( !shops.promote( player ) )
+        return false;
+    }
+    quest = Quest( 1563, 0, 0 );
+    if( player.getGcRankArray()[ 1 ] != 9 || !talk( 67099, 4299727856, 0 ) )
+      return false;
+    events.handleReturnEventScene( player, 67099, 0, 0, 1, { 1 } );
+    events.handleReturnEventScene( player, 67099, 1, 0, 0, {} );
+    if( quest.getSeq() != 255 || !talk( 67099, 4742785, 2 ) )
+      return false;
+    events.handleReturnEventScene( player, 67099, 2, 0, 2, { 1, 0 } );
+    return player.isQuestCompleted( 67099 ) && !player.getEventCount();
+  }
+
+  static bool testCompanyCounter( Sapphire::Territory& zone )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& shops = Common::Service< Manager::ShopMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000001 );
+    player->setTerritoryId( zone.getGuId() );
+    player->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    player->initInventory();
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 20 );
+    player->setGrandCompany( 2 );
+    player->setRewardFlag( Common::UnlockEntry::HuntingLog );
+    constexpr auto seals = Common::CurrencyType::SerpentSeal;
+    constexpr uint32_t shop = 1441794, officer = 720969;
+    auto open = [&]( uint32_t id, uint64_t actor ) {
+      events.eventStart( *player, actor, id, Event::EventHandler::Talk, 0, 0 );
+      return scripts.onTalk( *player, actor, id ) && player->getEvent( id ) && player->getEvent( id )->acceptsReturn( 0 );
+    };
+    auto reply = [&]( uint32_t id, uint16_t scene, std::vector< uint32_t > args ) {
+      events.handleReturnEventScene( *player, id, scene, Common::EVENT_SCENE_SUCCESS, static_cast< uint8_t >( args.size() ), args );
+    };
+    const auto initial = player->getConditions();
+    if( !open( shop, 4298942322 ) )
+      return false;
+    reply( shop, 0, {} );
+    if( !player->getEvent( shop ) || !player->getEvent( shop )->acceptsReturn( 10 ) )
+      return false;
+    reply( shop, 10, { 0, 6, 6018, 200, 2, 1, 10 } );
+    if( !player->getSlotsOfItemsInInventory( 6018 ).empty() )
+      return false;
+
+    // Completing the first Twin Adder entry pays seals just once.
+    auto target = exd.getRow< Excel::MonsterNoteTarget >( 125 );
+    auto info = std::make_shared< Common::BNpcCacheEntry >();
+    info->NameId = target->data().Monster;
+    info->BaseId = 1;
+    Entity::BNpc npc( 0x40000001, info, zone );
+    for( int i = 0; i < 4; ++i )
+      Common::Service< Manager::PlayerMgr >::ref().onNpcKillCredited( { *player, npc } );
+    if( player->getCurrency( seals ) != 240 || player->getHuntingLogEntry( 9 ).entries[ 0 ][ 0 ] != 3 )
+      return false;
+    reply( shop, 10, { 0, 6, 6018, 1, 2, 1, 10 } );
+    reply( shop, 10, { 0, 6, 6017, 200, 2, 1, 1 } );
+    reply( shop, 10, { 0, 6, 6018, 200, 2, 1, 10 } );
+    reply( shop, 10, { 0, 0, 5594, 36, 2, 3, 10 } );
+    reply( shop, 10, { 1, 0, 0, 0, 0, 0, 0 } );
+    if( player->getCurrency( seals ) != 4 || player->getSlotsOfItemsInInventory( 6018 ).size() != 1 ||
+        player->getEventCount() || player->getConditions() != initial )
+      return false;
+
+    using Result = Manager::ShopMgr::ExchangeResult;
+    player->addCurrency( seals, 1996 );
+    if( shops.exchangeSeals( *player, shop, 10, 6, 6018, 1, 200 ) != Result::AlreadyOwned ||
+        shops.exchangeSeals( *player, shop, 10, 10, 4568, 1, 1010 ) != Result::RankRequired ||
+        shops.exchangeSeals( *player, shop, 10, 255, 5594, 1, 12 ) == Result::Success ||
+        shops.exchangeSeals( *player, shop, 10, 0, 5594, 0, 0 ) == Result::Success ||
+        player->getCurrency( seals ) != 2000 )
+      return false;
+
+    for( auto choice : { 4u, 3u, 1u, 2u } )
+    {
+      if( !open( officer, 4298942321 ) )
+        return false;
+      reply( officer, 0, { 1 } );
+      if( !player->getEvent( officer ) || !player->getEvent( officer )->acceptsReturn( 1 ) )
+        return false;
+      reply( officer, 1, { choice } );
+      if( choice == 1 )
+        reply( 720971, 0, { UINT32_MAX } );
+      if( choice == 3 )
+        reply( officer, 3, {} );
+      if( choice == 2 )
+      {
+        reply( officer, 2, { 1 } );
+        reply( officer, 4, { 0 } );
+      }
+      if( player->getEventCount() || player->getConditions() != initial )
+        return false;
+    }
+    if( player->getGcRankArray()[ 1 ] != 2 || player->getCurrency( seals ) || shops.promote( *player ) )
+      return false;
+    for( uint8_t gc : { 1, 3 } )
+    {
+      player->setGrandCompany( gc );
+      auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + gc - 1 );
+      player->addCurrency( currency, 200 );
+      if( shops.exchangeSeals( *player, 0x160000 + gc, 1 + ( gc - 1 ) * 9, 6, 6016 + gc, 1, 200 ) != Result::Success ||
+          player->getCurrency( currency ) )
+        return false;
+    }
+    if( !testCompanyMissions( *player ) )
+    {
+      Logger::error( "Grand Company promotion mission or Hunt unlock failed" );
+      return false;
+    }
+    Logger::info( "Grand Company exchanges, hunting log seals, officer menu, promotions and Hunt unlock passed" );
+    return true;
+  }
+
   bool testGilShops( Sapphire::Territory& zone )
   {
     // Like InventoryTests, only use the unassigned character when the fixture is empty.
@@ -256,7 +417,7 @@ namespace Sapphire::World::Tests
     if( !rows || !rows->next() || rows->getUInt( 1 ) )
       return false;
     rows.reset();
-    const bool passed = runShopScenes( zone ) && checkRewardConditions( zone );
+    const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     return passed;
   }

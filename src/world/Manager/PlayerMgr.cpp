@@ -1,5 +1,6 @@
 #include "PlayerMgr.h"
 #include <Quest/BattleLeve.h>
+#include <Quest/HuntingLog.h>
 
 #include "xiv_offline/OfflineMode.h"
 #include "xiv_offline/OfflineParty.h"
@@ -554,9 +555,6 @@ void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
     return;
 
   const auto id = event.npc.getBNpcNameId();
-  const auto& rules = OfflineRules::get();
-  std::vector< uint32_t > rankRewards{ 2500, 10000, 20000, 30000, 40000 };
-  const auto maxRank = 4;
   auto& pExdData = Common::Service< Data::ExdData >::ref();
 
   // make sure we get the matching base-class if a job is being used
@@ -564,65 +562,96 @@ void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
   if( !classJobInfo )
     return;
 
-  auto currentClassId = classJobInfo->data().MonsterNote;
-  if( currentClassId == -1 || currentClassId == 127 )
-    return;
+  auto creditLog = [&]( uint8_t category, uint8_t company ) {
+    const auto first = HuntingLog::firstRow( category );
+    if( !first )
+      return false;
+    auto& logEntry = player.getHuntingLogEntry( category );
+    if( logEntry.rank >= ( company ? 3 : 5 ) )
+      return false;
 
-  auto& logEntry = player.getHuntingLogEntry( currentClassId );
-
-  bool logChanged = false;
-
-  bool allSectionsComplete = true;
-  for( int i = 1; i <= 10; ++i )
-  {
-    bool sectionComplete = true;
-    bool sectionChanged = false;
-    auto monsterNoteId = static_cast< uint32_t >( classJobInfo->data().MainClass * 10000 + logEntry.rank * 10 + i );
-    auto note = pExdData.getRow< Excel::MonsterNote >( monsterNoteId );
-
-    // for classes that don't have entries, if the first fails the rest will fail
-    if( !note )
-      break;
-
-    for( auto x = 0; x < 4; ++x )
-    {
-      auto note1 = pExdData.getRow< Excel::MonsterNoteTarget >( note->data().Target[ x ] );
-      if( !note1 )
-        continue;
-
-      if( note1->data().Monster == id && logEntry.entries[ i - 1 ][ x ] < note->data().NeededKills[ x ] )
+    auto reward = [&]( uint32_t amount ) {
+      if( !company )
+        onGainExp( player, OfflineRules::scale( amount, OfflineRules::get().huntingLogExp ) );
+      else
       {
-        logEntry.entries[ i - 1 ][ x ]++;
-        Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogEntryUpdate, monsterNoteId, x, logEntry.entries[ i - 1 ][ x ] );
-        logChanged = true;
-        sectionChanged = true;
+        auto rank = pExdData.getRow< Excel::GrandCompanyRank >( player.getGcRankArray()[ company - 1 ] );
+        const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + company - 1 );
+        const auto balance = player.getCurrency( currency );
+        if( rank && balance < rank->data().CSMax )
+          player.addCurrency( currency, std::min( amount, rank->data().CSMax - balance ) );
       }
-      if( logEntry.entries[ i - 1 ][ x ] != note->data().NeededKills[ x ] )
-        sectionComplete = false;
-    }
-    if( logChanged && sectionComplete && sectionChanged )
-    {
-      Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogSectionFinish, monsterNoteId, i, 0 );
-      onGainExp( player, OfflineRules::scale( note->data().RewardExp, rules.huntingLogExp ) );
-    }
-    if( !sectionComplete )
-    {
-      allSectionsComplete = false;
-    }
-  }
-  if( logChanged && allSectionsComplete )
-  {
-    Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogRankFinish, 4 );
-    onGainExp( player, OfflineRules::scale( rankRewards[ logEntry.rank ], rules.huntingLogExp ) );
-    if( logEntry.rank < 4 )
-    {
-      logEntry.rank++;
-      memset( logEntry.entries, 0, 40 );
-      Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogRankUnlock, currentClassId, logEntry.rank + 1, 0 );
-    }
-  }
+    };
 
-  if( logChanged )
+    bool logChanged = false;
+
+    bool allSectionsComplete = true;
+    for( int i = 1; i <= 10; ++i )
+    {
+      bool sectionComplete = true;
+      bool sectionChanged = false;
+      auto monsterNoteId = first + logEntry.rank * 10 + i - 1;
+      auto note = pExdData.getRow< Excel::MonsterNote >( monsterNoteId );
+
+      if( !note )
+      {
+        allSectionsComplete = false;
+        break;
+      }
+
+      for( auto x = 0; x < 4; ++x )
+      {
+        if( !note->data().NeededKills[ x ] )
+          continue;
+        auto note1 = pExdData.getRow< Excel::MonsterNoteTarget >( note->data().Target[ x ] );
+        if( !note1 )
+        {
+          sectionComplete = false;
+          continue;
+        }
+
+        if( note1->data().Monster == id && logEntry.entries[ i - 1 ][ x ] < note->data().NeededKills[ x ] )
+        {
+          logEntry.entries[ i - 1 ][ x ]++;
+          Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogEntryUpdate, monsterNoteId, x, logEntry.entries[ i - 1 ][ x ] );
+          logChanged = true;
+          sectionChanged = true;
+        }
+        if( logEntry.entries[ i - 1 ][ x ] != note->data().NeededKills[ x ] )
+          sectionComplete = false;
+      }
+      if( logChanged && sectionComplete && sectionChanged )
+      {
+        Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogSectionFinish, monsterNoteId, i, 0 );
+        reward( note->data().RewardExp );
+      }
+      if( !sectionComplete )
+      {
+        allSectionsComplete = false;
+      }
+    }
+    if( logChanged && allSectionsComplete )
+    {
+      Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogRankFinish, category );
+      constexpr uint32_t rankRewards[] = { 2500, 10000, 20000, 30000, 40000 };
+      if( !company )
+        reward( rankRewards[ logEntry.rank ] );
+      if( logEntry.rank < ( company ? 2 : 4 ) )
+      {
+        logEntry.rank++;
+        memset( logEntry.entries, 0, sizeof( logEntry.entries ) );
+        Network::Util::Packet::sendActorControlSelf( player, player.getId(), HuntingLogRankUnlock, category, logEntry.rank + 1, 0 );
+      }
+    }
+
+    return logChanged;
+  };
+
+  bool changed = creditLog( classJobInfo->data().MonsterNote, 0 );
+  const auto company = player.getGc();
+  if( company && company <= player.getGcRankArray().size() )
+    changed |= creditLog( HuntingLog::companyCategory( company ), company );
+  if( changed )
     Network::Util::Packet::sendHuntingLog( player );
 }
 

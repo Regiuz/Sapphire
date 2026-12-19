@@ -1,4 +1,5 @@
 #include "PacketUtil.h"
+#include <Quest/HuntingLog.h>
 
 #include <Exd/ExdData.h>
 
@@ -110,14 +111,14 @@ void Util::Packet::sendHuntingLog( Entity::Player& player )
     {
       auto index0 = i - 1;
       bool allComplete = true;
-      auto monsterNoteId = ( entryCount + 1 ) * 10000 + entry.rank * 10 + i;
+      auto monsterNoteId = Sapphire::World::HuntingLog::firstRow( entryCount ) + entry.rank * 10 + index0;
 
       auto monsterNote = exdData.getRow< Excel::MonsterNote >( monsterNoteId );
       if( !monsterNote )
         continue;
 
       const auto huntEntry = entry.entries[ index0 ];
-      for( int x = 0; x < 3; ++x )
+      for( int x = 0; x < 4; ++x )
       {
         if( ( huntEntry[ x ] == monsterNote->data().NeededKills[ x ] ) && monsterNote->data().NeededKills[ x ] != 0 )
           completionFlag |= ( 1ull << ( index0 * 5 + x ) );
