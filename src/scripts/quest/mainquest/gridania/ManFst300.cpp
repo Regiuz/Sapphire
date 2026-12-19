@@ -3,6 +3,7 @@
 // In order for this script to be loaded, move it to the correct folder in <root>/scripts/
 
 #include "Manager/EventMgr.h"
+#include "Manager/WarpMgr.h"
 #include <Actor/Player.h>
 #include <Actor/BNpc.h>
 #include <ScriptObject.h>
@@ -264,7 +265,7 @@ private:
 
   void Scene00000Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )// accept quest
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
       Scene00001( quest, player );
     }
@@ -279,7 +280,13 @@ private:
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( quest.getSeq() != Seq0 || result.errorCode != Common::EVENT_SCENE_SUCCESS )
+      return;
+
     quest.setSeq( Seq1 );
+    // Scene 1 sets SKIP_FINALIZE_AUTO_FADEIN. Reload the Solar in place
+    // so the client fades in with the Grand Company officers present.
+    warpMgr().requestWarp( player, Common::WARP_TYPE_NORMAL, player.getPos(), player.getRot() );
   }
 
   //////////////////////////////////////////////////////////////////////

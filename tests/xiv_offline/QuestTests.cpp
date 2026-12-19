@@ -1573,6 +1573,39 @@ namespace Sapphire::World::Tests
     quest = Quest();
     if( !enter( 90339 ) )
       return false;
+
+    // A Hero in the Making skips the client fade-in after Minfilia's cutscene.
+    player->updateQuestsCompleted( 65879 );
+    constexpr uint32_t hero = 66047;
+    constexpr uint32_t minfilia = 4170055; // Solar layout for ENpc 1005116
+    quest = Quest( hero - 65536, 0, 0 );
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    const auto position = solar->m_pos + Common::Vector3{ 1.f, 0.f, 0.5f };
+    player->setPos( position, false );
+    player->setRot( 0.5f );
+    for( auto result : { Common::EVENT_SCENE_ERROR_USER_CANCEL, Common::EVENT_SCENE_SUCCESS } )
+    {
+      events.eventStart( *player, minfilia, hero, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *player, minfilia, hero ) || !player->getEvent( hero ) ||
+          !player->getEvent( hero )->acceptsReturn( 0 ) )
+        return false;
+      events.handleReturnEventScene( *player, hero, 0, Common::EVENT_SCENE_SUCCESS, 1, { 1 } );
+      if( !player->getEvent( hero ) || !player->getEvent( hero )->acceptsReturn( 1 ) )
+        return false;
+      events.handleReturnEventScene( *player, hero, 1, result, 0, {} );
+      tasks.update( Common::Util::getTimeMs() );
+      tasks.update( Common::Util::getTimeMs() + 1100 );
+      const bool accepted = result == Common::EVENT_SCENE_SUCCESS;
+      if( player->getEventCount() || player->isOccupiedByEvent() || quest.getSeq() != ( accepted ? 1 : 0 ) ||
+          warps.acknowledgeWarp( *player ) != accepted || ( accepted && !warps.finishWarp( *player ) ) ||
+          Common::Util::distance( player->getPos(), position ) > 0.01f || player->getRot() != 0.5f ||
+          !enter( accepted ? 90340 : 90339 ) )
+        return false;
+    }
+    Logger::info( "A Hero in the Making cancellation, acceptance and Solar return warp passed" );
+    player->updateQuestsCompleted( hero );
+    quest = Quest();
     player->updateQuestsCompleted( 66218 );
     quest = Quest( 66282 - 65536, 2, 0 );
     if( !enter( 90341 ) )
