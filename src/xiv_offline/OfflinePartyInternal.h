@@ -39,7 +39,10 @@ namespace Sapphire::World::OfflinePartyDetail
     uint64_t shieldUntil = 0;
     uint32_t shield = 0;
     bool visible = false;
+    bool teleportOnSpawn = false;
+    uint64_t departureUntil = 0;
 
+    void finishDeparture( Entity::Player& owner, uint32_t actorId );
     void cancelCast();
     void leaveCombat();
     void detach();

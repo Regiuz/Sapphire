@@ -37,6 +37,7 @@
 #include "CompanionGear.h"
 #include "CompanionNavigation.h"
 #include "CompanionReactions.h"
+#include "CompanionWarp.h"
 #include "Inventory/Item.h"
 #include "Inventory/ItemContainer.h"
 #include "Manager/ActionMgr.h"
@@ -92,6 +93,14 @@ namespace Sapphire::World::OfflinePartyDetail
     pActor->setStance( Common::Stance::Passive );
     pActor->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
     shield = 0;
+  }
+
+  void Companion::finishDeparture( Entity::Player& owner, uint32_t actorId )
+  {
+    if( !departureUntil )
+      return;
+    owner.freePlayerSpawnId( actorId );
+    departureUntil = 0;
   }
 
   void Companion::detach()
@@ -584,6 +593,7 @@ namespace Sapphire::World::OfflinePartyDetail
       if( companion.visible && companion.pActor )
         owner.freePlayerSpawnId( companion.pActor->getId() );
       companion.visible = false;
+      companion.teleportOnSpawn = false;
       companion.shield = 0;
     }
 
@@ -651,7 +661,19 @@ namespace Sapphire::World::OfflinePartyDetail
       companion.detach();
       companion.clearEffects();
       if( companion.visible )
-        owner.freePlayerSpawnId( companion.pActor->getId() );
+      {
+        const auto id = companion.pActor->getId();
+        if( !state.inDuty && state.territory == owner.getTerritoryId() && owner.hasSpawnedActor( id ) &&
+            !owner.hasCondition( Common::PlayerCondition::BetweenAreas ) )
+        {
+          getWorldServer().queueForPlayer( owner.getCharacterId(), companionDeparture( id, owner.getTerritoryTypeId() ) );
+          // Keep only the client's spawn slot for the warp animation. Remove
+          // the actor from combat, navigation and party lookup immediately.
+          companion.departureUntil = state.nextUpdate + 1000;
+        }
+        else
+          owner.freePlayerSpawnId( id );
+      }
       if( state.pNavigation )
         state.pNavigation->remove( companion.pActor->getId() - FIRST_COMPANION_ID );
       Logger::info( "Companion slot {} dismissed", companion.pActor->getId() - FIRST_COMPANION_ID + 1 );
@@ -659,6 +681,7 @@ namespace Sapphire::World::OfflinePartyDetail
       companion.pActor.reset();
       companion.shield = 0;
       companion.visible = false;
+      companion.teleportOnSpawn = false;
     }
     if( owner.getPartyId() != state.party )
       state.party = 0;
@@ -999,6 +1022,10 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
     return false;
   }
   state.party = owner.getPartyId();
+  // A fast recall reuses the same entity ID. Delete the old visual before
+  // spawning the replacement so its expiry cannot remove the new actor.
+  companion.finishDeparture( owner, pMember->getId() );
+  companion.teleportOnSpawn = !state.inDuty && state.travel != TravelMode::StayOutside;
   return true;
 }
 
@@ -1501,6 +1528,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage,
                                      "Resurrection offered. Use !vparty raise to accept." );
   state.raiseOffered = pending;
+  // A dismissed party can have no remaining members to update.
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    auto& companion = state.companions[ i ];
+    if( companion.departureUntil && ( tickCount >= companion.departureUntil || state.territory != owner.getTerritoryId() ) )
+      companion.finishDeparture( owner, FIRST_COMPANION_ID + i );
+  }
   if( state.territory != owner.getTerritoryId() )
     enterTerritory( owner, state );
   pruneDeparted( owner, state );
@@ -1674,8 +1708,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( state.pNavigation->regroup( i, anchor, landing ) )
       {
         companion.cancelCast();
-        // Player::setPos sends a warp to the owner without changing spawn or party IDs.
-        pMember->setPos( landing, false );
+        getWorldServer().queueForPlayer( owner.getCharacterId(), teleportRegroup( *pMember, landing ) );
       }
     }
     // Lockout can bind the owner and boss before the virtual party is updated.
@@ -1869,7 +1902,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pMember, owner );
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
         continue;
-      getWorldServer().queueForPlayer( owner.getCharacterId(), pSpawn );
+      if( companion.teleportOnSpawn )
+      {
+        getWorldServer().queueForPlayer( owner.getCharacterId(), teleportSpawn( pSpawn ) );
+        companion.teleportOnSpawn = false;
+      }
+      else
+        getWorldServer().queueForPlayer( owner.getCharacterId(), pSpawn );
       Logger::info( "Companion slot {} spawn queued in territory {}", i + 1, state.territory );
       // Keep the owner subscribed to deferred hits, status changes and death packets.
       pMember->m_inRangePlayers.insert( owner.getAsPlayer() );
@@ -2124,8 +2163,10 @@ void OfflineParty::logout( Entity::Player& owner )
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() )
     return;
-  for( auto& companion : it->second.companions )
+  for( size_t i = 0; i < it->second.companions.size(); ++i )
   {
+    auto& companion = it->second.companions[ i ];
+    companion.finishDeparture( owner, FIRST_COMPANION_ID + i );
     companion.detach();
     companion.clearEffects();
   }

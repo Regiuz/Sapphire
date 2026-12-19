@@ -571,6 +571,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     /* 0008 */ uint32_t param2;
     /* 000C */ uint32_t param3;
     /* 0010 */ uint32_t param4;
+    /* 0014 */ uint32_t param5;
   };
 
   /**

@@ -46,6 +46,7 @@
 #include <Manager/LootTableMgr.h>
 #include <StatusEffect/StatusEffect.h>
 #include "CompanionNavigation.h"
+#include "CompanionWarp.h"
 #include "LivingWorld.h"
 #include "AdventurerTasks.h"
 #include "Event/EventDefs.h"
@@ -111,6 +112,23 @@ static bool testCompanionMovement()
     return false;
 
   Logger::info( "Companion walking and running without position warps passed" );
+  auto packets = teleportRegroup( *pMember, { 10.f, 3.f, -5.f } );
+  if( packets.size() != 2 || pMember->warped || pMember->getPos().x != 10.f )
+    return false;
+  auto warp = std::dynamic_pointer_cast< WarpPacket >( packets.front() );
+  auto appear = std::dynamic_pointer_cast< ActorControlPacket >( packets.back() );
+  if( !warp || warp->getSourceActor() != FIRST_COMPANION_ID || warp->data().Type != Common::WARP_TYPE_TELEPO ||
+      warp->data().x != 10.f || warp->data().y != 3.f || warp->data().z != -5.f ||
+      !appear || appear->getSourceActor() != FIRST_COMPANION_ID || appear->data().category != Network::ActorControl::Appear ||
+      appear->data().param1 != 3 )
+    return false;
+  auto depart = companionDeparture( FIRST_COMPANION_ID, 131 );
+  static_assert( sizeof( FFXIVIpcActorControl ) == 24 );
+  if( depart->getSourceActor() != FIRST_COMPANION_ID || depart->data().category != Network::ActorControl::ActorDespawnEffect ||
+      depart->data().param1 != 4 || depart->data().param2 != 131 || depart->data().param3 ||
+      depart->data().param4 || depart->data().param5 != 1 )
+    return false;
+  Logger::info( "Companion observer warp, arrival and departure packets passed" );
   return true;
 }
 
@@ -670,12 +688,24 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       !handleCommand( *pOwner, "!vparty list" ) || pOwner->getPartyId() || find( FIRST_COMPANION_ID ) ||
       !handleCommand( *pOwner, "!vparty call" ) )
     return false;
-  update( *pOwner, 1000 );
   auto& companions = rosters.at( 123 ).companions;
+  if( !companions[ 0 ].teleportOnSpawn )
+    return false;
+  update( *pOwner, 1000 );
   auto pFirst = companions[ 0 ].pActor;
   auto pThird = companions[ 2 ].pActor;
   if( !pFirst || !pThird || !companions[ 1 ].pActor || companions[ 1 ].pActor->getClass() != Common::ClassJob::Paladin || !companions[ 0 ].visible || !pOwner->getPartyId() ||
       pFirst->getLevel() != 1 || pFirst->getCurrentExp() != 0 || pFirst->getPartyId() != pOwner->getPartyId() )
+    return false;
+
+  auto spawn = std::make_shared< PlayerSpawnPacket >( *pFirst, *pOwner );
+  const auto originalFlags = spawn->data().Flag;
+  auto arrival = teleportSpawn( spawn );
+  if( companions[ 0 ].teleportOnSpawn || arrival.size() != 2 || arrival.front() != spawn ||
+      spawn->data().Flag != ( originalFlags | 0x20 ) || arrival.back()->getSourceActor() != pFirst->getId() )
+    return false;
+  auto reveal = std::dynamic_pointer_cast< ActorControlPacket >( arrival.back() );
+  if( !reveal || reveal->data().category != Network::ActorControl::Appear || reveal->data().param1 != 3 )
     return false;
 
   if( !pOwner->markTarget( 0, pOwner->getId() ) || pOwner->m_targetMarks[ 0 ] != pOwner->getId() ||
@@ -705,10 +735,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   companions[ 0 ].nextAction = 4500;
   handleCommand( *pOwner, "!vparty dismiss 01" );
-  if( find( FIRST_COMPANION_ID ) || companions[ 0 ].visible || find( FIRST_COMPANION_ID + 2 ) != pThird ||
+  if( find( FIRST_COMPANION_ID ) || companions[ 0 ].visible || !companions[ 0 ].departureUntil ||
+      !pOwner->hasSpawnedActor( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID + 2 ) != pThird ||
       partyMgr.getParty( pOwner->getPartyId() )->PartyCount != 2 )
     return false;
   handleCommand( *pOwner, "!vparty call   eDRIC Valmont  " );
+  if( companions[ 0 ].departureUntil || pOwner->hasSpawnedActor( FIRST_COMPANION_ID ) || !companions[ 0 ].teleportOnSpawn )
+    return false;
   update( *pOwner, 1300 );
   if( !find( FIRST_COMPANION_ID ) || find( FIRST_COMPANION_ID )->getCurrentExp() || !companions[ 0 ].visible ||
       companions[ 0 ].nextAction != 4500 || partyMgr.getParty( pOwner->getPartyId() )->PartyCount != 3 )
@@ -724,6 +757,18 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       pThird->getCurrentExp() || pDistant->getCurrentExp() || pOwner->getPartyId() != initialParty ||
       find( FIRST_COMPANION_ID + 2 ) != pThird || companions[ 0 ].nextAction != 4500 )
     return false;
+  handleCommand( *pOwner, "!vparty dismiss all" );
+  const auto expiry = companions[ 0 ].departureUntil;
+  if( !expiry || pOwner->getPartyId() || find( FIRST_COMPANION_ID ) )
+    return false;
+  update( *pOwner, expiry - 100 );
+  if( !pOwner->hasSpawnedActor( FIRST_COMPANION_ID ) )
+    return false;
+  update( *pOwner, expiry );
+  if( pOwner->hasSpawnedActor( FIRST_COMPANION_ID ) || companions[ 0 ].departureUntil ||
+      pOwner->hasCondition( Common::PlayerCondition::BetweenAreas ) )
+    return false;
+  Logger::info( "Companion arrival, fast recall and last-member departure cleanup passed" );
   logout( *pOwner );
   if( !loginAndCall( *pOwner, 1600 ) )
     return false;

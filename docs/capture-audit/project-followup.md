@@ -78,6 +78,12 @@ The second interval, **ActionResult to first ActionIntegrity**, has 5,257 pairs 
 - **Zero enmity.** Of 5,967 nonempty target rankings (`0x19B`), 290 included a zero value. In 205 of those the zero belonged to a previously created player. All rankings were descending or tied. [HateListPacket.h](../../src/world/Network/PacketWrappers/HateListPacket.h) filters out zeros. Test a party member who has yet to hit an add and verify the UI without granting artificial threat.
 - **Independent updates.** There were 6,054 rankings and 3,463 attacker lists (`0x19C`). Only 2,119 attacker lists immediately followed a ranking in server traffic. [PacketUtil.cpp](../../src/world/Network/Util/PacketUtil.cpp) queues both together. Compare separate updates on target changes, heals, Provoke, enemy death and combat end. Keep explicit empty lists to clear stale UI.
 
+### Companion teleport effects
+
+The 3.3 observer stream in `full_cap_00001_20160703152231` uses Order (`0x142`) for other players. Teleport departures use category `0xD4` with words `4, territory, 0, 0, 1`. The last word occupies offset 20 in the 24-byte body. Teleport arrivals use category `0xC8` with animation 3. Fresh arrivals carry flag `0x20` in Create until Appear. A local teleport can reuse an existing actor with Warp.
+
+[CompanionWarp.h](../../src/xiv_offline/CompanionWarp.h) applies these observer effects to virtual companions. A call queues Create and Appear in order. Catch-up queues Warp and Appear with the same actor ID. Dismissal frees the client slot about a second after the effect starts, or sooner on recall or zoning. This interval follows Sapphire's local warp delay. The recordings contain a range of deletion times. Check the duration and animation visually in the client.
+
 ## 6. Shops and zone initialization
 
 **Buyback metadata.** In `shop_menu_sell_batfang_99`, the sale request names container 1 and slot 14. The 179-word reply has value 2 at zero-based word 38. After selling distilled water from container 0, the bat fang moves to the second record and the 2 moves to word 39. In both reopened shop lists the bat fang is first, followed by water. [ShopMgr.cpp](../../src/world/Manager/ShopMgr.cpp) leaves the word-38 group zero and iterates the same newest-first deque for both forms. Add a two-merchant test for reopening and buying back either item by index. The extra field may describe the item or its source. Vary one item across bags before naming it. The recordings show list presentation, with no confirmation of a completed repurchase in those two clips.

@@ -16,7 +16,7 @@ The executable links the production `world` library. Its [main function](main.cp
 | [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [ShopTests.cpp](ShopTests.cpp) | Merchant stock, purchase and sale replies, rejected and partial buybacks, gear restoration and shop exit |
-| [PartyTests.cpp](PartyTests.cpp) | Level-20 Ifrit light party simulation, party lifecycle, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
+| [PartyTests.cpp](PartyTests.cpp) | Level-20 Ifrit light party simulation, party lifecycle, teleport packets, rapid recall and dismissal cleanup, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Eight duty unlocks and clears, return locations, registration, companion selection, level sync, wipes and cleanup |
 
 For a client check, use Merchant & Mender shop 262238. Buy item 1824, sell it from the Armoury Chest, buy it back and close the window. Verify the item returns once, the buyback entry disappears, the sale and buyback amounts cancel out and you can move and reopen the shop. The 3.3 captures cover purchases, sales and closing. The five-word buyback request comes from a local session and its response still needs client verification.
