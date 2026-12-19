@@ -1,5 +1,8 @@
 #include "TestSuites.h"
 #include <Quest/BattleLeve.h>
+#include <Inventory/Item.h>
+#include <AI/Controller/Controller.h>
+#include <xiv_offline/OfflineRules.h>
 #include <Network/CommonActorControl.h>
 #include <Quest/QuestRequirements.h>
 #include "Action/Action.h"
@@ -495,7 +498,7 @@ namespace Sapphire::World::Tests
           return failed( __LINE__ );
         Network::Packets::WorldPackets::Server::ActorCastPacket cast( *pCone );
         if( std::abs( cast.data().Dir - PI / 2.f ) > 0.001f || cast.data().Target != pGolem->getId() ||
-            cast.data().CastTime != 4.f )
+            pCone->getCastTime() != 4000 || cast.data().CastTime != 3.7f )
           return failed( __LINE__ );
         pPlayer->Chara::setPos( back, false );
         advance( 1000 );
@@ -636,8 +639,9 @@ namespace Sapphire::World::Tests
           const auto mp = pAlly->getMp();
           pAction->execute();
           pAlly->setCurrentAction( nullptr );
-          tasks.update( Common::Util::getTimeMs() );
-          tasks.update( Common::Util::getTimeMs() + 301 );
+          const auto resultTime = Common::Util::getTimeMs();
+          tasks.update( resultTime );
+          tasks.update( resultTime + 1068 ); // NPC Cure, 186 recorded result/integrity pairs.
           if( pAction->isInterrupted() || pAlly->getMp() >= mp || target.getHp() <= before )
             return failed( __LINE__ );
           minHeal = std::min( minHeal, target.getHp() - before );
@@ -1056,6 +1060,11 @@ namespace Sapphire::World::Tests
     if( journal.find( 546 ) || journal.allowances || journal.lastRefresh )
       return false;
     pPlayer->initInventory();
+    // Keep gil in memory. Creating a currency item through addCurrency would
+    // leave a global item in the empty character-zero fixture for shop tests.
+    auto wallet = make_Item( 1, 1 );
+    wallet->setStackSize( 100 );
+    pPlayer->updateContainer( Common::Currency, 0, wallet );
     pPlayer->setClassJob( Common::ClassJob::Lancer );
     pPlayer->setLevel( 10 );
     pPlayer->setLoadingComplete( true );
@@ -1070,20 +1079,44 @@ namespace Sapphire::World::Tests
       events.handleReturnEventScene( *pPlayer, bentbranch, scene, 0, 0, {} );
       return true;
     };
-    if( BattleLeve::showTrialGuide( *pPlayer ) || !talk( 1 ) || !pPlayer->getEvent( bentbranch ) ||
-        !pPlayer->getEvent( bentbranch )->acceptsReturn( 2 ) )
+    constexpr uint32_t assignmentId = 393217;
+    constexpr uint32_t leveDirector = 0x80010000 | 546;
+    auto acceptTrial = [ & ] {
+      if( !talk( 1 ) )
+        return false;
+      auto list = pPlayer->getEvent( assignmentId );
+      if( !list || !list->acceptsReturn( 3 ) || !list->getSceneYieldCallback() )
+        return false;
+      const auto balance = journal.allowances;
+      auto page = list->getSceneYieldCallback()( *pPlayer, 0, { 0 } );
+      if( page.size() != 3 || page[ 0 ] != 128 || page[ 2 ] != ( 546u << 16 ) )
+        return false;
+      events.handleYieldEventScene( *pPlayer, assignmentId, 3, 1, 1, { 537 } );
+      if( journal.find( 537 ) || journal.allowances != balance )
+        return false;
+      for( int i = 0; i < 2; ++i )
+        events.handleYieldEventScene( *pPlayer, assignmentId, 3, 1, 1, { 546 } );
+      events.handleReturnEventScene( *pPlayer, assignmentId, 3, 0, 0, {} );
+      if( !pPlayer->getEvent( bentbranch ) || !pPlayer->getEvent( bentbranch )->acceptsReturn( 2 ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, bentbranch, 2, 0, 0, {} );
+      return state( 546, LeveEntry::Accepted ) && journal.allowances + 1 == balance && !pPlayer->isOccupiedByEvent();
+    };
+    if( BattleLeve::showTrialGuide( *pPlayer ) || !talk( 1 ) || !pPlayer->getEvent( assignmentId ) )
       return false;
-    events.handleReturnEventScene( *pPlayer, bentbranch, 2, 0, 0, {} );
-    if( quest.getSeq() != 2 || !talk( 3 ) || pPlayer->isOccupiedByEvent() || !BattleLeve::showTrialGuide( *pPlayer ) )
+    events.handleReturnEventScene( *pPlayer, assignmentId, 3, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+    if( quest.getSeq() != 1 || journal.find( 546 ) || journal.allowances != 3 || pPlayer->isOccupiedByEvent() || !acceptTrial() )
       return false;
-    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+    if( quest.getSeq() != 2 || !talk( 7 ) || pPlayer->getEvent( bentbranch ) ||
+        pPlayer->isOccupiedByEvent() || !BattleLeve::showTrialGuide( *pPlayer ) )
+      return false;
+    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 2 )
       return false;
     // A save from before the journal migration only has the parent quest.
     journal.slots.fill( {} );
     BattleLeve::sendJournal( *pPlayer );
-    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+    if( !state( 546, LeveEntry::Accepted ) || journal.allowances != 2 )
       return false;
-    constexpr uint32_t assignmentId = 393217;
     auto assignment = [ & ] {
       events.eventStart( *pPlayer, tierney, assignmentId, Event::EventHandler::Talk, 0, 0 );
       const bool handled = scripts.onTalk( *pPlayer, tierney, assignmentId );
@@ -1110,15 +1143,39 @@ namespace Sapphire::World::Tests
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 5 );
     if( !enemies().empty() )
       return false;
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 4 );
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 2 );
-    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 2 );
-    if( enemies().size() != 3 || enemies().front()->getLevel() != 12 || !state( 546, LeveEntry::Active ) )
+    if( enemies().size() != 3 || enemies().front()->getLevel() != 12 || !state( 546, LeveEntry::Active ) ||
+        pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) ||
+        !pPlayer->isDirectorInitialized() || pPlayer->getDirectorId() != leveDirector ||
+        enemies().front()->getDirectorId() != leveDirector )
       return false;
+    auto lowered = enemies().front();
+    lowered->setHp( lowered->getMaxHp() / 2 );
+    BattleLeve::handleJournal( *pPlayer, CHANGE_GUILDLEVE_DIFFICULTY, 546, 1 );
+    BattleLeve::handleJournal( *pPlayer, CHANGE_GUILDLEVE_DIFFICULTY, 546, 3 );
+    if( lowered->getLevel() != 9 || lowered->getHp() > lowered->getMaxHp() / 2 || !lowered->getHp() )
+      return false;
+    pPlayer->setPos( lowered->getPos() + Common::Vector3{ 0.f, 0.f, 2.f }, false );
+    zone.pushActor( pPlayer );
+    lowered->hateListAdd( pPlayer, 1 );
+    BattleLeve::update( *pPlayer, now + 100 );
+    BattleLeve::update( *pPlayer, now + 3100 );
+    if( !lowered->getCurrentAction() || lowered->getCurrentAction()->getId() != 318 )
+    {
+      Logger::error( "Anole Stalker failed to start Frost Breath" );
+      return false;
+    }
+    lowered->getCurrentAction()->interrupt();
+    lowered->setCurrentAction( nullptr );
+    lowered->hateListClear();
+    zone.removeActor( pPlayer );
     BattleLeve::handleJournal( *pPlayer, RETIRE_GUILDLEVE, 546, 0 );
-    if( !enemies().empty() || !state( 546, LeveEntry::Accepted ) || journal.allowances != 3 )
+    if( !enemies().empty() || !state( 546, LeveEntry::Accepted ) || journal.allowances != 2 || pPlayer->getDirectorId() )
       return false;
     BattleLeve::handleJournal( *pPlayer, CANCEL_GUILDLEVE, 546, 0 );
-    if( journal.find( 546 ) || !BattleLeve::showTrialGuide( *pPlayer ) || !state( 546, LeveEntry::Accepted ) )
+    pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
+    if( journal.find( 546 ) || quest.getSeq() != 1 || !acceptTrial() || journal.allowances != 1 )
       return false;
     pPlayer->setPos( marker, false );
     pPlayer->setLevel( 9 );
@@ -1127,13 +1184,19 @@ namespace Sapphire::World::Tests
       return false;
     pPlayer->setLevel( 10 );
     BattleLeve::update( *pPlayer, now );
-    if( enemies().size() != 3 || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) )
+    if( !enemies().empty() )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 0 );
+    // Cancel during the initial Lua load. A late reply cannot start this attempt.
+    if( enemies().size() != 3 || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) ||
+        pPlayer->getDirectorId() || BattleLeve::syncDirector( *pPlayer ) )
       return false;
     BattleLeve::update( *pPlayer, now + 100 );
     if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve 546" ) )
       return false;
     auto trial = enemies();
-    if( trial.size() != 3 || trial.front()->getBNpcNameId() != 120 )
+    if( trial.size() != 3 || trial.front()->getBNpcNameId() != 206 || trial.front()->getBNpcBaseId() != 53 ||
+        !BattleLeve::syncDirector( *pPlayer ) )
       return false;
     for( const auto& target : trial )
       if( !zone.getNaviProvider()->isPointReachable( target->getPos(), marker ) )
@@ -1164,29 +1227,83 @@ namespace Sapphire::World::Tests
     pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
     BattleLeve::update( *pPlayer, now + 1201200 );
     quest.setUI8AL( 1 ); // Simulate a pre-fix save with one credited anole.
-    if( !talk( 3 ) || quest.getUI8AL() || quest.getSeq() != 2 )
+    journal.find( 546 )->sequence = LeveEntry::Failed;
+    if( !talk( 7 ) || quest.getUI8AL() || quest.getSeq() != 2 || pPlayer->getEvent( bentbranch ) ||
+        !state( 546, LeveEntry::Accepted ) || journal.allowances != 1 )
       return false;
     pPlayer->setPos( marker, false );
     BattleLeve::update( *pPlayer, now + 1201300 );
+    if( !enemies().empty() )
+      return false;
+    pPlayer->setLevel( 16 );
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 4 );
     trial = enemies();
-    if( trial.size() != 2 )
+    if( trial.size() != 2 || pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) ||
+        !pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) )
       return false;
     BattleLeve::credit( *pPlayer, *trial.front() );
     if( quest.getSeq() != 2 || quest.getUI8AL() )
       return false;
-    BattleLeve::credit( *pPlayer, *trial.back() );
-    BattleLeve::update( *pPlayer, now + 1201400 );
+    auto last = trial.back();
+    last->hateListAdd( pPlayer, 1 );
+    last->setHp( last->getMaxHp() / 3 );
+    BattleLeve::update( *pPlayer, Common::Util::getTimeMs() );
+    if( !last->getController()->getPath().m_active )
+      return false;
+    last->hateListClear();
+    BattleLeve::credit( *pPlayer, *last );
+    BattleLeve::update( *pPlayer, Common::Util::getTimeMs() );
+    auto prompt = pPlayer->getEvent( leveDirector );
+    // With LEVE_RESULT_NONE (0) the client skips the prompt and returns no
+    // arguments. Only LEVE_RESULT_SUCCEED (1) offers the return to Tierney.
+    static_assert( BattleLeve::Success == 1 && BattleLeve::Retired == 2 && BattleLeve::FailedTimer == 3 );
+    if( !prompt || !prompt->acceptsReturn( 2 ) || !state( 546, LeveEntry::Complete ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, leveDirector, 2, 0, 1, { 0 } );
+    if( pPlayer->isOccupiedByEvent() || pPlayer->getDirectorId() || pPlayer->isDirectorInitialized() )
+      return false;
     if( !enemies().empty() || quest.getSeq() != 255 || quest.getUI8AL() != 1 || !BattleLeve::showTrialGuide( *pPlayer ) )
       return false;
     pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
     auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( bentbranch );
     std::map< uint32_t, uint32_t > items;
-    if( !talk( 4 ) || !row || !Common::Service< Manager::QuestMgr >::ref().prepareQuestRewards(
+    auto openReward = [ & ] {
+      return talk( 3 ) && pPlayer->getEvent( assignmentId ) && pPlayer->getEvent( assignmentId )->acceptsReturn( 5 );
+    };
+    if( !openReward() )
+      return false;
+    events.handleReturnEventScene( *pPlayer, assignmentId, 5, 0, 0, {} );
+    if( pPlayer->isOccupiedByEvent() || !state( 546, LeveEntry::Complete ) || !openReward() )
+      return false;
+    const auto exp = pPlayer->getCurrentExp();
+    const auto gil = pPlayer->getCurrency( Common::CurrencyType::Gil );
+    events.handleYieldEventScene( *pPlayer, assignmentId, 5, 2, 1, { 537 } );
+    if( journal.hasCompleted( 546 ) )
+      return false;
+    for( int i = 0; i < 2; ++i )
+      events.handleYieldEventScene( *pPlayer, assignmentId, 5, 2, 1, { 546 } );
+    events.handleReturnEventScene( *pPlayer, assignmentId, 5, 0, 0, {} );
+    const auto& rules = OfflineRules::get();
+    if( !journal.hasCompleted( 546 ) || journal.find( 546 ) || !pPlayer->getEvent( bentbranch ) ||
+        !pPlayer->getEvent( bentbranch )->acceptsReturn( 4 ) ||
+        pPlayer->getCurrentExp() != exp + OfflineRules::scale( 608, rules.leveExp ) ||
+        pPlayer->getCurrency( Common::CurrencyType::Gil ) != gil + OfflineRules::scale( 188, rules.leveGil ) )
+    {
+      Logger::error( "Unexpected trial redemption: completed={}, EXP delta={}, gil delta={}", journal.hasCompleted( 546 ),
+                     pPlayer->getCurrentExp() - exp, pPlayer->getCurrency( Common::CurrencyType::Gil ) - gil );
+      return false;
+    }
+    events.handleReturnEventScene( *pPlayer, bentbranch, 4, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+    if( quest.getSeq() != 255 || pPlayer->getEvent( bentbranch ) || !talk( 4 ) )
+      return false;
+    if( !row || !Common::Service< Manager::QuestMgr >::ref().prepareQuestRewards(
           *pPlayer, 220, row->data().Reward.OptionalItem[ 0 ], items ) || items.empty() )
       return false;
-    if( !state( 546, LeveEntry::Complete ) || journal.allowances != 3 )
+    if( journal.find( 546 ) || journal.allowances != 1 )
       return false;
-    Logger::info( "Bentbranch Tierney assignment and scenes, level gates, cancel, timeout, saved kills and reward options passed" );
+    Logger::info( "Bentbranch director, Tierney trial list, difficulty, pursuit, return, leve payout and parent reward passed" );
+    journal.allowances = 3; // Independent repeatable list tests below.
+    pPlayer->setLevel( 10 );
     quest = World::Quest();
     pPlayer->setPos( marker, false );
     if( !BattleLeve::handleCommand( *pPlayer, "!leve 537" ) || !enemies().empty() )
@@ -1719,6 +1836,20 @@ namespace Sapphire::World::Tests
         return false;
 
     if( !testBattleLeves( zone ) )
+      return false;
+    // emote_quest accepts slot 10 with all five tracker entries occupied.
+    QuestTracker tracking;
+    for( auto index : { 2, 0, 6, 8, 9, 10 } )
+      tracking.add( index );
+    if( tracking.visible != std::array< int16_t, 5 >{ 0, 6, 8, 9, 10 } )
+      return false;
+    tracking.remove( 10 );
+    if( tracking.visible != std::array< int16_t, 5 >{ 2, 0, 6, 8, 9 } )
+      return false;
+    tracking.add( 10 );
+    tracking.remove( 2 );
+    tracking.remove( 6 );
+    if( tracking.visible != std::array< int16_t, 5 >{ 0, 8, 9, 10, -1 } )
       return false;
     auto pPlayer = Entity::make_Player();
     pPlayer->setId( 0x10000001 );

@@ -411,6 +411,18 @@ uint8_t BNpc::getLevel() const
   return m_level;
 }
 
+void BNpc::lowerLeveLevel( uint8_t level )
+{
+  if( !isAlive() || !level || level >= m_level || !m_maxHp )
+    return;
+  const auto hp = static_cast< uint64_t >( m_hp );
+  const auto maximum = m_maxHp;
+  m_level = level;
+  calculateStats();
+  m_maxHp = Math::CalcStats::calculateMaxHp( *getAsChara() );
+  m_hp = std::max< uint32_t >( 1, static_cast< uint32_t >( hp * m_maxHp / maximum ) );
+}
+
 uint32_t BNpc::getBNpcBaseId() const
 {
   return m_bNpcBaseId;

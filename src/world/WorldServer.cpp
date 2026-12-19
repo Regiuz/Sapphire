@@ -567,6 +567,7 @@ void WorldServer::update( uint64_t tickCount )
   m_lastServerTick = tickCount;
 
   terriMgr.updateTerritoryInstances( tickCount );
+  Common::Service< Manager::PartyMgr >::ref().updatePositions( tickCount );
   scriptMgr.update();
   contentFinder.update();
 

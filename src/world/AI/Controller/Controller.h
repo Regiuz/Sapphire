@@ -39,7 +39,8 @@ namespace Sapphire::World::AI::Controller
       PathToExactPos = 0x40,
       RestoreDefaultPathOnExit = 0x80,
       IgnoreImmobile = 0x100,
-      IgnoreObstacles = 0x200
+      IgnoreObstacles = 0x200,
+      PreserveCombat = 0x400
     };
 
     struct Path

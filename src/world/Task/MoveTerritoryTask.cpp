@@ -11,6 +11,8 @@
 #include <Manager/TerritoryMgr.h>
 #include <Territory/Territory.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/QuestBattle.h>
+#include <Network/PacketWrappers/WarpPacket.h>
 #include <xiv_offline/OfflineParty.h>
 #include <Network/PacketContainer.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
@@ -67,23 +69,26 @@ void MoveTerritoryTask::execute()
   pPlayer->setAutoattack( false );
 
   // The client can discard the director as soon as the zone transfer begins.
-  if( auto pCurrent = teriMgr.getTerritoryByGuId( pPlayer->getTerritoryId() ); pCurrent && pCurrent->getFateMgr() )
+  auto pCurrent = teriMgr.getTerritoryByGuId( pPlayer->getTerritoryId() );
+  if( pCurrent && pCurrent->getFateMgr() )
     pCurrent->getFateMgr()->clearPlayer( *pPlayer );
 
   auto inRangePlayerIds = pPlayer->getInRangePlayerIds( true );
 
-  auto warpStart = makeActorControlSelf( pPlayer->getId(), WarpStart, m_warpInfo.m_warpType, 1, 0, m_warpInfo.m_targetTerritoryId, 1 );
+  const auto destination = pZone->getTerritoryTypeId();
+  const auto battle = pCurrent ? pCurrent->getAsQuestBattle() : nullptr;
+  auto warpStart = makeWarpStart( pPlayer->getId(), m_warpInfo.m_warpType, destination,
+                                  battle && battle->getState() == Sapphire::Event::Director::DutyFinished );
   server.queueForPlayer( pPlayer->getCharacterId(), warpStart );
-  server.queueForPlayers( inRangePlayerIds, makeActorControl( pPlayer->getId(), ActorDespawnEffect, m_warpInfo.m_warpType, m_warpInfo.m_targetTerritoryId ) );
+  server.queueForPlayers( inRangePlayerIds, makeActorControl( pPlayer->getId(), ActorDespawnEffect, warpStart->data().param1, destination ) );
 
   pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
 
   auto moveTerritoryPacket = makeZonePacket< WorldPackets::Server::FFXIVIpcMoveTerritory >( pPlayer->getId() );
   moveTerritoryPacket->data().index = -1;
-  moveTerritoryPacket->data().territoryType = m_warpInfo.m_targetTerritoryId;
-  moveTerritoryPacket->data().zoneId = pPlayer->getTerritoryTypeId();
+  moveTerritoryPacket->data().territoryType = 0x8000u | destination;
+  moveTerritoryPacket->data().zoneId = destination; // Matches InitZonePacket::ZoneId.
   moveTerritoryPacket->data().worldId = server.getWorldId();
-  moveTerritoryPacket->data().worldId1 = server.getWorldId();
   moveTerritoryPacket->data().landId = -1;
   moveTerritoryPacket->data().landSetId = -1;
   moveTerritoryPacket->data().landTerritoryId = -1;

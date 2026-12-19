@@ -21,7 +21,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
     std::vector< FFXIVIpcHateList::ZoneProtoDownHate > entries;
     for( const auto& [ id, entry ] : target->getHateList() )
-      if( entry->m_hateAmount && entry->m_pChara->isAlive() )
+      if( entry->m_pChara && entry->m_pChara->isAlive() )
         entries.push_back( { id, entry->m_hateAmount } );
 
     const auto current = target->getTargetId();

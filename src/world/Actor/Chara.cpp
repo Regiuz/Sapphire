@@ -47,8 +47,10 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 
 Chara::Chara( ObjKind type ) : GameObject( type ),
-                               m_pose( 0 ),
                                m_directorId( 0 ),
+                               m_lastComboActionId( 0 ),
+                               m_lastComboActionTime( 0 ),
+                               m_pose( 0 ),
                                m_radius( 2.f )
 {
   std::fill( std::begin( m_customize ), std::end( m_customize ), 0 );

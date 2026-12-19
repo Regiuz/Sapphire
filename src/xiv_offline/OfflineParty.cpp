@@ -111,8 +111,15 @@ namespace Sapphire::World::OfflinePartyDetail
     }
   }
 
-  // World tick, kill and logout events run on the same thread.
-  std::map< uint64_t, Roster > rosters;
+  // Script DLLs also link world. A private map in each module makes a
+  // script-created boss reject companion enmity and miss them with AoEs.
+  // The host initializes this service before loading the scripts.
+  PartyRosters& rosters = []() -> PartyRosters& {
+    using Registry = Common::Service< PartyRosters >;
+    if( Registry::empty() )
+      Registry::set();
+    return Registry::ref();
+  }();
   const bool enabled = Common::isOfflineSession();
   std::string partyFolder = "../../../local/party/";
 
@@ -1107,6 +1114,19 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( owner.getTerritoryId() );
     if( pZone && pZone->getFateMgr() && owner.isLoadingComplete() && !owner.getEventCount() )
       pZone->getFateMgr()->interact( owner );
+    return true;
+  }
+  if( prefix == "!boss" )
+  {
+    input >> verb;
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( owner.getTerritoryId() );
+    auto instance = zone ? zone->getAsInstanceContent() : nullptr;
+    if( input >> target )
+      verb = "help";
+    const auto reply = instance && instance->getInstanceContentId() == 3
+      ? instance->getDungeon().startBossTest( owner, verb )
+      : "Enter Copperbell Mines and use !boss at the start of the duty.";
+    Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, reply );
     return true;
   }
   if( prefix == "!loot" )

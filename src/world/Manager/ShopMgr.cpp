@@ -63,11 +63,14 @@ std::vector< uint32_t > ShopMgr::getGilShopList( Entity::Player& player, uint32_
   // The client always consumes ten complete buyback records, including unused slots.
   auto offset = params.size();
   params.resize( offset + BuybackSlots * BuybackWords );
-  for( const auto& sale : player.getSoldItems() )
+  // Opening records are oldest first. Scene 40 sale updates use newest first.
+  const auto& sales = player.getSoldItems();
+  for( auto it = sales.rbegin(); it != sales.rend(); ++it )
   {
     if( offset == params.size() )
       break;
 
+    const auto& sale = *it;
     params[ offset ] = sale.item->getId();
     params[ offset + 1 ] = sale.quantity;
     params[ offset + 2 ] = sale.unitPrice;

@@ -1,7 +1,9 @@
 #include "TestSuites.h"
+#include "SimulationClock.h"
 #include "MonsterRewards.h"
 #include <Util/UtilMath.h>
 #include "Action/Action.h"
+#include "Action/NpcTiming.h"
 
 #include <Actor/Player.h>
 #include <Database/DatabaseDef.h>
@@ -21,9 +23,13 @@
 #include <Exd/ExdData.h>
 #include <Manager/ActionMgr.h>
 #include <Manager/EventMgr.h>
+#include <Manager/PlayerMgr.h>
+#include <xiv_offline/OfflineParty.h>
+#include <xiv_offline/OfflineRules.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Navi/NaviProvider.h>
+#include <xiv_offline/CompanionNavigation.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Network/PacketWrappers/InitZonePacket.h>
@@ -394,12 +400,12 @@ namespace Sapphire::World::Tests
     return pTarget;
   }
 
-  static void resolveActionResults()
+  static void resolveActionResults( uint32_t actionId = 0 )
   {
     auto& tasks = Common::Service< Manager::TaskMgr >::ref();
     const auto now = Common::Util::getTimeMs();
     tasks.update( now );
-    tasks.update( now + 301 );
+    tasks.update( now + Action::integrityDelayMs( true, actionId ) );
   }
 
   static bool testShalloweye( InstanceContent& instance )
@@ -432,7 +438,7 @@ namespace Sapphire::World::Tests
                        pReaver->getTp(), hp, pTarget->getMaxHp(), pTarget->isAlive(), pReaver->canResolveAction( *pTarget ) );
         return false;
       }
-      resolveActionResults();
+      resolveActionResults( id );
       if( pTarget->getHp() >= hp )
       {
         Logger::error( "Reaver action {} did no damage, target HP {}, hostile {}", id, hp, pReaver->isHostile( *pTarget ) );
@@ -769,7 +775,8 @@ namespace Sapphire::World::Tests
     Action::Action cone( pBoss, 556, 0 );
     cone.setTargetId( pBoss->getId() );
     cone.setPos( pBoss->getPos() );
-    if( !cone.init() || !cone.isAreaAttack() || cone.getCastTime() != 3200 || pBoss->getAutoAttackId() != 871 )
+    if( !cone.init() || !cone.isAreaAttack() || cone.getCastTime() != 3500 ||
+        cone.getDisplayedCastTime() != 3200 || pBoss->getAutoAttackId() != 871 )
     {
       Logger::error( "Denn 556 area={}, cast={} ms, auto-attack={}", cone.isAreaAttack(), cone.getCastTime(), pBoss->getAutoAttackId() );
       return false;
@@ -870,7 +877,7 @@ namespace Sapphire::World::Tests
     Action::Action blast( boss, 987, 0 );
     blast.setTargetId( boss->getId() );
     blast.setPos( boss->getPos() );
-    if( !blast.init() || !blast.isAreaAttack() || blast.getCastTime() != 4700 )
+    if( !blast.init() || !blast.isAreaAttack() || blast.getCastTime() != 5000 || blast.getDisplayedCastTime() != 4700 )
       return false;
     blast.buildActionResults();
     resolveActionResults();
@@ -890,6 +897,103 @@ namespace Sapphire::World::Tests
       Logger::error( "Drain Touch healed {} for {} HP lost", recovered, hp - target->getHp() );
       return false;
     }
+    return true;
+  }
+
+  static bool testMapDiscovery( InstanceContent& instance )
+  {
+    using namespace Network::Packets;
+    auto player = Entity::make_Player();
+    player->setId( 0x10000004 );
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 20 );
+    player->setCurrentExp( 0 );
+    player->setTerritoryId( instance.getGuId() );
+    player->setTerritoryTypeId( instance.getTerritoryTypeId() );
+    Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    FFXIVARR_PACKET_RAW request{};
+    const auto header = sizeof( FFXIVARR_IPC_HEADER );
+    request.data.resize( header + 16 );
+    request.data[ 2 ] = 0x94;
+    request.data[ 3 ] = 1;
+    // Complete floor one, visit floors two and three, then repeat the same section.
+    for( uint32_t layout : { 4148994u, 4148991u, 2789690u, 4143124u, 4143134u } )
+    {
+      std::memcpy( request.data.data() + header, &layout, sizeof( layout ) );
+      connection.newDiscoveryHandler( request, *player );
+    }
+    const auto& bits = player->getDiscoveryBitmask();
+    if( bits[ 26 ] != 0x86 || bits[ 27 ] != 0x10 || player->getCurrentExp() )
+      return false;
+
+    auto& mgr = Common::Service< Manager::PlayerMgr >::ref();
+    const auto rate = OfflineRules::get().explorationExp;
+    // Central Shroud has 13 sections. Pay the completion bonus exactly once.
+    for( int i = 1; i <= 13; ++i )
+    {
+      mgr.onDiscoverArea( *player, 4, i );
+      mgr.onDiscoverArea( *player, 4, i );
+      if( player->getCurrentExp() != i * OfflineRules::scale( 283, rate ) +
+          ( i == 13 ? OfflineRules::scale( 2830, rate ) : 0 ) )
+        return false;
+    }
+    auto saved = bits;
+    mgr.onDiscoverArea( *player, 2, 1 ); // no discovery slot
+    mgr.onDiscoverArea( *player, 4, 16 );
+    mgr.onDiscoverArea( *player, 4, 14 ); // outside the map mask
+    mgr.onDiscoverArea( *player, 212, 32 );
+    if( saved != bits )
+      return false;
+
+    player->setLevel( 53 );
+    player->setCurrentExp( 0 );
+    mgr.onDiscoverArea( *player, 212, 25 );
+    player->setLevel( 54 );
+    mgr.onDiscoverArea( *player, 214, 1 );
+    if( bits[ 367 ] != 2 || bits[ 372 ] != 2 || player->getCurrentExp() != 2 * OfflineRules::scale( 2810, rate ) )
+      return false;
+    Logger::info( "Map discovery passed across Copperbell floors, ARR field completion and captured level 53/54 rewards" );
+    return true;
+  }
+
+  static bool testCopperbellGrates( InstanceContent& instance )
+  {
+    // Follow the track out of Kottos's room, across both Errant Soul
+    // positions, then around the bend to the second lift.
+    auto nav = instance.getNaviProvider();
+    if( !nav )
+      return false;
+    CompanionNavigation crowd( nav );
+    Common::Vector3 pos{ 43.375f, -9.925f, -66.f };
+    if( !crowd.place( 0, pos, pos, pos ) )
+      return false;
+    const Common::Vector3 points[]{
+      { 44.57f, -9.96f, -30.38f }, { 48.80f, -9.96f, -28.94f },
+      { 56.f, -9.925f, -21.f }, { 58.f, -9.925f, -6.f }
+    };
+    uint64_t now = 100;
+    for( const auto& goal : points )
+    {
+      Common::Vector3 destination;
+      if( !nav->isPointReachable( pos, goal ) || !nav->isPointReachable( goal, pos ) ||
+          !crowd.walkTo( 0, goal, 6.f, destination ) )
+      {
+        Logger::error( "Copperbell grate path blocked at {}, {}", goal.x, goal.z );
+        return false;
+      }
+      for( int step = 0; step < 150 && Common::Util::distance( pos, goal ) > 0.8f; ++step )
+      {
+        crowd.update( now += 100, {} );
+        if( !crowd.sample( 0, pos ) || std::abs( pos.y - goal.y ) > 0.6f )
+          return false;
+      }
+      if( Common::Util::distance( pos, goal ) > 0.8f )
+      {
+        Logger::error( "Copperbell grate traversal stopped at {}, {}, {}", pos.x, pos.y, pos.z );
+        return false;
+      }
+    }
+    Logger::info( "Copperbell companion grate crossing and bidirectional enemy paths passed" );
     return true;
   }
 
@@ -998,6 +1102,13 @@ namespace Sapphire::World::Tests
     }
     else if( name == "copperbell" )
     {
+      if( !testMapDiscovery( instance ) || !testCopperbellGrates( instance ) )
+        return failed( __LINE__ );
+      // Crossing the fifteen-minute mark offline must not emit a vote result.
+      instance.updateState( now + 900001 );
+      if( instance.getVoteState() || ( instance.getOptionFlags() & 4 ) ||
+          instance.getState() != InstanceContentState::DutyInProgress )
+        return failed( __LINE__ );
       instance.updateSpawnPoints();
       for( auto layout : { 4023381u, 4023431u } )
       {
@@ -1166,6 +1277,16 @@ namespace Sapphire::World::Tests
             const auto expected = key == "Blastingdevice" ? 1 : key == "Blastingdevice_1" ? 3 : 7;
             if( instance.getDirectorVar( 0 ) != expected || instance.getDirectorVar( 2 ) )
               return failed( __LINE__ );
+            if( key == "Blastingdevice_2" )
+            {
+              // The party can reach the final room without pulling the Stonebreaker.
+              auto giant = instance.getEncounter( "Stonebreaker" )->getBNpc( 4023560 );
+              auto boss = instance.getEncounter( "Gyges" )->getBNpc( 2790304 );
+              if( !giant || !giant->isAlive() || !boss || !boss->isAlive() ||
+                  !gateMatches( "unknown_18", false ) || !gateMatches( "sgvf_w_lvd_b0118_2", false ) )
+                return failed( __LINE__ );
+              Logger::info( "Copperbell route to Gyges open with the Stonebreaker still alive" );
+            }
           }
           if( name == "copperbell" && key == "Tinykey" )
           {
@@ -1475,7 +1596,7 @@ namespace Sapphire::World::Tests
           {
             Action::Action buff( pNpc, 430, 0 );
             buff.setTargetId( pNpc->getId() );
-            if( !buff.init() || buff.getCastTime() != 1200 || pNpc->getAutoAttackId() != 870 ||
+            if( !buff.init() || buff.getCastTime() != 1500 || buff.getDisplayedCastTime() != 1200 || pNpc->getAutoAttackId() != 870 ||
                 pNpc->getMaxHp() != 4128 || monsterBaseExp( *pNpc ) != 770 )
               throw std::runtime_error( "Invalid Void Soulcounter" );
             // ActionIntegrityTask only resolves effects with a player in range.
@@ -1641,11 +1762,17 @@ namespace Sapphire::World::Tests
         {
           auto east = instance.getEObjByName( "unknown_3" );
           auto west = instance.getEObjByName( "unknown_4" );
-          auto startBreach = [ & ] {
+          SimulationClock::Scope clock( now );
+          auto startBreach = [ & ]( uint64_t elapsed ) {
             auto boss = pFight->getBNpc( 2790304 );
             pPlayer->setPos( boss->getPos(), false );
             boss->aggro( pPlayer );
             tick();
+            // Enter and run StateCombat before the scripted path takes over.
+            // Skipping the AI ticks hides the combat exit that clears enmity.
+            boss->update( now );
+            boss->update( now += 100 );
+            clock.advance( elapsed );
             boss->setHp( boss->getMaxHp() * 4 / 5 );
             tick();
             return boss;
@@ -1674,11 +1801,21 @@ namespace Sapphire::World::Tests
             }
             return true;
           };
-          auto boss = startBreach();
-          if( !pFight->getBNpc( 3445126 ) || boss->getCanSwapTarget() || !east->isCollisionEnabled() )
+          auto boss = startBreach( 12000 );
+          auto rock = pFight->getBNpc( 3445126 );
+          if( !rock || boss->getCanSwapTarget() || !east->isCollisionEnabled() ||
+              pFight->getBNpc( 2790304 ) != boss || boss->hateListGetHighest() != pPlayer ||
+              boss->getTargetId() != rock->getId() || pFight->isLocked() )
             return failed( __LINE__ );
-          if( !strikes( boss, east ) )
+          clock.advance( 3000 );
+          tick();
+          if( !pFight->isLocked() || !gateMatches( "sgvf_w_lvd_b0118_2", true ) ||
+              pFight->getBNpc( 2790304 ) != boss || boss->hateListGetHighest() != pPlayer )
             return failed( __LINE__ );
+          if( !strikes( boss, east ) || boss->getTargetId() != pPlayer->getId() ||
+              pFight->getBNpc( 2790304 ) != boss || !pFight->isLocked() )
+            return failed( __LINE__ );
+          Logger::info( "Gyges retained enmity through the 15-second seal and returned to his target after the breach" );
           auto servant = pFight->getBNpc( 3632936 );
           if( !servant || pFight->getBNpc( 3445126 ) || !boss->getCanSwapTarget() || east->isCollisionEnabled() ||
               east->getAnimation() != 8 || !west->isCollisionEnabled() || !pFight->getBNpc( 3445130 ) )
@@ -1703,9 +1840,11 @@ namespace Sapphire::World::Tests
             return failed( __LINE__ );
           pFight->setStatus( EncounterStatus::FAIL );
           tick();
-          if( !east->isCollisionEnabled() || east->getAnimation() != 1 || pFight->getBNpc( 3445130 ) )
+          if( !east->isCollisionEnabled() || east->getAnimation() != 1 || pFight->getBNpc( 3445130 ) ||
+              !gateMatches( "sgvf_w_lvd_b0118_2", false ) )
             return failed( __LINE__ );
-          if( !strikes( startBreach(), east ) || !strikes( pFight->getBNpc( 3632936 ), west ) )
+          auto retry = startBreach( 16000 );
+          if( !pFight->isLocked() || !strikes( retry, east ) || !strikes( pFight->getBNpc( 3632936 ), west ) )
             return failed( __LINE__ );
           if( west->isCollisionEnabled() || west->getAnimation() != 8 || !pFight->getBNpc( 3632936 ) )
             return failed( __LINE__ );
@@ -2101,6 +2240,91 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testCopperbellBossStarts( uint32_t condition )
+  {
+    using namespace Sapphire::World::Encounter;
+    struct Case
+    {
+      const char* command;
+      const char* key;
+      const char* wall;
+      uint32_t layout;
+      uint8_t sequence;
+      uint8_t firesand;
+    };
+    const Case cases[] = {
+      { "!boss 1", "Kottos", "sgvf_w_lvd_b0118", 4087098, 1, 0 },
+      { "!boss ire", "Ire", "sgvf_w_lvd_b0118_1", 2790250, 3, 1 },
+      { "!boss", "Gyges", "sgvf_w_lvd_b0118_2", 2790304, 7, 0 }
+    };
+    for( const auto& test : cases )
+    {
+      auto zone = Common::Service< Manager::TerritoryMgr >::ref().createInstanceContent( condition );
+      if( !zone )
+        return false;
+      auto& instance = *zone->getAsInstanceContent();
+      auto& dungeon = instance.getDungeon();
+      auto player = Entity::make_Player();
+      player->initInventory();
+      player->setId( 0x10000009 );
+      player->setClassJob( Common::ClassJob::Lancer );
+      player->setLevel( 20 );
+      player->setHp( 345 );
+      player->setTerritoryId( instance.getGuId() );
+      player->setTerritoryTypeId( instance.getTerritoryTypeId() );
+      player->setPos( instance.getEntrancePosition().first, false );
+      player->setIsLogin( false );
+      if( !instance.bindPlayer( player->getId(), 4 ) )
+        return false;
+      instance.pushActor( player );
+      instance.setState( InstanceContentState::DutyInProgress );
+      player->setLoadingComplete( true );
+      if( !OfflineParty::handleCommand( *player, "!boss list" ) ||
+          !OfflineParty::handleCommand( *player, "!boss 3 extra" ) || dungeon.getCheckpoint() ||
+          !dungeon.isCurrentObjective( "Tinykey" ) || !OfflineParty::handleCommand( *player, test.command ) )
+        return false;
+      auto now = Common::Util::getTimeMs();
+      dungeon.update( now );
+      auto fight = instance.getEncounter( test.key );
+      auto wall = instance.getEObjByName( test.wall );
+      auto boss = fight->getBNpc( test.layout );
+      if( !boss || !boss->isAlive() || fight->getStatus() != EncounterStatus::IDLE ||
+          !dungeon.getCheckpoint() || Common::Util::distance( player->getPos(), *dungeon.getCheckpoint() ) > 0.1f ||
+          Common::Util::distance( player->getPos(), wall->getPos() ) > 6.f || wall->isCollisionEnabled() ||
+          instance.getDirectorVar( 0 ) != test.sequence || instance.getDirectorVar( 2 ) != test.firesand ||
+          instance.getEncounter( "Gatekeepers" )->getBNpc( 4021731 ) )
+        return false;
+      OfflineParty::handleCommand( *player, "!boss 2" );
+      player->setPos( boss->getPos(), false );
+      instance.movePlayerToEntrance( *player );
+      if( Common::Util::distance( player->getPos(), wall->getPos() ) > 6.f || fight->getBNpc( test.layout ) != boss )
+        return false;
+      if( test.layout == 2790304 )
+      {
+        player->setPos( boss->getPos(), false );
+        boss->aggro( player );
+        dungeon.update( now += 100 );
+        boss->takeDamage( boss->getHp(), false );
+        dungeon.update( now += 100 );
+        if( instance.getState() != InstanceContentState::DutyFinished || instance.getEObjByName( "Exit" )->getPermissionInvisibility() )
+          return false;
+        bool reward = false;
+        for( const auto& coffer : dungeon.getCoffers( *player ) )
+        {
+          if( coffer.LayoutId == 2790310 )
+            reward = true;
+          else if( coffer.LayoutId != 4056806 ) // available on entry
+            return false;
+        }
+        if( !reward )
+          return false;
+      }
+      instance.removeActor( player );
+      Logger::info( "Copperbell {} boss test start and checkpoint passed", test.key );
+    }
+    return true;
+  }
+
   bool testEncounterInstances()
   {
     using namespace Sapphire::World::Encounter;
@@ -2115,6 +2339,11 @@ namespace Sapphire::World::Tests
           continue;
         if( auto pZone = mgr.createInstanceContent( id ) )
           pInstance = pZone->getAsInstanceContent();
+        if( contentId == 3 && !testCopperbellBossStarts( id ) )
+        {
+          Logger::error( "Copperbell boss start test failed" );
+          return false;
+        }
         break;
       }
       if( !pInstance )
@@ -2211,7 +2440,7 @@ namespace Sapphire::World::Tests
             !( helperSpawn.data().Flag & 8 ) || NpcSpawnPacket( *pBoss, *viewer ).data().ActiveType != 3 )
           return false;
         auto pNail = pEncounter->spawnParticipant( 4126281 );
-        if( !pNail || pNail->getMaxHp() != 100 || pNail != pEncounter->spawnParticipant( 4126281 ) )
+        if( !pNail || pNail->getMaxHp() != 600 || pNail != pEncounter->spawnParticipant( 4126281 ) )
           return false;
         pEncounter->start();
         if( !pEncounter->isPriorityTarget( *pNail ) || pEncounter->isPriorityTarget( *pBoss ) )
@@ -2260,11 +2489,64 @@ namespace Sapphire::World::Tests
             !pReplacement || pReplacement->getMaxHp() != 445 || pReplacement->getSubActorCount() != 19 ||
             helperIds.count( pReplacement->getId() ) )
           return false;
-        pEncounter->getBNpc( 4126276 )->setHp( 0 );
-        pEncounter->update( Common::Util::getTimeMs() );
-        if( pEncounter->getStatus() != EncounterStatus::SUCCESS || pEncounter->getBNpc( 4126284 ) )
+        // Leave the Nail alive. Isolate the deadline and Hellfire from melee attacks.
+        SimulationClock::Scope clock( Common::Util::getTimeMs() );
+        auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+        auto player = Entity::make_Player();
+        player->initInventory();
+        player->setId( 0x10000004 );
+        player->setClassJob( Common::ClassJob::Lancer );
+        player->setLevel( 20 );
+        player->setLookAt( Common::CharaLook::Tribe, 1 );
+        player->setTerritoryId( pInstance->getGuId() );
+        player->setTerritoryTypeId( pInstance->getTerritoryTypeId() );
+        player->setPos( { -10.f, 0.f, 0.f }, false );
+        player->setIsLogin( false );
+        equipAdventurer( *player, {} );
+        if( !pInstance->bindPlayer( player->getId() ) )
           return false;
-        Logger::info( "Required boss completion and supporting actor removal passed" );
+        pInstance->pushActor( player );
+        pInstance->setState( InstanceContentState::DutyInProgress );
+        pEncounter->onEnterRange( player );
+        auto retry = pEncounter->getBNpc( 4126276 );
+        retry->addInRangeActor( player );
+        player->addInRangeActor( retry );
+        retry->aggro( player );
+        retry->setHp( retry->getMaxHp() / 2 );
+        bool failed = false;
+        uint64_t spawned = 0;
+        for( unsigned i = 0; i < 550 && player->isAlive(); ++i )
+        {
+          clock.advance( 100 );
+          const auto tick = Common::Util::getTimeMs();
+          tasks.update( tick );
+          retry->Chara::update( tick );
+          pEncounter->update( tick );
+          if( auto nail = pEncounter->getBNpc( 4126281 ); nail && !spawned )
+          {
+            spawned = tick;
+            if( !pEncounter->isPriorityTarget( *nail ) || Common::Util::distance( nail->getPos(), Common::Vector3{} ) > 1.f )
+              return false;
+            retry->takeDamage( retry->getHp(), false );
+            if( !retry->isAlive() )
+              return false;
+          }
+          if( auto cast = retry->getCurrentAction(); cast && cast->getId() == 458 )
+            failed = spawned && tick >= spawned + 35000 && pInstance->getDirectorVar( 0 ) == 2;
+        }
+        if( !failed || player->isAlive() || pInstance->getState() == InstanceContentState::DutyFinished )
+        {
+          Logger::error( "Ifrit failed Nail test: timeout={}, player HP={}, director={}", failed, player->getHp(), pInstance->getDirectorVar( 0 ) );
+          return false;
+        }
+        pEncounter->setStatus( EncounterStatus::FAIL );
+        pEncounter->update( Common::Util::getTimeMs() );
+        auto fresh = pEncounter->getBNpc( 4126276 );
+        if( !fresh || fresh == retry || fresh->getHp() != 13884 || pInstance->getDirectorVar( 0 ) ||
+            pEncounter->getBNpc( 4126281 ) || !pEncounter->getBNpc( 4126284 ) )
+          return false;
+        pInstance->removeActor( player );
+        Logger::info( "Ifrit lethal Hellfire, no Nail bypass and clean reset passed" );
       }
       mgr.removeTerritoryInstance( pInstance->getGuId() );
     }

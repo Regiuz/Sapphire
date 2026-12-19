@@ -2316,15 +2316,16 @@ namespace Excel
   struct GatheringPoint
   {
     int32_t BaseId;
-    int32_t BonusCond;
-    int32_t BonusType;
     int32_t AreaId;
+    uint16_t BonusCond;
+    uint16_t BonusType;
     uint16_t BonusVal;
     uint16_t BonusPoint;
-    uint16_t PlaceNameId;
     uint8_t Type;
     uint8_t Count;
+    uint8_t padding[2];
   };
+  static_assert( sizeof( GatheringPoint ) == 20 );
 
   /* 264366 */
   struct GatheringPointBase

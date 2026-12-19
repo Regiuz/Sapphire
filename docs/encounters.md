@@ -27,6 +27,10 @@ Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per 
 
 ## Copperbell Mines
 
+Regenerate `w1d1` with the current `nav_export` if companions drop below the metal grates between Kottos and the second lift. The grates use model collision boxes. An older OBJ contains the rails but omits the deck. Export the zone again from the client and install the matching `.nav`, `.navmesh_cache` and `.ground` files together. A fresh duty instance loads the updated routes.
+
+The Copperbell route test walks a companion along the grates past the two Errant Soul spawns to the upper lift landing. It checks floor height along the route and tests enemy pathfinding in both directions.
+
 The [walkthrough](https://www.youtube.com/watch?v=hK1rXlflsdM) shows the first lift at 1:04, Kottos's waves at 4:34, a quencher attacking the cap at 10:17 and Gyges moving to the wall at 13:23. The 3.3 entry captures only cover the approach. Treat wave sizes, damage, HP and timers as estimates.
 
 * `route.json` pairs each lift platform with two landings. Each landing needs a gate, a call switch, a cabin lever and a center for boarding and height correction. Only the first descent advances the route.
@@ -35,7 +39,9 @@ The [walkthrough](https://www.youtube.com/watch?v=hK1rXlflsdM) shows the first l
 * Kottos uses `reuseDefeated` to replace cleared packs without duplicating live actors. Flambeaux use `selfDestruct` on action 337. Finishing the cast kills the caster before the wave checks for surviving enemies.
 * In Ire's device waves the first actor carries `DeviceCharge`. The remaining actors pursue it and companions prioritize the quenchers. The fuse starts the Self-destruct cast. An interruption postpones the blast.
 * Each device stage specifies a `fragments` layout and count per parent. The first stage replaces the original source. Each subsequent stage replaces pieces created by the previous stage. A blast checks the size and position of each surviving parent independently. Only the final pieces take normal damage.
+* The last blast opens the route to Gyges. The Stonebreaker (4023560) can be bypassed, so it starts alongside Gyges as an optional encounter. Requiring its death leaves the arena entrance sealed for parties that walk past it.
 * `Dungeon::updateGyges` manages the two breakable walls. The actor must get within striking distance. The two servant layouts can be reused after death. A wipe restores collision, removes the supporting actors and resets both walls.
+* Use `PreserveCombat` on both the initial wall approach and its fallback path. Normal combat exit clears enmity, which causes the encounter to reset when Gyges starts moving at 80% HP. The regression test runs the combat AI before that move, seals the arena at 15 seconds and checks that Gyges returns to his previous target.
 
 ## Territory timelines and waves
 

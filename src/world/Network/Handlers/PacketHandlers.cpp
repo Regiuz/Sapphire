@@ -340,7 +340,8 @@ void Sapphire::Network::GameConnection::newDiscoveryHandler( const Packets::FFXI
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
   auto& instanceObjectCache = Common::Service< InstanceObjectCache >::ref();
   auto pTeri = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
-  auto tInfo = pTeri->getTerritoryTypeInfo();
+  if( !pTeri )
+    return;
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcNewDiscovery >( inPacket );
   const auto layoutId = packet.data().LayoutId;
 
@@ -348,14 +349,17 @@ void Sapphire::Network::GameConnection::newDiscoveryHandler( const Packets::FFXI
 
   PlayerMgr::sendDebug( player, "Discovery ref pos id#{0}", layoutId );
 
-  if( !pRefInfo )
+  if( !pRefInfo || !pRefInfo->header.discoveryEnabled )
     return;
 
+  // Multi-floor duties share discovery bits but acknowledge the actual floor.
+  const auto& range = pRefInfo->header;
+  const auto mapId = range.mapEnabled && range.mapId ? range.mapId : pTeri->getTerritoryTypeInfo()->data().Map;
   auto discoveryPacket = makeZonePacket< FFXIVIpcDiscoveryReply >( player.getId() );
-  discoveryPacket->data().mapId = tInfo->data().Map;
-  discoveryPacket->data().mapPartId = pRefInfo->header.discoveryIndex;
+  discoveryPacket->data().mapId = mapId;
+  discoveryPacket->data().mapPartId = range.discoveryIndex;
   server().queueForPlayer( player.getCharacterId(), discoveryPacket );
-  playerMgr().onDiscoverArea( player, tInfo->data().Map, pRefInfo->header.discoveryIndex );
+  playerMgr().onDiscoverArea( player, mapId, range.discoveryIndex );
 
 }
 

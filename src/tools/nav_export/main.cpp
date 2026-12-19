@@ -150,6 +150,54 @@ std::string zoneNameToPath( const std::string& name )
   return path;
 }
 
+static void transformVertex( vec3& v, const vec3& scale, const vec3& rotation, const vec3& translation )
+{
+  v.x *= scale.x;
+  v.y *= scale.y;
+  v.z *= scale.z;
+  v = v * matrix4::rotateX( rotation.x );
+  v = v * matrix4::rotateY( rotation.y );
+  v = v * matrix4::rotateZ( rotation.z );
+  v.x += translation.x;
+  v.y += translation.y;
+  v.z += translation.z;
+}
+
+// Copperbell's grates use model collision boxes without separate PCB files.
+// Include the complete box so upright panels remain walls after rotation.
+static void exportGrate( const BGEntry& part, ExportedGroup& group )
+{
+  if( part.header.CollisionType != COLLISION_ATTRIBUTE_TYPE_Box || !part.header.CollisionConfig ||
+      part.collisionConfig.CollisionBoxShape != TriggerBoxShapeBox )
+    return;
+  if( part.modelFileName != "bg/ffxiv/wil_w1/dun/w1d1/bgparts/w1d1_a2_mesh1.mdl" &&
+      part.modelFileName != "bg/ffxiv/wil_w1/dun/w1d1/bgparts/w1d1_a2_mesh2.mdl" )
+    return;
+
+  const auto& box = part.collisionConfig;
+  const auto& local = box.CollisionBoxTransformation;
+  const auto& world = part.header.Transformation;
+  ExportedModel model;
+  model.name = part.modelFileName + "_" + std::to_string( part.header.InstanceID );
+  model.meshes.emplace_back();
+  auto& mesh = model.meshes.back();
+  for( unsigned i = 0; i < 8; ++i )
+  {
+    vec3 v( ( i & 1 ) ? box.AABBMaxX : box.AABBMinX,
+            ( i & 2 ) ? box.AABBMaxY : box.AABBMinY,
+            ( i & 4 ) ? box.AABBMaxZ : box.AABBMinZ );
+    transformVertex( v, local.Scale, local.Rotation, local.Translation );
+    transformVertex( v, world.Scale, world.Rotation, world.Translation );
+    mesh.verts.insert( mesh.verts.end(), { v.x, v.y, v.z } );
+  }
+  mesh.indices = {
+    2, 6, 7, 2, 7, 3,  0, 1, 5, 0, 5, 4,
+    0, 4, 6, 0, 6, 2,  1, 3, 7, 1, 7, 5,
+    0, 2, 3, 0, 3, 1,  4, 5, 7, 4, 7, 6
+  };
+  group.models.emplace( model.name, std::move( model ) );
+}
+
 int totalModels = 0;
 
 void buildModelEntry( std::shared_ptr< PCB_FILE > pPcbFile, ExportedGroup& exportedGroup,
@@ -181,33 +229,11 @@ void buildModelEntry( std::shared_ptr< PCB_FILE > pPcbFile, ExportedGroup& expor
     {
       if( pSgbEntry )
       {
-        v.x *= pSgbEntry->Transformation.Scale.x;
-        v.y *= pSgbEntry->Transformation.Scale.y;
-        v.z *= pSgbEntry->Transformation.Scale.z;
-
-        v = v * matrix4::rotateX( pSgbEntry->Transformation.Rotation.x );
-        v = v * matrix4::rotateY( pSgbEntry->Transformation.Rotation.y );
-        v = v * matrix4::rotateZ( pSgbEntry->Transformation.Rotation.z );
-
-        v.x += pSgbEntry->Transformation.Translation.x;
-        v.y += pSgbEntry->Transformation.Translation.y;
-        v.z += pSgbEntry->Transformation.Translation.z;
+        const auto& t = pSgbEntry->Transformation;
+        transformVertex( v, t.Scale, t.Rotation, t.Translation );
       }
-
       if( scale )
-      {
-        v.x *= scale->x;
-        v.y *= scale->y;
-        v.z *= scale->z;
-
-        v = v * matrix4::rotateX( rotation->x );
-        v = v * matrix4::rotateY( rotation->y );
-        v = v * matrix4::rotateZ( rotation->z );
-
-        v.x += translation->x;
-        v.y += translation->y;
-        v.z += translation->z;
-      }
+        transformVertex( v, *scale, *rotation, *translation );
     };
     int verts = 0;
     int indices = 0;
@@ -549,7 +575,10 @@ int main( int argc, char* argv[] )
                 auto pBgParts = static_cast< BGEntry * >( pEntry.get() );
                 fileName = pBgParts->collisionFileName;
                 if( pBgParts->collisionFileName.empty() )
+                {
+                  exportGrate( *pBgParts, exportedGroup );
                   continue;
+                }
                 pcbTransformModel( fileName,
                                    &pBgParts->header.Transformation.Scale,
                                    &pBgParts->header.Transformation.Rotation,

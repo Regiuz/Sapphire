@@ -6,6 +6,8 @@
 #include "Action/Action.h"
 #include "Action/ActionResult.h"
 #include "Action/ActionResultBuilder.h"
+#include "Action/NpcTiming.h"
+#include "Task/ActionIntegrityTask.h"
 #include "Action/CommonAction.h"
 #include "Script/ScriptMgr.h"
 #include "StatusEffect/StatusEffect.h"
@@ -39,6 +41,39 @@ namespace
 
 bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
 {
+  static_assert( Action::integrityDelayMs( true, 870 ) == 590 && Action::integrityDelayMs( true, 967 ) == 839 );
+  static_assert( Action::integrityDelayMs( true, 120 ) == 1068 && Action::integrityDelayMs( false, 120 ) == 300 );
+  static_assert( Action::integrityDelayMs( true, 556 ) == 300 );
+  {
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    const auto hp = player.getHp();
+    const auto previousEncounter = target.getBoundEncounterId();
+    auto hit = std::make_shared< Action::ActionResult >( target.getAsChara(), player.getAsChara() );
+    hit->damage( 1, Common::TypeDamageHp, 0 );
+    Action::ActionResultList results{ hit };
+    auto queue = [ & ] {
+      auto task = makeActionIntegrityTask( 1, target.getAsChara(), player.getAsChara(), results,
+                                           Action::integrityDelayMs( true, 870 ) );
+      tasks.queueTask( task );
+      tasks.update( task->getQueueTimeMs() );
+      return task->getQueueTimeMs();
+    };
+    target.setBoundEncounterId( 711 );
+    auto now = queue();
+    target.setBoundEncounterId( previousEncounter );
+    tasks.update( now + 590 );
+    if( player.getHp() != hp )
+      return false;
+    now = queue();
+    tasks.update( now + 589 );
+    if( player.getHp() != hp )
+      return false;
+    tasks.update( now + 590 );
+    if( player.getHp() + 1 != hp )
+      return false;
+    player.setHp( hp );
+    Logger::info( "NPC impact deadline and cancelled encounter hit passed" );
+  }
   const auto original = player.getClass();
   const auto level = player.getLevel();
   const auto changeJob = [ & ]( Common::ClassJob job ) {

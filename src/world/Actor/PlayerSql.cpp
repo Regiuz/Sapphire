@@ -128,9 +128,10 @@ bool Player::loadFromDb( uint64_t characterId )
                m_questCompleteFlags.begin() );
 
   auto questTracking = res->getBlobVector( "QuestTracking" );
-  m_questTracking.fill( -1 );
-  if( questTracking.size() == sizeof( m_questTracking ) )
-    std::memcpy( m_questTracking.data(), questTracking.data(), sizeof( m_questTracking ) );
+  m_questTracking = {};
+  auto& visible = m_questTracking.visible;
+  if( questTracking.size() == sizeof( visible ) )
+    std::memcpy( visible.data(), questTracking.data(), sizeof( visible ) );
 
   auto aetheryte = res->getBlobVector( "Aetheryte" );
   memcpy( reinterpret_cast< char* >( m_aetheryte.data() ), aetheryte.data(), aetheryte.size() );
@@ -259,8 +260,8 @@ bool Player::loadActiveQuests()
   }
 
   // Preserve deliberately untracked quests. Old saves can contain five copies of slot zero.
-  const auto tracked = m_questTracking;
-  m_questTracking.fill( -1 );
+  const auto tracked = m_questTracking.visible;
+  m_questTracking = {};
   for( const auto slot : tracked )
   {
     if( slot >= 0 && slot < static_cast< int16_t >( m_quests.size() ) )
@@ -529,8 +530,8 @@ void Player::updateDbChara() const
 
   stmt->setInt( 46, m_openingSequence );
 
-  std::vector< uint8_t > questTrackerVec( sizeof( m_questTracking ) );
-  std::memcpy( questTrackerVec.data(), m_questTracking.data(), sizeof( m_questTracking ) );
+  std::vector< uint8_t > questTrackerVec( sizeof( m_questTracking.visible ) );
+  std::memcpy( questTrackerVec.data(), m_questTracking.visible.data(), questTrackerVec.size() );
   stmt->setBinary( 47, questTrackerVec );
 
   stmt->setInt( 48, m_gc ); // DisplayFlags

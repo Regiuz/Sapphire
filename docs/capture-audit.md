@@ -4,6 +4,8 @@
 
 The numbered findings and CSV exports describe the checkout before the fixes below.
 
+The [19 December project-wide follow-up](capture-audit/project-followup.md) records the findings, changes and remaining client checks for transfer and event routing, journal updates, [NPC timing](capture-audit/npc-timing.csv), party positions, enmity and shops.
+
 [Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
 
 ## Remaining ARR priorities
@@ -12,6 +14,14 @@ The numbered findings and CSV exports describe the checkout before the fixes bel
 2. **Trace transfers and duty exits.** Compare same-zone warps, rejected party teleports and duty exits with the recordings. The login path now releases condition 37 on FINISH_LOADING even when SetLanguage already enabled actor visibility. In the guildhest and Tam-Tara exit clips, command 0x330 follows FINISH_LOADING. Its purpose is still unknown. Check the three MVPRequest examples independently of the exit acknowledgement.
 3. **Continue the guildhest chain.** All's Well that Ends in the Well and Flicking Sticks and Taking Names are the next unimplemented duties between Stinging Back and More than a Feeler. The roulette entry recording does not cover them. Get encounter data before setting their rewards.
 4. **Fill the remaining service gaps.** The wishlist recording covers a complete add, fetch, remove and empty fetch. Retainers and delivery require separate persistence and transaction work. Both are lower priority for offline progression.
+
+## Map discovery
+
+The July 3 capture `full_cap_00001_20160703152231.xml` contains 21 discovery replies (0x028C). Each of the eight field replies on maps 212 and 214 is immediately followed by GainExpMsg for 2,810 EXP and UpdateUiExp. The player crossed the 1,555,200 EXP threshold from level 53 to 54 between the two sets. The 13 dungeon replies on maps 227, 228 and 229 have no corresponding EXP award, including the final section. The server applies this behavior to other duties, including Copperbell.
+
+The field model uses 0.5% of the current level requirement per section and another 5% for completion, before the launcher's exploration multiplier. An [ARR player report at level 43](https://jp.finalfantasyxiv.com/lodestone/character/4853167/blog/600110) gives approximate amounts consistent with [these percentages](https://www.reddit.com/r/ffxiv/comments/d9rivy). The 2,810 and 28,100 ceilings are estimates based on the observed field rewards. The capture has no field completion or level 50–52 sample.
+
+Copperbell maps 34, 40 and 41 share discovery slot 13. Use the range's floor for the reply and mask, falling back to the territory map for ranges without a map override. Replaying a known section acknowledges it without awarding EXP. Existing character EXP and discovery bits are preserved.
 
 ## Implementation and verification
 
@@ -54,7 +64,11 @@ The offline route test exercises these mechanics with controlled movement, damag
 
 ### The Bowl of Embers
 
-The 20 helper creates in `df_bowl_of_embers` use layout 4126284, base 401, 445 HP, active type 1 and flag 8. The boss uses layout 4126276, active type 3 and 13,884 HP. These values now apply on spawn and reset. The Infernal Nail retains its previous HP. The recording shows twenty distinct helper actor IDs, zero parent IDs and clear visibility bytes. Sapphire allocates one server BNpc and nineteen independent client IDs for the same layout. Spawn, cast, interruption, result and deletion use the individual IDs. The eight outer plume positions come from the existing schedule. This entry clip does not show casts, so the visual effects, timing and order of emitter reuse still need a client check.
+The 20 helper creates in `df_bowl_of_embers` use layout 4126284, base 401, 445 HP, active type 1 and flag 8. The boss uses layout 4126276, active type 3 and 13,884 HP. These values now apply on spawn and reset. The recording shows twenty distinct helper actor IDs, zero parent IDs and clear visibility bytes. Sapphire allocates one server BNpc and nineteen independent client IDs for the same layout. Spawn, cast, interruption, result and deletion use the individual IDs. The eight outer plume positions come from the existing schedule. This entry clip does not show casts, so the visual effects, timing and order of emitter reuse still need a client check.
+
+The [ARR guide](https://ffxivguild.com/ff14-ifrit-boss-guide-primals/) describes a Nail at half health, a knockback with modest damage and much more dangerous floor attacks. The [normal trial guide](https://ffxiv.guide/arr/ifrit) describes the tank cleave, Eruption and the inner and outer plume patterns. The server uses an estimated 600 HP for the Nail and gives the party 35 seconds to break it. The attack potencies and rotation intervals also need a combat capture for exact tuning.
+
+A failed Nail must cause lethal Hellfire. The encounter test leaves it intact, tries to bypass it with lethal damage to Ifrit and checks the reset. The party test runs a level-20 Lancer with a Gladiator, Archer and Conjurer. The Lancer pursues Ifrit and dodges floor warnings, leaving the Nail to the companions. The test checks tank enmity, repeated Eruptions, Hellfire targets, both plume patterns and the exit. Script modules and the host share one party roster so the same actors appear in targeting and enmity checks.
 
 ### Early guildhests
 
@@ -67,6 +81,16 @@ The `df_guildhest_roulette.pcap` entry clip shows eight pairs of level 20 enemie
 The 3.3 login captures include a 160-byte guildleve list (`0x1E4`), a 200-byte completion bitmap (`0x1E6`) and a 16-byte allowance packet (`0x15A`). The allowance packet starts with the UTC refresh boundary in seconds followed by the balance byte. New characters had zeros for both values. The server persists all three payloads per character and regenerates allowances at each half-day boundary.
 
 The sampled logins had no active levequests. Sapphire sends the full 16-slot list after changes. A client run with a populated journal is still needed to verify active entries, difficulty and refresh behavior.
+
+The 19 December playtest reached three kills and returned from BattleLeve scene 2 with zero arguments. The 3.3 LeveDirector script only offers the timed return when its first argument equals `LEVE_RESULT_SUCCEED` (1). Its result notice also treats zero as a failure. Sapphire now uses 1 for success, 2 for retirement and 3 for timeout. The return choice is separate. A player can decline travel and still collect the reward.
+
+The server waits for director initialization before sending the two-argument start notice (`Notice2`, 16-byte body). A repeated sync refreshes the current objective and remaining time without replaying the opening. The notice size matches other two-argument notices in the captures. Check the leve title, level, timer, Anole Stalker counter and return prompt in the 3.3 client. The offline tests exercise the server state and the simulated scene response.
+
+For Leves of Bentbranch (65756), the 3.3 quest script has a gap between the introduction and journal help, and another between the success dialogue and the parent reward. The [walkthrough](https://youtu.be/nTMs9Q-27XM?t=36) shows the separate leve list and [reward transaction](https://youtu.be/nTMs9Q-27XM?t=198). Sapphire nests GuildleveAssignment scene 3 between quest scenes 1 and 2, and assignment scene 5 between quest scenes 3 and 4. Quest scene 7 is the reminder. Only a new acceptance spends an allowance. Saving completion before the parent item selection prevents a second leve payout on retry.
+
+The client row for 546 references BattleLeve 65608, pursuit rule 3. The first group consists of three level 8 Anole Stalkers (base 53, name 206). The pursuit script reads kills in AH and state/sequence in EH/EL. LeveDirector scene 2 provides the timed return. The server models the last Stalker's retreat, Frost Breath cadence, and bonus curve. The recorded +4 over-level fast clear gives 608 EXP and 188 gil before local multipliers. Further runs are needed to determine exact thresholds and rates.
+
+The login captures do not establish active director timing, notice IDs, the scene 5 reward argument and yield, or the on-screen icons and preview totals. Confirm these in a 3.3 client session. The tests simulate the offer, journal, pursuit, return and redemption exchanges.
 
 Tierney uses GuildleveAssignment 393217, scene 0. The 3.3 client requests a list on yield 0. The battlecraft response places the count in bits 7–15 of the first word, the reward seed in the second and pairs of leve IDs in subsequent words, high half first. Yield 1 carries the chosen ID. The server updates the journal and allowance balance before acknowledging the ID and success flag. These exchanges are based on the client interface and covered by simulated event tests. A live menu capture is still needed to confirm the presentation and reward preview.
 

@@ -6,6 +6,9 @@
 #include "OfflineRules.h"
 #include "Actor/CombatDamage.h"
 #include "Encounter/Encounter.h"
+#include "Territory/InstanceContent.h"
+#include "Script/ScriptMgr.h"
+#include "Navi/NaviProvider.h"
 #include "Action/ActionResult.h"
 #include <Manager/DebugCommandMgr.h>
 
@@ -30,6 +33,7 @@
 #include "OfflineRoster.h"
 #include "OfflineGear.h"
 #include <Service.h>
+#include <Random/RNGMgr.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 
@@ -117,6 +121,7 @@ namespace Sapphire::World
   public:
     using OfflineParty::refreshStats;
     static bool testAdventurerGear();
+    static bool testIfrit();
     static bool run( const Common::Vector3& start );
   };
 }// namespace Sapphire::World
@@ -139,6 +144,186 @@ void Tests::equipAdventurer( Entity::Player& player, const Equipment& items )
   player.calculateItemLevel();
   player.resetHp();
   player.resetMp();
+}
+
+bool OfflinePartyTest::testIfrit()
+{
+  SimulationClock::Scope clock( Common::Util::getTimeMs() );
+  auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
+  auto& players = Common::Service< Manager::PlayerMgr >::ref();
+  auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  auto& actions = Common::Service< Manager::ActionMgr >::ref();
+  InstanceContentPtr trial;
+  for( const auto& [ id, row ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
+    if( row->data().InstanceContentId == 20001 )
+    {
+      if( auto zone = mgr.createInstanceContent( id ) )
+        trial = zone->getAsInstanceContent();
+      break;
+    }
+  if( !trial )
+    return false;
+  auto fight = trial->getControllerEncounter();
+  auto boss = fight->getBNpc( 4126276 );
+  auto helper = fight->getBNpc( 4126284 );
+  auto owner = Entity::make_Player();
+  owner->setId( FIRST_COMPANION_ID - 2 );
+  owner->m_characterId = 127;
+  std::strcpy( owner->m_name, "Trial Lancer" );
+  owner->initInventory();
+  owner->setLookAt( Common::CharaLook::Race, 1 );
+  owner->setLookAt( Common::CharaLook::Tribe, 1 );
+  owner->setClassJob( Common::ClassJob::Lancer );
+  owner->setLevel( 20 );
+  owner->setTp( 1000 );
+  owner->setIsLogin( false );
+  owner->setConnected( true );
+  owner->setLoadingComplete( true );
+  auto zone = mgr.getTerritoryByTypeId( 148 );
+  owner->setTerritoryId( zone->getGuId() );
+  owner->setTerritoryTypeId( zone->getTerritoryTypeId() );
+  equipAdventurer( *owner, {} );
+  players.m_playerMapById[ owner->getId() ] = owner;
+  persist( partyFolder + "127.party", "1 5 6" );
+  update( *owner, Common::Util::getTimeMs() );
+  auto tank = find( FIRST_COMPANION_ID );
+  auto archer = find( FIRST_COMPANION_ID + 1 );
+  auto healer = find( FIRST_COMPANION_ID + 2 );
+  if( !tank || !archer || !healer || !beginDuty( *owner, 7 ) || !trial->bindPlayer( owner->getId(), 4 ) )
+  {
+    Logger::error( "Ifrit light party setup failed" );
+    return false;
+  }
+  owner->setTerritoryId( trial->getGuId() );
+  owner->setTerritoryTypeId( trial->getTerritoryTypeId() );
+  owner->setPos( boss->getPos() + Common::Vector3{ -3, 0, 0 }, false );
+  trial->pushActor( owner );
+  trial->setState( InstanceContentState::DutyInProgress );
+  fight->onEnterRange( owner );
+  bool nail = false, hellfire = false, inside = false, outside = false, tanked = false;
+  std::set< uint32_t > eruptions;
+  unsigned elapsed = 0;
+  World::Action::ActionPtr fire;
+  std::set< uint32_t > expected;
+  unsigned losses = 0;
+  for( ; elapsed < 300000 && trial->getState() == InstanceContentState::DutyInProgress; elapsed += 100 )
+  {
+    clock.advance( 100 );
+    const auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    if( auto nav = trial->getNaviProvider() )
+      nav->update( 0.1f );
+    auto spike = fight->getBNpc( 4126281 );
+    for( const auto& mob : { boss, helper, spike } )
+      if( mob && mob->isAlive() )
+      {
+        if( !owner->isInRangeSet( mob ) )
+        {
+          owner->addInRangeActor( mob );
+          mob->addInRangeActor( owner );
+        }
+        mob->update( now );
+      }
+    scripts.onInstanceUpdate( *trial, now );
+    if( auto action = boss->getCurrentAction(); action && action->getId() == 458 )
+    {
+      fire = action;
+      expected.clear();
+      for( const auto& player : { owner, tank, archer, healer } )
+        if( player->isAlive() )
+          expected.insert( player->getId() );
+    }
+    if( fire && boss->getCurrentAction() != fire )
+    {
+      std::set< uint32_t > hits;
+      for( const auto& hit : fire->getHitCharas() )
+        hits.insert( hit->getId() );
+      hellfire = trial->getDirectorVar( 0 ) == 1 && !expected.empty() && hits == expected;
+      Logger::info( "Ifrit Hellfire {} hits, HP {}/{}/{}/{}", hits.size(), owner->getHp(), tank->getHp(), archer->getHp(), healer->getHp() );
+      fire.reset();
+    }
+    if( trial->getState() == InstanceContentState::DutyFinished )
+      break;
+    if( elapsed == 2000 )
+    {
+      boss->aggro( owner );
+      owner->setTargetId( boss->getId() );
+      owner->setStance( Common::Active );
+      owner->setAutoattack( true );
+    }
+    // Walk into melee range and step out of floor warnings. Never warp to the boss.
+    const auto here = owner->getPos();
+    auto dest = boss->getPos();
+    const float reach = boss->getRadius() + 2.5f;
+    if( Common::Util::distance( here, dest ) <= reach )
+      dest = here;
+    auto unsafe = [&]( const Common::Vector3& point ) {
+      for( const auto& sub : helper->getSubActors() )
+        if( sub.pAction && sub.pAction->coversPosition( point ) )
+          return true;
+      return false;
+    };
+    if( unsafe( here ) )
+    {
+      float nearest = 100.f;
+      for( int x = -20; x <= 20; x += 2 )
+        for( int z = -20; z <= 20; z += 2 )
+        {
+          Common::Vector3 point{ float( x ), 0.f, float( z ) };
+          const float distance = Common::Util::distance( here, point );
+          if( distance < nearest && x * x + z * z <= 400 && !unsafe( point ) )
+          {
+            dest = point;
+            nearest = distance;
+          }
+        }
+    }
+    else if( unsafe( dest ) )
+      dest = here;
+    auto distance = Common::Util::distance( here, dest );
+    if( distance > 0.01f )
+      owner->setPos( here + ( dest - here ) * std::min( 1.f, 0.6f / distance ), false );
+    owner->Chara::update( now );
+    players.onUpdate( *owner, now );
+    // The Lancer keeps attacking Ifrit. Companions must handle the Nail themselves.
+    if( elapsed >= 2000 && elapsed % 2500 == 2000 && owner->isAlive() && boss->isAlive() &&
+        Common::Util::distance( owner->getPos(), boss->getPos() ) <= reach &&
+        boss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+    {
+      owner->face( boss->getPos() );
+      actions.handleTargetedAction( *owner, 75, boss->getId(), 0 );
+    }
+    nail |= spike && spike->isAlive();
+    tanked |= elapsed >= 15000 && boss->hateListGetHighest() == tank && boss->getTargetId() == tank->getId();
+    unsigned plumes = 0;
+    for( const auto& sub : helper->getSubActors() )
+      if( sub.pAction )
+      {
+        if( !nail && sub.pAction->getId() == 733 )
+          eruptions.insert( sub.pAction->getResultId() );
+        plumes += sub.pAction->getId() == 734;
+      }
+    inside |= plumes == 4;
+    outside |= plumes == 8;
+    if( !losses && ( !tank->isAlive() || !archer->isAlive() || !healer->isAlive() ) )
+    {
+      Logger::info( "Ifrit loss at {} boss {} HP {}/{}/{}/{}", elapsed, boss->getHp(), owner->getHp(), tank->getHp(), archer->getHp(), healer->getHp() );
+      ++losses;
+    }
+    if( !owner->isAlive() || fight->getBNpc( 4126276 ) != boss )
+      break;
+  }
+  const bool clear = trial->getState() == InstanceContentState::DutyFinished && trial->getEObjByName( "Exit" ) &&
+                     !fight->getBNpc( 4126284 ) && !fight->getBNpc( 4126281 );
+  Logger::info( "Ifrit trial {}ms clear={} tanked={} nail={} hellfire={} early eruptions={} inner={} outer={} HP={}/{}/{}/{}",
+    elapsed, clear, tanked, nail, hellfire, eruptions.size(), inside, outside,
+    owner->getHp(), tank->getHp(), archer->getHp(), healer->getHp() );
+  logout( *owner );
+  trial->removeActor( owner );
+  players.m_playerMapById.erase( owner->getId() );
+  mgr.removeTerritoryInstance( trial->getGuId() );
+  return clear && tanked && nail && hellfire && eruptions.size() >= 2 && inside && outside;
 }
 
 bool Tests::testParty( const Common::Vector3& start )
@@ -247,6 +432,12 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto original = partyFolder;
   partyFolder = "../../../build/party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
   fs::create_directories( partyFolder );
+  for( unsigned seed = 200010; seed < 200015; ++seed )
+  {
+    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+    if( !testIfrit() )
+      return false;
+  }
   if( !testAdventurerGear() )
   {
     Logger::error( "Visitor gear validation failed" );
@@ -1614,6 +1805,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       ranks.List[ 1 ].Id != healer->getId() || ranks.List[ 1 ].Value != 500 || ranks.List[ 2 ].Id != pOwner->getId() ||
       makeHateList( pOwner->getId(), nullptr )->data().Count )
     return false;
+  const auto ownerHate = static_cast< int32_t >( left->hateListGetValue( pOwner ) );
+  left->hateListUpdate( pOwner, -ownerHate );
+  const auto zero = makeHateList( pOwner->getId(), left.get() );
+  if( zero->data().Count != 3 || zero->data().List[ 2 ].Id != pOwner->getId() ||
+      zero->data().List[ 2 ].Value || left->hateListGetHighest() != mainTank )
+    return false;
+  left->hateListUpdate( pOwner, ownerHate );
   Logger::info( "Provoke and selected boss enmity ranking passed with a StayAlive boss and an add" );
   resolveHits();
   const auto mainLead = left->hateListGetValue( mainTank );

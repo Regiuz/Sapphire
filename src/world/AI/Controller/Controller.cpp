@@ -100,6 +100,10 @@ namespace Sapphire::World::AI::Controller
       pPathState->addTransition( std::make_shared< Fsm::Transition >( pCurrState, std::make_shared< Fsm::HateListHasEntriesCondition >() ) );
     }
 
+    // A scripted detour can suspend combat without running StateCombat::onExit,
+    // which clears hate, target and owner. Re-enter combat when the path ends.
+    if( ( flags & PathFlags::PreserveCombat ) && isCurrentState< Fsm::StateCombat >() )
+      pCurrState->setInitialised( false );
     m_stateMachine.setCurrentState( pPathState );
 
     m_path.reset();

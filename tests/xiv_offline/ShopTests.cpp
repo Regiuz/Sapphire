@@ -176,11 +176,38 @@ namespace Sapphire::World::Tests
         !shops.buyBackItem( *pPlayer, 0, 60, 1 ) || pPlayer->getCurrency( gil ) || !pPlayer->getSoldItems().empty() )
       return false;
 
+    // Two merchants with the same resale price. Opening shows the older fang
+    // first, then the partial buyback refresh shows the newer water first.
+    pPlayer->addCurrency( gil, 2475 );
+    if( !shops.purchaseGilShopItem( *pPlayer, 262461, 31, 5442, 99 ) ||
+        !shops.sellGilShopItem( *pPlayer, 262461, Common::Bag0, 1, 5442, 99 ) ||
+        !shops.sellGilShopItem( *pPlayer, 262462, Common::Bag0, 0, 5487, 99 ) )
+      return false;
+    auto reopened = shops.getGilShopList( *pPlayer, 262462 );
+    update = shops.getGilShopUpdate( *pPlayer, 262462, 2, 5487, 0 );
+    if( reopened.size() != 191 || reopened[ 31 ] != 5442 || reopened[ 47 ] != 5487 ||
+        reopened[ 36 ] != 262461 || reopened[ 52 ] != 262462 ||
+        update.size() != 179 || update[ 8 ] != 5487 || update[ 9 ] != 5442 || !open() )
+      return false;
+    reply( 40, { 0, 3, 0, 1, 1 } );
+    const auto& sales = pPlayer->getSoldItems();
+    if( !waitingFor( 40 ) || sales.size() != 2 || sales[ 1 ].quantity != 98 || sales.front().quantity != 99 )
+      return false;
+    reply( 40, { 0, 3, 0, 99, 1 } );
+    if( !waitingFor( 40 ) || sales.size() != 1 || sales.front().item->getId() != 5442 )
+      return false;
+    reply( 40, { 0, 3, 0, 98, 1 } );
+    reply( 40, { 1 } );
+    reply( 255, {} );
+    if( !sales.empty() || pPlayer->getCurrency( gil ) || pPlayer->getEventCount() || pPlayer->getConditions() != beforeShop )
+      return false;
+    Logger::info( "Cross-merchant buyback order on reopen and partial repurchase passed" );
+
     for( uint8_t i = 1; i <= 11; ++i )
       pPlayer->addSoldItem( { restored, i, 24, shop } );
     auto params = shops.getGilShopList( *pPlayer, 262226 );
-    if( pPlayer->getSoldItems().size() != 10 || params.size() != 173 || params[ 13 ] != 1824 || params[ 14 ] != 11 ||
-        params[ 15 ] != 24 || params[ 18 ] != shop || params[ 14 + 9 * 16 ] != 2 )
+    if( pPlayer->getSoldItems().size() != 10 || params.size() != 173 || params[ 13 ] != 1824 || params[ 14 ] != 2 ||
+        params[ 15 ] != 24 || params[ 18 ] != shop || params[ 14 + 9 * 16 ] != 11 )
       return false;
 
     Logger::info( "Bannock gil shop scenes, stock prices, cancellation and buyback layout passed" );

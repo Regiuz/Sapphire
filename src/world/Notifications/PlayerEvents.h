@@ -114,7 +114,8 @@ namespace Sapphire::World::Notifications
     {
       Added,
       Updated,
-      Removed
+      Removed,
+      Completed
     };
 
     Entity::Player& player;

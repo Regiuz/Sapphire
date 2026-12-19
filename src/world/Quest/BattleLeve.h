@@ -2,10 +2,18 @@
 
 #include <ForwardsZone.h>
 #include <string>
+#include <functional>
 
 namespace Sapphire::World::BattleLeve
 {
+  // LeveDirector.OnNotice and OnScene00002 share these wire values.
+  enum Result : uint32_t { Success = 1, Retired = 2, FailedTimer = 3 };
+
   void sendJournal( Entity::Player& player );
+  bool syncDirector( Entity::Player& player );
+  using ContinueQuest = std::function< void( Entity::Player& ) >;
+  void offerBentbranch( Entity::Player& player, ContinueQuest next );
+  void redeemBentbranch( Entity::Player& player, ContinueQuest next );
   void onQuestChanged( Entity::Player& player, uint16_t questId, bool finished );
   void handleJournal( Entity::Player& player, uint32_t command, uint32_t id, uint32_t difficulty );
   bool showTrialGuide( Entity::Player& player );

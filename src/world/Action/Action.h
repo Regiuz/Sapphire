@@ -58,6 +58,7 @@ namespace Sapphire::World::Action
     void setInterrupted( Common::ActionInterruptType type );
 
     uint32_t getCastTime() const;
+    uint32_t getDisplayedCastTime() const;
     void setCastTime( uint32_t castTime );
 
     uint32_t getAdditionalData() const;

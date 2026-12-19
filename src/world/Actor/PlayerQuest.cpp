@@ -32,7 +32,7 @@ void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
     return;
 
   if( active )
-    removeQuest( questId );
+    removeQuest( questId, true );
   updateQuestsCompleted( questId );
   questMgr.onCompleteQuest( *this, questId );
   Common::Service< WorldServer >::ref().playerEvents().questCompleted.publish( { *this, questId } );
@@ -45,7 +45,7 @@ void Player::unfinishQuest( uint16_t questId )
   questMgr.sendQuestsInfo( *this );
 }
 
-void Player::removeQuest( uint16_t questId )
+void Player::removeQuest( uint16_t questId, bool completing )
 {
   int8_t idx = getQuestIndex( questId );
 
@@ -60,17 +60,14 @@ void Player::removeQuest( uint16_t questId )
   deleteDbQuest( questId );
 
   Common::Service< WorldServer >::ref().playerEvents().activeQuestChanged.publish(
-    { *this, questId, static_cast< uint8_t >( idx ), Notifications::ActiveQuestChanged::Kind::Removed } );
+    { *this, questId, static_cast< uint8_t >( idx ), completing ? Notifications::ActiveQuestChanged::Kind::Completed
+                                                            : Notifications::ActiveQuestChanged::Kind::Removed } );
 
 }
 
 void Player::removeQuestTracking( int8_t idx )
 {
-  for( int32_t ii = 0; ii < 5; ii++ )
-  {
-    if( m_questTracking[ ii ] == idx )
-      m_questTracking[ ii ] = -1;
-  }
+  m_questTracking.remove( idx );
 }
 
 bool Player::hasQuest( uint32_t questId )
@@ -159,18 +156,8 @@ int8_t Player::getFreeQuestSlot()
 
 void Player::addQuestTracking( uint8_t idx )
 {
-  if( idx >= m_quests.size() || !m_quests[ idx ].getId() ||
-      std::find( m_questTracking.begin(), m_questTracking.end(), idx ) != m_questTracking.end() )
-    return;
-
-  for( size_t ii = 0; ii < m_questTracking.size(); ++ii )
-  {
-    if( m_questTracking[ ii ] == -1 )
-    {
-      m_questTracking[ ii ] = idx;
-      break;
-    }
-  }
+  if( idx < m_quests.size() && m_quests[ idx ].getId() )
+    m_questTracking.add( idx );
 }
 
 void Player::updateQuestsCompleted( uint32_t questId )
@@ -242,7 +229,7 @@ int16_t Player::getQuestTracking( uint8_t index ) const
   if( index >= 5 )
     return -1;
   
-  return m_questTracking[ index ];
+  return m_questTracking.visible[ index ];
 }
 
 Player::QuestComplete& Player::getQuestCompleteFlags()

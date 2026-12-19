@@ -11,6 +11,7 @@
 #include "ContentFinder/DutyProgress.h"
 #include "Quest/Quest.h"
 #include "Quest/LeveJournal.h"
+#include "Quest/QuestTracker.h"
 #include "Event/EventHandler.h"
 
 #include <map>
@@ -122,7 +123,7 @@ namespace Sapphire::Entity
     void unfinishQuest( uint16_t questId );
 
     /*! remove a given quest */
-    void removeQuest( uint16_t questId );
+    void removeQuest( uint16_t questId, bool completing = false );
 
     bool isQuestCompleted( uint32_t questId );
 
@@ -625,6 +626,15 @@ namespace Sapphire::Entity
     //////////////////////////////////////////////////////////////////////////////////////////////////////
     void initHateSlotQueue();
 
+    // The target ranking uses absolute enmity. The attacker list uses percentages.
+    struct EnmityDisplay
+    {
+      uint32_t target = 0;
+      std::vector< std::pair< uint32_t, uint32_t > > ranking;
+      std::vector< std::pair< uint32_t, uint8_t > > attackers;
+    };
+    EnmityDisplay& enmityDisplay() { return m_enmityDisplay; }
+
     void hateListAdd( const BNpc& bnpc );
     void hateListRemove( const BNpc& bnpc );
 
@@ -940,9 +950,10 @@ namespace Sapphire::Entity
 
     std::queue< uint8_t > m_freeHateSlotQueue; // queue with "hate slots" free to be assigned
     std::map< uint32_t, uint8_t > m_actorIdTohateSlotMap;
+    EnmityDisplay m_enmityDisplay;
 
     std::array< World::Quest, 30 > m_quests;
-    std::array< int16_t, 5 > m_questTracking{};
+    World::QuestTracker m_questTracking;
 
 
     uint8_t m_gmRank{};

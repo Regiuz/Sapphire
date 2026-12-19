@@ -67,7 +67,8 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
   auto questUpdatePacket = makeZonePacket< FFXIVIpcQuest >( player.getId() );
   auto& data = questUpdatePacket->data();
   data.index = event.slot;
-  if( event.kind == Notifications::ActiveQuestChanged::Kind::Removed )
+  using Kind = Notifications::ActiveQuestChanged::Kind;
+  if( event.kind == Kind::Removed || event.kind == Kind::Completed )
   {
     clearEnemies( player.getId(), event.questId );
     data.questInfo.c.questId = 0;
@@ -77,8 +78,12 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
     data.questInfo = player.getQuestByIndex( event.slot ).getQuestData();
 
   server.queueForPlayer( player.getCharacterId(), questUpdatePacket );
+  // Completion sends the flag before refreshing tracking. Abandon has no flag.
+  if( event.kind == Kind::Completed )
+    return;
+  if( event.kind != Kind::Updated )
+    sendQuestTracker( player );
   BattleLeve::onQuestChanged( player, event.questId, false );
-  sendQuestTracker( player );
 }
 
 void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
@@ -89,6 +94,7 @@ void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
   questFinishPacket->data().flag1 = 1;
   questFinishPacket->data().flag2 = 1;
   server.queueForPlayer( player.getCharacterId(), questFinishPacket );
+  sendQuestTracker( player );
   BattleLeve::onQuestChanged( player, questId, true );
 }
 

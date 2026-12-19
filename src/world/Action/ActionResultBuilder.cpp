@@ -23,6 +23,7 @@
 
 #include <Manager/TaskMgr.h>
 #include <Task/ActionIntegrityTask.h>
+#include "NpcTiming.h"
 
 using namespace Sapphire;
 using namespace Sapphire::World::Action;
@@ -218,8 +219,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
 {
   auto targetCount = targetList.size();
   auto& taskMgr = Common::Service< World::Manager::TaskMgr >::ref();
-  auto& teriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
-  auto zone = teriMgr.getTerritoryByGuId( m_sourceChara->getTerritoryId() );
+  const auto delay = integrityDelayMs( m_sourceChara->isBattleNpc(), m_actionId );
 
   // need to get actionData
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -245,7 +245,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
     {
       auto& [ actor, actorResultList ] = *it;
       if( actor )
-        taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, actor, actorResultList, 300 ) );
+        taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, m_sourceChara, actor, actorResultList, delay ) );
 
       for( auto& result : actorResultList )
       {
@@ -270,7 +270,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
     for( auto& [ actor, actorResultList ] : m_actorResultsMap )
     {
       if( actor )
-        taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, actor, actorResultList, 300 ) );
+        taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, m_sourceChara, actor, actorResultList, delay ) );
 
       for( auto& result : actorResultList )
       {

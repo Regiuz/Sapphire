@@ -276,8 +276,9 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
     case InstanceContentState::DutyInProgress:
     {
-      // remove 15min timelock to kick & abandon
-      if( ( m_instanceCommenceTime + 900000 < tickCount ) && !getVoteState() )
+      // Offline companions cannot vote. The 3.3 client displays an abandon
+      // vote result if it receives this update without an active ballot.
+      if( !getVoteState() && m_instanceCommenceTime + 900000 < tickCount && !Common::isOfflineSession() )
         setVoteState( true );
 
       if( getExpireValue() == 0 )
@@ -411,10 +412,10 @@ void Sapphire::InstanceContent::onEventHandlerOrder( Entity::Player& player, uin
         }
         break;
       }
+      case 0x40000001: // 3.3 cutscene notification. Scene return advances the script.
       case EventHandlerOrderId::LuaOnStartCutscene:
       {
-        Logger::debug( "[{0}] InstanceContent::onEventHandlerOrder: LuaOnStartCutscene {1:X}.",
-                       player.getId(), arg1 );
+        Logger::debug( "[{}] Instance {:#x} cutscene order {:#x}, argument {}", player.getId(), arg0, arg1, arg2 );
 
         break;
       }
@@ -433,7 +434,7 @@ void Sapphire::InstanceContent::onEventHandlerOrder( Entity::Player& player, uin
       default:
       {
         Logger::error( "[{0}] InstanceContent::onEventHandlerOrder: Unknown order {1:X}.",
-                       player.getId(), arg0 );
+                       player.getId(), arg1 );
         break;
       }
     }

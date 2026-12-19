@@ -13,6 +13,7 @@
 
 #include <Network/CommonActorControl.h>
 #include <Network/PacketWrappers/ActorControlSelfPacket.h>
+#include <Network/PacketWrappers/WarpPacket.h>
 #include <Network/PacketWrappers/ActorControlPacket.h>
 #include <Network/Util/PacketUtil.h>
 
@@ -97,7 +98,8 @@ void WarpMgr::requestWarp( Entity::Player& player, Common::WarpType warpType, Co
   m_entityIdToWarpInfoMap[ player.getId() ] = { 0, warpType, targetPos, targetRot };
 
   // Only the moving client enters the loading state. Observers receive the visual effect.
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), WarpStart, warpType, warpType, 0, player.getTerritoryTypeId(), 1 );
+  Common::Service< WorldServer >::ref().queueForPlayer( player.getCharacterId(),
+    makeWarpStart( player.getId(), warpType, player.getTerritoryTypeId() ) );
   Network::Util::Packet::sendActorControl( player.getInRangePlayerIds(), player.getId(), ActorDespawnEffect, warpType, player.getTerritoryTypeId() );
 
   auto& taskMgr = Common::Service< TaskMgr >::ref();
@@ -140,7 +142,7 @@ void WarpMgr::finishWarp( Entity::Player& player )
       break;
   }
 
-  auto warpFinishAnim = warpType - 1;
+  const auto warpFinishAnim = arrivalAnimation( warpType );
 
   if( !player.getGmInvis() )
     Network::Util::Packet::sendActorControlSelf( player.getInRangePlayerIds(), player.getId(), Appear, warpFinishAnim, raiseAnim );
@@ -212,7 +214,11 @@ void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteI
 
   WarpType warpType = WarpType::WARP_TYPE_NORMAL;
   // TODO: should teleport type be a separate enum?
-  if( teleportType == 1 || teleportType == 2 ) // teleport
+  if( teleportType == 2 ) // aethernet
+  {
+    warpType = WarpType::WARP_TYPE_TOWN_TRANSLATE;
+  }
+  else if( teleportType == 1 ) // teleport
   {
     warpType = WarpType::WARP_TYPE_TELEPO;
   }

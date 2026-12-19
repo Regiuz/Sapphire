@@ -55,6 +55,17 @@
               "id": 1,
               "startTime": 0,
               "type": "bNpcFlags"
+            },
+            {
+              "data": {
+                "idx": 0,
+                "opc": "set",
+                "val": 0
+              },
+              "description": "",
+              "id": 2,
+              "startTime": 0,
+              "type": "directorVar"
             }
           ],
           "onExit": [],
@@ -135,21 +146,6 @@
               "name": "Schedule 1",
               "timepoints": [
                 {
-                  "id": 1,
-                  "type": "mechanic",
-                  "startTime": 0,
-                  "description": "Arm test mechanic",
-                  "data": {
-                    "instance": "ifritTest",
-                    "function": "arm",
-                    "args": {
-                      "actor": "Ifrit",
-                      "intervalMs": 1000,
-                      "maxUpdates": 3
-                    }
-                  }
-                },
-                {
                   "data": {
                     "actionId": 453,
                     "selectorIndex": 0,
@@ -157,7 +153,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 2,
@@ -187,7 +184,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 4,
@@ -202,14 +200,16 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 5,
                   "startTime": 24000,
                   "type": "castAction"
                 }
-              ]
+              ],
+              "loopIntervalMs": 32000
             }
           ],
           "triggers": [
@@ -224,8 +224,8 @@
               "enabled": true,
               "id": 2,
               "paramData": {
-                "hpMax": 71,
-                "hpMin": 49,
+                "hpMax": 70,
+                "hpMin": 51,
                 "sourceActor": "Ifrit"
               }
             },
@@ -240,7 +240,7 @@
               "enabled": true,
               "id": 15,
               "paramData": {
-                "hpMax": 51,
+                "hpMax": 50,
                 "hpMin": 0,
                 "sourceActor": "Ifrit"
               }
@@ -300,7 +300,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 2,
@@ -369,7 +370,7 @@
               "enabled": true,
               "id": 16,
               "paramData": {
-                "hpMax": 51,
+                "hpMax": 50,
                 "hpMin": 0,
                 "sourceActor": "Ifrit"
               }
@@ -410,6 +411,18 @@
               "id": 1,
               "startTime": 0,
               "type": "battleTalk"
+            },
+            {
+              "data": {
+                "flags": 272,
+                "flagsMask": 4294967295,
+                "invulnType": 2,
+                "targetActor": ""
+              },
+              "description": "Prevent a lethal hit from bypassing the Infernal Nail",
+              "id": 2,
+              "startTime": 0,
+              "type": "bNpcFlags"
             }
           ],
           "onExit": [
@@ -439,7 +452,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 2,
@@ -469,7 +483,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 4,
@@ -484,14 +499,16 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 5,
                   "startTime": 24000,
                   "type": "castAction"
                 }
-              ]
+              ],
+              "loopIntervalMs": 32000
             },
             {
               "description": "",
@@ -504,16 +521,12 @@
                   "data": {
                     "flags": 339,
                     "flagsMask": 4294967295,
-                    "hateSource": {
-                      "hateType": "<to-be-defined>",
-                      "source": "<to-de-befined>"
-                    },
                     "invulnType": null,
                     "spawnActor": "Infernal Nail"
                   },
                   "description": "",
                   "id": 6,
-                  "startTime": 5000,
+                  "startTime": 0,
                   "type": "bNpcSpawn"
                 },
                 {
@@ -526,7 +539,7 @@
                   },
                   "description": "",
                   "id": 8,
-                  "startTime": 40000,
+                  "startTime": 35000,
                   "type": "setTrigger"
                 }
               ]
@@ -877,7 +890,8 @@
                     "snapshot": false,
                     "snapshotTime": 0,
                     "sourceActor": "Ifrit",
-                    "targetType": "target"
+                    "targetType": "self",
+                    "faceHighestEnmity": true
                   },
                   "description": "Incinerate",
                   "id": 1,
@@ -1021,7 +1035,7 @@
       "completionRole": "required"
     },
     {
-      "hp": 100,
+      "hp": 600,
       "id": 2,
       "initialPhaseId": 1,
       "layoutId": 4126281,
@@ -1163,6 +1177,19 @@
                   "id": 2,
                   "startTime": 100,
                   "type": "castAction"
+                },
+                {
+                  "data": {
+                    "enabled": true,
+                    "targetActor": "Ifrit (LID 4126284)",
+                    "targetPhaseId": 2,
+                    "triggerId": 15,
+                    "triggerStr": "Listen for the next Eruption once this cast has finished"
+                  },
+                  "description": "",
+                  "id": 3,
+                  "startTime": 3500,
+                  "type": "setTrigger"
                 }
               ]
             }
@@ -1180,6 +1207,21 @@
               "id": 14,
               "paramData": {
                 "actionId": 456,
+                "sourceActor": "Ifrit"
+              }
+            },
+            {
+              "action": {
+                "phaseId": 2,
+                "timepoint": null,
+                "type": "transitionPhase"
+              },
+              "condition": "getAction",
+              "description": "",
+              "enabled": false,
+              "id": 15,
+              "paramData": {
+                "actionId": 455,
                 "sourceActor": "Ifrit"
               }
             }
@@ -1348,7 +1390,7 @@
                   },
                   "description": "",
                   "id": 25,
-                  "startTime": 8000,
+                  "startTime": 3500,
                   "type": "setTrigger"
                 }
               ]
@@ -1804,7 +1846,5 @@
       "name": "Eruption"
     }
   ],
-  "mechanics": {
-    "ifritTest": "TimelineMechanicPoc"
-  }
+  "mechanics": {}
 }

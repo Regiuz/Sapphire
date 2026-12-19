@@ -11,8 +11,10 @@
 #include <Service.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Util/UtilMath.h>
+#include <xiv_offline/OfflineMode.h>
 #include <xiv_offline/OfflineParty.h>
 
+#include <algorithm>
 #include <array>
 
 namespace Sapphire::World
@@ -365,6 +367,80 @@ namespace Sapphire::World
     }
   }
 
+  std::string Dungeon::startBossTest( Entity::Player& player, const std::string& choice )
+  {
+    if( !Common::isOfflineSession() || m_instance.getInstanceContentId() != 3 )
+      return "Boss testing is available in offline Copperbell Mines.";
+
+    struct Start
+    {
+      const char* key;
+      Common::Vector3 position;
+      float rotation;
+      uint8_t firesand;
+    };
+    static const Start starts[] = {
+      { "Kottos", { 43.f, -9.7f, -123.f }, 0.f, 0 },
+      { "Ire", { 35.f, -38.f, 83.f }, 0.f, 1 },
+      { "Gyges", { -93.f, -57.8f, 58.f }, -3.14f, 0 }
+    };
+    const Start* start = nullptr;
+    if( choice == "1" || choice == "kottos" )
+      start = &starts[ 0 ];
+    else if( choice == "2" || choice == "ire" )
+      start = &starts[ 1 ];
+    else if( choice.empty() || choice == "3" || choice == "gyges" )
+      start = &starts[ 2 ];
+    else
+      return "Use !boss 1 for Kottos, !boss 2 for Ichorous Ire or !boss for Gyges.";
+
+    if( m_step || !m_used.empty() || !m_instance.isPlayerBound( player.getId() ) ||
+        player.getTerritoryId() != m_instance.getGuId() || m_instance.getInstancePlayerCount() != 1 )
+      return "Use !boss at the start of a fresh Copperbell run.";
+    if( m_instance.getState() != InstanceContentState::DutyInProgress || !player.isLoadingComplete() ||
+        !player.isAlive() || player.isInCombat() || player.hasAction() || player.isOccupiedByEvent() ||
+        player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
+      return "Wait until the duty starts and you are out of combat before using !boss.";
+    for( const auto& key : m_optional )
+      if( m_instance.getEncounter( key )->getStatus() != Encounter::EncounterStatus::IDLE )
+        return "Use !boss before pulling the first group.";
+
+    const auto target = std::find_if( m_steps.begin(), m_steps.end(), [ & ]( const Step& step ) {
+      return step.encounters.size() == 1 && step.encounters.front() == start->key;
+    } );
+    if( target == m_steps.end() )
+      return "The selected encounter is missing from this duty.";
+
+    // Skip route steps without firing kill callbacks or unlocking skipped coffers.
+    for( const auto& key : m_optional )
+    {
+      auto fight = m_instance.getEncounter( key );
+      fight->removePlayers();
+      fight->removeBNpcs( true );
+    }
+    m_optional.clear();
+    for( auto it = m_steps.begin(); it != target; ++it )
+    {
+      for( const auto& name : it->objects )
+        if( auto object = m_instance.getEObjByName( name ) )
+          object->setHidden( true );
+      for( const auto& gate : it->open )
+        openGate( gate );
+      if( it->sequence )
+        m_instance.setVar( 0, *it->sequence );
+    }
+    // The first pinch for the last blast is normally collected before Ire.
+    m_instance.setVar( 2, start->firesand );
+    m_step = target - m_steps.begin();
+    m_checkpoint = start->position;
+    m_instance.getEObjByName( "Shortcut" )->setHidden( false );
+    beginStep();
+    player.setRot( start->rotation );
+    player.setPos( start->position, true, true );
+    OfflineParty::resetDuty( player );
+    return std::string( "Boss test started at " ) + start->key + ". Wipes return here. Normal rewards and duty credit apply.";
+  }
+
   void Dungeon::updateGyges( uint64_t now )
   {
     auto fight = m_instance.getEncounter( "Gyges" );
@@ -408,6 +484,11 @@ namespace Sapphire::World
         rock = fight->spawnParticipant( layout );
       if( !rock )
         return;
+      using PathFlags = AI::Controller::Controller::PathFlags;
+      auto approachWall = [ & ]( PathFlags mode ) {
+        if( auto controller = actor->getController() )
+          controller->pathTo( approach, 1.f, static_cast< PathFlags >( mode | PathFlags::PreserveCombat ) );
+      };
       auto& due = m_breach.nextStrike[ actor->getId() ];
       if( !due )
       {
@@ -419,8 +500,7 @@ namespace Sapphire::World
         actor->setTargetId( rock->getId() );
         actor->setFlag( Entity::AutoAttackDisabled );
         actor->removeFlag( Entity::NoRoam );
-        if( auto controller = actor->getController() )
-          controller->pathTo( approach, 1.f, AI::Controller::Controller::IgnoreActorCollision );
+        approachWall( PathFlags::IgnoreActorCollision );
         // A servant has to cross the entire arena before it can hit the far wall.
         due = now + 18000;
         return;
@@ -434,7 +514,7 @@ namespace Sapphire::World
         {
           if( !controller->getPath().m_active || now >= due )
           {
-            controller->pathTo( approach, 1.f, AI::Controller::Controller::IgnoreNavmesh );
+            approachWall( PathFlags::IgnoreNavmesh );
             due = now + 18000;
           }
           return;

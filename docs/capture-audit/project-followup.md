@@ -1,0 +1,92 @@
+# Project-wide follow-up on the 3.3 captures
+
+19 December 2026 · [Original audit](../capture-audit.md) · [NPC timing data](npc-timing.csv) · [Packet inventory](packets.csv)
+
+## Implementation status
+
+The numbered findings below describe the code **before** the changes. The regression tests exercise the offline server. Client display and playback still need a live check.
+
+| Area | Changes and evidence | Remaining checks |
+| --- | --- | --- |
+| Event orders | Sapphire answers the recorded shared duty and guildhest orders separately from director initialization. The 3.3 GatheringPoint row is 20 bytes. Its count byte matched all 387 gathering replies, including the five four-attempt nodes. | Check join in progress, scene skips and repeated mining requests in the client. |
+| Transfers | WarpStart uses territory types. Internal routing retains the instance GUID. In all 15 MoveTerritory samples the tagged territory and zone fields matched the subsequent InitZone. The packet now uses separate 16-bit territory, zone and world fields. Town transfers and ordinary teleports use distinct modes. | The exit rule is inferred. Early duty and failed battle exits use zero. Completed quest battles use the tagged destination seen in 11 samples. One other quest exit used zero and a later duty used a tagged destination. |
+| Journal | Completion queues slot clear, completion flag and tracking in order. Progress avoids extra tracker updates. A sixth acceptance displaces the oldest visible entry and removing a visible quest restores the most recently displaced one. Notices and resumes use the smallest fitting packet. | The replacement policy follows one clip. The existing save stores the five visible slots. Displaced entries are remembered only until logout. |
+| Combat | NPC casts longer than 300 ms advertise 300 ms less than their server duration. For the 30 NPC actions with at least 30 result/integrity pairs, [NpcTiming.h](../../src/world/Action/NpcTiming.h) uses the rounded median. Other actions retain 300 ms. NPC hits check zone and encounter bindings at resolution. | The delay affects HP and status changes. Packet timing provides an estimate of the impact time. Check movement, interruption and wipe recovery in combat. |
+| Party | Positions refresh every five seconds in party order for the same instance. Rankings include existing zero-enmity entries. Rankings and attacker percentages refresh independently, including clears. | Verify map markers on moving floors and enmity display during target changes. |
+| Merchants | Opening records are oldest first. Sale and buyback updates are newest first. The server interprets the requested index using the last list sent. Tests use bat fangs and distilled water from different merchants. | The buyback index interpretation needs a live repurchase. Word 38 remains unassigned. |
+
+No loading gate was added for `0x330`. Journal command `0x2BF`, party teleport invitations and the unidentified zone initialization controls still need controlled recordings.
+
+## 1. Route event orders by handler and operation
+
+[PacketCommandHandler.cpp](../../src/world/Network/Handlers/PacketCommandHandler.cpp) recognizes command `0x328`, but routing it straight to the current territory loses multiple exchanges. The 406 requests in the XML divide into four groups. Handler names follow [EventHandler.h](../../src/world/Event/EventHandler.h).
+
+| Requests | Handler and operation | Recorded response or context |
+| ---: | --- | --- |
+| 7 | `0x00110001`, order `0x80000000` | All seven have a matching self control `0x6D` with words `(0x00110001, 0x80000000, 1, 0, 0, 0)`. Includes Copperbell, Sastasha, Tam-Tara and join in progress. |
+| 11 | Instance `0x8003xxxx`, order `0x40000001` | Eight are immediately followed by client scene return `0x1D7`. The other three in Sohm Al precede command `0x134`. Preserve the third argument and trace it against the scene. |
+| 387 | Gathering point `0x0003xxxx`, order zero | All 387 have a subsequent matching `0x6D` by handler ID, consuming one pending request per reply. The remaining five words were `(0,0,6,0,0)` 382 times and `(0,0,4,0,0)` five times. |
+| 1 | Guild order officer `0x00180001`, order zero | `df_guildhest_roulette.pcap.xml` returns the handler ID followed by five zero words. |
+
+[InstanceContent.cpp](../../src/world/Territory/InstanceContent.cpp) already constructs the seven-sample reply in `onDirectorSync`. That path is wired to command `0x327`, absent from these XML streams. The `0x328` handler requires the instance director ID, which excludes `0x00110001`. Its cutscene case checks `0x40000002`. [Territory.cpp](../../src/world/Territory/Territory.cpp) has an empty default handler.
+
+**First test.** Replay `df_register_enter_copperbell` with director `0x80030003`. Answer the exact `0x00110001` request once. Keep the separate `0x321` initialization and `0x226` director variables for the active instance. Repeat for join in progress, scene skip, wipe and re-entry. Keep support for existing commands and validate active handlers. Do not treat all `0x328` requests as ready signals.
+
+**Other systems.** Use `after_login_mining` to test a burst of five gathering requests. Verify the 4 and 6 against node data before assigning a meaning. The guildhest sample supports a menu regression test, with no evidence for additional encounters or rewards.
+
+## 2. Separate server instance IDs from transfer data
+
+The following are the first five words of self control `WarpStart` (`0xCF`). Entries count XML occurrences, which include overlapping clips.
+
+| Scenario | Observations | Words |
+| --- | ---: | --- |
+| Duty or quest battle entry | 23 | `11, 1, 1, territory type, 1`. All 22 with a subsequent unambiguous InitZone matched its territory type. |
+| Exit | 21 | `12, 1, 1, destination, 1`. Nine destinations were zero. Twelve were the next territory type with bit `0x8000` set. |
+| Ordinary teleport | 13 | `4, 1, 0, territory type, 1` |
+| Accepted party teleport | 1 | `4, 4, 0, 130, 1` in `party_and_friend` |
+| Town transfer | 6 | `14, 4, 0, territory type, 1` |
+
+[MoveTerritoryTask.cpp](../../src/world/Task/MoveTerritoryTask.cpp) looks up a zone by server GUID and puts that same value in word four, with word three always zero. [TerritoryMgr.cpp](../../src/world/Manager/TerritoryMgr.cpp) allocates instance IDs independently. [WarpMgr.cpp](../../src/world/Manager/WarpMgr.cpp) repeats the warp type in word two for local moves. Test two distinct instances of territory 161, local teleport, invitation acceptance, duty exit and quest failure. Preserve the GUID for server routing. The reason for the two exit encodings still needs a controlled comparison.
+
+**Loading conditions.** All 12 `0xCE` replies have zero arguments and follow a local self Warp in the transfer sequence. All 73 `0x330` commands also have zero arguments. The previous outbound message was FINISH_LOADING 49 times, scene return 23 times and command `0x133` once. Keep FINISH_LOADING independent of `0x330`. In 284 event pops with a condition update within the next nine packets, 12 had BetweenAreas set. All 12 had transfer or director teardown traffic within 24 packets either side. Test vendor close and normal quest turn-in separately from scripted travel. These observations cannot establish the cause of an earlier lockup.
+
+## 3. Match journal and event updates
+
+- **Completion order.** All 30 `QuestCompleteFlag` packets are directly between `Quest` clearing the slot and `Tracking` (`0x1E1 → 0x1E3 → 0x1EE`). [PlayerQuest.cpp](../../src/world/Actor/PlayerQuest.cpp) removes the quest first. Its [synchronous notification](../../src/world/Notifications/EventSignal.h) calls [QuestMgr.cpp](../../src/world/Manager/QuestMgr.cpp), which sends tracking before completion and on every progress update. Defer the tracking refresh until completion is queued. Preserve a separate abandon path.
+- **Full tracker.** In `emote_quest`, accepting quest 40 in slot 10 shows slots `0,6,8,9,10`. After turn-in the list is `2,0,6,8,9`. Sapphire clears the tracked slot and only inserts into an empty position. Test five occupied positions, a sixth quest, manual tracking, turn-in and relog. The sample shows a refill, but cannot establish a universal eviction rule.
+- **Journal settings.** The two `0x2BF` requests carry `(1,194,0,0)` and `(1,1619,0,0)`. Both IDs occur in quest updates in their respective clips. There is no immediate Tracking reply. The command appears only in the name switch. Capture one controlled toggle before choosing a persistence rule.
+- **Packet sizes.** All 20 two-argument notices use `Notice2` (16-byte body). Three three-argument notices use `Notice4` (24 bytes). The two-argument resume in `df_guildhest_roulette_hoth_exit` uses `ResumeEventScene2`. [EventMgr.cpp](../../src/world/Manager/EventMgr.cpp) uses strict less-than checks in `sendNotice` and `resumeScene`, selecting the next size at exact boundaries. Use the smallest fitting variant and test 0, 1, 2, 3, 4 and each larger supported boundary. The separate `sendEventNotice` already emits Notice2. There is no captured native leve start to validate its payload.
+
+## 4. Measure two separate combat intervals
+
+[The CSV](npc-timing.csv) contains 298 rows for 213 action IDs. Each interval has its own sample count. Use the rows as test references. Low counts, movement, interrupts and overlapping targets make individual medians unsuitable as exact constants.
+
+| Advertised NPC cast | Pairs | Median from RequestCast to ActionResult |
+| ---: | ---: | ---: |
+| 700 ms | 490 | 999 ms |
+| 1,700 ms | 286 | 1,988 ms |
+| 2,200 ms | 594 | 2,499 ms |
+| 2,700 ms | 177 | 2,998 ms |
+
+Across **1,679** matched casts, the result followed the advertised end by a median **298 ms** (10th–90th percentile 233–350 ms). Denn's action 556 advertised 3,200 ms and produced results at 3,503 and 3,510 ms. [Action.cpp](../../src/world/Action/Action.cpp) subtracts 300 ms only for territory 164 and Sastasha action 556 and uses the shortened time for execution. [ActorCastPacket.h](../../src/world/Network/PacketWrappers/ActorCastPacket.h) advertises that same time. Separate the displayed cast length from the scheduled result. Verify existing script overrides before generalizing.
+
+The second interval, **ActionResult to first ActionIntegrity**, has 5,257 pairs and a median of **647 ms** (480–1,112 ms). Action 870 measured 590 ms across 1,454 pairs, 967 measured 839 ms across 133 and 120 measured 1,068 ms across 186. [ActionResultBuilder.cpp](../../src/world/Action/ActionResultBuilder.cpp) queues both result types with 300 ms. [ActionIntegrityTask.cpp](../../src/world/Task/ActionIntegrityTask.cpp) also executes effects, so changing that delay alters gameplay. Test hit resolution, death, healing, interrupted casts and wipe cancellation with a simulated clock. Packet timestamps alone cannot locate the instant the server chose targets or applied damage.
+
+## 5. Party positions and enmity display
+
+- **Party map updates.** `PartyPos` (`0x14C`) occurs 847 times across 59 XML streams. The median spacing across 783 distinct same-zone raw packet pairs is 5,007 ms (5,000–5,072 ms). All 235 in territory 164 of the full Tam-Tara XML have valid flags in the first four positions. [ServerZoneDef.h](../../src/common/Network/PacketDef/Zone/ServerZoneDef.h) defines eight slots. No world sender was found. Implement a five-second update in party order, zero unused slots and verify coordinates on the map across an elevator ride, wipe and reserve swap. Actor creation, visibility and pathfinding still need independent tests.
+- **Zero enmity.** Of 5,967 nonempty target rankings (`0x19B`), 290 included a zero value. In 205 of those the zero belonged to a previously created player. All rankings were descending or tied. [HateListPacket.h](../../src/world/Network/PacketWrappers/HateListPacket.h) filters out zeros. Test a party member who has yet to hit an add and verify the UI without granting artificial threat.
+- **Independent updates.** There were 6,054 rankings and 3,463 attacker lists (`0x19C`). Only 2,119 attacker lists immediately followed a ranking in server traffic. [PacketUtil.cpp](../../src/world/Network/Util/PacketUtil.cpp) queues both together. Compare separate updates on target changes, heals, Provoke, enemy death and combat end. Keep explicit empty lists to clear stale UI.
+
+## 6. Shops and zone initialization
+
+**Buyback metadata.** In `shop_menu_sell_batfang_99`, the sale request names container 1 and slot 14. The 179-word reply has value 2 at zero-based word 38. After selling distilled water from container 0, the bat fang moves to the second record and the 2 moves to word 39. In both reopened shop lists the bat fang is first, followed by water. [ShopMgr.cpp](../../src/world/Manager/ShopMgr.cpp) leaves the word-38 group zero and iterates the same newest-first deque for both forms. Add a two-merchant test for reopening and buying back either item by index. The extra field may describe the item or its source. Vary one item across bags before naming it. The recordings show list presentation, with no confirmation of a completed repurchase in those two clips.
+
+**Unknown controls.** All 68 sets in 40 XML streams have the same ordering around inventory initialization. Self controls `0x169, 0x54, 0x23D` precede eight `0x16F` controls indexed 0 through 7 with the other words zero, then `0x1B2, 0x1B2, 0x1B1`. Record this as one sequence for comparison after zoning. The purpose of those eight slots is still unknown.
+
+## Coverage and reproducibility
+
+- The XML baseline covers 215 exports in `3.3_3.35(2)(1)`, 202 distinct ordered IPC streams and 411,167 IPC messages. Counts deduplicate identical whole streams. Partial overlaps such as entry and full-run clips remain. Counts describe packet observations, not independent playthroughs.
+- Reassembled 221 files from `3.3_3.35`. Six yielded no usable game IPC. There were 203 distinct nonempty streams with 412,486 decoded IPC messages, including 687 in `stu_login`. Two incomplete bundle tails were skipped. These totals overlap the XML and must not be added. All IPC segments in 12 loose PCAPs also occurred in the main raw folder. Of 17 loose XML captures checked separately, the 2016 `test.xml` adds 14 low-opcode messages over Central Shroud. Other years and unverified formats are excluded from 3.3 counts.
+- Timing uses server bundle milliseconds from the raw captures. Reassemble IPv4 TCP by flow and sequence number, inflate compressed game bundles, then read IPC bodies after the 32-byte segment headers. Reset matches at InitZone. Identify battle NPCs from Create (`0x190`, kind 2, nonzero name ID). Match the latest `0x196` per actor to `0x146/147` for the same actor and action within 20 seconds. Match results independently to the first `0x141` with the same nonzero result ID within 10 seconds. Deduplicate identical ordered segment pairs across clips. Group by action and rounded advertised milliseconds for casts, and by action for integrity. Percentiles use sorted zero-based index floor of N times the percentile. No player names, account IDs or raw payloads are exported.
+- Existing offline checks passed for 112 captured layouts across five duties and 22 encounter coffers. These checks cover configured identities, HP, observed actions and item references. They do not verify runtime timing, loot probabilities, live UI behavior or Copperbell boss mechanics. The Copperbell clip covers entry only.

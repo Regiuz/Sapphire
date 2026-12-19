@@ -4,6 +4,11 @@
 #include <Actor/BNpc.h>
 #include <Encounter/Encounter.h>
 #include <Event/EventDefs.h>
+#include <Event/Director.h>
+#include <AI/Controller/Controller.h>
+#include <Manager/ActionMgr.h>
+#include <Manager/WarpMgr.h>
+#include <Navi/NaviProvider.h>
 #include <Exd/ExdData.h>
 #include <Manager/EventMgr.h>
 #include <Manager/TerritoryMgr.h>
@@ -20,6 +25,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketContainer.h>
@@ -192,13 +198,63 @@ namespace Sapphire::World::BattleLeve
       std::weak_ptr< Sapphire::Territory > zone;
       std::vector< std::weak_ptr< Entity::BNpc > > enemies;
       uint8_t defeated = 0;
+      Event::Director director;
+      uint8_t difficulty;
+      bool pursuing = false;
+      uint64_t returnDeadline = 0;
+      uint8_t startingClass = 0;
+      bool changedClass = false;
+      std::array< uint64_t, 8 > nextBreath{};
+
+      Attempt( const Trial& row, uint64_t tick, const std::shared_ptr< Sapphire::Territory >& territory, uint8_t offset )
+        : trial( &row ), expires( tick + row.seconds * 1000ULL ), zone( territory ),
+          director( Event::Director::BattleLeve, static_cast< uint16_t >( row.id ) ), difficulty( offset )
+      {
+      }
     };
 
     std::unordered_map< uint32_t, Attempt > attempts;
-    // A withdrawn trial can be restarted explicitly or by re-entering its start area.
-    std::unordered_map< uint32_t, const Trial* > withdrawn;
     constexpr float StartRadius = 12.f;
     constexpr uint32_t BentbranchTrial = 546;
+    constexpr uint32_t TierneyAssignment = 393217;
+    constexpr uint32_t TierneyActor = 1672782;
+    constexpr uint32_t BentbranchQuest = 65756;
+    constexpr uint8_t GameStart = 0, GameResult = 1;
+
+    void updateObjectives( Entity::Player& player, Attempt& attempt )
+    {
+      auto& director = attempt.director;
+      // BattleLevePursuit reads the first entry count from AH, game state
+      // from EH and game sequence from EL. State 4 switches to objective 2.
+      director.setDirectorSequence( attempt.pursuing ? 2 : 1 );
+      director.setDirectorVar( 0, attempt.defeated, 0 );
+      if( attempt.trial->id == BentbranchTrial )
+        director.setDirectorVar( 4, attempt.pursuing ? 4 : 1, attempt.pursuing ? 2 : 1 );
+      if( player.isDirectorInitialized() )
+        director.sendDirectorVars( player );
+    }
+
+    void sync( Entity::Player& player, Attempt& attempt, uint64_t now )
+    {
+      if( attempt.defeated >= attempt.trial->count )
+      {
+        attempt.director.sendDirectorVars( player );
+        return;
+      }
+      auto id = attempt.director.getDirectorId();
+      const auto seconds = attempt.expires > now ? ( attempt.expires - now + 999 ) / 1000 : 0;
+      // LeveStart runs in the client's Lua notice handler. Sending it alongside
+      // DirectorInit loses the notice while BattleLevePursuit is still loading.
+      const bool firstSync = !player.isDirectorInitialized();
+      player.setDirectorInitialized( true );
+      updateObjectives( player, attempt );
+      Network::Util::Packet::sendActorControlSelf( player, player.getId(), Network::ActorControl::DirectorUpdate,
+                                                  id, 0x80000000, 1 );
+      Network::Util::Packet::sendActorControlSelf( player, player.getId(), Network::ActorControl::DirectorUpdate,
+                                                  id, 0x40000004, static_cast< uint32_t >( seconds ) );
+      if( firstSync )
+        Common::Service< Manager::EventMgr >::ref().sendNotice( player, id, GameStart, { 1, 0 } );
+    }
     constexpr auto LevequestUnlock = static_cast< Common::UnlockEntry >( 5 );
 
     bool canRegister( Entity::Player& player, const Trial& trial )
@@ -276,7 +332,7 @@ namespace Sapphire::World::BattleLeve
     {
       auto& journal = player.getLeveJournal();
       journal.refresh( Common::Util::getTimeSeconds() );
-      if( trial.sequence )
+      if( trial.sequence && trial.id != BentbranchTrial )
         return true;
       if( !journal.allowances )
       {
@@ -287,7 +343,7 @@ namespace Sapphire::World::BattleLeve
       return true;
     }
 
-    LeveEntry* accept( Entity::Player& player, const Trial& trial )
+    LeveEntry* accept( Entity::Player& player, const Trial& trial, bool restoring = false )
     {
       auto& journal = player.getLeveJournal();
       if( auto slot = journal.find( trial.id ) )
@@ -298,7 +354,7 @@ namespace Sapphire::World::BattleLeve
         reply( player, "Your levequest journal is full." );
         return nullptr;
       }
-      if( !chargeAllowance( player, trial ) )
+      if( !restoring && !chargeAllowance( player, trial ) )
         return nullptr;
       *slot = {};
       slot->id = static_cast< uint16_t >( trial.id );
@@ -323,9 +379,17 @@ namespace Sapphire::World::BattleLeve
       }
       // These regional quest rows do not carry the levemete map unlock.
       player.setRewardFlag( LevequestUnlock );
+      if( trial.id == BentbranchTrial && journal.hasCompleted( trial.id ) )
+        return false;
       const bool created = !slot;
       if( !slot )
-        slot = accept( player, trial );
+        slot = accept( player, trial, true );
+      // Reconnecting to an existing trial must not spend another allowance.
+      if( slot && slot->sequence == LeveEntry::Failed && quest->getSeq() == trial.sequence )
+      {
+        slot->sequence = LeveEntry::Accepted;
+        return true;
+      }
       if( slot && quest->getSeq() == 255 && slot->sequence != LeveEntry::Complete )
       {
         slot->sequence = LeveEntry::Complete;
@@ -340,13 +404,15 @@ namespace Sapphire::World::BattleLeve
       reply( player, trial.name + " (" + std::to_string( count ) + "/" + std::to_string( trial.count ) + ")" );
     }
 
-    bool start( Entity::Player& player, const Trial& trial, uint64_t tick, uint8_t difficulty )
+    bool start( Entity::Player& player, const Trial& trial, LeveEntry& slot, uint64_t tick, uint8_t difficulty )
     {
       auto quest = player.getQuest( trial.quest );
       auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
       if( !pZone )
         return false;
-      Attempt attempt{ &trial, tick + trial.seconds * 1000ULL, pZone, {} };
+      Attempt attempt( trial, tick, pZone, difficulty );
+      std::vector< Entity::BNpcPtr > spawns;
+      attempt.startingClass = static_cast< uint8_t >( player.getClass() );
       if( trial.sequence && quest )
         attempt.defeated = savedKills( *quest, trial );
       Encounter::EncounterBNpc actor{};
@@ -372,40 +438,70 @@ namespace Sapphire::World::BattleLeve
         auto point = trial.center;
         point.x += ( i % 3 - 1 ) * 2.f;
         point.z += 3.f + ( i / 3 ) * 2.f;
+        if( trial.id == BentbranchTrial )
+        {
+          const Common::Vector3 offsets[] = { { -8.f, 0.f, 4.f }, { 1.f, 0.f, -6.f }, { 7.f, 0.f, 6.f } };
+          if( auto nav = pZone->getNaviProvider(); nav && i < std::size( offsets ) )
+          {
+            const auto candidate = trial.center + offsets[ i ];
+            auto pos = nav->findNearestPosition( candidate.x, candidate.y, candidate.z );
+            if( Common::Util::distance( candidate, pos ) < 5.f && nav->isPointReachable( pos, trial.center ) )
+              point = pos;
+          }
+        }
         auto pEnemy = pZone->createEncounterBNpc( actor, trial.marker, trial.level + difficulty, point );
         if( !pEnemy )
-        {
-          attempts.emplace( player.getId(), std::move( attempt ) );
-          leave( player );
           return false;
-        }
         pEnemy->setTriggerOwnerId( player.getId() );
-        pZone->pushActor( pEnemy );
+        pEnemy->setDirectorId( attempt.director.getDirectorId() );
+        if( trial.id == BentbranchTrial )
+          pEnemy->setFlag( Entity::NoRoam );
+        spawns.push_back( pEnemy );
         attempt.enemies.emplace_back( pEnemy );
       }
-      withdrawn.erase( player.getId() );
-      const auto defeated = attempt.defeated;
-      attempts.emplace( player.getId(), std::move( attempt ) );
+      // Stage the full group before publishing. The client must know the
+      // director before receiving the NPC spawns carrying its content ID.
+      if( spawns.empty() )
+        return false;
+      auto& active = attempts.emplace( player.getId(), std::move( attempt ) ).first->second;
+      slot.flags = ( slot.flags & ~7u ) | difficulty;
+      slot.sequence = LeveEntry::Active;
+      publish( player );
+      player.setDirectorId( active.director.getDirectorId() );
+      player.setDirectorInitialized( false );
+      active.director.sendDirectorInit( player );
+      for( auto& enemy : spawns )
+        pZone->pushActor( enemy );
       if( trial.sequence && quest && !trial.directions.empty() )
       {
-        reply( player, trial.name + " started. Defeat the remaining trial targets within " +
-                       std::to_string( trial.seconds / 60 ) + " minutes." );
-        progress( player, trial, defeated );
+        if( active.defeated )
+          progress( player, trial, active.defeated );
       }
       return true;
     }
 
-    void stop( Entity::Player& player, const Trial& trial, const char* reason )
+    void stop( Entity::Player& player, const Trial& trial, const char* reason, Result result = Retired )
     {
+      auto it = attempts.find( player.getId() );
+      if( it != attempts.end() )
+        Common::Service< Manager::EventMgr >::ref().sendNotice( player, it->second.director.getDirectorId(), GameResult, { result } );
       leave( player );
       reply( player, reason );
       if( trial.sequence && !trial.directions.empty() && Common::Util::distance( player.getPos(), trial.center ) <= StartRadius )
       {
-        withdrawn[ player.getId() ] = &trial;
-        reply( player, "Progress saved. Leave the starting area and return, or use !leve " + std::to_string( trial.id ) + " to retry." );
+        reply( player, "Progress saved. Choose Initiate in Journal > Levequests to retry." );
       }
     }
   }// namespace
+
+  bool syncDirector( Entity::Player& player )
+  {
+    auto it = attempts.find( player.getId() );
+    if( it == attempts.end() || player.getDirectorId() != it->second.director.getDirectorId() )
+      return false;
+    sync( player, it->second, Common::Util::getTimeMs() );
+    return true;
+  }
 
   void sendJournal( Entity::Player& player )
   {
@@ -476,14 +572,13 @@ namespace Sapphire::World::BattleLeve
         std::to_string( static_cast< int >( std::abs( delta.z ) ) ) + ( delta.z > 0 ? " south." : " north." ) );
       return false;
     }
-    if( !start( player, trial, tick, static_cast< uint8_t >( difficulty ) ) )
+    if( !start( player, trial, *slot, tick, static_cast< uint8_t >( difficulty ) ) )
     {
       reply( player, "Unable to start this leve. It remains in your journal." );
       return false;
     }
-    slot->flags = ( slot->flags & ~7u ) | difficulty;
-    slot->sequence = LeveEntry::Active;
-    publish( player );
+    if( trial.id == BentbranchTrial && player.getLevel() > trial.level + difficulty + 1 )
+      reply( player, "Your level exceeds the recommended level. Levequest EXP will be reduced." );
     if( !trial.sequence )
       reply( player, trial.name + " started. Defeat " + std::to_string( trial.count ) + " targets." );
     return true;
@@ -515,7 +610,16 @@ namespace Sapphire::World::BattleLeve
         if( running )
           leave( player );
         *slot = {};
-        if( trial->sequence )
+        if( trial->id == BentbranchTrial )
+        {
+          auto quest = player.getQuest( trial->quest );
+          quest->setSeq( 1 );
+          for( uint8_t i = 1; i <= trial->count; ++i )
+            quest->setBitFlag16( i, false );
+          player.updateQuest( *quest );
+          reply( player, "Trial withdrawn. Speak with Tierney to accept it again." );
+        }
+        else if( trial->sequence )
           reply( player, "Trial withdrawn. Use !leve accept " + std::to_string( id ) + " to resume." );
         break;
       case RETRY_GUILDLEVE:
@@ -526,9 +630,28 @@ namespace Sapphire::World::BattleLeve
         slot->sequence = LeveEntry::Accepted;
         break;
       case CHANGE_GUILDLEVE_DIFFICULTY:
-        if( running )
-          reply( player, "Choose difficulty when initiating this leve." );
-        return;
+      {
+        if( !running || difficulty >= it->second.difficulty || slot->sequence != LeveEntry::Active )
+          return;
+        auto& attempt = it->second;
+        auto delta = attempt.difficulty - difficulty;
+        attempt.difficulty = static_cast< uint8_t >( difficulty );
+        slot->flags = ( slot->flags & ~7u ) | difficulty;
+        for( auto& weak : attempt.enemies )
+        {
+          auto enemy = weak.lock();
+          if( !enemy || !enemy->isAlive() || enemy->getLevel() <= delta )
+            continue;
+          enemy->lowerLeveLevel( static_cast< uint8_t >( enemy->getLevel() - delta ) );
+          if( player.hasSpawnedActor( enemy->getId() ) )
+          {
+            enemy->despawn( player.getAsPlayer() );
+            enemy->spawn( player.getAsPlayer() );
+          }
+        }
+        updateObjectives( player, attempt );
+        break;
+      }
       default:
         return;
     }
@@ -546,8 +669,12 @@ namespace Sapphire::World::BattleLeve
         continue;
       if( quest->getSeq() == trial.sequence )
       {
-        if( reconcile( player, trial ) )
+        // Refresh the journal on a reminder even for an already accepted trial.
+        reconcile( player, trial );
+        if( player.getLeveJournal().find( trial.id ) )
           publish( player );
+        else
+          return true; // accept() already reported that the journal is full.
         // In the 3.3 journal UI8AL is a completion flag. Older saves used it
         // as a kill count. The individual target bits preserve those kills.
         const auto count = savedKills( *quest, trial );
@@ -559,7 +686,6 @@ namespace Sapphire::World::BattleLeve
         reply( player, trial.name + " - " + trial.directions );
         if( count )
           progress( player, trial, count );
-        reply( player, "Use !leve for directions or !leve " + std::to_string( trial.id ) + " near the site to start." );
         return true;
       }
       if( quest->getSeq() == 255 && !trial.turnIn.empty() )
@@ -571,11 +697,131 @@ namespace Sapphire::World::BattleLeve
     return false;
   }
 
+  namespace
+  {
+    bool atTierney( Entity::Player& player )
+    {
+      auto npc = Common::Service< Data::ExdData >::ref().getRow< Excel::Level >( TierneyActor );
+      if( !npc || player.getTerritoryTypeId() != npc->data().TerritoryType )
+        return false;
+      const auto& row = npc->data();
+      return Common::Util::distance( player.getPos(), { row.TransX, row.TransY, row.TransZ } ) <= 10.f;
+    }
+
+    // Keep the quest event alive while GuildleveAssignment owns the UI.
+    // EventMgr retires the nested handler before resuming the parent scene.
+    Event::EventHandlerPtr tierneyScene( Entity::Player& player, uint16_t scene, std::vector< uint32_t > args,
+                                         ContinueQuest next )
+    {
+      auto& events = Common::Service< Manager::EventMgr >::ref();
+      auto parent = player.getEvent( BentbranchQuest );
+      if( !parent || player.getEvent( TierneyAssignment ) || !atTierney( player ) )
+        return nullptr;
+      events.eventStart( player, parent->getActorId(), TierneyAssignment, Event::EventHandler::Nest, 0, 0,
+        [ parent, next, scene ]( Entity::Player& player, uint64_t )
+        {
+          if( player.getEvent( BentbranchQuest ) != parent )
+            return;
+          auto quest = player.getQuest( BentbranchQuest );
+          auto& journal = player.getLeveJournal();
+          if( quest && ( scene == 3 ? quest->getSeq() == 2 && journal.find( BentbranchTrial ) :
+                                    quest->getSeq() == 255 && journal.hasCompleted( BentbranchTrial ) ) )
+            next( player );
+          Common::Service< Manager::EventMgr >::ref().checkEvent( player, BentbranchQuest );
+        } );
+      events.playScene( player, TierneyAssignment, scene, HIDE_HOTBAR, std::move( args ) );
+      return player.getEvent( TierneyAssignment );
+    }
+  }
+
+  void offerBentbranch( Entity::Player& player, ContinueQuest next )
+  {
+    auto& journal = player.getLeveJournal();
+    journal.refresh( Common::Util::getTimeSeconds() );
+    sendBalance( player );
+    auto menu = tierneyScene( player, 3, {}, std::move( next ) );
+    if( !menu )
+      return;
+    menu->setSceneYieldCallback(
+      [ seed = static_cast< uint16_t >( Common::Util::getTimeSeconds() ), offered = false ]
+      ( Entity::Player& player, uint8_t request, const std::vector< uint32_t >& args ) mutable -> std::vector< uint32_t >
+      {
+        auto quest = player.getQuest( BentbranchQuest );
+        auto trial = definition( BentbranchTrial );
+        const bool valid = trial && quest && quest->getSeq() == 1 && atTierney( player ) &&
+                           !player.getLeveJournal().find( BentbranchTrial );
+        if( request == 0 )
+        {
+          offered = valid && args.size() == 1 && args.front() == 0;
+          if( offered )
+            return { 1u << 7, seed, BentbranchTrial << 16 };
+          return { 0, 0 };
+        }
+        if( request != 1 || args.size() != 1 )
+          return {};
+        if( !offered || !valid || args.front() != BentbranchTrial || !canRegister( player, *trial ) )
+          return { args.front(), 0 };
+        auto slot = accept( player, *trial );
+        if( !slot )
+          return { BentbranchTrial, 0 };
+        offered = false;
+        slot->seed = seed;
+        quest->setSeq( 2 );
+        player.updateQuest( *quest );
+        publish( player );
+        return { BentbranchTrial, 1 };
+      } );
+  }
+
+  void redeemBentbranch( Entity::Player& player, ContinueQuest next )
+  {
+    auto& journal = player.getLeveJournal();
+    if( journal.hasCompleted( BentbranchTrial ) )
+    {
+      next( player );
+      return;
+    }
+    auto trial = definition( BentbranchTrial );
+    auto slot = journal.find( BentbranchTrial );
+    if( !trial || !slot || slot->sequence != LeveEntry::Complete || !atTierney( player ) )
+      return;
+    auto menu = tierneyScene( player, 5, { BentbranchTrial }, std::move( next ) );
+    if( !menu )
+      return;
+    // Scene 5 calls LeveCompleted only after the player selects Complete.
+    // A normal scene return also occurs on Decline and must never grant loot.
+    menu->setSceneYieldCallback(
+      [ trial ]( Entity::Player& player, uint8_t request, const std::vector< uint32_t >& args ) -> std::vector< uint32_t >
+      {
+        auto& journal = player.getLeveJournal();
+        auto slot = journal.find( BentbranchTrial );
+        auto quest = player.getQuest( BentbranchQuest );
+        if( request != 2 || args.size() != 1 || args[ 0 ] != BentbranchTrial || !atTierney( player ) ||
+            !quest || quest->getSeq() != 255 || !slot || slot->sequence != LeveEntry::Complete ||
+            journal.hasCompleted( BentbranchTrial ) )
+          return { BentbranchTrial, 0 };
+
+        const auto difficulty = slot->flags & 7u;
+        const bool fast = quest->getUI8B() == 1;
+        const bool penalty = quest->getUI8C() == 1 || slot->clearClass != static_cast< uint8_t >( player.getClass() );
+        const auto& rules = OfflineRules::get();
+        // The reference +4, fast, over-level clear pays 342+266 EXP and 122+66 gil.
+        const auto base = penalty ? trial->exp / 2 : trial->exp;
+        const auto exp = base + ( trial->exp * ( 8 * difficulty + ( fast ? 7 : 0 ) ) ) / 100;
+        const auto gil = trial->gil + ( trial->gil * ( 10 * difficulty + ( fast ? 14 : 0 ) ) + 50 ) / 100;
+        journal.markComplete( trial->id );
+        *slot = {};
+        publish( player, true );
+        Common::Service< Manager::PlayerMgr >::ref().onGainExp( player, OfflineRules::scale( exp, rules.leveExp ) );
+        if( auto payout = OfflineRules::scale( gil, rules.leveGil ) )
+          player.addCurrency( Common::CurrencyType::Gil, payout );
+        return { BentbranchTrial, 1 };
+      } );
+  }
+
   bool openAssignment( Entity::Player& player, uint64_t actorId, uint32_t eventId )
   {
     // Tierney is currently the only levemete with repeatable hunts defined.
-    constexpr uint32_t TierneyAssignment = 393217;
-    constexpr uint32_t TierneyActor = 1672782;
     if( !Common::isOfflineSession() || eventId != TierneyAssignment ||
         static_cast< uint32_t >( actorId ) != TierneyActor )
       return false;
@@ -756,13 +1002,21 @@ namespace Sapphire::World::BattleLeve
 
   void leave( Entity::Player& player )
   {
-    withdrawn.erase( player.getId() );
     const auto it = attempts.find( player.getId() );
     if( it == attempts.end() )
       return;
 
     auto attempt = std::move( it->second );
     attempts.erase( it );
+    if( attempt.returnDeadline && player.getEvent( attempt.director.getDirectorId() ) )
+      Common::Service< Manager::EventMgr >::ref().eventFinish( player, attempt.director.getDirectorId(), 1 );
+    // A cancelled attempt may still be waiting for the client's init reply.
+    if( player.getDirectorId() == attempt.director.getDirectorId() )
+    {
+      attempt.director.sendDirectorClear( player );
+      player.setDirectorId( 0 );
+      player.setDirectorInitialized( false );
+    }
     auto slot = player.getLeveJournal().find( attempt.trial->id );
     if( slot && slot->sequence == LeveEntry::Active )
     {
@@ -782,6 +1036,92 @@ namespace Sapphire::World::BattleLeve
     }
   }
 
+  namespace
+  {
+    void updatePursuit( Entity::Player& player, Attempt& attempt, Sapphire::Territory& zone, uint64_t now )
+    {
+      for( size_t i = 0; i < attempt.enemies.size(); ++i )
+      {
+        auto enemy = attempt.enemies[ i ].lock();
+        if( !enemy || !enemy->isAlive() || enemy->hasAction() )
+          continue;
+        auto target = enemy->hateListGetHighest();
+        if( !target || !target->isAlive() )
+          continue;
+        auto controller = enemy->getController();
+        if( !attempt.pursuing && attempt.defeated == 2 && enemy->getHp() * 2 <= enemy->getMaxHp() && controller )
+        {
+          attempt.pursuing = true;
+          updateObjectives( player, attempt );
+          if( auto nav = zone.getNaviProvider() )
+          {
+            const auto& from = enemy->getPos();
+            const auto& threat = target->getPos();
+            auto angle = std::atan2( from.z - threat.z, from.x - threat.x );
+            for( auto turn : { 0.f, 0.8f, -0.8f, 1.57f, -1.57f } )
+            {
+              auto goal = nav->findNearestPosition( from.x + 14.f * std::cos( angle + turn ), from.y,
+                                                    from.z + 14.f * std::sin( angle + turn ) );
+              if( Common::Util::distance( goal, attempt.trial->center ) > 30.f ||
+                  Common::Util::distance( goal, from ) < 6.f || !nav->isPointReachable( from, goal ) )
+                continue;
+              controller->pathTo( goal, 1.f, AI::Controller::Controller::PreserveCombat );
+              break;
+            }
+          }
+          continue;
+        }
+        if( controller && controller->getPath().m_active )
+          continue;
+        auto& next = attempt.nextBreath[ i ];
+        if( !next )
+          next = now + 1500 + i * 350;
+        if( now >= next && Common::Util::distance( enemy->getPos(), target->getPos() ) <= 6.f )
+        {
+          // Action 318 has the 2.5s, six-yalm frontal Frost Breath omen.
+          bool cast = Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *enemy, 318, target->getId(), 0, 80 );
+          next = now + ( cast ? 11000 : 1000 );
+        }
+      }
+    }
+
+    void offerReturn( Entity::Player& player, Attempt& attempt, uint64_t tick )
+    {
+      auto& events = Common::Service< Manager::EventMgr >::ref();
+      const auto id = attempt.director.getDirectorId();
+      if( attempt.returnDeadline )
+      {
+        if( tick >= attempt.returnDeadline )
+          leave( player );
+        return;
+      }
+      if( player.isOccupiedByEvent() )
+      {
+        leave( player );
+        return;
+      }
+      // Scene 2 waits for the completion animation and runs a 20s YesNoCount.
+      // Release the event even when the response is lost.
+      attempt.returnDeadline = tick + 30000;
+      events.eventStart( player, player.getId(), id, Event::EventHandler::GameProgress, 0, 0 );
+      events.playScene( player, id, 2, NONE, { Success },
+        []( Entity::Player& player, const Event::SceneResult& result )
+        {
+          auto it = attempts.find( player.getId() );
+          if( it == attempts.end() || !it->second.returnDeadline || result.eventId != it->second.director.getDirectorId() )
+            return;
+          auto quest = player.getQuest( BentbranchQuest );
+          const bool warp = result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults == 1 &&
+                            result.getResult( 0 ) == 1 && player.isAlive() && !player.isInCombat() &&
+                            player.getTerritoryTypeId() == it->second.trial->territory && quest && quest->getSeq() == 255;
+          leave( player );
+          if( warp )
+            Common::Service< Manager::WarpMgr >::ref().requestWarp( player, Common::WARP_TYPE_NORMAL_POS,
+                                                                    { 55.005f, -6.f, 42.809f }, 3.14f );
+        } );
+    }
+  }
+
   void update( Entity::Player& player, uint64_t tick )
   {
     auto& journal = player.getLeveJournal();
@@ -790,40 +1130,27 @@ namespace Sapphire::World::BattleLeve
     const auto it = attempts.find( player.getId() );
     if( it != attempts.end() )
     {
-      const auto& attempt = it->second;
+      auto& attempt = it->second;
       auto quest = player.getQuest( attempt.trial->quest );
       auto pZone = attempt.zone.lock();
+      if( attempt.trial->id == BentbranchTrial && attempt.defeated == attempt.trial->count &&
+          quest && quest->getSeq() == 255 && pZone && pZone->getGuId() == player.getTerritoryId() && player.isAlive() )
+      {
+        offerReturn( player, attempt, tick );
+        return;
+      }
+      if( attempt.startingClass != static_cast< uint8_t >( player.getClass() ) )
+        attempt.changedClass = true;
       if( ( attempt.trial->sequence && ( !quest || quest->getSeq() != attempt.trial->sequence ) ) ||
           attempt.defeated >= attempt.trial->count || !pZone || pZone->getGuId() != player.getTerritoryId() ||
           !player.isAlive() )
         leave( player );
       else if( tick >= attempt.expires )
-        stop( player, *attempt.trial, "Time is up. The leve has ended." );
+        stop( player, *attempt.trial, "Time is up. The leve has ended.", FailedTimer );
       else if( Common::Util::distance( player.getPos(), attempt.trial->center ) > 60.f )
         stop( player, *attempt.trial, "You left the leve area." );
-      return;
-    }
-
-    if( auto paused = withdrawn.find( player.getId() ); paused != withdrawn.end() )
-    {
-      const auto& trial = *paused->second;
-      if( player.getTerritoryTypeId() == trial.territory && player.hasQuest( trial.quest ) &&
-          Common::Util::distance( player.getPos(), trial.center ) <= StartRadius )
-        return;
-      withdrawn.erase( paused );
-    }
-
-    for( const auto& trial : trials() )
-    {
-      if( !trial.sequence || player.getTerritoryTypeId() != trial.territory || Common::Util::distance( player.getPos(), trial.center ) > StartRadius ||
-          !canStart( player, trial ) )
-        continue;
-      auto quest = player.getQuest( trial.quest );
-      if( !quest || quest->getSeq() != trial.sequence )
-        continue;
-
-      if( auto slot = journal.find( trial.id ); slot && slot->sequence == LeveEntry::Accepted )
-        initiate( player, trial, 0, tick );
+      else if( attempt.trial->id == BentbranchTrial )
+        updatePursuit( player, attempt, *pZone, tick );
       return;
     }
   }
@@ -848,6 +1175,7 @@ namespace Sapphire::World::BattleLeve
         weak.reset();
         const auto& trial = *attempt.trial;
         ++attempt.defeated;
+        updateObjectives( player, attempt );
         reply( player, trial.name + " " + std::to_string( attempt.defeated ) + "/" + std::to_string( trial.count ) );
         if( attempt.defeated == trial.count )
         {
@@ -856,6 +1184,7 @@ namespace Sapphire::World::BattleLeve
           if( !slot || slot->sequence != LeveEntry::Active )
             return;
           journal.markComplete( trial.id );
+          Common::Service< Manager::EventMgr >::ref().sendNotice( player, attempt.director.getDirectorId(), GameResult, { Success } );
           *slot = {};
           publish( player, true );
           const auto& rules = OfflineRules::get();
@@ -879,9 +1208,20 @@ namespace Sapphire::World::BattleLeve
       quest->setBitFlag16( i + 1, true );
       ++attempt.defeated;
       const bool complete = attempt.defeated == attempt.trial->count;
+      updateObjectives( player, attempt );
       quest->setUI8AL( attempt.trial->id == BentbranchTrial ? static_cast< uint8_t >( complete ) : attempt.defeated );
       if( complete )
+      {
+        if( attempt.trial->id == BentbranchTrial )
+        {
+          quest->setUI8B( attempt.expires >= Common::Util::getTimeMs() + attempt.trial->seconds * 750ULL );
+          quest->setUI8C( attempt.changedClass || player.getLevel() > attempt.trial->level + attempt.difficulty + 1 );
+        }
         quest->setSeq( 255 );
+        attempt.director.setDirectorSequence( 254 );
+        attempt.director.sendDirectorVars( player );
+        Common::Service< Manager::EventMgr >::ref().sendNotice( player, attempt.director.getDirectorId(), GameResult, { Success } );
+      }
       player.updateQuest( *quest );
       if( !attempt.trial->directions.empty() )
       {

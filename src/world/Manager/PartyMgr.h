@@ -57,6 +57,7 @@ namespace Sapphire::World::Manager
 
   public:
     PartyMgr() = default;
+    void updatePositions( uint64_t tick );
 
     /// Perform required actions for events
     void onJoin( Entity::Player& joiner, Entity::Player& inviter );
@@ -89,6 +90,7 @@ namespace Sapphire::World::Manager
   private:
     // arbitrary start range for party ids
     uint64_t m_maxPartyId = 0x0000044000000000;
+    uint64_t m_nextPositionUpdate = 0;
 
     uint64_t createParty();
 

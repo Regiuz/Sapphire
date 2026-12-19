@@ -130,7 +130,6 @@ Player::Player() :
 
   memset( m_name, 0, sizeof( m_name ) );
   memset( m_searchMessage, 0, sizeof( m_searchMessage ) );
-  m_questTracking.fill( -1 );
   writeCondition( m_condition, PlayerCondition::OutOfCombat, true );
   std::fill( std::begin( m_classArray ), std::end( m_classArray ), 0 );
   std::fill( std::begin( m_expArray ), std::end( m_expArray ), 0 );

@@ -15,11 +15,11 @@ using namespace Sapphire::World::Manager;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
-ActionIntegrityTask::ActionIntegrityTask( uint32_t resultId, Entity::CharaPtr pTarget, Action::ActionResultList& results, uint64_t delayTime ) : Task( delayTime )
+ActionIntegrityTask::ActionIntegrityTask( uint32_t resultId, const Entity::CharaPtr& source, Entity::CharaPtr pTarget,
+                                          const Action::ActionResultList& results, uint64_t delayTime ) :
+  Task( delayTime ), m_resultId( resultId ), m_source( source ), m_territoryId( source->getTerritoryId() ),
+  m_encounterId( source->getBoundEncounterId() ), m_pTarget( std::move( pTarget ) ), m_results( results )
 {
-  m_resultId = resultId;
-  m_pTarget = std::move( pTarget );
-  m_results = results;
 }
 
 void ActionIntegrityTask::onQueue()
@@ -30,6 +30,12 @@ void ActionIntegrityTask::onQueue()
 void ActionIntegrityTask::execute()
 {
   if( !m_pTarget )
+    return;
+
+  // Encounter cleanup unbinds actors. A pending NPC hit must not follow the
+  // party through a zone change or resolve against a new attempt after a wipe.
+  if( m_source->isBattleNpc() && ( m_source->getTerritoryId() != m_territoryId ||
+      m_pTarget->getTerritoryId() != m_territoryId || m_source->getBoundEncounterId() != m_encounterId ) )
     return;
 
   auto& server = Common::Service< WorldServer >::ref();

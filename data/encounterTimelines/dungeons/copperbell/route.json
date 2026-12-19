@@ -133,7 +133,8 @@
         "Blastingdevice_2"
       ],
       "open": [
-        "unknown_15"
+        "unknown_15",
+        "unknown_18"
       ],
       "sequence": 7,
       "checkpoint": [
@@ -143,12 +144,7 @@
       ]
     },
     {
-      "encounter": "Stonebreaker",
-      "open": [
-        "unknown_18"
-      ]
-    },
-    {
+      "optional": [ "Stonebreaker" ],
       "encounter": "Gyges"
     }
   ],

@@ -10,13 +10,13 @@ The executable links the production `world` library. Its [main function](main.cp
 | [QuestAudit.cpp](QuestAudit.cpp) | Named client quest rows, script registrations, prerequisites and exercised paths |
 | [ActionTests.cpp](ActionTests.cpp) | Hit requirements, exclusive forms, status consumption and revival targets |
 | [ConditionTests.cpp](ConditionTests.cpp) | Player conditions and packets |
-| [EncounterTests.cpp](EncounterTests.cpp) | Version 31 definitions, dungeon routes, the first six guildhests, Ifrit helper identities, Titan, target priorities and subactors |
+| [EncounterTests.cpp](EncounterTests.cpp) | Version 31 definitions, dungeon routes, the first six guildhests, Ifrit helper identities, lethal Hellfire and reset, Titan, target priorities and subactors |
 | [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards, plus boss activation, range, defeat and cleanup in the other three Shroud areas |
 | [QuestTests.cpp](QuestTests.cpp) | Gridania to Titan script dependencies via each Grand Company, gate retries, field quests, leves and solo duties |
 | [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [ShopTests.cpp](ShopTests.cpp) | Merchant stock, purchase and sale replies, rejected and partial buybacks, gear restoration and shop exit |
-| [PartyTests.cpp](PartyTests.cpp) | Party lifecycle, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
+| [PartyTests.cpp](PartyTests.cpp) | Level-20 Ifrit light party simulation, party lifecycle, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Eight duty unlocks and clears, return locations, registration, companion selection, level sync, wipes and cleanup |
 
 For a client check, use Merchant & Mender shop 262238. Buy item 1824, sell it from the Armoury Chest, buy it back and close the window. Verify the item returns once, the buyback entry disappears, the sale and buyback amounts cancel out and you can move and reopen the shop. The 3.3 captures cover purchases, sales and closing. The five-word buyback request comes from a local session and its response still needs client verification.

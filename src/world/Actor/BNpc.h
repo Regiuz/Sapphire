@@ -99,6 +99,7 @@ namespace Sapphire::Entity
 
     uint16_t getModelChara() const;
     uint8_t getLevel() const override;
+    void lowerLeveLevel( uint8_t level );
 
     uint32_t getBNpcBaseId() const;
     uint32_t getBNpcNameId() const;

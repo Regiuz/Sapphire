@@ -68,7 +68,8 @@ namespace Sapphire::World::OfflinePartyDetail
     uint8_t reservedSlots = 0;
   };
 
-  extern std::map< uint64_t, Roster > rosters;
+  using PartyRosters = std::map< uint64_t, Roster >;
+  extern PartyRosters& rosters;
   extern std::string partyFolder;
   OfflineRoster::Parties readParties( uint64_t characterId );
 

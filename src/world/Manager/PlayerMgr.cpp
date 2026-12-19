@@ -455,8 +455,6 @@ void PlayerMgr::onDiscoverArea( Entity::Player& player, int16_t mapId, int16_t s
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
 
-  int32_t offset;
-
   auto info = exdData.getRow< Excel::Map >( mapId );
   if( !info )
   {
@@ -466,46 +464,41 @@ void PlayerMgr::onDiscoverArea( Entity::Player& player, int16_t mapId, int16_t s
 
   const auto& mapData = info->data();
 
-  if( mapData.IsUint16Discovery )
-    offset = 2 * mapData.DiscoveryIndex;
-  else
-    offset = 320 + 4 * mapData.DiscoveryIndex;
-
-  uint16_t index;
-  uint8_t value;
-  Common::Util::valueToFlagByteIndexValue( subId, value, index );
-
+  // PlayerSetup stores 160 two-byte entries followed by 20 four-byte entries.
   auto& discovery = player.getDiscoveryBitmask();
+  const int width = mapData.IsUint16Discovery ? 2 : 4;
+  const int offset = ( mapData.IsUint16Discovery ? 0 : 320 ) + width * mapData.DiscoveryIndex;
+  if( mapData.DiscoveryIndex < 0 || offset + width > ( mapData.IsUint16Discovery ? 320 : discovery.size() ) ||
+      subId < 0 || subId >= width * 8 )
+    return;
 
-  discovery[ offset + index ] |= value;
+  const uint32_t bit = 1u << subId;
+  const uint32_t mask = mapData.DiscoveryFlag;
+  uint32_t areas = 0;
+  for( int i = 0; i < width; ++i )
+    areas |= static_cast< uint32_t >( discovery[ offset + i ] ) << ( 8 * i );
+  if( !( mask & bit ) || ( areas & bit ) )
+    return;
 
-  uint16_t level = player.getLevel();
+  discovery[ offset + subId / 8 ] |= 1u << ( subId % 8 );
+  // In the 3.3 capture all 13 dungeon discoveries update the map without EXP.
+  if( Common::Service< TerritoryMgr >::ref().isInstanceContentTerritory( mapData.TerritoryType ) ||
+      player.getLevel() >= Common::MAX_PLAYER_LEVEL )
+    return;
 
-  uint32_t exp = ( exdData.getRow< Excel::ParamGrow >( level )->data().NextExp * 5 / 100 );
-  const auto& rules = OfflineRules::get();
-  onGainExp( player, OfflineRules::scale( exp, rules.explorationExp ) );
+  const auto growth = exdData.getRow< Excel::ParamGrow >( player.getLevel() );
+  if( !growth || growth->data().NextExp <= 0 )
+    return;
 
-  // gain 10x additional EXP if entire map is completed
-  uint32_t mask = mapData.DiscoveryFlag;
-  uint32_t discoveredAreas;
-  if( info->data().IsUint16Discovery )
-  {
-    discoveredAreas = ( discovery[ offset + 1 ] << 8 ) | discovery[ offset ];
-  }
-  else
-  {
-    discoveredAreas = ( discovery[ offset + 3 ] << 24 ) |
-                      ( discovery[ offset + 2 ] << 16 ) |
-                      ( discovery[ offset + 1 ] << 8  ) |
-                        discovery[ offset ];
-  }
-
-  bool allDiscovered = ( ( discoveredAreas & mask ) == mask );
-
-  if( allDiscovered )
-  {
-    onGainExp( player, OfflineRules::scale( exp * 10, rules.explorationExp ) );
-  }
+  // Field discoveries award 0.5%, plus 5% on completion. The capture shows
+  // the same 2,810 EXP at both levels 53 and 54. Snapshot before leveling.
+  const uint32_t next = growth->data().NextExp;
+  const uint32_t areaExp = std::min( next / 200, 2810u );
+  const uint32_t completionExp = std::min( next / 20, 28100u );
+  const auto rate = OfflineRules::get().explorationExp;
+  onGainExp( player, OfflineRules::scale( areaExp, rate ) );
+  if( ( ( areas | bit ) & mask ) == mask )
+    onGainExp( player, OfflineRules::scale( completionExp, rate ) );
 }
 
 

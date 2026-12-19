@@ -21,6 +21,7 @@ namespace Sapphire::World
     void load( const std::string& name );
     void update( uint64_t tickCount );
     void interact( Entity::Player& player, Entity::EventObject& object );
+    std::string startBossTest( Entity::Player& player, const std::string& choice );
     bool isCurrentObjective( const std::string& name ) const;
     using Coffer = Network::Packets::WorldPackets::Server::FFXIVIpcCreateTreasure;
     std::vector< Coffer > getCoffers( const Entity::Player& player ) const;

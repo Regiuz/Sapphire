@@ -1,7 +1,7 @@
 {
   "453": {
     "name": "Incinerate",
-    "potency": 100,
+    "potency": 230,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -86,7 +86,7 @@
   },
   "733": {
     "name": "Eruption",
-    "potency": 200,
+    "potency": 900,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -103,7 +103,7 @@
   },
   "734": {
     "name": "Radiant Plume",
-    "potency": 200,
+    "potency": 650,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,

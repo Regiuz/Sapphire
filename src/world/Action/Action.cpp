@@ -104,11 +104,6 @@ bool Action::Action::init( uint16_t fallbackPotency )
 
   m_category = static_cast< Common::ActionCategory >( m_actionData->data().Category );
   m_castTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().CastTime * 100 );
-  // Tam-Tara and Denn's 556 exclude the 300 ms ActionIntegrity delay from RequestCast.
-  const auto territory = m_pSource->getTerritoryTypeId();
-  if( m_pSource->isBattleNpc() && m_castTimeMs > 300 &&
-      ( territory == 164 || ( territory == 157 && m_id == 556 ) ) )
-    m_castTimeMs -= 300;
   m_recastTimeMs = Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().RecastTime * 100 );
   m_cooldownGroup = m_actionData->data().RecastGroup;
   m_range = m_actionData->data().SelectRange;
@@ -247,6 +242,13 @@ void Action::Action::setInterrupted( Common::ActionInterruptType type )
 uint32_t Action::Action::getCastTime() const
 {
   return m_castTimeMs;
+}
+
+uint32_t Action::Action::getDisplayedCastTime() const
+{
+  // NPC results arrive about 300 ms after the advertised bar ends. Keep the
+  // server deadline and explicit script overrides in full milliseconds.
+  return m_pSource->isBattleNpc() && m_castTimeMs > 300 ? m_castTimeMs - 300 : m_castTimeMs;
 }
 
 void Action::Action::setCastTime( uint32_t castTime )

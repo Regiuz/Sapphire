@@ -14,6 +14,7 @@
 #include <Network/PacketWrappers/ActorControlTargetPacket.h>
 #include <Network/PacketWrappers/HudParamPacket.h>
 #include <Network/PacketWrappers/HateListPacket.h>
+#include <xiv_offline/OfflineParty.h>
 #include <Network/PacketWrappers/ModelEquipPacket.h>
 #include <Network/PacketWrappers/ConditionPacket.h>
 #include <Network/PacketWrappers/RecastGroupPacket.h>
@@ -212,6 +213,8 @@ void Util::Packet::sendDeleteObject( Entity::Player& player, uint8_t spawnIndex 
 
 void Util::Packet::sendHateList( Entity::Player& player )
 {
+  if( World::OfflineParty::isCompanion( player.getId() ) )
+    return;
   auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
 
   auto zone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
@@ -238,7 +241,20 @@ void Util::Packet::sendHateList( Entity::Player& player )
     entry.Rate = enmityRate( pBNpc->hateListGetValue( player.getAsChara() ), pBNpc->hateListGetHighestValue() );
   }
 
-  server().queueForPlayer( player.getCharacterId(), { hateListPacket, hateRankPacket } );
+  Entity::Player::EnmityDisplay next;
+  next.target = player.getTargetId();
+  const auto& ranks = hateListPacket->data();
+  for( size_t i = 0; i < ranks.Count; ++i )
+    next.ranking.emplace_back( ranks.List[ i ].Id, ranks.List[ i ].Value );
+  for( size_t i = 0; i < attackers.Count; ++i )
+    next.attackers.emplace_back( attackers.List[ i ].Id, attackers.List[ i ].Rate );
+
+  auto& previous = player.enmityDisplay();
+  if( next.target != previous.target || next.ranking != previous.ranking )
+    server().queueForPlayer( player.getCharacterId(), hateListPacket );
+  if( next.attackers != previous.attackers )
+    server().queueForPlayer( player.getCharacterId(), hateRankPacket );
+  previous = std::move( next );
 }
 
 void Util::Packet::sendMount( Entity::Player& player )
@@ -329,6 +345,7 @@ void Util::Packet::sendContentAttainFlags( Entity::Player& player )
 
 void Util::Packet::sendInitZone( Entity::Player& player )
 {
+  player.enmityDisplay() = {};
   auto& teriMgr = Common::Service< World::Manager::TerritoryMgr >::ref();
   auto pZone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
   if( !pZone )

@@ -12,7 +12,8 @@ namespace Sapphire::World
 class ActionIntegrityTask : public Task
 {
 public:
-  ActionIntegrityTask( uint32_t resultId, Entity::CharaPtr pTarget, Action::ActionResultList& results, uint64_t delayTime );
+  ActionIntegrityTask( uint32_t resultId, const Entity::CharaPtr& source, Entity::CharaPtr pTarget,
+                       const Action::ActionResultList& results, uint64_t delayTime );
 
   void onQueue() override;
   void execute() override;
@@ -20,6 +21,9 @@ public:
 
 private:
   uint32_t m_resultId;
+  Entity::CharaPtr m_source;
+  uint32_t m_territoryId;
+  uint32_t m_encounterId;
   Entity::CharaPtr m_pTarget;
   Action::ActionResultList m_results;
 };

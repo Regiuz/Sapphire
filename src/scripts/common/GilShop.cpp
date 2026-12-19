@@ -31,18 +31,18 @@ private:
   static constexpr auto SceneFlags = HIDE_HOTBAR | NO_DEFAULT_CAMERA;
   static constexpr uint16_t ShopScene = 40;
 
-  void showShop( Entity::Player& player, uint32_t eventId, std::vector< uint32_t > params )
+  void showShop( Entity::Player& player, uint32_t eventId, std::vector< uint32_t > params, bool oldestFirst = true )
   {
     if( params.empty() )
       return;
 
     eventMgr().playScene( player, eventId, ShopScene, SceneFlags, std::move( params ),
-                          [ this ]( Entity::Player& player, const Event::SceneResult& result ) {
-                            onTransaction( player, result );
+                          [ this, oldestFirst ]( Entity::Player& player, const Event::SceneResult& result ) {
+                            onTransaction( player, result, oldestFirst );
                           } );
   }
 
-  void onTransaction( Entity::Player& player, const Event::SceneResult& result )
+  void onTransaction( Entity::Player& player, const Event::SceneResult& result, bool oldestFirst )
   {
     if( result.errorCode != Common::EVENT_SCENE_SUCCESS || result.sceneId != ShopScene )
       return;
@@ -78,8 +78,9 @@ private:
         const auto& sales = player.getSoldItems();
         if( index < sales.size() )
         {
-          itemId = sales[ index ].item->getId();
-          success = shops.buyBackItem( player, index, result.getResult( 3 ), result.getResult( 4 ) );
+          const auto slot = oldestFirst ? static_cast< uint32_t >( sales.size() - 1 - index ) : index;
+          itemId = sales[ slot ].item->getId();
+          success = shops.buyBackItem( player, slot, result.getResult( 3 ), result.getResult( 4 ) );
         }
       }
     }
@@ -92,7 +93,8 @@ private:
       eventMgr().playScene( player, shop, 255, SceneFlags );
       return;
     }
-    showShop( player, shop, shops.getGilShopUpdate( player, shop, command, itemId, index ) );
+    // A stock purchase leaves the previous buyback list on screen.
+    showShop( player, shop, shops.getGilShopUpdate( player, shop, command, itemId, index ), command == 1 && oldestFirst );
   }
 };
 

@@ -14,6 +14,9 @@
 #include "Manager/TaskMgr.h"
 #include "Manager/TerritoryMgr.h"
 #include "Manager/WarpMgr.h"
+#include "Network/PacketWrappers/WarpPacket.h"
+#include "Network/PacketWrappers/EventOrderPacket.h"
+#include "Network/PacketWrappers/PartyPosPacket.h"
 #include "Actor/EventObject.h"
 #include "Actor/BNpc.h"
 #include "Encounter/Encounter.h"
@@ -27,6 +30,55 @@ using namespace Sapphire::World;
 
 namespace
 {
+  bool checkCapturedPackets()
+  {
+    using namespace Network::Packets::WorldPackets::Server;
+    static_assert( sizeof( FFXIVIpcMoveTerritory ) == 64 && offsetof( FFXIVIpcMoveTerritory, zoneId ) == 4 );
+    static_assert( sizeof( FFXIVIpcPartyPos ) == 64 );
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    auto ready = eventOrderReply( exd, 1, 161, 3, 0x110001, 0x80000000 );
+    auto node = eventOrderReply( exd, 1, 148, 0, 0x375c8, 0 );
+    auto rare = eventOrderReply( exd, 1, 398, 0, 0x30000 | 31442, 0 );
+    if( !ready || ready->data().param1 != 0x110001 || ready->data().param2 != 0x80000000 ||
+        ready->data().param3 != 1 || !node || node->data().param4 != 6 || !rare || rare->data().param4 != 4 ||
+        eventOrderReply( exd, 1, 148, 0, 0x30000 | 31442, 0 ) ||
+        eventOrderReply( exd, 1, 148, 0, 0x110001, 0x80000000 ) ||
+        eventOrderReply( exd, 1, 161, 3, 0x80030003, 0x40000001 ) ||
+        !eventOrderReply( exd, 1, 192, 10004, 0x180001, 0 ) )
+    {
+      Logger::error( "Duty or gathering event order did not match capture" );
+      return false;
+    }
+    auto entry = makeWarpStart( 1, Common::WARP_TYPE_INSTANCE_CONTENT, 161 );
+    auto exit = makeWarpStart( 1, Common::WARP_TYPE_CONTENT_END_RETURN, 148 );
+    auto clear = makeWarpStart( 1, Common::WARP_TYPE_CONTENT_END_RETURN, 400, true );
+    auto teleport = makeWarpStart( 1, Common::WARP_TYPE_TELEPO, 129 );
+    auto town = makeWarpStart( 1, Common::WARP_TYPE_TOWN_TRANSLATE, 130 );
+    if( entry->data().param1 != 11 || entry->data().param2 != 1 || entry->data().param3 != 1 ||
+        entry->data().param4 != 161 || entry->data().param5 != 1 || exit->data().param1 != 12 ||
+        exit->data().param3 != 1 || exit->data().param4 || clear->data().param4 != 0x8190 ||
+        teleport->data().param2 != 1 || teleport->data().param3 || town->data().param2 != 4 ||
+        arrivalAnimation( Common::WARP_TYPE_INSTANCE_CONTENT ) || arrivalAnimation( Common::WARP_TYPE_TOWN_TRANSLATE ) != 3 )
+      return false;
+
+    auto owner = Entity::make_Player(), member = Entity::make_Player();
+    owner->setConnected( true );
+    member->setConnected( true );
+    owner->setTerritoryId( 101 );
+    member->setTerritoryId( 102 );
+    member->Chara::setPos( { 12.f, -3.f, 44.f }, false );
+    auto hidden = makePartyPos( *owner, { owner, member } );
+    member->setTerritoryId( 101 );
+    auto visible = makePartyPos( *owner, { owner, member } );
+    const auto& slot = visible->data().Member[ 1 ];
+    if( !hidden->data().Member[ 0 ].Valid || hidden->data().Member[ 1 ].Valid || !slot.Valid ||
+        slot.Pos[ 0 ] != Common::Util::floatToUInt16( 12.f ) || slot.Pos[ 1 ] != Common::Util::floatToUInt16( -3.f ) ||
+        slot.Pos[ 2 ] != Common::Util::floatToUInt16( 44.f ) || visible->data().Member[ 2 ].Valid )
+      return false;
+    Logger::info( "Captured gathering orders, duty transfers and party position slots passed" );
+    return true;
+  }
+
   void move()
   {
     auto& tasks = Common::Service< Manager::TaskMgr >::ref();
@@ -126,7 +178,7 @@ namespace
 bool Tests::testDutyFinder( Entity::Player& player )
 {
   using namespace OfflinePartyDetail;
-  if( !checkProgress() )
+  if( !checkCapturedPackets() || !checkProgress() )
     return false;
 
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();

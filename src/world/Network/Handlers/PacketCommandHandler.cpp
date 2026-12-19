@@ -17,6 +17,7 @@
 #include "Network/GameConnection.h"
 
 #include "Network/PacketWrappers/InspectPacket.h"
+#include "Network/PacketWrappers/EventOrderPacket.h"
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
@@ -700,12 +701,14 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     }
     case PacketCommand::DIRECTOR_INIT_RETURN: // Director init finish
     {
-      pZone->onInitDirector( player );
+      if( !World::BattleLeve::syncDirector( player ) )
+        pZone->onInitDirector( player );
       break;
     }
     case PacketCommand::SYNC_DIRECTOR: // Director init finish
     {
-      pZone->onDirectorSync( player );
+      if( !World::BattleLeve::syncDirector( player ) )
+        pZone->onDirectorSync( player );
       break;
     }
 /*    case PacketCommand::EnterTerritoryEventFinished:// this may still be something else. I think i have seen it elsewhere
@@ -715,6 +718,16 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     }*/
     case PacketCommand::EVENT_HANDLER:
     {
+      if( !pZone )
+        break;
+      const auto duty = pZone->getAsInstanceContent();
+      const auto instanceId = duty && duty->isPlayerBound( player.getId() ) ? duty->getInstanceContentId() : 0;
+      if( auto reply = eventOrderReply( Service< Data::ExdData >::ref(), player.getId(), player.getTerritoryTypeId(),
+                                        instanceId, data.Arg0, data.Arg1 ) )
+      {
+        server().queueForPlayer( player.getCharacterId(), reply );
+        break;
+      }
       pZone->onEventHandlerOrder( player, data.Arg0, data.Arg1, data.Arg2, static_cast< uint32_t >( data.Target ), data.Arg3 );
       break;
     }

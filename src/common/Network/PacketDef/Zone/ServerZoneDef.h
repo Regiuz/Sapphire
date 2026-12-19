@@ -1577,10 +1577,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   struct FFXIVIpcMoveTerritory : FFXIVIpcBasePacket< MoveTerritory >
   {
     int16_t index;
-    uint8_t territoryType;
-    uint8_t zoneId;
+    uint16_t territoryType;
+    uint16_t zoneId;
     uint16_t worldId;
-    uint16_t worldId1;
     int64_t landSetId;
     int64_t landId;
     int64_t landTerritoryId;

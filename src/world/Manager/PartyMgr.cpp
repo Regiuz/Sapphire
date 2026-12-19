@@ -22,6 +22,7 @@
 #include "Actor/Player.h"
 
 #include "Network/PacketWrappers/PcPartyUpdatePacket.h"
+#include "Network/PacketWrappers/PartyPosPacket.h"
 
 using namespace Sapphire;
 using namespace Sapphire::World::Manager;
@@ -361,6 +362,23 @@ Entity::PlayerPtr PartyMgr::getPartyLeader( Party& party )
   return pLeader;
 }
 
+void PartyMgr::updatePositions( uint64_t tick )
+{
+  if( tick < m_nextPositionUpdate )
+    return;
+  m_nextPositionUpdate = tick + 5000;
+  auto& server = Common::Service< World::WorldServer >::ref();
+  for( const auto& [ id, party ] : m_partyIdMap )
+  {
+    if( !party || party->PartyCount < 2 )
+      continue;
+    const auto members = getPartyMembers( *party );
+    for( const auto& viewer : members )
+      if( viewer->isConnected() && viewer->isLoadingComplete() && !OfflineParty::isCompanion( viewer->getId() ) )
+        server.queueForPlayer( viewer->getCharacterId(), makePartyPos( *viewer, members ) );
+  }
+}
+
 void PartyMgr::sendPartyUpdate( Party& party )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -412,7 +430,7 @@ void PartyMgr::sendPartyUpdate( Party& party )
     {
       bool isConnected = member->isConnected();
       // if player is online and in the same zone as current member in party, display more data in partylist
-      bool hasInfo = isConnected && member->getTerritoryTypeId() == pMember->getTerritoryTypeId();
+      bool hasInfo = isConnected && member->getTerritoryId() == pMember->getTerritoryId();
 
       if( hasInfo )
       {
