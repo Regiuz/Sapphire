@@ -1,0 +1,40 @@
+{
+  "version": 31,
+  "key": "Climb",
+  "name": "Climb",
+  "arena": {
+    "type": "cylinder",
+    "center": [-155, 16, -66],
+    "radius": 42,
+    "height": 32
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {"id": 1, "name": "Outlaw1", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649653, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 2, "name": "Outlaw2", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649655, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []}
+  ],
+  "actions": [
+    {
+      "nameId": 464,
+      "actionId": 1920,
+      "cooldownMs": 9700,
+      "range": 5,
+      "fallbackPotency": 95
+    }
+  ]
+}

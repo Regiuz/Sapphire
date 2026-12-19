@@ -23,7 +23,6 @@ public:
 
 private:
   Manager::WarpInfo m_warpInfo;
-  std::weak_ptr< Entity::Player > m_pPlayer;
   uint32_t m_playerId;
 
 };

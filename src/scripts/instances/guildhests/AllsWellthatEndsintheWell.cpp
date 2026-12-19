@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -183,6 +184,7 @@ public:
     pEObj = instance.addEObj( "unknown_8", 2007069, 0, 6323478, 4, { -171.929504f, 10.666020f, -77.499260f }, 0.991760f, 0.000048f, 0 ); 
 
 
+    instance.getDungeon().load( "allsWell" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override

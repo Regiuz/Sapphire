@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ForwardsZone.h>
+#include <cstddef>
 #include <cstdint>
 
 namespace Excel
@@ -11,25 +12,34 @@ namespace Excel
 namespace Sapphire::World::QuestRequirements
 {
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player );
+  uint32_t storyLayerSet( Entity::Player& player, uint16_t territoryType );
 
   // Empty slots in the Excel arrays are padding. An empty set imposes no requirement.
   template< typename Ids, typename Predicate >
-  bool matches( const Ids& ids, uint8_t operation, Predicate satisfied, bool empty = true )
+  bool matchesIndexed( const Ids& ids, uint8_t operation, Predicate satisfied, bool empty = true )
   {
     if( operation != 1 && operation != 2 )
       return empty;
 
     const bool requireAll = operation == 1;
     bool found = false;
+    std::size_t slot = 0;
     for( const auto id : ids )
     {
+      const auto index = slot++;
       if( !id )
         continue;
 
       found = true;
-      if( satisfied( id ) != requireAll )
+      if( satisfied( id, index ) != requireAll )
         return !requireAll;
     }
     return found ? requireAll : empty;
+  }
+
+  template< typename Ids, typename Predicate >
+  bool matches( const Ids& ids, uint8_t operation, Predicate satisfied, bool empty = true )
+  {
+    return matchesIndexed( ids, operation, [ & ]( auto id, std::size_t ) { return satisfied( id ); }, empty );
   }
 }// namespace Sapphire::World::QuestRequirements

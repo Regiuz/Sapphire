@@ -11,8 +11,8 @@ The [19 December project-wide follow-up](capture-audit/project-followup.md) reco
 ## Remaining ARR priorities
 
 1. **Verify the early duty path in the client.** Check the Strongholds gates, poison marker, Chanter casts and Ifrit's simultaneous plume warnings. Wipe mid-cast and check for stale effects on retry. Confirm direct, periodic and companion kills in the battle log. The server tests cannot confirm rendering or chat filters.
-2. **Trace transfers and duty exits.** Compare same-zone warps, rejected party teleports and duty exits with the recordings. The login path now releases condition 37 on FINISH_LOADING even when SetLanguage already enabled actor visibility. In the guildhest and Tam-Tara exit clips, command 0x330 follows FINISH_LOADING. Its purpose is still unknown. Check the three MVPRequest examples independently of the exit acknowledgement.
-3. **Continue the guildhest chain.** All's Well that Ends in the Well and Flicking Sticks and Taking Names are the next unimplemented duties between Stinging Back and More than a Feeler. The roulette entry recording does not cover them. Get encounter data before setting their rewards.
+2. **Verify transfers and duty exits.** Test local teleport, entering an instance, failed quest battles and completed duty returns in the client. The [transfer comparison](capture-audit/project-followup.md#transfer-follow-up) separates the three paths from commendations. A rejected party teleport and the two exit destination encodings still need controlled recordings.
+3. **Continue the guildhest chain.** Validate the level 25 fights and capture their rewards. More than a Feeler and Annoy the Void are the next level 30 duties. Check the existing quest unlock for More than a Feeler before extending the chain.
 4. **Fill the remaining service gaps.** The wishlist recording covers a complete add, fetch, remove and empty fetch. Retainers and delivery require separate persistence and transaction work. Both are lower priority for offline progression.
 
 ## Map discovery
@@ -72,7 +72,7 @@ A failed Nail must cause lethal Hellfire. The encounter test leaves it intact, t
 
 ### Early guildhests
 
-All three Simply the Hest turn-ins open Basic Training. Clearing each guildhest unlocks the next through Stinging Back. Returning characters recover the next unlock from saved clears. Existing quest-specific unlocks remain available.
+All three Simply the Hest turn-ins open Basic Training. Clearing each guildhest unlocks the next through Flicking Sticks and Taking Names. Returning characters recover the next unlock from saved clears. Existing quest-specific unlocks remain available.
 
 The `df_guildhest_roulette.pcap` entry clip shows eight pairs of level 20 enemies, each with 445 HP, active type 2 and a link range of 20. The pairs use link groups 2, 3, 5, 6, 9, 10, 14 and 15. Name 84 includes both staff model 801 and sword/shield 201/101. Only the staff users cast Cure. The clip ends before combat. The [encounter notes](duties.md#early-guildhests) distinguish estimated mechanics from the entry data. The actor audit now checks all sixteen placements and both Bowl of Embers layouts in addition to the three starter dungeons.
 

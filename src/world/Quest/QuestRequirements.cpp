@@ -3,9 +3,79 @@
 #include <Actor/Player.h>
 #include <Exd/ExdData.h>
 #include <Service.h>
+#include <algorithm>
+#include <tuple>
+#include <unordered_map>
+#include <vector>
 
 namespace Sapphire::World::QuestRequirements
 {
+  namespace
+  {
+    struct StoryLayer
+    {
+      uint32_t storyId;
+      uint32_t layerSet;
+      Excel::StorySequenceStruct milestone;
+    };
+
+    auto loadStoryLayers()
+    {
+      std::unordered_map< uint16_t, std::vector< StoryLayer > > layers;
+      auto& exd = Common::Service< Data::ExdData >::ref();
+      for( const auto& [ id, row ] : exd.getRows< Excel::Story >() )
+      {
+        if( !row )
+          continue;
+        const auto& story = row->data();
+        for( size_t slot = 0; slot < std::size( story.LayerSetTerritoryType ); ++slot )
+        {
+          const auto territory = story.LayerSetTerritoryType[ slot ];
+          if( !territory )
+            continue;
+          // A zero in this territory's column leaves its previous layer intact.
+          for( const auto& milestone : story.Sequence )
+            if( const auto layer = milestone.LayerSet[ slot ] )
+              layers[ territory ].push_back( { id, layer, milestone } );
+        }
+      }
+
+      // Sequence numbers are local to a Story row. Later chapters revisit
+      // earlier territories, sometimes restoring a numerically smaller set.
+      for( auto& [ territory, changes ] : layers )
+        std::sort( changes.begin(), changes.end(), []( const StoryLayer& a, const StoryLayer& b ) {
+          return std::tie( a.storyId, a.milestone.Sequence ) > std::tie( b.storyId, b.milestone.Sequence );
+        } );
+      return layers;
+    }
+  }
+
+  uint32_t storyLayerSet( Entity::Player& player, uint16_t territoryType )
+  {
+    static const auto layers = loadStoryLayers();
+    const auto it = layers.find( territoryType );
+    if( it == layers.end() )
+      return 0;
+
+    for( const auto& change : it->second )
+    {
+      const auto& step = change.milestone;
+      if( !matches( step.CompletedQuest, step.CompletedQuestOperator, [ & ]( uint32_t id ) {
+            return player.isQuestCompleted( id );
+          } ) )
+        continue;
+      if( matchesIndexed( step.AcceptedQuest, step.AcceptedQuestOperator, [ & ]( uint32_t id, size_t slot ) {
+            // Turning a quest in removes its active slot but preserves the milestone.
+            if( player.isQuestCompleted( id ) )
+              return true;
+            auto quest = player.getQuest( id );
+            return quest && quest->getSeq() >= step.AcceptedQuestSequence[ slot ];
+          } ) )
+        return change.layerSet;
+    }
+    return 0;
+  }
+
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player )
   {
     auto& exd = Common::Service< Data::ExdData >::ref();

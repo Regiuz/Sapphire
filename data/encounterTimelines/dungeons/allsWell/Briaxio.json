@@ -1,0 +1,129 @@
+{
+  "version": 31,
+  "key": "Briaxio",
+  "name": "Briaxio",
+  "arena": {
+    "type": "cylinder",
+    "center": [124, 20, 110],
+    "radius": 92,
+    "height": 32
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {"id": 1, "name": "Briaxio1", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3651425, "hp": 7300, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 2, "name": "Banemite2", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649732, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 3, "name": "Banemite3", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649738, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 4, "name": "Banemite4", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3963577, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 5, "name": "Fachan5", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3651313, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 6, "name": "Fachan6", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3651314, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 7, "name": "Fachan7", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3963570, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 8, "name": "Pillow8", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3920373, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 9, "name": "Pillow9", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3920374, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 10, "name": "Pillow10", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3963586, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 11, "name": "Ziz11", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3651325, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 12, "name": "Ziz12", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3651375, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 13, "name": "Ziz13", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3963569, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 14, "name": "Sough14", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3726291, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 15, "name": "Sough15", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3726304, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 16, "name": "Sough16", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3726305, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 17, "name": "Sough17", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3726307, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 18, "name": "Sough18", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3963584, "hp": 665, "flags": ["NoRoam"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
+  ],
+  "waves": [
+    {
+      "source": 3651425,
+      "hpMax": 85,
+      "actors": [3963577]
+    },
+    {
+      "source": 3651425,
+      "hpMax": 69,
+      "actors": [3963570]
+    },
+    {
+      "source": 3651425,
+      "hpMax": 53,
+      "actors": [3963586]
+    },
+    {
+      "source": 3651425,
+      "hpMax": 37,
+      "actors": [3963569]
+    },
+    {
+      "source": 3651425,
+      "hpMax": 21,
+      "actors": [3963584]
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 470,
+      "actionId": 1118,
+      "cooldownMs": 15000,
+      "range": 25,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 470,
+      "actionId": 968,
+      "cooldownMs": 5800,
+      "range": 25,
+      "fallbackPotency": 115
+    },
+    {
+      "nameId": 230,
+      "actionId": 1117,
+      "cooldownMs": 13500,
+      "range": 25,
+      "target": "randomPlayer",
+      "initialDelayMs": 3000
+    },
+    {
+      "nameId": 536,
+      "actionId": 389,
+      "cooldownMs": 9500,
+      "range": 6,
+      "targetSelf": true
+    },
+    {
+      "nameId": 466,
+      "actionId": 414,
+      "cooldownMs": 10000,
+      "range": 6,
+      "fallbackPotency": 105,
+      "targetSelf": true
+    },
+    {
+      "nameId": 467,
+      "actionId": 740,
+      "cooldownMs": 10000,
+      "range": 24,
+      "fallbackPotency": 90,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 468,
+      "actionId": 507,
+      "cooldownMs": 9000,
+      "range": 6,
+      "fallbackPotency": 90,
+      "targetSelf": true
+    }
+  ]
+}

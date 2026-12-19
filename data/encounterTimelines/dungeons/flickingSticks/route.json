@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "encounter": "Outpost"
+    },
+    {
+      "encounter": "Lookouts"
+    },
+    {
+      "encounter": "LowerBarricade",
+      "open": [
+        "sgpl_w_cnt_box01vfx01"
+      ]
+    },
+    {
+      "encounter": "Climb"
+    },
+    {
+      "encounter": "Bend"
+    },
+    {
+      "encounter": "GuardPost"
+    },
+    {
+      "encounter": "MiddleBarricade",
+      "open": [
+        "sgpl_w_cnt_box01vfx01_1"
+      ]
+    },
+    {
+      "encounter": "UpperBarricade",
+      "open": [
+        "sgpl_w_cnt_box01vfx01_2"
+      ]
+    },
+    {
+      "encounter": "Stikflix"
+    }
+  ],
+  "treasure": []
+}

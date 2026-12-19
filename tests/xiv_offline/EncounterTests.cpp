@@ -1407,6 +1407,102 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( key == "Briaxio" )
+        {
+          const auto checkDebuff = [ & ]( uint32_t layout, uint32_t action, uint32_t status ) {
+            auto source = pFight->getBNpc( layout );
+            auto target = makeCombatTarget( source );
+            source->setRot( 0.f );
+            target->setPos( source->getPos() + Common::Vector3{ 0.f, 0.f, 2.f }, false );
+            source->addInRangeActor( target );
+            Action::Action ability( source, action, 0 );
+            ability.setTargetId( action == 389 ? source->getId() : target->getId() );
+            ability.setPos( source->getPos() );
+            if( !ability.init() )
+              return false;
+            ability.buildActionResults();
+            resolveActionResults();
+            source->removeInRangeActor( *target );
+            return target->hasStatusEffect( status );
+          };
+          if( !checkDebuff( 3726291, 1117, 7 ) || !checkDebuff( 3920373, 389, 6 ) ||
+              !checkDebuff( 3651425, 1118, 17 ) )
+            return failed( __LINE__ );
+          auto boss = pFight->getBNpc( 3651425 );
+          pPlayer->setPos( boss->getPos(), false );
+          boss->aggro( pPlayer );
+          if( def.waves.size() != 5 )
+            return failed( __LINE__ );
+          for( const auto& wave : def.waves )
+          {
+            if( pFight->getBNpc( wave.layouts.front() ) )
+              return failed( __LINE__ );
+            boss->setHp( boss->getMaxHp() * ( wave.hpMax - 1 ) / 100 );
+            tick();
+            auto add = pFight->getBNpc( wave.layouts.front() );
+            if( !add || !add->isAlive() || add->hateListGetHighest() != pPlayer )
+              return failed( __LINE__ );
+          }
+          // Defeating the leader frees all surviving creatures.
+          boss->setHp( 0 );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS || instance.getState() != InstanceContentState::DutyFinished )
+            return failed( __LINE__ );
+          continue;
+        }
+        if( key == "Stikflix" )
+        {
+          auto boss = pFight->getBNpc( 3649693 );
+          auto volley = [ & ]( uint32_t action ) {
+            size_t casts = 0;
+            for( const auto& npc : def.participants )
+            {
+              auto bomb = pFight->getBNpc( npc.layoutId );
+              if( bomb == boss )
+                continue;
+              if( !bomb->hasFlag( Entity::Untargetable ) )
+                return size_t{ 0 };
+              if( auto cast = bomb->getCurrentAction() )
+              {
+                if( cast->getId() != action || !cast->isAreaAttack() )
+                  return size_t{ 0 };
+                ++casts;
+              }
+            }
+            return casts;
+          };
+          for( int attempt = 0; attempt < 2; ++attempt )
+          {
+            pPlayer->setPos( boss->getPos(), false );
+            boss->aggro( pPlayer );
+            tick();
+            tick();
+            now += 1600;
+            tick();
+            if( volley( 405 ) != 3 )
+              return failed( __LINE__ );
+            if( attempt == 0 )
+            {
+              pFight->setStatus( EncounterStatus::FAIL );
+              tick();
+              boss = pFight->getBNpc( 3649693 );
+              if( !boss || volley( 405 ) || pFight->getStatus() != EncounterStatus::IDLE )
+                return failed( __LINE__ );
+            }
+          }
+          for( const auto& npc : def.participants )
+            pFight->getBNpc( npc.layoutId )->setCurrentAction( nullptr );
+          boss->setHp( boss->getMaxHp() / 10 );
+          now += 6600;
+          tick();
+          if( volley( 1921 ) != 1 )
+            return failed( __LINE__ );
+          boss->setHp( 0 );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS || instance.getState() != InstanceContentState::DutyFinished )
+            return failed( __LINE__ );
+          continue;
+        }
         if( key == "Bockman" )
         {
           auto boss = pFight->getBNpc( 3757576 );
@@ -1882,6 +1978,25 @@ namespace Sapphire::World::Tests
         }
         if( !def.waves.empty() && !def.waves.front().source )
         {
+          if( contentId == 10008 )
+          {
+            const auto gateName = step.at( "open" ).front().get< std::string >();
+            auto gate = instance.getEObjByName( gateName );
+            auto crate = pFight->getBNpc( def.participants.front().layoutId );
+            if( !gate || !crate || gate->getBoundInstanceId() != crate->getBoundInstanceId() ||
+                !crate->hasFlag( Entity::Immobile ) || crate->hasFlag( Entity::Untargetable ) )
+              return failed( __LINE__ );
+            pPlayer->setPos( crate->getPos(), false );
+            crate->aggro( pPlayer );
+            tick();
+            if( !gateMatches( gateName, true ) || gate->getState() != 13 )
+              return failed( __LINE__ );
+            crate->takeDamage( crate->getHp(), false );
+            tick();
+            if( crate->isAlive() || !gateMatches( gateName, false ) || gate->getState() != 8 ||
+                !pFight->getBNpc( def.waves.front().layouts.front() ) )
+              return failed( __LINE__ );
+          }
           if( key == "Kottos" )
           {
             auto navi = instance.getNaviProvider();
@@ -1897,10 +2012,13 @@ namespace Sapphire::World::Tests
             pFight->getBNpc( 4087098 )->aggro( pPlayer );
             tick();
           }
-          for( const auto& npc : def.participants )
-            if( !npc.timelineOnly )
-              defeat( npc.layoutId );
-          tick();
+          if( contentId != 10008 )
+          {
+            for( const auto& npc : def.participants )
+              if( !npc.timelineOnly )
+                defeat( npc.layoutId );
+            tick();
+          }
         }
         auto pAlly = Entity::make_Player();
         pAlly->initInventory();
@@ -2087,7 +2205,8 @@ namespace Sapphire::World::Tests
         if( pFight->getStatus() != EncounterStatus::SUCCESS )
         {
           for( const auto& npc : def.participants )
-            if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() )
+            if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() &&
+                !( contentId == 10008 && pNpc->getBNpcNameId() == 1385 ) )
               defeat( npc.layoutId );
           tick();
         }
@@ -2329,7 +2448,7 @@ namespace Sapphire::World::Tests
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 20001u, 20002u,
+    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 10007u, 10008u, 20001u, 20002u,
                              9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
     {
       InstanceContentPtr pInstance;
@@ -2363,6 +2482,8 @@ namespace Sapphire::World::Tests
         { 10004, "heroontheHalfshell" },
         { 10005, "pullingPoisonPosies" },
         { 10006, "stingingBack" },
+        { 10007, "allsWell" },
+        { 10008, "flickingSticks" },
         { 10009, "morethanaFeeler" },
         { 20004, "theBowlofEmbersHard" },
         { 20005, "theNavelHard" },

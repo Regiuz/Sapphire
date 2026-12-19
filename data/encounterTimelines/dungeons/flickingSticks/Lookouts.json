@@ -1,0 +1,66 @@
+{
+  "version": 31,
+  "key": "Lookouts",
+  "name": "Lookouts",
+  "arena": {
+    "type": "cylinder",
+    "center": [-107, -3, -54],
+    "radius": 42,
+    "height": 32
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {"id": 1, "name": "Outlaw1", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649539, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 2, "name": "Outlaw2", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649540, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 3, "name": "Snapscales3", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649534, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 4, "name": "Snapscales4", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649536, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 5, "name": "Slithertwine5", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649544, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 6, "name": "Slithertwine6", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649545, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 7, "name": "Bomb7", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3689198, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 8, "name": "Bomb8", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693874, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 9, "name": "Bomb9", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693875, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 10, "name": "Bomb10", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693876, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 11, "name": "Bomb11", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693877, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 12, "name": "Bomb12", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693878, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 13, "name": "Bomb13", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693879, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
+  ],
+  "actions": [
+    {
+      "nameId": 464,
+      "actionId": 1920,
+      "cooldownMs": 9700,
+      "range": 5,
+      "fallbackPotency": 95
+    },
+    {
+      "nameId": 462,
+      "actionId": 411,
+      "cooldownMs": 9000,
+      "range": 4,
+      "fallbackPotency": 85,
+      "targetSelf": true
+    },
+    {
+      "nameId": 463,
+      "actionId": 409,
+      "cooldownMs": 8500,
+      "range": 3,
+      "fallbackPotency": 95
+    }
+  ]
+}

@@ -46,7 +46,25 @@ The following are the first five words of self control `WarpStart` (`0xCF`). Ent
 | Accepted party teleport | 1 | `4, 4, 0, 130, 1` in `party_and_friend` |
 | Town transfer | 6 | `14, 4, 0, territory type, 1` |
 
-[MoveTerritoryTask.cpp](../../src/world/Task/MoveTerritoryTask.cpp) looks up a zone by server GUID and puts that same value in word four, with word three always zero. [TerritoryMgr.cpp](../../src/world/Manager/TerritoryMgr.cpp) allocates instance IDs independently. [WarpMgr.cpp](../../src/world/Manager/WarpMgr.cpp) repeats the warp type in word two for local moves. Test two distinct instances of territory 161, local teleport, invitation acceptance, duty exit and quest failure. Preserve the GUID for server routing. The reason for the two exit encodings still needs a controlled comparison.
+### Quest-dependent zone layers
+
+[InitZonePacket](../../src/world/Network/PacketWrappers/InitZonePacket.h) resolves LayerSetId at offset 0x08 on login and zone entry. [QuestRequirements](../../src/world/Quest/QuestRequirements.cpp) indexes both territory columns of the 3.3 Story sheet. The sheet supplies 61 nonzero changes across territories 212, 351, 395, 427 and 433. Each ID appears in the destination's LVB layer-set table. Only the sheet data is cached. Characters sharing a territory can be at different milestones.
+
+The resolver checks later Story rows first, then descending sequence within each row. It preserves the previous layer across zero entries and treats a completed quest as having passed its acceptance thresholds. Unmatched destinations retain zero. The supplied captures contain no Waking Sands entry, so the ordering and persistence rules are inferred from the client data.
+
+For a client check, enter the Waking Sands during The Scions of the Seventh Dawn (90338) and return after accepting A Wild Rose by Any Other Name (90339). Check that the previous NPC group disappears. Reconnect inside and compare the room and NPCs with a fresh entry.
+
+### Transfer follow-up
+
+| Self transfer | 3.3 XML evidence | Server behavior |
+|---|---|---|
+| Same territory | All 11 complete sequences have one Warp (0x194), WARP_REPLY (0xCE), then FINISH_LOADING. One more reply appears in a partial clip. | Send a single typed Warp. Refresh the landing cell on acknowledgement, with a fallback on FINISH_LOADING. |
+| Content entry or exit | 22 of 23 type 11 starts reached InitZone before the recording ended. All 21 type 12 starts reached InitZone. None of those 43 sequences had an intervening self Warp or MoveTerritory. | Send WarpStart and enter the new zone directly. Keep the instance GUID internal. |
+| Other zone changes | All 15 MoveTerritory (0x06A) samples followed types 1, 4 or 14 and preceded InitZone. | Send MoveTerritory with the client territory type. |
+
+[WarpMgr](../../src/world/Manager/WarpMgr.cpp) checks the requesting session, original zone and queued task before moving the character. A replacement request or logout invalidates delayed work. FINISH_LOADING releases BetweenAreas. Command 0x330 was absent before Appear on 23 recorded InitZone transitions. The single accepted party teleport uses mode 4. No rejected invitation was found.
+
+The three MVPRequest (0x26E) bodies contain a director, a zero word and a 64-bit character content ID. The two full dungeon votes select IDs present in the preceding MIPMemberList (0x306). The partial guildhest clip contains the selected ID in the following party list (0x199). Treat these as commendations. Exit and loading completion proceed independently.
 
 **Loading conditions.** All 12 `0xCE` replies have zero arguments and follow a local self Warp in the transfer sequence. All 73 `0x330` commands also have zero arguments. The previous outbound message was FINISH_LOADING 49 times, scene return 23 times and command `0x133` once. Keep FINISH_LOADING independent of `0x330`. In 284 event pops with a condition update within the next nine packets, 12 had BetweenAreas set. All 12 had transfer or director teardown traffic within 24 packets either side. Test vendor close and normal quest turn-in separately from scripted travel. These observations cannot establish the cause of an earlier lockup.
 

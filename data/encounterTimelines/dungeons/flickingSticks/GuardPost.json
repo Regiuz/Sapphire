@@ -1,0 +1,64 @@
+{
+  "version": 31,
+  "key": "GuardPost",
+  "name": "GuardPost",
+  "arena": {
+    "type": "cylinder",
+    "center": [-185, 42, -120],
+    "radius": 42,
+    "height": 32
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "instanceOwned": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {"id": 1, "name": "Snapscales1", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649664, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 2, "name": "Snapscales2", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649665, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 3, "name": "Slithertwine3", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649666, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 4, "name": "Slithertwine4", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3649667, "hp": 630, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 5, "name": "Bomb5", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3915772, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 6, "name": "Bomb6", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3915774, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 7, "name": "Bomb7", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3915775, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 8, "name": "Bomb8", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3915776, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 9, "name": "Bomb9", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096536, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 10, "name": "Bomb10", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096537, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 11, "name": "Bomb11", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096543, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
+  ],
+  "actions": [
+    {
+      "nameId": 464,
+      "actionId": 1920,
+      "cooldownMs": 9700,
+      "range": 5,
+      "fallbackPotency": 95
+    },
+    {
+      "nameId": 462,
+      "actionId": 411,
+      "cooldownMs": 9000,
+      "range": 4,
+      "fallbackPotency": 85,
+      "targetSelf": true
+    },
+    {
+      "nameId": 463,
+      "actionId": 409,
+      "cooldownMs": 8500,
+      "range": 3,
+      "fallbackPotency": 95
+    }
+  ]
+}

@@ -269,6 +269,7 @@ void PlayerMgr::onDeath( const Notifications::PlayerDied& event )
 
 void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& event )
 {
+  Common::Service< WarpMgr >::ref().cancelWarp( event.player );
   Common::Service< World::ContentFinder >::ref().onLogout( event.player );
   Workshop::logout( event.player );
   Common::Service< QuestMgr >::ref().clearEnemies( event.player.getId() );

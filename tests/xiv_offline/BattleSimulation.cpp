@@ -165,8 +165,13 @@ namespace
       scene( transition.scene );
       if( !pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) )
         return false;
-      pPlayer->setPos( pWarp->m_pos, false );
-      Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+      pPlayer->setConnected( true );
+      tasks.update( Common::Util::getTimeMs() );
+      clock.advance( 1000 );
+      tasks.update( Common::Util::getTimeMs() );
+      if( Common::Util::distance( pPlayer->getPos(), pWarp->m_pos ) > 0.1f ||
+          !Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer ) )
+        return false;
       clock.advance( 100 );
       pBattle->onUpdate( Common::Util::getTimeMs() );
       pEncounter->update( Common::Util::getTimeMs() );

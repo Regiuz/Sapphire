@@ -651,10 +651,14 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
       break;
     }
+    case PacketCommand::WARP_REPLY:
+      Service< WarpMgr >::ref().acknowledgeWarp( player );
+      break;
     case PacketCommand::FINISH_LOADING: // Finish zoning
     {
       auto& warpMgr = Service< WarpMgr >::ref();
-      warpMgr.finishWarp( player );
+      if( !warpMgr.finishWarp( player ) )
+        break;
       player.setLoadingComplete( true );
       if( player.isLogin() )
         player.setIsLogin( false );

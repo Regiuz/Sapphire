@@ -157,10 +157,10 @@ namespace
     }
     if( !progress.unlock( *pPlayer, 10001 ) || progress.complete( *pPlayer, 10002 ) )
       return false;
-    for( uint32_t id = 10001; id <= 10006; ++id )
+    for( uint32_t id = 10001; id <= 10008; ++id )
     {
       if( !progress.isUnlocked( id ) || progress.isUnlocked( id + 1 ) || !progress.complete( *pPlayer, id ) ||
-          progress.complete( *pPlayer, id ) || progress.isUnlocked( id + 1 ) != ( id < 10006 ) )
+          progress.complete( *pPlayer, id ) || progress.isUnlocked( id + 1 ) != ( id < 10008 ) )
         return false;
     }
     // An older save can have a clear flag with no subsequent unlock.
@@ -169,6 +169,11 @@ namespace
     loaded.load( {}, { oldClears.begin(), oldClears.end() } );
     loaded.restore( *pPlayer );
     if( !loaded.isUnlocked( 10002 ) || loaded.isUnlocked( 10003 ) || loaded.isCleared( 10002 ) )
+      return false;
+    oldClears[ 46 ] = 0x3f; // Save from before the level 25 routes were available.
+    loaded.load( {}, { oldClears.begin(), oldClears.end() } );
+    loaded.restore( *pPlayer );
+    if( !loaded.isUnlocked( 10007 ) || loaded.isCleared( 10007 ) || loaded.isUnlocked( 10008 ) )
       return false;
     Logger::info( "Duty territory links, guildhest progression, completion and save flags passed" );
     return true;

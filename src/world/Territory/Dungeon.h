@@ -97,6 +97,7 @@ namespace Sapphire::World
     } m_breach;
     void updateBattrap( uint64_t now );
     void updateRedbellies( uint64_t now );
+    void updateGoblinBombs( const std::string& key, uint64_t now );
     void openGate( const std::string& name );
     void updateDoom( uint64_t now );
     void unlockTreasure();
@@ -119,6 +120,8 @@ namespace Sapphire::World
     Entity::AreaObjectPtr m_poisonPool;
     uint64_t m_nextPool{ 0 };
     uint64_t m_nextChanterCast{ 0 };
+    uint64_t m_nextBombVolley{ 0 };
+    bool m_largeBombThrown{ false };
     std::vector< std::weak_ptr< Entity::Chara > > m_doomed;
     uint64_t m_doomDeadline{ 0 };
     size_t m_tile{ 0 };

@@ -943,7 +943,6 @@ void Territory::updateActorPosition( Entity::GameObject& actor )
 
     pCell->addActor( actor.shared_from_this() );
     actor.setCellId( { cellX, cellY } );
-    pOldCell = pCell;
 
     // if player we need to update cell activity
     // radius = 2 is used in order to update both
@@ -954,9 +953,9 @@ void Territory::updateActorPosition( Entity::GameObject& actor )
       if( pOldCell )
       {
         // only do the second check if theres -/+ 2 difference
-        if( abs( ( int32_t ) cellX - ( int32_t ) pOldCell->m_posX ) > 2 ||
-            abs( ( int32_t ) cellY - ( int32_t ) pOldCell->m_posY ) > 2 )
-          updateCellActivity( pOldCell->m_posX, pOldCell->m_posY, 2 );
+        if( abs( ( int32_t ) cellX - ( int32_t ) oldCellId.x ) > 2 ||
+            abs( ( int32_t ) cellY - ( int32_t ) oldCellId.y ) > 2 )
+          updateCellActivity( oldCellId.x, oldCellId.y, 2 );
       }
     }
   }

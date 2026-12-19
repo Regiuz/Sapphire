@@ -813,6 +813,9 @@ void Action::Action::handleStatusEffects()
 
 bool Action::Action::checkCast() const
 {
+  if( m_pSource->isPlayer() && ( ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
+                                ( isWeaponskill() && m_pSource->hasStatusEffect( 6 ) ) ) )
+    return false;
   if( m_canTargetDead && !m_pTarget )
     return false;
 

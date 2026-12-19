@@ -32,7 +32,6 @@ MoveTerritoryTask::MoveTerritoryTask( Entity::Player& player, Common::WarpType w
                                       uint32_t targetTerritoryId, Common::Vector3 targetPos, float targetRot, uint64_t delayTime ) : Task( delayTime )
 {
   m_playerId = player.getId();
-  m_pPlayer = player.getAsPlayer();
   m_warpInfo = { targetTerritoryId, warpType, targetPos, targetRot };
 }
 
@@ -46,18 +45,16 @@ void MoveTerritoryTask::execute()
   auto& server = Common::Service< WorldServer >::ref();
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
   auto pZone = teriMgr.getTerritoryByGuId( m_warpInfo.m_targetTerritoryId );
-  auto pPlayer = m_pPlayer.lock();
-  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
-  if( !pPlayer || !pPlayer->isConnected() )
-  {
-    if( pInstance && pInstance->isPlayerBound( m_playerId ) )
-      pInstance->unbindPlayer( m_playerId );
+  auto& warps = Common::Service< WarpMgr >::ref();
+  auto pPlayer = warps.beginTransfer( m_playerId, *this );
+  if( !pPlayer )
     return;
-  }
+  auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
 
   if( !pZone || ( pInstance && !pInstance->isPlayerBound( m_playerId ) ) )
   {
     Logger::warn( "Cancelled transfer of player {} to territory {}", m_playerId, m_warpInfo.m_targetTerritoryId );
+    warps.cancelWarp( *pPlayer );
     if( m_warpInfo.m_warpType == WarpType::WARP_TYPE_INSTANCE_CONTENT && !pPlayer->hasCondition( PlayerCondition::BoundByDuty ) )
       OfflineParty::endDuty( *pPlayer );
     pPlayer->removeCondition( Common::PlayerCondition::BetweenAreas );
@@ -73,32 +70,37 @@ void MoveTerritoryTask::execute()
   if( pCurrent && pCurrent->getFateMgr() )
     pCurrent->getFateMgr()->clearPlayer( *pPlayer );
 
-  auto inRangePlayerIds = pPlayer->getInRangePlayerIds( true );
+  auto inRangePlayerIds = pPlayer->getInRangePlayerIds();
 
   const auto destination = pZone->getTerritoryTypeId();
   const auto battle = pCurrent ? pCurrent->getAsQuestBattle() : nullptr;
   auto warpStart = makeWarpStart( pPlayer->getId(), m_warpInfo.m_warpType, destination,
                                   battle && battle->getState() == Sapphire::Event::Director::DutyFinished );
   server.queueForPlayer( pPlayer->getCharacterId(), warpStart );
-  server.queueForPlayers( inRangePlayerIds, makeActorControl( pPlayer->getId(), ActorDespawnEffect, warpStart->data().param1, destination ) );
+  server.queueForPlayers( inRangePlayerIds, makeActorControl( pPlayer->getId(), ActorDespawnEffect, warpStart->data().param1,
+                                                             destination, 0, 0, m_warpInfo.m_warpType == WARP_TYPE_TELEPO ? 1 : 0 ) );
 
   pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
 
-  auto moveTerritoryPacket = makeZonePacket< WorldPackets::Server::FFXIVIpcMoveTerritory >( pPlayer->getId() );
-  moveTerritoryPacket->data().index = -1;
-  moveTerritoryPacket->data().territoryType = 0x8000u | destination;
-  moveTerritoryPacket->data().zoneId = destination; // Matches InitZonePacket::ZoneId.
-  moveTerritoryPacket->data().worldId = server.getWorldId();
-  moveTerritoryPacket->data().landId = -1;
-  moveTerritoryPacket->data().landSetId = -1;
-  moveTerritoryPacket->data().landTerritoryId = -1;
-  auto& configMgr = Common::Service< Common::ConfigMgr >::ref();
-  const auto worldName = configMgr.getValue< std::string >( "General", "WorldName", "Sapphire" );
-  auto& name = moveTerritoryPacket->data().worldName;
-  std::snprintf( name, sizeof( name ), "%s", worldName.c_str() );
-  server.queueForPlayer( pPlayer->getCharacterId(), moveTerritoryPacket );
+  // Recorded content entries and exits proceed from WarpStart directly to InitZone.
+  if( m_warpInfo.m_warpType != WARP_TYPE_INSTANCE_CONTENT && m_warpInfo.m_warpType != WARP_TYPE_CONTENT_END_RETURN )
+  {
+    auto moveTerritoryPacket = makeZonePacket< WorldPackets::Server::FFXIVIpcMoveTerritory >( pPlayer->getId() );
+    moveTerritoryPacket->data().index = -1;
+    moveTerritoryPacket->data().territoryType = 0x8000u | destination;
+    moveTerritoryPacket->data().zoneId = destination; // Matches InitZonePacket::ZoneId.
+    moveTerritoryPacket->data().worldId = server.getWorldId();
+    moveTerritoryPacket->data().landId = -1;
+    moveTerritoryPacket->data().landSetId = -1;
+    moveTerritoryPacket->data().landTerritoryId = -1;
+    auto& configMgr = Common::Service< Common::ConfigMgr >::ref();
+    const auto worldName = configMgr.getValue< std::string >( "General", "WorldName", "Sapphire" );
+    auto& name = moveTerritoryPacket->data().worldName;
+    std::snprintf( name, sizeof( name ), "%s", worldName.c_str() );
+    server.queueForPlayer( pPlayer->getCharacterId(), moveTerritoryPacket );
+  }
 
-  pPlayer->setPos( m_warpInfo.m_targetPos, false );
+  pPlayer->Chara::setPos( m_warpInfo.m_targetPos, false );
   pPlayer->setRot( m_warpInfo.m_targetRot );
 
   pPlayer->setOnEnterEventDone( false );

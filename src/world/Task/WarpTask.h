@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <ForwardsZone.h>
 #include "Task.h"
 #include "Manager/WarpMgr.h"
@@ -26,9 +27,9 @@ private:
 };
 
 template< typename... Args >
-std::shared_ptr< WarpTask > makeWarpTask( Args... args )
+std::shared_ptr< WarpTask > makeWarpTask( Args&&... args )
 {
-  return std::make_shared< WarpTask >( args... );
+  return std::make_shared< WarpTask >( std::forward< Args >( args )... );
 }
 
 }

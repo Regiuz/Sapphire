@@ -22,6 +22,7 @@
 
 #include "Actor/Player.h"
 #include <Territory/InstanceObjectCache.h>
+#include <Territory/InstanceContent.h>
 #include <Territory/Territory.h>
 
 using namespace Sapphire::World::Manager;
@@ -44,13 +45,17 @@ void WarpMgr::requestMoveTerritory( Entity::Player& player, Common::WarpType war
     return;
   }
 
-  m_entityIdToWarpInfoMap[ player.getId() ] = { targetTerritoryId, warpType, targetPos, targetRot };
+  auto task = makeMoveTerritoryTask( player, warpType, targetTerritoryId, targetPos, targetRot, 1000 );
+  auto it = m_pending.find( player.getId() );
+  if( it != m_pending.end() && it->second.destination != targetTerritoryId )
+    discardPending( player.getId() );
+  m_pending[ player.getId() ] = { player.getAsPlayer(), task, warpType, player.getTerritoryId(), targetTerritoryId };
 
   player.updatePrevTerritory();
   
   // create warp task
   auto& taskMgr = Common::Service< TaskMgr >::ref();
-  taskMgr.queueTask( makeMoveTerritoryTask( player, warpType, targetTerritoryId, targetPos, targetRot, 1000 ) );
+  taskMgr.queueTask( task );
 }
 
 void WarpMgr::requestMoveTerritory( Entity::Player& player, Common::WarpType warpType, uint32_t targetTerritoryId )
@@ -95,31 +100,99 @@ void WarpMgr::requestPopRange( Entity::Player& player, Common::WarpType warpType
 
 void WarpMgr::requestWarp( Entity::Player& player, Common::WarpType warpType, Common::Vector3 targetPos, float targetRot )
 {
-  m_entityIdToWarpInfoMap[ player.getId() ] = { 0, warpType, targetPos, targetRot };
+  discardPending( player.getId() );
+  auto task = makeWarpTask( player, warpType, targetPos, targetRot, 1000 );
+  m_pending[ player.getId() ] = { player.getAsPlayer(), task, warpType, player.getTerritoryId(), 0 };
 
   // Only the moving client enters the loading state. Observers receive the visual effect.
   Common::Service< WorldServer >::ref().queueForPlayer( player.getCharacterId(),
     makeWarpStart( player.getId(), warpType, player.getTerritoryTypeId() ) );
-  Network::Util::Packet::sendActorControl( player.getInRangePlayerIds(), player.getId(), ActorDespawnEffect, warpType, player.getTerritoryTypeId() );
+  Common::Service< WorldServer >::ref().queueForPlayers( player.getInRangePlayerIds(),
+    makeActorControl( player.getId(), ActorDespawnEffect, warpType, player.getTerritoryTypeId(), 0, 0,
+                      warpType == WARP_TYPE_TELEPO ? 1 : 0 ) );
 
   auto& taskMgr = Common::Service< TaskMgr >::ref();
-  taskMgr.queueTask( makeWarpTask( player, warpType, targetPos, targetRot, 1000 ) );
+  taskMgr.queueTask( task );
 }
 
-void WarpMgr::finishWarp( Entity::Player& player )
+void WarpMgr::cancelWarp( Entity::Player& player )
+{
+  auto it = m_pending.find( player.getId() );
+  if( it == m_pending.end() || it->second.player.lock().get() != &player )
+    return;
+  discardPending( player.getId() );
+}
+
+void WarpMgr::discardPending( uint32_t id )
+{
+  auto it = m_pending.find( id );
+  if( it == m_pending.end() )
+    return;
+  const auto pending = it->second;
+  m_pending.erase( it );
+  if( pending.queued && pending.destination && pending.destination != pending.origin )
+  {
+    auto zone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( pending.destination );
+    auto duty = zone ? zone->getAsInstanceContent() : nullptr;
+    if( duty && duty->isPlayerBound( id ) )
+      duty->unbindPlayer( id );
+  }
+}
+
+Entity::PlayerPtr WarpMgr::beginTransfer( uint32_t id, const Task& task )
+{
+  auto it = m_pending.find( id );
+  if( it == m_pending.end() || it->second.queued.get() != &task )
+    return nullptr;
+  auto player = it->second.player.lock();
+  if( !player || !player->isConnected() || player->getTerritoryId() != it->second.origin )
+  {
+    discardPending( id );
+    return nullptr;
+  }
+  it->second.queued.reset();
+  return player;
+}
+
+bool WarpMgr::acknowledgeWarp( Entity::Player& player )
+{
+  auto it = m_pending.find( player.getId() );
+  if( it == m_pending.end() || it->second.queued || it->second.destination || it->second.acknowledged ||
+      it->second.player.lock().get() != &player || it->second.origin != player.getTerritoryId() )
+    return false;
+  // Local Warp is acknowledged before the client finishes loading. Refresh
+  // the landing cell once, even if the player stands still after teleporting.
+  it->second.acknowledged = true;
+  auto zone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
+  if( zone && zone->getPlayer( player.getId() ).get() == &player )
+    zone->updateActorPosition( player );
+  return true;
+}
+
+bool WarpMgr::finishWarp( Entity::Player& player )
 {
   WarpType warpType = WarpType::WARP_TYPE_NORMAL;
-  auto it = m_entityIdToWarpInfoMap.find( player.getId() );
-  if( it != m_entityIdToWarpInfoMap.end() )
+  auto it = m_pending.find( player.getId() );
+  if( it != m_pending.end() && it->second.player.lock().get() == &player )
   {
-    // A previous return/raise must never apply to a later loading report.
-    warpType = it->second.m_warpType;
-    m_entityIdToWarpInfoMap.erase( it );
+    if( it->second.queued )
+      return false;
+    warpType = it->second.type;
+    // Entering a landing cell can itself trigger a new transfer.
+    if( !it->second.destination && !it->second.acknowledged )
+    {
+      if( !acknowledgeWarp( player ) )
+        return false;
+      it = m_pending.find( player.getId() );
+      if( it == m_pending.end() || !it->second.acknowledged || it->second.player.lock().get() != &player )
+        return false;
+    }
+    m_pending.erase( it );
   }
   // Login has no WarpInfo. SetLanguage enables visibility before FINISH_LOADING
   // arrives, so the first login acknowledgement still has to release BetweenAreas.
   else if( player.isLoadingComplete() && !player.isLogin() )
-    return;
+    return false;
 
   bool raiseAnim = player.getStatus() == Common::ActorStatus::Dead ? 1 : 0;
 
@@ -145,7 +218,7 @@ void WarpMgr::finishWarp( Entity::Player& player )
   const auto warpFinishAnim = arrivalAnimation( warpType );
 
   if( !player.getGmInvis() )
-    Network::Util::Packet::sendActorControlSelf( player.getInRangePlayerIds(), player.getId(), Appear, warpFinishAnim, raiseAnim );
+    Network::Util::Packet::sendActorControl( player.getInRangePlayerIds(), player.getId(), Appear, warpFinishAnim, raiseAnim );
 
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), Appear, warpFinishAnim, raiseAnim );
   Network::Util::Packet::sendActorControl( player.getInRangePlayerIds( true ), player.getId(), SetStatus, static_cast< uint8_t >( player.getStatus() ) );
@@ -155,6 +228,7 @@ void WarpMgr::finishWarp( Entity::Player& player )
     player.refreshEventConditions();
 
   Common::Service< WorldServer >::ref().playerEvents().warpFinished.publish( { player, warpType } );
+  return true;
 }
 
 void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType )
@@ -199,6 +273,7 @@ void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteI
   else
   {
     PlayerMgr::sendDebug( player, "Teleport: popRange {0} not found in {1}!", data.PopRange[ 0 ], data.TerritoryType );
+    return;
   }
 
   auto townPlace = exdData.getRow< Excel::PlaceName >( data.TelepoName );

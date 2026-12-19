@@ -2,6 +2,7 @@
 
 #include <Network/GamePacket.h>
 #include <ForwardsCommon.h>
+#include <Quest/QuestRequirements.h>
 
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
@@ -27,8 +28,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.Flag = player.isLogin() ? 1 : instance ? 0x0A : 0;
       m_data.FestivalEid0 = territory.getCurrentFestival().first;
       m_data.FestivalPid0 = territory.getCurrentFestival().second;
-      //m_data.LayoutId = 85915;
-      //m_data.LayerSetId = 115133;
+      m_data.LayerSetId = World::QuestRequirements::storyLayerSet( player, m_data.TerritoryType );
       m_data.Pos[ 0 ] = player.getPos().x;
       m_data.Pos[ 1 ] = player.getPos().y;
       m_data.Pos[ 2 ] = player.getPos().z;

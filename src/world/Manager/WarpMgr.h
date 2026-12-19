@@ -1,10 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <ForwardsZone.h>
 #include <Util/Util.h>
 #include <unordered_map>
+
+namespace Sapphire::World { class Task; }
 
 namespace Sapphire::World::Manager
 {
@@ -73,7 +76,10 @@ namespace Sapphire::World::Manager
     /// handle player state post-warp after client is done loading
     /// </summary>
     /// <param name="player"></param>
-    void finishWarp( Entity::Player& player );
+    bool finishWarp( Entity::Player& player );
+    bool acknowledgeWarp( Entity::Player& player );
+    void cancelWarp( Entity::Player& player );
+    Entity::PlayerPtr beginTransfer( uint32_t id, const Task& task );
 
     /// <summary>
     /// teleport a player to specified aetheryte and teleport type (teleport, return, etc)
@@ -86,7 +92,17 @@ namespace Sapphire::World::Manager
     void requestPopRange( Entity::Player& player, Common::WarpType warpType, uint32_t popRangeId );
 
   private:
-    std::unordered_map< uint32_t, WarpInfo > m_entityIdToWarpInfoMap;
+    void discardPending( uint32_t id );
+    struct PendingWarp
+    {
+      std::weak_ptr< Entity::Player > player;
+      std::shared_ptr< Task > queued;
+      Common::WarpType type;
+      uint32_t origin;
+      uint32_t destination;
+      bool acknowledged = false;
+    };
+    std::unordered_map< uint32_t, PendingWarp > m_pending;
 
   };
 

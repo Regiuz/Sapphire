@@ -34,6 +34,7 @@
 #include <Manager/TaskMgr.h>
 #include <Manager/WarpMgr.h>
 #include <Network/PacketWrappers/ConditionPacket.h>
+#include <Network/PacketWrappers/InitZonePacket.h>
 #include <Network/PacketWrappers/ActorCastPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Script/NativeScriptMgr.h>
@@ -714,8 +715,13 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       Logger::info( "Quest transition to ({}, {}, {}) in territory {}", pWarp->m_pos.x, pWarp->m_pos.y,
                     pWarp->m_pos.z, pWarp->m_territoryTypeId );
-      pPlayer->setPos( pWarp->m_pos, false );
-      Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+      pPlayer->setConnected( true );
+      auto& transferTasks = Common::Service< Manager::TaskMgr >::ref();
+      transferTasks.update( Common::Util::getTimeMs() );
+      transferTasks.update( Common::Util::getTimeMs() + 1100 );
+      if( Common::Util::distance( pPlayer->getPos(), pWarp->m_pos ) > 0.1f ||
+          !Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer ) )
+        return failed( __LINE__ );
       pBattle->onUpdate( now + 100 );
       advance();
       if( pBattle->getSequence() != 7 || !actor( 4089338 ) || !actor( 3854784 ) || actor( 4018837 ) )
@@ -1509,6 +1515,94 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testStoryLayerSets()
+  {
+    using namespace Network::Packets::WorldPackets::Server;
+    static_assert( offsetof( FFXIVIpcInitZone, LayerSetId ) == 0x08 );
+    auto sands = std::make_shared< Sapphire::Territory >( 212, 10001, "w1e6", "The Waking Sands" );
+    auto player = Entity::make_Player();
+    auto& quest = player->getQuestByIndex( 0 );
+    const auto enter = [ & ]( uint32_t expected ) {
+      InitZonePacket packet( *player, *sands );
+      return packet.data().TerritoryType == 212 && packet.data().LayerSetId == expected &&
+             packet.data().LayoutId == 0 && packet.data().Flag == ( player->isLogin() ? 1 : 0 );
+    };
+    const auto layer = [ & ]( uint16_t territory ) {
+      return QuestRequirements::storyLayerSet( *player, territory );
+    };
+    // The third starting quest is sufficient. The same territory object can
+    // send different layouts to characters at different points in the story.
+    player->setIsLogin( true );
+    quest = Quest( 66130 - 65536, 1, 0 );
+    if( !enter( 90338 ) || layer( 395 ) || layer( 427 ) || layer( 433 ) )
+      return false;
+    player->updateQuestsCompleted( 66130 );
+    player->setIsLogin( false );
+    quest = Quest( 66045 - 65536, 2, 0 );
+    if( !enter( 90338 ) || layer( 395 ) != 105004 || layer( 427 ) != 119867 || layer( 433 ) != 119935 )
+      return false;
+    quest = Quest( 66046 - 65536, 1, 0 );
+    if( !enter( 90339 ) )
+      return false;
+    player->updateQuestsCompleted( 66046 );
+    quest = Quest();
+    if( !enter( 90339 ) )
+      return false;
+    player->updateQuestsCompleted( 66218 );
+    quest = Quest( 66282 - 65536, 2, 0 );
+    if( !enter( 90341 ) )
+      return false;
+    quest.setSeq( 3 );
+    if( !enter( 90343 ) )
+      return false;
+    quest = Quest();
+    if( !enter( 90341 ) )
+      return false;
+    player->updateQuestsCompleted( 66056 );
+    if( !enter( 92220 ) )
+      return false;
+    player->updateQuestsCompleted( 66514 );
+    if( !enter( 92219 ) )
+      return false;
+    quest = Quest( 66060 - 65536, 255, 0 );
+    if( !enter( 92223 ) )
+      return false;
+    player->updateQuestsCompleted( 66060 );
+    quest = Quest( 67137 - 65536, 4, 0 );
+    if( !enter( 92224 ) )
+      return false;
+    quest.setSeq( 5 );
+    if( !enter( 115133 ) || layer( 395 ) != 105004 )
+      return false;
+    player->updateQuestsCompleted( 67137 );
+    quest = Quest( 67166 - 65536, 2, 0 );
+    if( !enter( 96536 ) || layer( 133 ) )
+      return false;
+
+    // The Rising Stones spans three Story rows. Later rows can override
+    // earlier ones even when their sequence numbers or layer IDs are lower.
+    quest = Quest( 66993 - 65536, 9, 0 );
+    if( layer( 351 ) != 100184 )
+      return false;
+    quest.setSeq( 10 );
+    if( layer( 351 ) != 100813 )
+      return false;
+    player->updateQuestsCompleted( 65956 );
+    quest = Quest( 67168 - 65536, 1, 0 );
+    if( layer( 351 ) != 115170 )
+      return false;
+    player->updateQuestsCompleted( 67168 );
+    player->updateQuestsCompleted( 67783 );
+    player->updateQuestsCompleted( 65964 );
+    player->updateQuestsCompleted( 67689 );
+    quest = Quest( 67692 - 65536, 1, 0 );
+    if( layer( 351 ) != 121503 || layer( 395 ) != 110432 || layer( 427 ) != 119868 || layer( 433 ) != 119936 )
+      return false;
+    auto other = Entity::make_Player();
+    other->updateQuestsCompleted( 65575 );
+    return InitZonePacket( *other, *sands ).data().LayerSetId == 90338 && enter( 115133 );
+  }
+
   static bool testPrivateTerritoryLogin()
   {
     constexpr uint32_t lotusStand = 205;
@@ -1561,12 +1655,28 @@ namespace Sapphire::World::Tests
       return false;
     }
 
-    // A duplicate report must not release a later transfer before its warp begins.
+    // Superseded tasks and early reports must not move or release the player.
     pPlayer->setCondition( Flag::BetweenAreas );
-    warps.finishWarp( *pPlayer );
-    if( !pPlayer->hasCondition( Flag::BetweenAreas ) )
+    const auto landing = position + Common::Vector3{ 1.f, 0.f, 2.f };
+    warps.requestWarp( *pPlayer, Common::WARP_TYPE_NORMAL_POS, position, 0.f );
+    warps.requestWarp( *pPlayer, Common::WARP_TYPE_TELEPO, landing, 1.5f );
+    if( warps.acknowledgeWarp( *pPlayer ) || warps.finishWarp( *pPlayer ) || !pPlayer->hasCondition( Flag::BetweenAreas ) )
       return false;
-    pPlayer->removeCondition( Flag::BetweenAreas );
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 1100 );
+    if( Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || pPlayer->getRot() != 1.5f ||
+        !warps.acknowledgeWarp( *pPlayer ) || warps.acknowledgeWarp( *pPlayer ) ||
+        !pPlayer->hasCondition( Flag::BetweenAreas ) || !warps.finishWarp( *pPlayer ) ||
+        pPlayer->hasCondition( Flag::BetweenAreas ) || warps.finishWarp( *pPlayer ) )
+      return false;
+    warps.requestWarp( *pPlayer, Common::WARP_TYPE_NORMAL_POS, position, 0.f );
+    warps.cancelWarp( *pPlayer );
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 1100 );
+    if( Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || warps.finishWarp( *pPlayer ) )
+      return false;
+    Logger::info( "Local warp acknowledgement, rotation, cancellation and repeated loading reports passed" );
     pZone->removeActor( pPlayer );
     return mgr.removeTerritoryInstance( pZone->getGuId() );
   }
@@ -1653,6 +1763,13 @@ namespace Sapphire::World::Tests
 
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testStoryLayerSets() )
+    {
+      Logger::error( "Quest-dependent InitZone layer selection failed" );
+      return false;
+    }
+    Logger::info( "Story layer selection for all five territories, login and re-entry passed" );
+
     if( !testLavenderBedsFerries() )
     {
       Logger::error( "Lavender Beds ferry unlock or ward transfer failed" );
@@ -2499,10 +2616,15 @@ namespace Sapphire::World::Tests
         pPlayer->isOccupiedByEvent() || !interact( 1141271, 9 ) || quest.getSeq() != 255 || pPlayer->getEventCount() )
       return failed( __LINE__ );
 
-    // Simulate the client loading report. A loaded player without a pending
-    // return warp ignores this report and would retain the transition flag.
+    // Run the pending return before acknowledging it.
+    pPlayer->setConnected( true );
+    auto& returnTasks = Common::Service< Manager::TaskMgr >::ref();
+    returnTasks.update( Common::Util::getTimeMs() );
+    returnTasks.update( Common::Util::getTimeMs() + 1100 );
     pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
-    Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer );
+    if( !Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer ) ||
+        Common::Util::distance( pPlayer->getPos(), returnPoint->m_pos ) > 0.1f )
+      return failed( __LINE__ );
     if( pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) || pPlayer->isOccupiedByEvent() ||
         !interact( 1141274, 10 ) || quest.getSeq() != 255 || pPlayer->getEventCount() )
       return failed( __LINE__ );

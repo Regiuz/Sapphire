@@ -10,7 +10,7 @@ The executable links the production `world` library. Its [main function](main.cp
 | [QuestAudit.cpp](QuestAudit.cpp) | Named client quest rows, script registrations, prerequisites and exercised paths |
 | [ActionTests.cpp](ActionTests.cpp) | Hit requirements, exclusive forms, status consumption and revival targets |
 | [ConditionTests.cpp](ConditionTests.cpp) | Player conditions and packets |
-| [EncounterTests.cpp](EncounterTests.cpp) | Version 31 definitions, dungeon routes, the first six guildhests, Ifrit helper identities, lethal Hellfire and reset, Titan, target priorities and subactors |
+| [EncounterTests.cpp](EncounterTests.cpp) | Version 31 definitions, dungeon routes, the first eight guildhests, Ifrit helper identities, lethal Hellfire and reset, Titan, target priorities and subactors |
 | [FateSmokeTest.cpp](FateSmokeTest.cpp) | Central Shroud timelines, participation and rewards, plus boss activation, range, defeat and cleanup in the other three Shroud areas |
 | [QuestTests.cpp](QuestTests.cpp) | Gridania to Titan script dependencies via each Grand Company, gate retries, field quests, leves and solo duties |
 | [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |

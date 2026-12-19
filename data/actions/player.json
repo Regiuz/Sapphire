@@ -5459,7 +5459,16 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 6,
+          "duration": 3000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 17,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "390": {
@@ -5719,7 +5728,7 @@
   },
   "405": {
     "name": "Bomb Toss",
-    "potency": 0,
+    "potency": 90,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -5727,7 +5736,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
@@ -16155,7 +16164,16 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 7,
+          "duration": 4000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 17,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "1118": {
@@ -16172,7 +16190,16 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 17,
+          "duration": 9000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 17,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "1119": {
@@ -28553,7 +28580,7 @@
   },
   "1921": {
     "name": "Bomb Toss",
-    "potency": 0,
+    "potency": 210,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -28561,7 +28588,7 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 1,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],

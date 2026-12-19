@@ -29,8 +29,7 @@ void WarpTask::onQueue()
 void WarpTask::execute()
 {
   auto& server = Common::Service< WorldServer >::ref();
-  auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
-  auto pPlayer = playerMgr.getPlayer( m_playerId );
+  auto pPlayer = Common::Service< WarpMgr >::ref().beginTransfer( m_playerId, *this );
   if( !pPlayer )
     return;
 
@@ -39,7 +38,9 @@ void WarpTask::execute()
   server.queueForPlayers( inRangePlayerIds, warpPacket );
   server.queueForPlayer( pPlayer->getCharacterId(), warpPacket );
 
-  pPlayer->setPos( m_warpInfo.m_targetPos, false );
+  // Player::setPos broadcasts a second Warp with type zero.
+  pPlayer->Chara::setPos( m_warpInfo.m_targetPos, false );
+  pPlayer->setRot( m_warpInfo.m_targetRot );
 }
 
 std::string WarpTask::toString()

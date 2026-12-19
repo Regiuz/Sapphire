@@ -367,6 +367,82 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::updateGoblinBombs( const std::string& key, uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( key );
+    // The attackable layout and the solid crate share a bound instance.
+    // Open the path as soon as the crate falls, before the guards die.
+    for( const auto& name : m_steps[ m_step ].open )
+    {
+      auto gate = m_instance.getEObjByName( name );
+      const auto& actors = m_instance.getBNpcs();
+      const bool closed = std::any_of( actors.begin(), actors.end(), [ & ]( const auto& entry ) {
+        const auto& npc = entry.second;
+        return npc->getBoundInstanceId() == gate->getBoundInstanceId() && npc->isAlive() &&
+               fight->getBNpc( npc->getLayoutId() ) == npc;
+      } );
+      const uint8_t state = closed ? 13 : 8;
+      if( gate->getState() != state )
+      {
+        gate->setHidden( !closed );
+        gate->setState( state );
+        gate->setCollisionEnabled( closed );
+      }
+    }
+    if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    {
+      m_nextBombVolley = 0;
+      m_largeBombThrown = false;
+      return;
+    }
+    if( !m_nextBombVolley )
+      m_nextBombVolley = now + 1500;
+    if( now < m_nextBombVolley )
+      return;
+
+    // Each fixed bomb layout casts its own ground circle.
+    auto boss = fight->getBNpc( 3649693 );
+    const bool large = boss && boss->getHpPercent() <= 15 && !m_largeBombThrown;
+    size_t count = 2;
+    if( boss )
+      count = large ? 1 : 3 + 3 * std::min( 3, ( 100 - static_cast< int >( boss->getHpPercent() ) ) / 25 );
+    m_nextBombVolley = now + ( boss ? 6500 : 5000 );
+    Entity::CharaPtr target;
+    std::vector< Entity::BNpcPtr > bombs;
+    for( const auto& [ id, npc ] : m_instance.getBNpcs() )
+    {
+      if( !npc->isAlive() || fight->getBNpc( npc->getLayoutId() ) != npc )
+        continue;
+      if( npc->getBNpcNameId() == 1385 )
+        bombs.push_back( npc );
+      else if( !target )
+        target = npc->hateListGetHighest();
+    }
+    if( !target || bombs.empty() )
+      return;
+    std::sort( bombs.begin(), bombs.end(), [ & ]( const auto& a, const auto& b ) {
+      return Common::Util::distance( a->getPos(), target->getPos() ) < Common::Util::distance( b->getPos(), target->getPos() );
+    } );
+    std::vector< Common::Vector3 > selected;
+    for( auto& bomb : bombs )
+    {
+      // Some layouts almost coincide. Do not stack unavoidable hits there.
+      if( std::any_of( selected.begin(), selected.end(), [ & ]( const auto& pos ) {
+            return Common::Util::distance( pos, bomb->getPos() ) < 4.f;
+          } ) )
+        continue;
+      if( Common::Service< Manager::ActionMgr >::ref().handleTargetedAction(
+            *bomb, large ? 1921 : 405, bomb->getId(), 0 ) )
+      {
+        selected.push_back( bomb->getPos() );
+        if( large )
+          m_largeBombThrown = true;
+        if( selected.size() == count )
+          break;
+      }
+    }
+  }
+
   std::string Dungeon::startBossTest( Entity::Player& player, const std::string& choice )
   {
     if( !Common::isOfflineSession() || m_instance.getInstanceContentId() != 3 )
@@ -599,6 +675,8 @@ namespace Sapphire::World
       updateBattrap( now );
     if( content == 10006 )
       updateRedbellies( now );
+    if( content == 10008 )
+      updateGoblinBombs( key, now );
     if( content == 10004 && key == "GilTurtle" )
     {
       auto fight = m_instance.getEncounter( key );
