@@ -1332,7 +1332,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     {
       if( !parties.light || !parties.full || parties.light == parties.full )
       {
-        reply( "Save two different light and full parties before toggling." );
+        reply( "In the launcher, open Party > Lineups and assign different groups to Light party and Full party. Then use !vparty switch." );
         return true;
       }
       if( current != parties.light && current != parties.full )
@@ -1359,7 +1359,8 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
     }
     if( !mask || ( mask & eligible ) != mask )
     {
-      reply( "Choose companions for this party in the launcher first." );
+      const std::string column = target == "light" ? "Light party" : "Full party";
+      reply( "In the launcher, open Party > Lineups and assign companions to " + column + ". Then use !vparty " + target + "." );
       return true;
     }
     if( owner.getPartyId() )
