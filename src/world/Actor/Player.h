@@ -763,7 +763,8 @@ namespace Sapphire::Entity
                      bool canMerge = true, const Item* soldEquipment = nullptr );
     bool removeItem( uint32_t catalogId, uint32_t quantity = 1, bool isHq = false );
     void moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );
-    void swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );
+    // Returns the displaced item's actual destination, or slot -1 on failure.
+    InvSlotPair swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );
     void discardItem( uint16_t fromInventoryId, uint16_t fromSlotId );
     void splitItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot, uint16_t splitCount );
     void mergeItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot );

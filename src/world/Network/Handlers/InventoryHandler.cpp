@@ -13,6 +13,7 @@
 #include "Network/Util/PacketUtil.h"
 #include "Network/GameConnection.h"
 #include "Network/PacketWrappers/ServerNoticePacket.h"
+#include "Network/PacketWrappers/UpdateInventorySlotPacket.h"
 
 #include "Actor/Player.h"
 
@@ -83,6 +84,11 @@ void Sapphire::Network::GameConnection::itemOperation( const Packets::FFXIVARR_P
 
   Logger::debug( "OperationType: {0}", operationType );
 
+  const auto refresh = [ & ]( uint16_t storage, int16_t index ) {
+    if( index >= 0 && player.isValidInventoryContainer( storage ) )
+      server.queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, storage, index, contextId ) );
+  };
+
   // TODO: other inventory operations need to be implemented
   switch( operationType )
   {
@@ -100,12 +106,23 @@ void Sapphire::Network::GameConnection::itemOperation( const Packets::FFXIVARR_P
         return;
 
       player.moveItem( fromContainer, fromSlot, toContainer, toSlot );
+      if( player.getItemAt( fromContainer, fromSlot ) )
+      {
+        refresh( fromContainer, fromSlot );
+        refresh( toContainer, toSlot );
+      }
     }
       break;
 
     case ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_SWAPITEM: // swap item action
     {
-      player.swapItem( fromContainer, fromSlot, toContainer, toSlot );
+      const auto [ storage, index ] = player.swapItem( fromContainer, fromSlot, toContainer, toSlot );
+      if( index < 0 || storage != fromContainer )
+      {
+        refresh( fromContainer, fromSlot );
+        refresh( toContainer, toSlot );
+        refresh( storage, index );
+      }
     }
       break;
 

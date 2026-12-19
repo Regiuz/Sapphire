@@ -808,58 +808,57 @@ ItemPtr Player::createItem( uint32_t catalogId, uint32_t quantity, bool isHq )
 
 namespace
 {
-  // Older saves used the opposite storage IDs for earrings and neck gear.
   // Pair misplaced items first so even two full tabs can be repaired.
-  void repairAccessoryTabs( uint64_t characterId, ItemContainer& ears, ItemContainer& neck )
+  void repairAccessoryTabs( uint64_t characterId, ItemContainer& left, ItemContainer& right )
   {
-    const auto misplaced = []( ItemContainer& tab, EquipSlotCategory category ) {
+    const auto misplaced = []( ItemContainer& tab, uint16_t destination ) {
       std::vector< uint16_t > slots;
       // Pop in slot order so matching pairs keep their original index.
       for( auto it = tab.getItemMap().rbegin(); it != tab.getItemMap().rend(); ++it )
       {
         const auto& [ slot, item ] = *it;
-        if( item && item->getSlot() == category )
+        if( item && ItemMgr::getCharaEquipSlotCategoryToArmoryId( item->getSlot() ) == destination )
           slots.push_back( slot );
       }
       return slots;
     };
-    auto necklaces = misplaced( ears, CharaNeck );
-    auto earrings = misplaced( neck, CharaEars );
-    if( necklaces.empty() && earrings.empty() )
+    auto toRight = misplaced( left, right.getId() );
+    auto toLeft = misplaced( right, left.getId() );
+    if( toRight.empty() && toLeft.empty() )
       return;
 
     auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
-    const auto tabs = fmt::format( "charaiteminventory e JOIN charaiteminventory n ON n.CharacterId = e.CharacterId "
-                                   "AND n.storageId = {}", neck.getId() );
-    const auto owner = fmt::format( "e.CharacterId = {} AND e.storageId = {}", characterId, ears.getId() );
-    while( !necklaces.empty() || !earrings.empty() )
+    const auto tabs = fmt::format( "charaiteminventory a JOIN charaiteminventory b ON b.CharacterId = a.CharacterId "
+                                   "AND b.storageId = {}", right.getId() );
+    const auto owner = fmt::format( "a.CharacterId = {} AND a.storageId = {}", characterId, left.getId() );
+    while( !toRight.empty() || !toLeft.empty() )
     {
-      const int earSlot = necklaces.empty() ? ears.getFreeSlot() : necklaces.back();
-      const int neckSlot = earrings.empty() ? neck.getFreeSlot() : earrings.back();
-      if( earSlot < 0 || neckSlot < 0 )
+      const int leftSlot = toRight.empty() ? left.getFreeSlot() : toRight.back();
+      const int rightSlot = toLeft.empty() ? right.getFreeSlot() : toLeft.back();
+      if( leftSlot < 0 || rightSlot < 0 )
         break;
 
-      auto necklace = ears.getItem( earSlot );
-      auto earring = neck.getItem( neckSlot );
-      const auto necklaceId = necklace ? necklace->getUId() : 0;
-      const auto earringId = earring ? earring->getUId() : 0;
+      auto leftItem = left.getItem( leftSlot );
+      auto rightItem = right.getItem( rightSlot );
+      const auto leftId = leftItem ? leftItem->getUId() : 0;
+      const auto rightId = rightItem ? rightItem->getUId() : 0;
       // Move only the references, atomically, if both saved slots still match.
       db.directExecute( fmt::format(
-        "UPDATE {} SET e.container_{} = {}, n.container_{} = {} WHERE {} "
-        "AND COALESCE(e.container_{}, 0) = {} AND COALESCE(n.container_{}, 0) = {}",
-        tabs, earSlot, earringId, neckSlot, necklaceId, owner, earSlot, necklaceId, neckSlot, earringId ) );
+        "UPDATE {} SET a.container_{} = {}, b.container_{} = {} WHERE {} "
+        "AND COALESCE(a.container_{}, 0) = {} AND COALESCE(b.container_{}, 0) = {}",
+        tabs, leftSlot, rightId, rightSlot, leftId, owner, leftSlot, leftId, rightSlot, rightId ) );
       auto result = db.query( fmt::format(
-        "SELECT 1 FROM {} WHERE {} AND e.container_{} = {} AND n.container_{} = {}",
-        tabs, owner, earSlot, earringId, neckSlot, necklaceId ) );
+        "SELECT 1 FROM {} WHERE {} AND a.container_{} = {} AND b.container_{} = {}",
+        tabs, owner, leftSlot, rightId, rightSlot, leftId ) );
       if( !result || !result->next() )
         break;
 
-      ears.setItem( earSlot, earring );
-      neck.setItem( neckSlot, necklace );
-      if( necklace )
-        necklaces.pop_back();
-      if( earring )
-        earrings.pop_back();
+      left.setItem( leftSlot, rightItem );
+      right.setItem( rightSlot, leftItem );
+      if( leftItem )
+        toRight.pop_back();
+      if( rightItem )
+        toLeft.pop_back();
     }
   }
 
@@ -962,6 +961,13 @@ bool Player::loadInventory()
   bagRes.reset();
 
   repairAccessoryTabs( m_characterId, *m_storageMap[ ArmoryEar ], *m_storageMap[ ArmoryNeck ] );
+  // Only repair misplaced armoury items. Bags and both equipped ring slots
+  // are valid locations even when the ring tab has room.
+  for( const auto& [ storage, tab ] : m_storageMap )
+  {
+    if( storage != ArmoryRing && ItemMgr::isArmory( storage ) )
+      repairAccessoryTabs( m_characterId, *tab, *m_storageMap[ ArmoryRing ] );
+  }
 
   auto& crystals = m_storageMap[ Crystal ];
   for( const auto bag : { Bag0, Bag1, Bag2, Bag3 } )

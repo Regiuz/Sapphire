@@ -11,6 +11,7 @@
 #include <Manager/ItemMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Network/PacketWrappers/UpdateInventorySlotPacket.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Territory/Territory.h>
 #include <Service.h>
@@ -499,10 +500,19 @@ namespace Sapphire::World::Tests
     bool checkAccessoryTabs( Entity::Player& player )
     {
       // Check the 3.3 NormalItem storage IDs independently of the server enum.
-      constexpr uint16_t ears = 3207, neck = 3208;
+      constexpr uint16_t ears = 3207, neck = 3208, wrists = 3209, rings = 3300;
       auto gorget = player.addItem( 4309 );
       auto earrings = player.addItem( 4205 );
-      if( !gorget || !earrings || player.getItemAt( neck, 1 ) != gorget || player.getItemAt( ears, 1 ) != earrings )
+      auto wristlets = player.addItem( 4094 );
+      auto ring = player.addItem( 4422, 1, true );
+      if( !gorget || !earrings || !wristlets || !ring ||
+          player.getItemAt( neck, 1 ) != gorget || player.getItemAt( ears, 1 ) != earrings ||
+          player.getItemAt( wrists, 1 ) != wristlets || player.getItemAt( rings, 1 ) != ring )
+        return false;
+
+      player.moveItem( rings, 1, ears, 3 );
+      if( player.swapItem( wrists, 1, rings, 1 ).second >= 0 || player.getItemAt( rings, 1 ) != ring ||
+          player.getItemAt( wrists, 1 ) != wristlets || player.getItemAt( ears, 3 ) )
         return false;
 
       // Keep the correct items from checkAwards in slot zero, reverse the new
@@ -515,6 +525,10 @@ namespace Sapphire::World::Tests
                                      "WHERE CharacterId = 0 AND storageId = 3207", gorget->getUId(), extra->getUId() ) );
       db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_1 = {} "
                                      "WHERE CharacterId = 0 AND storageId = 3208", earrings->getUId() ) );
+      db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_1 = {} "
+                                     "WHERE CharacterId = 0 AND storageId = 3209", ring->getUId() ) );
+      db.directExecute( fmt::format( "UPDATE charaiteminventory SET container_1 = {} "
+                                     "WHERE CharacterId = 0 AND storageId = 3300", wristlets->getUId() ) );
       for( int login = 0; login < 2; ++login )
       {
         auto loaded = Entity::make_Player();
@@ -525,13 +539,57 @@ namespace Sapphire::World::Tests
         };
         if( !matches( ears, 0, player.getItemAt( ears, 0 ) ) || !matches( neck, 0, player.getItemAt( neck, 0 ) ) ||
             !matches( ears, 1, earrings ) || loaded->getItemAt( ears, 2 ) ||
-            !matches( neck, 1, gorget ) || !matches( neck, 2, extra ) )
+            !matches( neck, 1, gorget ) || !matches( neck, 2, extra ) ||
+            !matches( wrists, 1, wristlets ) || !matches( rings, 1, ring ) )
         {
           Logger::error( "Unexpected saved accessory slots after login {}", login + 1 );
           return false;
         }
       }
       return true;
+    }
+
+    bool checkRingSwaps()
+    {
+      using Network::Packets::WorldPackets::Server::makeSlotUpdate;
+      auto player = Entity::make_Player();
+      player->initInventory();
+      player->setId( 0x10000003 );
+      player->setLookAt( CharaLook::Race, 1 );
+      player->setLookAt( CharaLook::Tribe, 1 );
+      player->setClassJob( ClassJob::Lancer );
+      player->setLevel( 30 );
+      auto copper = player->getItemAt( 3300, 1 );
+      auto gridanian = player->addItem( 4428 );
+      if( !copper || !gridanian || player->getItemAt( 3300, 2 ) != gridanian )
+        return false;
+      player->moveItem( 3300, 1, GearSet0, Ring1 );
+      player->moveItem( 3300, 2, GearSet0, Ring2 );
+      if( player->getItemAt( GearSet0, Ring1 ) != copper || player->getItemAt( GearSet0, Ring2 ) != gridanian )
+        return false;
+
+      player->setConfigFlags( HideHead );
+      const auto [ bag, slot ] = player->getFreeBagSlot();
+      auto brass = player->addItem( 4430 );
+      if( !brass || player->getItemAt( bag, slot ) != brass )
+        return false;
+      const auto [ tab, index ] = player->swapItem( bag, slot, GearSet0, Ring2 );
+      if( tab != 3300 || index != 1 || player->getItemAt( tab, index ) != gridanian ||
+          player->getItemAt( GearSet0, Ring1 ) != copper || player->getItemAt( GearSet0, Ring2 ) != brass )
+        return false;
+      const auto returned = makeSlotUpdate( *player, tab, index, 42 );
+      if( returned->data().item.storageId != 3300 || returned->data().item.catalogId != 4428 ||
+          makeSlotUpdate( *player, bag, slot, 42 )->data().item.catalogId != 0 )
+        return false;
+
+      player->setConfigFlags( StoreNewItemsInArmouryChest );
+      while( player->getFreeContainerSlot( 3300 ).second >= 0 )
+        if( !player->addItem( 4422 ) )
+          return false;
+      auto overflow = player->addItem( 4430 );
+      return overflow && player->getItemAt( bag, slot ) == overflow &&
+             player->swapItem( bag, slot, GearSet0, Ring1 ) == Entity::Player::InvSlotPair{ bag, slot } &&
+             player->getItemAt( bag, slot ) == copper && player->getItemAt( GearSet0, Ring1 ) == overflow;
     }
 
     bool checkLegacyCrystals( Entity::Player& player )
@@ -591,7 +649,7 @@ namespace Sapphire::World::Tests
     pRows.reset();
 
     db.directExecute( "INSERT INTO charaiteminventory (CharacterId, storageId) "
-                      "VALUES (0, 0), (0, 2001), (0, 3207), (0, 3208), (0, 3500)" );
+                      "VALUES (0, 0), (0, 2001), (0, 3207), (0, 3208), (0, 3209), (0, 3300), (0, 3500)" );
     pPlayer->initInventory();
     bool passed = checkAwards( *pPlayer );
     if( passed && !checkAccessoryTabs( *pPlayer ) )
@@ -652,7 +710,12 @@ namespace Sapphire::World::Tests
       Logger::error( "Consumable item actions failed" );
       passed = false;
     }
-    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3207, 3208, 3500)" );
+    if( passed && !checkRingSwaps() )
+    {
+      Logger::error( "Equipped ring swap, client slot update or full ring tab fallback failed" );
+      passed = false;
+    }
+    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3207, 3208, 3209, 3300, 3500)" );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     if( passed )
       Logger::info( "Crystal stacks, legacy bag recovery, armoury categories, opt-out, overflow and inventory reload passed" );

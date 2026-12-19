@@ -872,6 +872,11 @@ bool Player::removeItem( uint32_t catalogId, uint32_t quantity, bool isHq )
 
 namespace
 {
+  bool fitsArmouryTab( const Sapphire::Item& item, uint16_t storage )
+  {
+    return !ItemMgr::isArmory( storage ) || ItemMgr::getCharaEquipSlotCategoryToArmoryId( item.getSlot() ) == storage;
+  }
+
   bool canEquip( Entity::Player& player, const Sapphire::Item& item, uint16_t slot )
   {
     static constexpr uint16_t armory[] = {
@@ -913,16 +918,15 @@ void
 Player::moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot )
 {
 
-  auto tmpItem = m_storageMap[ fromInventoryId ]->getItem( fromSlotId );
-  auto& itemMap = m_storageMap[ fromInventoryId ]->getItemMap();
-
-  if( !tmpItem || ( toInventoryId == GearSet0 && !canEquip( *this, *tmpItem, toSlot ) ) )
+  auto tmpItem = getItemAt( fromInventoryId, fromSlotId );
+  if( !tmpItem || !isValidInventoryContainer( toInventoryId ) || toSlot >= m_storageMap[ toInventoryId ]->getMaxSize() ||
+      !fitsArmouryTab( *tmpItem, toInventoryId ) || ( toInventoryId == GearSet0 && !canEquip( *this, *tmpItem, toSlot ) ) )
     return;
 
   if( m_storageMap[ toInventoryId ]->getItem( toSlot ) )
     return;
 
-  itemMap[ fromSlotId ].reset();
+  m_storageMap[ fromInventoryId ]->setItem( fromSlotId, nullptr );
   m_storageMap[ toInventoryId ]->setItem( toSlot, tmpItem );
 
   writeInventory( static_cast< InventoryType >( toInventoryId ) );
@@ -1047,15 +1051,15 @@ void Player::mergeItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t 
   updateContainer( toInventoryId, toSlot, toItem );
 }
 
-void Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot )
+Player::InvSlotPair Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInventoryId, uint16_t toSlot )
 {
-  auto fromItem = m_storageMap[ fromInventoryId ]->getItem( fromSlotId );
-  auto toItem = m_storageMap[ toInventoryId ]->getItem( toSlot );
+  auto fromItem = getItemAt( fromInventoryId, fromSlotId );
+  auto toItem = getItemAt( toInventoryId, toSlot );
 
-  if( !fromItem || !toItem ||
+  if( !fromItem || !toItem || !fitsArmouryTab( *fromItem, toInventoryId ) || !fitsArmouryTab( *toItem, fromInventoryId ) ||
       ( toInventoryId == GearSet0 && !canEquip( *this, *fromItem, toSlot ) ) ||
       ( fromInventoryId == GearSet0 && !canEquip( *this, *toItem, fromSlotId ) ) )
-    return;
+    return { 0, -1 };
 
   // If the armoury section is full, return the unequipped item to the vacated bag slot.
   if( ItemMgr::isEquipment( toInventoryId ) && fromInventoryId <= Bag3 )
@@ -1079,6 +1083,7 @@ void Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t t
   if( static_cast< InventoryType >( toInventoryId ) == GearSet0 ||
     static_cast< InventoryType >( fromInventoryId ) == GearSet0 )
     sendStatusEffectUpdate(); // send if any equip is changed
+  return { fromInventoryId, static_cast< int8_t >( fromSlotId ) };
 }
 
 void Player::discardItem( uint16_t fromInventoryId, uint16_t fromSlotId )

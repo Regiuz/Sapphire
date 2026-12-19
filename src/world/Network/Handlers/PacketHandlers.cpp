@@ -645,15 +645,20 @@ void Sapphire::Network::GameConnection::gearSetEquip( const Packets::FFXIVARR_PA
 
     if( fromItem && equippedItem )
     {
-      player.swapItem( fromContainer, fromSlot, Common::GearSet0, slot );
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), fromSlot, fromContainer, *equippedItem, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), slot, Common::GearSet0, *fromItem, contextId ) );
+      const auto [ storage, index ] = player.swapItem( fromContainer, fromSlot, Common::GearSet0, slot );
+      if( index < 0 )
+        continue;
+      // Replacing gear from a bag can put the old item in the Armoury Chest.
+      if( storage != fromContainer )
+        server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, fromContainer, fromSlot, contextId ) );
+      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, storage, index, contextId ) );
+      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, Common::GearSet0, slot, contextId ) );
     }
     else if( fromItem && !equippedItem )
     {
       player.moveItem( fromContainer, fromSlot, Common::GearSet0, slot );
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), fromSlot, fromContainer, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), slot, Common::GearSet0, *fromItem, contextId ) );
+      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, fromContainer, fromSlot, contextId ) );
+      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, Common::GearSet0, slot, contextId ) );
     }
     else if( !fromItem && equippedItem )
     {

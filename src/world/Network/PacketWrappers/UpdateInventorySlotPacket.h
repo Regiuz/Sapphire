@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Network/GamePacket.h>
+#include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include "Actor/Player.h"
 #include "Inventory/Item.h"
 #include <ForwardsCommon.h>
@@ -56,5 +57,12 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.item.catalogId = 0;
     };
   };
+
+  inline auto makeSlotUpdate( Entity::Player& player, uint16_t storage, uint16_t slot, uint32_t contextId )
+  {
+    if( auto item = player.getItemAt( storage, slot ) )
+      return std::make_shared< UpdateInventorySlotPacket >( player.getId(), slot, storage, *item, contextId );
+    return std::make_shared< UpdateInventorySlotPacket >( player.getId(), slot, storage, contextId );
+  }
 
 }
