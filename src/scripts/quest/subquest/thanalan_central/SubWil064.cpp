@@ -88,11 +88,9 @@ private:
       case Enemy0:
       {
         auto instance = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
-        auto enemy1 = instance->createBNpcFromLayoutId( Enemy1, 1220 /*Find the right value*/, Common::BNpcType::Enemy );
-        auto enemy2 = instance->createBNpcFromLayoutId( Enemy2, 1220 /*Find the right value*/, Common::BNpcType::Enemy );
+        auto enemy1 = instance->createBNpcFromLayoutId( Enemy1, 1220 /*Find the right value*/, Common::BNpcType::Enemy, player.getId() );
+        auto enemy2 = instance->createBNpcFromLayoutId( Enemy2, 1220 /*Find the right value*/, Common::BNpcType::Enemy, player.getId() );
 
-        enemy1->setTriggerOwnerId( player.getId() );
-        enemy2->setTriggerOwnerId( player.getId() );
         enemy1->hateListAddDelayed( player.getAsPlayer(), 1 );
         enemy2->hateListAddDelayed( player.getAsPlayer(), 1 );
         quest.setUI8AL( 1 );
@@ -158,8 +156,7 @@ private:
   {
     quest.setBitFlag8( 1, true );
     auto instance = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
-    auto enemy0 = instance->createBNpcFromLayoutId( Enemy0, 1220 /*Find the right value*/, Common::BNpcType::Enemy );
-    enemy0->setTriggerOwnerId( player.getId() );
+    auto enemy0 = instance->createBNpcFromLayoutId( Enemy0, 1220 /*Find the right value*/, Common::BNpcType::Enemy, player.getId() );
     enemy0->hateListAddDelayed( player.getAsPlayer(), 1 );
   }
 

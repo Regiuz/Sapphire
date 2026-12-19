@@ -1226,17 +1226,17 @@ const std::unordered_map< std::string, World::Encounter::EncounterPtr >& Territo
 Entity::BNpcPtr Territory::createBNpcFromLayoutId( uint32_t layoutId, uint32_t hp, Common::BNpcType bnpcType,
                                                    uint32_t triggerOwnerId, World::AI::Controller::ControllerUPtr pController )
 {
-  auto infoPtr = m_bNpcBaseMap.find( layoutId );
-  if( infoPtr == m_bNpcBaseMap.end() )
+  auto pBNpc = createBNpcFromLayoutIdNoPush( layoutId, hp, bnpcType, triggerOwnerId, std::move( pController ) );
+  if( !pBNpc )
     return nullptr;
 
-  auto pBNpc = std::make_shared< Entity::BNpc >( getNextActorId(), infoPtr->second, *this, hp, bnpcType );
-
-  if( pController )
-    pBNpc->setController( std::move( pController ) );
-
-  pBNpc->init();
-  pBNpc->setTriggerOwnerId( triggerOwnerId );
+  // Quest ambushes must carry the player's claim in the first spawn packet,
+  // even when the script delays aggro until after a scene.
+  if( triggerOwnerId && bnpcType == Common::BNpcType::Enemy )
+  {
+    if( auto player = getPlayer( triggerOwnerId ) )
+      pBNpc->setOwner( player );
+  }
   pushActor( pBNpc );
   return pBNpc;
 }

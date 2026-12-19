@@ -27,6 +27,7 @@
 #include <Manager/PlayerMgr.h>
 #include <Manager/MapMgr.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
+#include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/GameConnection.h>
 #include <Network/Hive.h>
 #include <Manager/QuestMgr.h>
@@ -2514,19 +2515,36 @@ namespace Sapphire::World::Tests
     };
 
     // Black Squawk Down and Taint Misbehaving share North Shroud but have independent ambushes.
+    pNorth->pushActor( pPlayer );
+    auto claimedOnSpawn = [ & ]( uint32_t layout ) {
+      auto enemy = pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+      if( !enemy )
+        return false;
+      Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *enemy, *pPlayer );
+      const auto party = pPlayer->getPartyId();
+      return packet.data().FirstAttackType == ( party ? 2 : 1 ) &&
+             packet.data().FirstAttackId == ( party ? party : pPlayer->getId() );
+    };
     quest = World::Quest( 67217 - 65536, 1, 0 );
     scripts.onWithinRange( *pPlayer, 67217, 5854746, 0, 0, 0 );
+    if( !claimedOnSpawn( 5854741 ) || !claimedOnSpawn( 5854742 ) || !claimedOnSpawn( 5854743 ) )
+      return failed( __LINE__ );
     if( !defeat( *pNorth, 5854741 ) || !defeat( *pNorth, 5854743 ) || quest.getSeq() != 1 ||
         !defeat( *pNorth, 5854742 ) || quest.getSeq() != 2 || !interact( 5854737, 14 ) ||
         quest.getSeq() != 255 || !interact( 4323301, 16 ) )
       return failed( __LINE__ );
+    pPlayer->setPartyId( 42 );
     quest = World::Quest( 67255 - 65536, 3, 0 );
     scripts.onWithinRange( *pPlayer, 67255, 5889880, 0, 0, 0 );
+    if( !claimedOnSpawn( 5889882 ) || !claimedOnSpawn( 5889881 ) )
+      return failed( __LINE__ );
     if( !defeat( *pNorth, 5889882 ) || quest.getSeq() != 3 || !defeat( *pNorth, 5889881 ) ||
         quest.getSeq() != 4 || !interact( 5889858, 25 ) || quest.getSeq() != 4 ||
         !trade( 5889858, 25 ) || quest.getSeq() != 5 )
       return failed( __LINE__ );
-    Logger::info( "Black mage rescue and white mage ambush and delivery passed" );
+    pPlayer->setPartyId( 0 );
+    pNorth->removeActor( pPlayer );
+    Logger::info( "Black mage rescue, white mage delivery and solo and party ambush claims passed" );
 
     quest = World::Quest( 173, 0, 0 );
     if( !interact( 1146893, 0, 1 ) || interact( 1146893, 4 ) || interact( 1332314, 3 ) ||
