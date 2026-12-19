@@ -37,7 +37,7 @@ namespace Sapphire::ScriptAPI
 
     void Scene00000Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
     {
-      if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )// accept quest
+      if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
       {
         Scene00001( quest, player );
       }
@@ -56,16 +56,28 @@ namespace Sapphire::ScriptAPI
 
     void Scene00002( World::Quest& quest, Entity::Player& player )
     {
-      eventMgr().playQuestScene( player, getId(), 2, HIDE_HOTBAR, bindSceneReturn( &CompanyOath::Scene00002Return ) );
-    }
-
-    void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
-    {
-      if( result.errorCode != Common::EVENT_SCENE_SUCCESS || player.getGc() )
+      eventMgr().playQuestScene( player, getId(), 2, HIDE_HOTBAR );
+      auto event = player.getEvent( getId() );
+      if( !event )
         return;
 
-      player.setGrandCompany( m_company );
-      quest.setSeq( 255 );
+      // GrandCompanyAssignment yields before ScreenGC reads the player's company
+      // and rank. Queue both updates before EventMgr resumes the ceremony.
+      event->setSceneYieldCallback(
+        [ id = quest.getId(), company = m_company ]( Entity::Player& player, uint8_t request,
+                                                    const std::vector< uint32_t >& args ) -> std::vector< uint32_t >
+        {
+          constexpr uint8_t grandCompanyAssignment = 230;
+          if( request != grandCompanyAssignment || args.size() != 1 || args.front() != company || player.getGc() )
+            return {};
+
+          // Record the return to Minfilia now, even if the player disconnects
+          // before the ceremony returns. A full journal must not strand a recruit.
+          player.updateQuest( World::Quest( id, 255, 0 ) );
+          if( player.hasQuest( id ) )
+            player.setGrandCompany( company );
+          return {};
+        } );
     }
 
     void Scene00003( World::Quest& quest, Entity::Player& player )

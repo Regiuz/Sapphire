@@ -1823,8 +1823,71 @@ namespace Sapphire::World::Tests
     return place( 133 ) && openPicker( romarique, cityFerry ) && arrive( 3 );
   }
 
+  static bool testCompanyOaths()
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    struct Oath
+    {
+      uint32_t eventId, officer;
+      uint16_t territory;
+      uint8_t company;
+    };
+    const Oath oaths[] = { { 66219, 3975025, 132, 2 }, { 66220, 4058244, 128, 1 }, { 66221, 3643460, 130, 3 } };
+    for( const auto& [ id, officer, territory, company ] : oaths )
+    {
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000a );
+      player->setTerritoryTypeId( territory );
+      // Seed an in-memory offer so this replay never inserts a saved quest.
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 0, 0 );
+      const auto talk = [ & ]( uint32_t actor, uint16_t scene ) {
+        events.eventStart( *player, actor, id, Event::EventHandler::Talk, 0, 0 );
+        return scripts.onTalk( *player, actor, id ) && player->getEvent( id ) &&
+               player->getEvent( id )->acceptsReturn( scene );
+      };
+      if( !talk( officer, 0 ) )
+        return false;
+      events.handleReturnEventScene( *player, id, 0, 0, 1, { 1 } );
+      events.handleReturnEventScene( *player, id, 1, 0, 0, {} );
+      auto event = player->getEvent( id );
+      if( !event || !event->acceptsReturn( 2 ) || !event->getSceneYieldCallback() )
+        return false;
+      events.handleYieldEventScene( *player, id, 1, 230, 1, { company } );
+      events.handleYieldEventScene( *player, id, 2, 230, 1, { company % 3u + 1 } );
+      events.handleYieldEventScene( *player, id, 2, 230, 0, { company } );
+      if( player->getGc() || quest.getSeq() )
+        return false;
+
+      // The client sends one argument in a two-word packet and needs the
+      // company and rank before it can return from scene 2.
+      events.handleYieldEventScene( *player, id, 2, 230, 1, { company, 0 } );
+      if( player->getGc() != company || player->getGcRankArray()[ company - 1 ] != 1 ||
+          quest.getSeq() != 255 || !event->acceptsReturn( 2 ) )
+        return false;
+      events.handleReturnEventScene( *player, id, 2, 0, 0, {} );
+      if( player->getEventCount() || player->isOccupiedByEvent() )
+        return false;
+      player->setTerritoryTypeId( 212 );
+      if( !talk( 4147225, 3 ) )
+        return false;
+      events.handleReturnEventScene( *player, id, 3, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( player->getEventCount() || quest.getSeq() != 255 )
+        return false;
+    }
+    return true;
+  }
+
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testCompanyOaths() )
+    {
+      Logger::error( "Grand Company assignment or return to Minfilia failed" );
+      return false;
+    }
+    Logger::info( "All three Grand Company assignment yields and officer event releases passed" );
+
     if( !testStoryLayerSets() )
     {
       Logger::error( "Quest-dependent InitZone layer selection failed" );
