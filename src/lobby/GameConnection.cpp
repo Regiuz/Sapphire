@@ -584,12 +584,22 @@ void Lobby::GameConnection::handlePackets( const Network::Packets::FFXIVARR_PACK
   for( auto inPacket : packetData )
   {
 
-    if( m_bEncryptionInitialized && inPacket.segHdr.type == 3 )
+    if( m_bEncryptionInitialized && inPacket.segHdr.type == SEGMENTTYPE_IPC )
     {
+      // getPacket already stripped the segment header. Decode the IPC header and the entire body,
+      // including GameLogin's playerId, characterIndex, operation and worldId in the last 16 bytes.
+      constexpr size_t blockSize = 8;
+      const auto size = inPacket.data.size();
+      if( size < sizeof( FFXIVARR_IPC_HEADER ) || size % blockSize != 0 )
+      {
+        Logger::info( "Dropping connection due to invalid lobby IPC size." );
+        disconnect();
+        return;
+      }
+
       BlowFish blowfish;
       blowfish.initialize( m_encKey, 0x10 );
-      blowfish.Decode( ( uint8_t* ) ( &inPacket.data[ 0 ] ), ( uint8_t* ) ( &inPacket.data[ 0 ] ),
-                       static_cast< uint32_t >( inPacket.data.size() ) - 0x10 );
+      blowfish.Decode( inPacket.data.data(), inPacket.data.data(), static_cast< uint32_t >( size ) );
     }
 
     switch( inPacket.segHdr.type )
