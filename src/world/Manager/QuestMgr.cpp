@@ -27,8 +27,65 @@ using namespace Sapphire::World::Manager;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 
+Sapphire::World::QuestNotices::KillProgress Sapphire::World::QuestNotices::killProgress(
+  const Quest& before, const Quest& after, uint32_t baseId, uint32_t nameId, uint32_t layoutId ) const
+{
+  // The sequence transition already checks off the last kill, even if the
+  // script cleared its counters. Respect explicit notices on earlier kills.
+  if( m_scripted || !baseId || before.getId() != m_questId || after.getId() != m_questId ||
+      before.getSeq() != m_sequence || after.getSeq() != m_sequence )
+    return {};
+
+  auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( 0x10000u | m_questId );
+  if( !row )
+    return {};
+  const auto& sheet = row->data();
+  KillProgress progress{};
+  for( const auto& listener : sheet.EventListener )
+  {
+    if( listener.Sequence != m_sequence || listener.Listener != baseId ||
+        ( listener.Event != Event::EventHandler::BattleReward && listener.Event != Event::EventHandler::Drop ) ||
+        listener.Todo >= std::size( sheet.QuestTodo ) || ( m_reported & ( 1u << listener.Todo ) ) )
+      continue;
+    if( listener.ConditionType == 1 && listener.ConditionValue != nameId )
+      continue;
+    if( listener.ConditionType == 3 && listener.ConditionValue != layoutId )
+      continue;
+    const auto& todo = sheet.QuestTodo[ listener.Todo ];
+    if( todo.TodoSequence != m_sequence || todo.CountableNum < 2 )
+      continue;
+    if( progress.total && progress.todo != listener.Todo )
+      return {};
+    progress.todo = listener.Todo;
+    progress.total = todo.CountableNum;
+  }
+  if( !progress.total )
+    return {};
+
+  // Hunt counters are packed in four-bit fields. A drop can increment both
+  // the journal and the inventory mirror. Only accept an unambiguous count.
+  const auto previous = before.getQuestData();
+  const auto current = after.getQuestData();
+  // QuestRoute stores its counters in A-D. E and F hold encounter flags.
+  for( size_t i = 0; i < 4; ++i )
+  {
+    for( int shift : { 0, 4 } )
+    {
+      const auto oldCount = ( previous.packed.vars[ i ] >> shift ) & 15;
+      const auto count = ( current.packed.vars[ i ] >> shift ) & 15;
+      if( count != oldCount + 1 || count > progress.total )
+        continue;
+      if( progress.count && progress.count != count )
+        return {};
+      progress.count = static_cast< uint8_t >( count );
+    }
+  }
+  return progress;
+}
+
 uint32_t Sapphire::World::QuestNotices::advance( uint16_t questId, uint8_t sequence, const Excel::Quest& sheet )
 {
+  m_scripted = false;
   if( m_questId == questId && sequence == m_sequence )
     return 0;
 

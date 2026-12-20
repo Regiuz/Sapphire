@@ -19,6 +19,7 @@
 #include "Network/PacketWrappers/EventFinishPacket.h"
 #include "Network/PacketWrappers/EventResumePacket.h"
 #include "Network/PacketWrappers/EventNoticePacket.h"
+#include "Network/PacketWrappers/QuestUpdatePacket.h"
 
 #include "Territory/InstanceObjectCache.h"
 
@@ -751,15 +752,16 @@ void EventMgr::sendEventNotice( Entity::Player& player, uint32_t questId, int8_t
 
 void EventMgr::sendNotice( Entity::Player& player, uint32_t questId, int8_t noticeId, std::vector< uint32_t > args )
 {
-  if( ( questId >> 16 ) == Event::EventHandler::EventHandlerType::Quest )
+  const bool quest = ( questId >> 16 ) == Event::EventHandler::EventHandlerType::Quest;
+  if( quest )
   {
     // Older quest scripts use two placeholder zeros for a plain check-off.
     if( args.size() == 2 && !args[ 0 ] && !args[ 1 ] )
       args.clear();
     const auto id = static_cast< uint16_t >( questId );
     auto slot = player.getQuestIndex( id );
-    if( slot >= 0 && ( args.size() < 2 || args[ 0 ] >= args[ 1 ] ) )
-      player.getQuestNotices( slot ).reported( id, noticeId );
+    if( slot >= 0 )
+      player.getQuestNotices( slot ).reported( id, noticeId, args.size() < 2 || args[ 0 ] >= args[ 1 ] );
   }
 
   FFXIVPacketBasePtr pPacket = nullptr;
@@ -767,7 +769,9 @@ void EventMgr::sendNotice( Entity::Player& player, uint32_t questId, int8_t noti
 
   assert( paramCount <= 32 );
 
-  if( paramCount <= 2 )
+  if( quest && paramCount == 2 )
+    pPacket = makeQuestCountPacket( player, questId, noticeId, args[ 0 ], args[ 1 ] );
+  else if( paramCount <= 2 )
     pPacket = std::move( std::make_shared< EventNotice2Packet >( player, questId, noticeId, args ) );
   else if( paramCount <= 4 )
     pPacket = std::move( std::make_shared< EventNotice4Packet >( player, questId, noticeId, args ) );

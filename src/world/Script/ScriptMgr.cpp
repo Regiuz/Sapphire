@@ -666,7 +666,13 @@ void Sapphire::Scripting::ScriptMgr::onBNpcKill( const World::Notifications::Npc
       World::Quest preQ = quest;
       script->onBNpcKill( quest, bnpc, player );
       if( quest != preQ )
+      {
+        const auto progress = player.getQuestNotices( static_cast< uint8_t >( i ) ).killProgress(
+          preQ, quest, bnpc.getBNpcBaseId(), bnpc.getBNpcNameId(), bnpc.getLayoutId() );
+        if( progress.count )
+          eventMgr.sendEventNotice( player, questId, progress.todo, 2, progress.count, progress.total );
         player.updateQuest( quest );
+      }
     }
   }
 }

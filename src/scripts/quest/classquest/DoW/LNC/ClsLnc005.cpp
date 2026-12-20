@@ -116,6 +116,7 @@ public:
       quest.setUI8AL( quest.getUI8AL() + 1 );
       // From sequence 8, BL counts balloon fingers and CH is spoken blood.
       quest.setUI8BL( quest.getUI8AL() );
+      eventMgr().sendNotice( player, getId(), 7, { quest.getUI8AL(), 6, player.getQuestItemIcon( 2000233 ) } );
       if( quest.getUI8AL() >= 6 )
       {
         quest.setUI8AL( 0 );

@@ -311,7 +311,9 @@ struct FFXIVIpcEventHandlerEmote :
 {
   /* 0000 */ uint64_t actorId;
   /* 0008 */ uint32_t eventId;
-  /* 000C */ uint16_t emoteId;
+  // 3.3 emote_quest sends 0B 3B 86 FA for /dance. Push and Pop echo only 0B.
+  /* 000C */ uint8_t emoteId;
+  /* 000D */ uint8_t padding[ 3 ];
 };
 
 struct FFXIVIpcEventHandlerTalk :

@@ -2449,7 +2449,7 @@ namespace Sapphire::World::Tests
     quest = World::Quest( 67156 - 65536, 1, 0 );
     if( !journalOnly( Kind::Added ) )
       return false;
-    events.sendNotice( *player, 67156, 0, { 3, 3, 25055 } );
+    events.sendNotice( *player, 67156, 0, { 3, 3, 22627 } );
     quest.setSeq( 255 );
     if( !journalOnly( Kind::Updated ) || !journalOnly( Kind::Removed ) )
       return false;
@@ -2459,6 +2459,103 @@ namespace Sapphire::World::Tests
     quest.setUI8AL( 3 );
     if( !journalOnly( Kind::Updated ) || !expect( 3, 1 ) )
       return false;
+
+    // A kill can update the journal without changing sequence. Resume a hunt
+    // in progress, then complete it with the script's counter already reset.
+    auto& notices = player->getQuestNotices( slot );
+    quest = World::Quest( 65912 - 65536, 2, 0 );
+    quest.setUI8AL( 2 );
+    notices.reset( quest.getId(), quest.getSeq() );
+    auto before = quest;
+    quest.setUI8AL( 3 );
+    auto hunt = notices.killProgress( before, quest, 771, 218, 0 );
+    if( hunt.todo != 1 || hunt.count != 3 || hunt.total != 4 ||
+        notices.killProgress( before, quest, 770, 218, 0 ).count ||
+        notices.killProgress( quest, quest, 771, 218, 0 ).count )
+      return false;
+    auto plain = std::dynamic_pointer_cast< EventNotice2Packet >(
+      makeQuestCountPacket( *player, 65912, hunt.todo, hunt.count, hunt.total ) );
+    if( !plain || plain->data().numOfArgs != 2 || plain->data().args[ 0 ] != 3 || plain->data().args[ 1 ] != 4 )
+      return false;
+    events.sendEventNotice( *player, 65912, 1, 2, 3, 4 );
+    if( notices.killProgress( before, quest, 771, 218, 0 ).count || !journalOnly( Kind::Updated ) )
+      return false;
+    before = quest;
+    quest.setUI8AL( 0 );
+    quest.setSeq( 255 );
+    if( notices.killProgress( before, quest, 771, 218, 0 ).count || !expect( 255, 1, 4 ) )
+      return false;
+
+    // Two layouts of the same creature. Only a matching layout is credited.
+    quest = World::Quest( 65917 - 65536, 1, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    before = quest;
+    quest.setUI8F( 1 );
+    if( notices.killProgress( before, quest, 12, 0, 3838969 ).count )
+      return false;
+    quest.setUI8AL( 1 );
+    if( notices.killProgress( before, quest, 12, 0, 3838969 ).count != 1 ||
+        notices.killProgress( before, quest, 12, 0, 3838968 ).count )
+      return false;
+
+    // Completing a parallel hunt already counted as 3/3 should leave only
+    // the other two targets to check off on the sequence transition.
+    quest = World::Quest( 65559 - 65536, 2, 0 );
+    quest.setUI8BL( 2 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    before = quest;
+    quest.setUI8BL( 3 );
+    auto parallel = notices.killProgress( before, quest, 47, 47, 0 );
+    if( parallel.todo != 3 || parallel.count != 3 || parallel.total != 3 ||
+        notices.killProgress( before, quest, 47, 48, 0 ).count )
+      return false;
+    events.sendEventNotice( *player, 65559, 3, 2, 3, 3 );
+    if( !journalOnly( Kind::Updated ) )
+      return false;
+    quest.setSeq( 255 );
+    const auto remaining = publish( Kind::Updated );
+    if( remaining.size() != 3 )
+      return false;
+    for( size_t i = 0; i < 2; ++i )
+    {
+      auto check = std::dynamic_pointer_cast< EventNotice2Packet >( remaining[ i ] );
+      if( !check || check->data().noticeId != i + 1 )
+        return false;
+    }
+
+    // Wild boar tusks have one item definition. Balloon fingers share
+    // their quest with two bottles, so the script supplies the icon.
+    auto drop = std::dynamic_pointer_cast< EventNotice4Packet >( makeQuestCountPacket( *player, 65592, 2, 4, 10 ) );
+    if( !drop || drop->ipcType() != 0x1EA || drop->data().handlerId != 65592 || drop->data().noticeId != 2 ||
+        drop->data().numOfArgs != 3 || drop->data().args[ 0 ] != 4 || drop->data().args[ 1 ] != 10 ||
+        drop->data().args[ 2 ] != player->getQuestItemIcon( 2000236 ) || questDropIcon( *player, 65974, 7 ) ||
+        player->getQuestItemIcon( 2000233 ) != 25911 )
+      return false;
+    quest = World::Quest( 65974 - 65536, 8, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    for( uint8_t i = 1; i <= 6; ++i )
+    {
+      before = quest;
+      quest.setUI8AL( i );
+      quest.setUI8BL( i );
+      const auto progress = notices.killProgress( before, quest, 17, 17, 0 );
+      if( progress.todo != 7 || progress.count != i || progress.total != 6 )
+        return false;
+      events.sendNotice( *player, 65974, 7, { i, 6, 25911 } );
+      if( notices.killProgress( before, quest, 17, 17, 0 ).count )
+        return false;
+      if( i == 6 )
+      {
+        quest.setUI8AL( 0 );
+        quest.setSeq( 9 );
+      }
+      if( !journalOnly( Kind::Updated ) )
+        return false;
+    }
+    Logger::info( "Quest kill notices passed hunt counts, enemy filters, drop icons and final kill deduplication" );
     Logger::info( "Quest notices passed captured order, counts, parallel objectives, retries and script deduplication" );
     return true;
   }
@@ -3596,6 +3693,62 @@ namespace Sapphire::World::Tests
     Logger::info( "Questions and Lancers bat group, private claims, partial retry, mead cancellation and balloon finger counts passed" );
 
     moveTo( *pEast );
+    // First Contact. Exercise the wire handler with emote_quest's nonzero
+    // padding, then retry Komuxio from a saved post-dance journal slot.
+    {
+      constexpr uint32_t firstContact = 66251;
+      constexpr uint32_t komuxio = 1146516;
+      auto pending = [ & ]( uint16_t scene ) {
+        const auto event = pPlayer->getEvent( firstContact );
+        return event && event->acceptsReturn( scene );
+      };
+      auto emote = [ & ]( uint8_t id ) {
+        Network::Packets::FFXIVARR_PACKET_RAW packet{};
+        const uint32_t args[] = { komuxio, 1, firstContact, 0xFA863B00u | id };
+        const auto header = sizeof( Network::Packets::FFXIVARR_IPC_HEADER );
+        packet.data.resize( header + sizeof( args ) );
+        packet.data[ 2 ] = 0xc3;
+        packet.data[ 3 ] = 1;
+        std::memcpy( packet.data.data() + header, args, sizeof( args ) );
+        sayConnection.eventHandlerEmote( packet, *pPlayer );
+      };
+      quest = World::Quest( firstContact - 65536, 0, 0 );
+      if( !interact( 2339530, 0, 1 ) || !pending( 90 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, firstContact, 90, 0, 0, {} );
+      if( quest.getSeq() != 1 || quest.getUI8B() != 0x10 || !interact( 4249560, 2 ) ||
+          quest.getUI8B() != 0x11 || !interact( komuxio, 3 ) || !interact( komuxio, 4 ) || quest.getSeq() != 3 )
+        return failed( __LINE__ );
+      emote( 5 );
+      if( !pending( 6 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, firstContact, 6, 0, 0, {} );
+      emote( 11 );
+      if( !pending( 5 ) || pPlayer->getEvent( firstContact )->getEventParam() != 11 )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, firstContact, 5, 1, 0, {} );
+      if( quest.getSeq() != 3 || pPlayer->getEventCount() )
+        return failed( __LINE__ );
+      emote( 11 );
+      events.handleReturnEventScene( *pPlayer, firstContact, 5, 0, 0, {} );
+      if( quest.getSeq() != 255 || quest.getUI8B() != 0x11 || pPlayer->getEventCount() ||
+          pPlayer->isOccupiedByEvent() || !interact( komuxio, 7 ) || pPlayer->getEventCount() )
+        return failed( __LINE__ );
+      quest = World::Quest( firstContact - 65536, 255, 0 );
+      quest.setUI8B( 0x11 );
+      emote( 11 );
+      if( pPlayer->getEventCount() || !interact( komuxio, 7, 1 ) || !pending( 8 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, firstContact, 8, 0, 0, {} );
+      if( !pending( 9 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, firstContact, 9, 0, 2, { 0, 0 } );
+      if( pPlayer->getEventCount() || quest.getSeq() != 255 || quest.getUI8B() != 0x11 ||
+          !interact( komuxio, 7 ) || pPlayer->getEventCount() )
+        return failed( __LINE__ );
+      Logger::info( "First Contact padded dance, Komuxio trade, reward cancellation and retry passed" );
+    }
+
     if( !start( 66248, 2339560 ) || !useItem( 2000572, objectId( 2000720 ), 3 ) ||
         useItem( 2000572, objectId( 2000720 ), 3 ) || !useItem( 2000572, objectId( 2000721 ), 5 ) ||
         !useItem( 2000572, objectId( 2000722 ), 7 ) || !finishTalk( 2339560, 8 ) || !start( 66252, 1146491 ) )

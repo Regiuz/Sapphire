@@ -97,7 +97,7 @@ void Sapphire::Network::GameConnection::eventHandlerEmote( const Packets::FFXIVA
 
   eventMgr.eventStart( player, actorId, eventId, Event::EventHandler::Emote, 0, emoteId );
 
-  if( !scriptMgr.onEmote( player, actorId, eventId, static_cast< uint8_t >( emoteId ) ) &&
+  if( !scriptMgr.onEmote( player, actorId, eventId, emoteId ) &&
       eventType == Event::EventHandler::EventHandlerType::Quest )
   {
     auto questInfo = exdData.getRow< Excel::Quest >( eventId );
