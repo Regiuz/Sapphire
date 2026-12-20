@@ -218,8 +218,21 @@ namespace Sapphire::World::Encounter
         if( action.contains( "arenaRadius" ) )
         {
           rule.arenaRadius = action.at( "arenaRadius" ).get< float >();
+          rule.takeoffAction = action.value( "takeoffAction", 0u );
+          rule.landingAction = action.value( "landingAction", 0u );
           require( rule.once && !def.ambient && !def.fate.id && def.shape == EncounterShape::CYLINDER &&
                    rule.arenaRadius > 0 && rule.arenaRadius < def.position2.x, "Invalid arena transition" );
+        }
+        if( action.contains( "prisonLayout" ) )
+        {
+          rule.prisonLayout = positive( action.at( "prisonLayout" ) );
+          const auto status = positive( action.at( "captiveStatus" ) );
+          require( rule.randomPlayer && status <= UINT16_MAX && !def.ambient && !def.fate.id &&
+                   std::any_of( data.at( "actors" ).begin(), data.at( "actors" ).end(), [&]( const auto& actor ) {
+                     return actor.at( "layoutId" ) == rule.prisonLayout && actor.at( "completionRole" ) == "supporting" &&
+                            actor.at( "binding" ).at( "activation" ) == "timeline";
+                   } ), "Invalid prison action" );
+          rule.captiveStatus = static_cast< uint16_t >( status );
         }
         require( rule.range > 0 && rule.hpMin <= rule.hpMax && rule.hpMax <= 100, "Invalid action range or HP threshold" );
         if( action.contains( "fallbackPotency" ) )
@@ -348,8 +361,8 @@ namespace Sapphire::World::Encounter
       require( !npc.remainOnSuccess || ( !def.retreatPhase.empty() && actor.at( "completionRole" ) == "supporting" ),
                "Only supporting actors can remain after a retreat" );
       npc.priorityTarget = actor.value( "priorityTarget", false );
-      require( !npc.priorityTarget || ( npc.timelineOnly && npc.type == Common::BNpcType::Enemy ),
-               "A priority target must be an enemy activated by the timeline" );
+      require( !npc.priorityTarget || npc.type == Common::BNpcType::Enemy,
+               "A priority target must be an enemy" );
       require( npc.timelineOnly || binding.at( "activation" ) == "initial", "Invalid activation" );
       require( npc.spawnEvent.empty() || npc.timelineOnly, "Event actors must start dormant" );
       if( actor.at( "completionRole" ) == "required" )

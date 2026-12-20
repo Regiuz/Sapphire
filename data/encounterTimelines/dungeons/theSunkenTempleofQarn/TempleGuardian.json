@@ -17,14 +17,27 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
   "lifecycle": {},
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_1"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "selectors": [],
   "mechanics": {},
   "actors": [
@@ -116,6 +129,24 @@
       "initialDelayMs": 12000,
       "targetSelf": true,
       "hpMax": 55
+    },
+    {
+      "nameId": 1569,
+      "actionId": 1086,
+      "cooldownMs": 18000,
+      "range": 11,
+      "fallbackPotency": 170,
+      "initialDelayMs": 6200,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1569,
+      "actionId": 1088,
+      "cooldownMs": 24500,
+      "range": 32,
+      "fallbackPotency": 115,
+      "initialDelayMs": 16000,
+      "targetSelf": true
     }
   ],
   "waves": [
@@ -130,7 +161,8 @@
       "holdSource": true,
       "tetherProtectors": true,
       "staggerMs": 6000,
-      "source": 4002814
+      "source": 4002814,
+      "spawnAtSource": true
     },
     {
       "hpMax": 45,

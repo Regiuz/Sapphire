@@ -1,0 +1,213 @@
+{
+  "version": 31,
+  "key": "ChimeraPass",
+  "name": "ChimeraPass",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -94,
+      -2,
+      -150
+    ],
+    "radius": 118,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4271523",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271523,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4271525",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271525,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4271535",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271535,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Npc4271546",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271546,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Npc4271564",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271564,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Npc4271565",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271565,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Npc4271566",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271566,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Npc4271596",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271596,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Npc4271597",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271597,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Npc4271598",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4271598,
+      "hp": 1380,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [],
+  "selectors": [],
+  "mechanics": {}
+}

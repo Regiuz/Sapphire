@@ -1,0 +1,112 @@
+{
+  "version": 31,
+  "key": "Isgebind",
+  "name": "Isgebind",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      -252
+    ],
+    "radius": 34,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4001014",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4001014,
+      "hp": 25300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_r1d1_1"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1680,
+      "actionId": 1022,
+      "initialDelayMs": 2000,
+      "cooldownMs": 9800,
+      "range": 20,
+      "fallbackPotency": 155,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1680,
+      "actionId": 1023,
+      "initialDelayMs": 5000,
+      "cooldownMs": 13500,
+      "range": 55,
+      "fallbackPotency": 165,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1680,
+      "actionId": 1025,
+      "initialDelayMs": 12500,
+      "cooldownMs": 23000,
+      "range": 100,
+      "fallbackPotency": 92,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1680,
+      "actionId": 1026,
+      "initialDelayMs": 13000,
+      "cooldownMs": 19500,
+      "range": 48,
+      "fallbackPotency": 220,
+      "targetSelf": true,
+      "hpMax": 75
+    },
+    {
+      "nameId": 1680,
+      "actionId": 1024,
+      "initialDelayMs": 18000,
+      "cooldownMs": 17500,
+      "range": 55,
+      "fallbackPotency": 145,
+      "target": "randomPlayer",
+      "hpMax": 45
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

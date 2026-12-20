@@ -141,7 +141,7 @@ namespace Sapphire::World
     using OfflineParty::refreshStats;
     static bool testAdventurerGear();
     static bool testLightParty( uint32_t content );
-    static bool testTotoRak( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
+    static bool testDungeonParty( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
                              SimulationClock::Scope& clock );
     static bool run( const Common::Vector3& start );
   };
@@ -179,7 +179,7 @@ static bool loginAndCall( Entity::Player& owner, uint64_t tick )
 
 // Exercise each arena at entry level. Only travel between rooms is skipped.
 // The owner attacks the boss throughout. The three companions handle adds.
-bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
+bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
                                    SimulationClock::Scope& clock )
 {
   auto& tasks = Common::Service< Manager::TaskMgr >::ref();
@@ -205,15 +205,42 @@ bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerP
     return object->getPermissionInvisibility() != 0;
   };
   struct Pull { const char* key; uint32_t layout; };
-  for( const auto& pull : { Pull{ "FirstCoeurl", 3642541 }, Pull{ "SecondCoeurl", 3642543 }, Pull{ "Graffias", 3446839 } } )
+  const auto content = area.getInstanceContentId();
+  std::vector< Pull > pulls;
+  if( content == 20002 )
+    pulls = { { "Titan", 4039257 } };
+  else if( content == 20003 )
+    pulls = { { "Garuda", 4246177 } };
+  else if( content == 9 )
+    pulls = { { "Teratotaur", 4002742 }, { "FirstSeal", 4002765 }, { "TempleGuardian", 4002814 },
+              { "WealthSeal", 4002824 }, { "AetherSeal", 4002827 }, { "Judgment", 4003473 }, { "Adjudicator", 4003478 } };
+  else if( content == 6 )
+  {
+    if( !use( "Tinykey" ) || !use( "Lockeddoor" ) )
+      return false;
+    pulls = { { "Claviger", 3633770 }, { "StewardAndJester", 3633631 }, { "Sentry", 3633689 }, { "Amandine", 3632938 } };
+  }
+  else if( content == 8 )
+  {
+    if( !use( "RunstopHeadgate" ) )
+      return false;
+    pulls = { { "Pelican", 3992765 }, { "InfernoDrake", 4102301 }, { "Hellbender", 3997806 }, { "Aiatar", 3977791 } };
+  }
+  else
+    pulls = { { "FirstCoeurl", 3642541 }, { "SecondCoeurl", 3642543 }, { "Graffias", 3446839 } };
+  for( const auto& pull : pulls )
   {
     auto fight = area.getEncounter( pull.key );
     auto boss = fight->getBNpc( pull.layout );
     if( !boss )
       return false;
-    owner->setPos( boss->getPos() + Common::Vector3{ -3, 0, 0 }, false );
+    // Approach Aiatar from the entrance side, leaving space for the party to land.
+    owner->setPos( boss->getPos() + Common::Vector3{ pull.layout == 3977791 ? -11.f : -3.f, 0, 0 }, false );
+    // Corridors are skipped. Move the entire group before proximity aggro runs.
+    rideLift( *owner, owner->getPos() );
     fight->onEnterRange( owner );
-    bool tanked = false, poison = false, sealed = false, web = false;
+    bool tanked = false, poison = false, sealed = false, web = false, lamps = false, pools = false;
+    bool heartGaol = false, laterGaol = false, sepulchre = false, weight = false, doom = false;
     std::set< uint32_t > killed;
     std::map< uint32_t, Entity::BNpcPtr > adds;
     unsigned elapsed = 0;
@@ -224,7 +251,9 @@ bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerP
       tasks.update( now );
       if( auto nav = area.getNaviProvider() )
         nav->update( 0.1f );
-      for( auto layout : { 3656529, 3862492, 3656506, 3877515 } )
+      for( auto layout : { 3656529, 3862492, 3656506, 3877515, 3632946, 3632947, 3632940, 3632944, 3632945,
+                           4102303, 4107077, 3977798, 4145900, 4249552, 4002746, 70000901, 4312326, 70000902,
+                           4003474, 4003475, 4003480, 4295752, 4323645, 4323648, 4323653, 4323654, 4246290, 4246291 } )
         if( auto add = fight->getBNpc( layout ) )
           adds[ layout ] = add;
       std::vector< Entity::BNpcPtr > mobs;
@@ -242,8 +271,17 @@ bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerP
       }
       scripts.onInstanceUpdate( area, now );
       dungeon.update( now );
+      lamps |= dungeon.nearestLamp( owner->getPos() ) != nullptr;
+      pools |= !dungeon.toxicPools().empty();
       if( fight->getStatus() == Encounter::EncounterStatus::SUCCESS )
         break;
+      if( pull.layout == 3633631 && !boss->isAlive() )
+      {
+        boss = fight->getBNpc( 3633633 );
+        if( !boss )
+          return false;
+        owner->setTargetId( boss->getId() );
+      }
       if( elapsed == 2000 )
       {
         boss->aggro( owner );
@@ -252,16 +290,51 @@ bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerP
         owner->setAutoattack( true );
       }
       const auto here = owner->getPos();
-      const float distance = Common::Util::distance( here, boss->getPos() );
-      const auto reach = boss->getRadius() + 2.5f;
-      if( distance > reach )
-        owner->setPos( here + ( boss->getPos() - here ) * ( 0.6f / distance ), false );
+      auto target = boss;
+      if( content == 20002 || content == 20003 || content == 9 )
+      {
+        for( const auto& [ layout, enemy ] : adds )
+          if( fight->isPriorityTarget( *enemy ) || ( !target->isAlive() && enemy->isAlive() ) )
+            target = enemy;
+        if( !fight->isCaptive( *owner ) )
+          owner->setTargetId( target->getId() );
+      }
+      const float distance = Common::Util::distance( here, target->getPos() );
+      const auto reach = target->getRadius() + 2.5f;
+      const bool captive = fight->isCaptive( *owner );
+      if( content == 20002 )
+      {
+        if( auto gaol = fight->getBNpc( 4249552 ); gaol && gaol->isAlive() )
+        {
+          sepulchre |= gaol->getCurrentAction() && gaol->getCurrentAction()->getId() == 1477;
+          if( fight->isCaptive( *tank ) || !fight->isPriorityTarget( *gaol ) )
+            return false;
+          if( killed.count( 4145900 ) )
+            laterGaol = true;
+          else
+            heartGaol = true;
+        }
+        if( auto cast = boss->getCurrentAction(); cast && cast->getId() == 973 )
+          weight |= killed.count( 4145900 ) && cast->coversPosition( cast->getPos() );
+      }
+      // The tank can interrupt Mortal Ray, or the owner can already be on the lit tile.
+      doom |= owner->hasStatusEffect( 210 ) ||
+              ( boss->getCurrentAction() && boss->getCurrentAction()->getId() == 934 );
+      if( content == 9 && dungeon.partyDestination() )
+      {
+        const auto delta = *dungeon.partyDestination() - here;
+        const auto length = Common::Util::distance( *dungeon.partyDestination(), here );
+        if( length > 0.6f )
+          owner->setPos( here + delta * ( 0.6f / length ), false );
+      }
+      else if( !captive && distance > reach && ( pull.layout != 3977791 || elapsed >= 2000 ) )
+        owner->setPos( here + ( target->getPos() - here ) * ( 0.6f / distance ), false );
       owner->Chara::update( now );
       players.onUpdate( *owner, now );
-      if( elapsed % 2500 == 2000 && distance <= reach && boss->isAlive() && owner->isAlive() )
+      if( !captive && elapsed % 2500 == 2000 && distance <= reach && boss->isAlive() && owner->isAlive() )
       {
-        owner->face( boss->getPos() );
-        actions.handleTargetedAction( *owner, 75, boss->getId(), 0 );
+        owner->face( target->getPos() );
+        actions.handleTargetedAction( *owner, 75, target->getId(), 0 );
       }
       tanked |= elapsed >= 8000 && boss->hateListGetHighest() == tank;
       poison |= tank->hasStatusEffect( 18 ) || owner->hasStatusEffect( 18 );
@@ -270,18 +343,84 @@ bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerP
       for( const auto& [ layout, enemy ] : adds )
         if( !enemy->isAlive() )
           killed.insert( layout );
-      if( !owner->isAlive() || fight->getBNpc( pull.layout ) != boss )
+      if( !owner->isAlive() || fight->getBNpc( boss->getLayoutId() ) != boss )
         break;
     }
     const bool clear = fight->getStatus() == Encounter::EncounterStatus::SUCCESS;
-    Logger::info( "Toto-Rak {} {}ms clear={} tanked={} sealed={} poison={} web={} adds={}/{} boss HP={} owner={} tank={}",
+    if( !clear )
+    {
+      Logger::error( "Boss position {} {} {}, player {} {} {}", boss->getPos().x, boss->getPos().y, boss->getPos().z,
+                     owner->getPos().x, owner->getPos().y, owner->getPos().z );
+      for( auto& [ id, mob ] : adds )
+        Logger::error( "Add {} HP {}", id, mob->getHp() );
+      if( auto lamp = dungeon.nearestLamp( owner->getPos() ) )
+        Logger::error( "Still lit {}", lamp->getName() );
+      for( const auto& member : rosters.at( 127 ).companions )
+        if( auto actor = member.pActor )
+          Logger::error( "{} alive={} visible={} range={} target={} combat={} bound={} owner={} boss={}", actor->getName(),
+                         actor->isAlive(), member.visible, Common::Util::distance( boss->getPos(), actor->getPos() ),
+                         actor->getTargetId(), actor->isInCombat(), actor->getBoundEncounterId(),
+                         owner->getBoundEncounterId(), boss->getBoundEncounterId() );
+    }
+    Logger::info( "Light party {} {}ms clear={} tanked={} sealed={} poison={} web={} adds={}/{} boss HP={} owner={} tank={}",
                   pull.key, elapsed, clear, tanked, sealed, poison, web, killed.size(), adds.size(), boss->getHp(),
                   owner->getHp(), tank->getHp() );
-    if( !clear || !tanked || ( elapsed > 18000 && !sealed ) )
+    const bool lockout = pull.layout != 3633689 && content != 20002 && content != 20003 &&
+                         ( content != 9 || pull.layout == 4002742 || pull.layout == 4002814 || pull.layout == 4003478 );
+    if( !clear || ( ( lockout || content != 9 ) && elapsed > 9000 && !tanked ) ||
+        ( lockout && elapsed > 18000 && !sealed ) )
       return false;
     owner->setAutoattack( false );
     owner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
-    if( pull.layout == 3642541 )
+    // Allow normal healing and Raise during the walk between boss rooms.
+    // Skipping the corridors should not also skip all recovery ticks.
+    if( &pull != &pulls.back() )
+    {
+      for( int i = 0; i < 200; ++i )
+      {
+        clock.advance( 100 );
+        auto now = Common::Util::getTimeMs();
+        tasks.update( now );
+        owner->Chara::update( now );
+        players.onUpdate( *owner, now );
+      }
+    }
+    if( content == 20002 )
+    {
+      if( !heartGaol || !laterGaol || !sepulchre || !weight || !killed.count( 4249552 ) || owner->hasStatusEffect( 292 ) )
+        return false;
+    }
+    else if( content == 20003 )
+    {
+      if( !killed.count( 4246290 ) || !killed.count( 4246291 ) )
+        return false;
+    }
+    else if( content == 9 )
+    {
+      if( ( pull.layout == 4002742 && ( !doom || owner->hasStatusEffect( 210 ) ) ) ||
+          ( pull.layout == 4002814 && ( !killed.count( 4312326 ) || !killed.count( 70000902 ) ) ) ||
+          ( pull.layout == 4002827 && !use( "TheScalesofJudgment" ) ) )
+        return false;
+    }
+    else if( content == 6 )
+    {
+      if( pull.layout == 3633770 && ( !use( "Greenkey" ) || !use( "IvyDoor" ) ||
+          !use( "Yellowkey" ) || !use( "CarnationDoor" ) ) )
+        return false;
+      if( pull.layout == 3633631 && ( !use( "Bloodyparchment" ) || !use( "Sealedbarrier" ) ) )
+        return false;
+      if( pull.layout == 3632938 && ( !lamps || dungeon.nearestLamp( owner->getPos() ) ) )
+        return false;
+    }
+    else if( content == 8 )
+    {
+      if( ( pull.layout == 3992765 && !use( "RunstopGutgate" ) ) ||
+          ( pull.layout == 4102301 && !use( "RunstopBackgate" ) ) ||
+          ( pull.layout == 3997806 && ( !use( "LongstopHeadgate" ) || !use( "LongstopGutgate" ) ) ) ||
+          ( pull.layout == 3977791 && ( !pools || !dungeon.toxicPools().empty() ) ) )
+        return false;
+    }
+    else if( pull.layout == 3642541 )
     {
       if( !poison || !use( "Magitekphotocell" ) || !use( "Magitekphotocell_1" ) ||
           !use( "Magitekphotocell_2" ) || !use( "Magitekphotocell_3" ) || !use( "Magitekterminal" ) )
@@ -318,8 +457,8 @@ bool OfflinePartyTest::testLightParty( uint32_t content )
     }
   if( !trial )
     return false;
-  auto fight = content == 1 ? trial->getEncounter( "FirstCoeurl" ) : trial->getControllerEncounter();
-  auto boss = fight->getBNpc( content == 1 ? 3642541 : 4126276 );
+  auto fight = trial->getControllerEncounter();
+  auto boss = content == 20001 ? fight->getBNpc( 4126276 ) : nullptr;
   auto owner = Entity::make_Player();
   owner->setId( FIRST_COMPANION_ID - 2 );
   owner->m_characterId = 127;
@@ -328,7 +467,8 @@ bool OfflinePartyTest::testLightParty( uint32_t content )
   owner->setLookAt( Common::CharaLook::Race, 1 );
   owner->setLookAt( Common::CharaLook::Tribe, 1 );
   owner->setClassJob( Common::ClassJob::Lancer );
-  owner->setLevel( content == 1 ? 24 : 20 );
+  owner->setLevel( content == 1 ? 24 : content == 6 ? 28 : content == 8 ? 32 :
+                   content == 20002 ? 34 : content == 20003 ? 44 : content == 9 ? 35 : 20 );
   owner->setTp( 1000 );
   owner->setIsLogin( false );
   owner->setConnected( true );
@@ -351,12 +491,12 @@ bool OfflinePartyTest::testLightParty( uint32_t content )
   }
   owner->setTerritoryId( trial->getGuId() );
   owner->setTerritoryTypeId( trial->getTerritoryTypeId() );
-  owner->setPos( boss->getPos() + Common::Vector3{ -3, 0, 0 }, false );
+  owner->setPos( boss ? boss->getPos() + Common::Vector3{ -3, 0, 0 } : trial->getEObjByName( "Entrance" )->getPos(), false );
   trial->pushActor( owner );
   trial->setState( InstanceContentState::DutyInProgress );
-  if( content == 1 )
+  if( content != 20001 )
   {
-    const bool passed = testTotoRak( *trial, owner, tank, clock );
+    const bool passed = testDungeonParty( *trial, owner, tank, clock );
     logout( *owner );
     trial->removeActor( owner );
     players.m_playerMapById.erase( owner->getId() );
@@ -605,7 +745,10 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   for( unsigned seed = 16901; seed <= 16903; ++seed )
   {
     Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testLightParty( 1 ) )
+    if( !testLightParty( 20002 ) || !testLightParty( 9 ) || !testLightParty( 20003 ) )
+      return false;
+    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+    if( !testLightParty( 1 ) || !testLightParty( 6 ) || !testLightParty( 8 ) )
       return false;
   }
   if( !testAdventurerGear() )

@@ -5,9 +5,9 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      243.0,
-      -4.0,
-      0.0
+      238,
+      -4,
+      0
     ],
     "radius": 32,
     "height": 20
@@ -17,14 +17,27 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
   "lifecycle": {},
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgpl_w_lvd_b0250_w1d3"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "selectors": [],
   "mechanics": {},
   "actors": [
@@ -211,7 +224,7 @@
       "range": 60,
       "fallbackPotency": 145,
       "initialDelayMs": 2000,
-      "targetSelf": true
+      "target": "randomPlayer"
     },
     {
       "nameId": 1798,
@@ -225,7 +238,7 @@
   ],
   "waves": [
     {
-      "hpMax": 80,
+      "hpMax": 95,
       "actors": [
         4003480
       ],

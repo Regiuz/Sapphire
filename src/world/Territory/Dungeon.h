@@ -36,6 +36,13 @@ namespace Sapphire::World
     const std::optional< Common::Vector3 >& getCheckpoint() const;
     const std::optional< Common::Vector3 >& partyDestination() const { return m_partyDestination; }
     void applyDoom( Entity::CharaPtr source, Entity::CharaPtr target );
+    Entity::EventObjectPtr nearestLamp( const Common::Vector3& from ) const;
+    bool extinguishLamp( Entity::Player& player, Entity::EventObject& lamp );
+    struct Pool {
+      Entity::AreaObjectPtr actor;
+      uint64_t expires;
+    };
+    const std::deque< Pool >& toxicPools() const { return m_toxicPools; }
 
   private:
     struct Lift {
@@ -97,8 +104,24 @@ namespace Sapphire::World
     } m_breach;
     void updateBattrap( uint64_t now );
     void updateGraffias( uint64_t now );
+    void updateAmandine( uint64_t now );
+    void updateAiatar( uint64_t now );
+    uint8_t m_keys{ 0 };
+    uint8_t m_lampPhase{ 0 };
+    uint64_t m_lampPulse{ 0 };
+    Action::ActionPtr m_vomit;
+    std::deque< Pool > m_toxicPools;
+    uint64_t m_toxicPulse{ 0 };
     void updateRedbellies( uint64_t now );
     void updateGoblinBombs( const std::string& key, uint64_t now );
+    void updateBubbles( uint64_t now );
+    void updateBlueFlames();
+    void updateCamio( uint64_t now );
+    void updateGiants();
+    uint64_t m_camioRaise{ 0 };
+    std::map< uint32_t, uint64_t > m_bubbleTimers;
+    std::set< uint32_t > m_fallenHounds;
+    uint32_t m_busoId{ 0 };
     void openGate( const std::string& name );
     void updateDoom( uint64_t now );
     void unlockTreasure();
@@ -115,6 +138,8 @@ namespace Sapphire::World
     std::vector< Step > m_steps;
     std::vector< Treasure > m_treasure;
     std::set< std::string > m_used;
+    std::map< std::string, uint64_t > m_terminalSince;
+    void updateTerminals( uint64_t now );
     std::set< std::string > m_optional;
     std::set< std::string > m_completed;
     std::optional< Common::Vector3 > m_partyDestination;

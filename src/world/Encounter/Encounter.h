@@ -112,6 +112,10 @@ namespace Sapphire::World::Encounter
     uint32_t afterWave{ 0 };
     uint32_t afterConsume{ 0 };
     float arenaRadius{ 0.f };
+    uint32_t takeoffAction{ 0 };
+    uint32_t landingAction{ 0 };
+    uint32_t prisonLayout{ 0 };
+    uint16_t captiveStatus{ 0 };
     PartyInstruction party;
     std::optional< uint32_t > initialDelayMs;
   };
@@ -429,6 +433,11 @@ namespace Sapphire::World::Encounter
     float m_arenaRadius{ 0.f };
     float m_pendingRadius{ 0.f };
     uint64_t m_shrinkAt{ 0 };
+    uint32_t m_jumpingActor{ 0 };
+    uint32_t m_landingAction{ 0 };
+    uint32_t m_jumpFlags{ 0 };
+    uint32_t m_prisonLayout{ 0 };
+    void restrain( const Entity::CharaPtr& target, const Entity::BNpcPtr& prison, uint16_t status );
     void updateBoundary( uint64_t time );
     std::weak_ptr< Entity::Chara > m_pCaptive;
     std::weak_ptr< StatusEffect::StatusEffect > m_pRestraint;

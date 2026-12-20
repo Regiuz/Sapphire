@@ -1,0 +1,120 @@
+{
+  "steps": [
+    {
+      "encounter": "DeepCells",
+      "sequence": 1
+    },
+    {
+      "objects": [
+        "MagitekterminalI"
+      ],
+      "open": [
+        "CellGate"
+      ]
+    },
+    {
+      "encounter": "GrandHall",
+      "sequence": 3
+    },
+    {
+      "objects": [
+        "MagitekterminalIII",
+        "MagitekterminalIV"
+      ],
+      "open": [
+        "Grandhallgate"
+      ],
+      "checkpoint": [
+        83,
+        -10,
+        106
+      ]
+    },
+    {
+      "encounter": "AllSeeingEye",
+      "sequence": 5
+    },
+    {
+      "objects": [
+        "Magitektransporter"
+      ],
+      "destination": [
+        -216,
+        -17,
+        16
+      ],
+      "checkpoint": [
+        -216,
+        -17,
+        16
+      ]
+    },
+    {
+      "encounter": "Deepvoid",
+      "sequence": 7
+    },
+    {
+      "encounter": "Taulurd",
+      "sequence": 8
+    },
+    {
+      "objects": [
+        "Magitektransporter_1"
+      ],
+      "destination": [
+        -36,
+        -18,
+        -162
+      ],
+      "checkpoint": [
+        -36,
+        -18,
+        -162
+      ]
+    },
+    {
+      "encounter": "LastHold",
+      "sequence": 10
+    },
+    {
+      "objects": [
+        "MagitekterminalVIII",
+        "MagitekterminalIX"
+      ],
+      "open": [
+        "HoldGate"
+      ],
+      "checkpoint": [
+        17,
+        -16,
+        -143
+      ]
+    },
+    {
+      "encounter": "Batraal",
+      "sequence": 12
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "AllSeeingEye",
+      "layoutId": 4236674,
+      "table": "darkhold_head"
+    },
+    {
+      "encounter": "Taulurd",
+      "layoutId": 4237001,
+      "table": "darkhold_feet"
+    },
+    {
+      "encounter": "Taulurd",
+      "layoutId": 4237002,
+      "table": "darkhold_legs"
+    },
+    {
+      "encounter": "Batraal",
+      "layoutId": 4237003,
+      "table": "darkhold_body"
+    }
+  ]
+}

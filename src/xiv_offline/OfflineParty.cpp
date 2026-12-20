@@ -31,6 +31,7 @@
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
+#include "Actor/AreaObject.h"
 #include "Actor/Player.h"
 #include "CompanionCombat.h"
 #include "Encounter/Encounter.h"
@@ -286,7 +287,10 @@ namespace Sapphire::World::OfflinePartyDetail
       const auto hp = getHpPercent( *pAlly );
       if( hp >= 100 || !pAlly->isAlive() || pAlly->getPartyId() != state.party )
         return;
-      if( companion.visible && !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation ) )
+      // An ally dodging across the arena may need the healer to move first.
+      // Don't chase anyone left behind in a different room.
+      if( companion.visible && pAlly.get() != &owner &&
+          Common::Util::distance( owner.getPos(), pAlly->getPos() ) > 30.f )
         return;
       if( hp < result.hp )
       {
@@ -319,6 +323,7 @@ namespace Sapphire::World::OfflinePartyDetail
     std::vector< Encounter::EncounterPtr > encounters;
     std::vector< std::weak_ptr< Action::Action > > hazards;
     Encounter::EncounterPtr pDeviceEncounter;
+    World::Dungeon* lampRoom{ nullptr };
     Entity::EventObjectPtr pDevice;
 
     void collect( const Roster& state, const Entity::Player& owner )
@@ -345,8 +350,17 @@ namespace Sapphire::World::OfflinePartyDetail
         }
       };
       if( auto dungeon = pInstance->getActiveDungeon() )
+      {
         if( const auto& point = dungeon->partyDestination() )
-          regions.push_back( { Region::Rule::StayInside, *point, 1.8f } );
+          regions.push_back( { Region::Rule::StayInside, *point, pInstance->getInstanceContentId() == 9 ? 2.9f : 1.8f } );
+        for( const auto& pool : dungeon->toxicPools() )
+          regions.push_back( { Region::Rule::StayOutside, pool.actor->getPos(), 6.5f } );
+        if( auto lamp = dungeon->nearestLamp( owner.getPos() ) )
+        {
+          pDevice = lamp;
+          lampRoom = &pInstance->getDungeon();
+        }
+      }
       add( pInstance->getControllerEncounter() );
       for( const auto& [ name, pEncounter ] : pInstance->getEncounters() )
         add( pEncounter );
@@ -389,6 +403,13 @@ namespace Sapphire::World::OfflinePartyDetail
           regions.push_back( { rule, pMarked->getPos(), instruction.radius, target } );
           return;
         }
+      }
+      // Geocrush covers the entire platform. Its centre is dangerous, but
+      // treating the whole cast as forbidden leaves no path off the rim.
+      if( pAction->getId() == 651 )
+      {
+        regions.push_back( { Region::Rule::StayOutside, source.getPos(), 12.f } );
+        return;
       }
       if( pAction->isAreaAttack() )
         hazards.emplace_back( pAction );
@@ -1656,7 +1677,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   {
     if( !pMob || !pMob->isAlive() || pMob->getTerritoryId() != owner.getTerritoryId() )
       continue;
-    obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
+    // A boss can expose a smaller target at its own position (Titan's heart).
+    // Its inactive hitbox must not keep melee outside the exposed part.
+    if( !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+      obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
     if( !waiting && !riding && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
       // StayAlive prevents a killing blow so a boss can retreat or change phase.
@@ -1728,7 +1752,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     }
     // Normal combat positioning can take a member up to 29 yalms from the owner.
     constexpr float regroupDistance = 30.f;
-    if( state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
+    // A far corner of Amandine's room can be over 40 yalms from the tank.
+    // Let the assigned runner reach it without warping back mid-interaction.
+    const bool runningLamp = plan.lampRoom && plan.pDevice && !pObjective &&
+                             OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
+    if( !runningLamp && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
         Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance )
     {
       Common::Vector3 landing{};
@@ -1844,6 +1872,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         action = hasEnemy ? OfflineRoster::Attack : OfflineRoster::Wait;
     }
     auto pFallen = !riding && !evading && heal.hp >= 35 ? selectRaiseTarget( state, owner, i, tickCount ) : nullptr;
+    // Keep MP for healing through long boss fights and consecutive pulls.
+    if( state.inDuty && combat.mpPercent < 35 && OfflineRoster::effectiveRole( member ) == OfflineRoster::Healer &&
+        ( action == OfflineRoster::Attack || action == OfflineRoster::AutoAttackPartyTarget ) )
+      action = OfflineRoster::Wait;
     const auto cleanse = CompanionCombat::cleanseAction( job );
     Entity::PlayerPtr pCleanse;
     if( cleanse && !pFallen && !waiting && !evading && fighting && heal.hp >= 65 &&
@@ -1881,16 +1913,16 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
     const bool support = pFallen || healing || action == OfflineRoster::Guard;
     auto pAlly = pFallen ? pFallen : pCleanse ? pCleanse : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
-    const bool approachLeader = support && companion.visible && pAlly != pMember &&
-                                !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
-    const bool operate = plan.pDevice && fighting && !evading && !support && companion.visible &&
+    const bool approachAlly = support && companion.visible && pAlly != pMember &&
+                              !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
+    const bool operate = plan.pDevice && ( !plan.lampRoom || runningLamp ) && fighting && !evading && !support && companion.visible &&
                          !pMember->hasAction() && ( !hasEnemy || action == OfflineRoster::Attack || automatic ) &&
                          OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage;
-    const bool trackEnemy = hasEnemy && !approachLeader && !operate;
+    const bool trackEnemy = hasEnemy && !approachAlly && !operate;
     const bool tanking = trackEnemy && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank &&
                          pEnemy->hateListGetHighest() == pMember && !pEnemy->hasAction();
-    const auto focus = operate ? plan.pDevice->getPos() : trackEnemy ? pEnemy->getPos() : anchor;
-    const auto range = trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
+    const auto focus = operate ? plan.pDevice->getPos() : approachAlly ? pAlly->getPos() : trackEnemy ? pEnemy->getPos() : anchor;
+    const auto range = approachAlly ? 16.f : trackEnemy ? std::min( OfflineRoster::targetDistance( member ), attackReach - 0.5f ) : 0.f;
     auto facing = Action::Facing::Any;
     if( attacking && !operate && !evading && !OfflineRoster::isRanged( member.job ) && !pObjective &&
         OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage && pEnemy->hateListGetHighest() != pMember )
@@ -1907,7 +1939,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       }
     }
     Common::Vector3 dest{};
-    if( !state.pNavigation->step( i, tickCount, anchor, focus, operate ? 1.5f : range, dest, member.distance,
+    const auto& movementAnchor = operate && runningLamp ? focus : anchor;
+    if( !state.pNavigation->step( i, tickCount, movementAnchor, focus, operate ? 1.5f : range, dest, member.distance,
                                   trackEnemy ? pEnemy->getRadius() : 0.f, tanking, facing,
                                   trackEnemy ? pEnemy->getRot() : 0.f, riding ) )
     {
@@ -1971,7 +2004,12 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->setAutoattack( false );
       if( Common::Util::distance( pMember->getPos(), focus ) <= 3.f &&
           state.pNavigation->hasLineOfSight( pMember->getPos(), focus ) )
-        plan.pDeviceEncounter->activateDevice( plan.pDevice->getName() );
+      {
+        if( plan.lampRoom )
+          plan.lampRoom->extinguishLamp( *pMember, *plan.pDevice );
+        else
+          plan.pDeviceEncounter->activateDevice( plan.pDevice->getName() );
+      }
       plan.pDevice.reset();
       continue;
     }

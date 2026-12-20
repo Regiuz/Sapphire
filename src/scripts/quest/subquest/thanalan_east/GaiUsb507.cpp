@@ -146,7 +146,7 @@ public:
       }
       case Actor10:
       {
-        if( quest.getSeq() == Seq2 )
+        if( quest.getSeq() == Seq2 && !quest.getBitFlag16( 1 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessLong,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -157,7 +157,7 @@ public:
       }
       case Actor11:
       {
-        if( quest.getSeq() == Seq2 )
+        if( quest.getSeq() == Seq2 && !quest.getBitFlag16( 2 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessMiddle,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -168,7 +168,7 @@ public:
       }
       case Actor12:
       {
-        if( quest.getSeq() == Seq2 )
+        if( quest.getSeq() == Seq2 && !quest.getBitFlag16( 3 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessMiddle,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -179,7 +179,7 @@ public:
       }
       case Actor13:
       {
-        if( quest.getSeq() == Seq2 )
+        if( quest.getSeq() == Seq2 && !quest.getBitFlag16( 4 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessShor,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -216,7 +216,7 @@ public:
       }
       case Actor18:
       {
-        if( quest.getSeq() == Seq4 )
+        if( quest.getSeq() == Seq4 && !quest.getBitFlag16( 1 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessMiddle,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -227,7 +227,7 @@ public:
       }
       case Actor19:
       {
-        if( quest.getSeq() == Seq4 )
+        if( quest.getSeq() == Seq4 && !quest.getBitFlag16( 2 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessShor,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -254,7 +254,7 @@ public:
       }
       case Actor24:
       {
-        if( quest.getSeq() == Seq4 )
+        if( quest.getSeq() == Seq4 && !quest.getBitFlag16( 11 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessMiddle,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -265,7 +265,7 @@ public:
       }
       case Actor25:
       {
-        if( quest.getSeq() == Seq4 )
+        if( quest.getSeq() == Seq4 && !quest.getBitFlag16( 12 ) )
           eventMgr().eventActionStart(
                   player, getId(), EventActionProcessMiddle,
                   [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
@@ -347,6 +347,8 @@ private:
 
   void Scene00000Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq0 )
+      return;
     if( result.getResult( 0 ) == 1 )// accept quest
     {
       Scene00001( quest, player );
@@ -362,6 +364,8 @@ private:
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq0 )
+      return;
     quest.setSeq( Seq1 );
   }
 
@@ -374,6 +378,8 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq1 )
+      return;
     eventMgr().sendEventNotice( player, getId(), 0, 0 );
     quest.setSeq( Seq2 );
   }
@@ -398,6 +404,8 @@ private:
 
   void Scene00004Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq2 || quest.getBitFlag16( 1 ) )
+      return;
     quest.setUI8AL( quest.getUI8AL() + 1 );//Increment Journal
     quest.setUI8BH( quest.getUI8BH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 1, true );         //Hide EObj
@@ -424,6 +432,8 @@ private:
 
   void Scene00006Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq2 || quest.getBitFlag16( 2 ) )
+      return;
     quest.setUI8AL( quest.getUI8AL() + 1 );//Increment Journal
     quest.setUI8BH( quest.getUI8BH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 2, true );         //Hide EObj
@@ -450,6 +460,8 @@ private:
 
   void Scene00008Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq2 || quest.getBitFlag16( 3 ) )
+      return;
     quest.setUI8AL( quest.getUI8AL() + 1 );//Increment Journal
     quest.setUI8BH( quest.getUI8BH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 3, true );         //Hide EObj
@@ -476,6 +488,8 @@ private:
 
   void Scene00010Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq2 || quest.getBitFlag16( 4 ) )
+      return;
     quest.setUI8AL( quest.getUI8AL() + 1 );//Increment Journal
     quest.setUI8BH( quest.getUI8BH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 4, true );         //Hide EObj
@@ -667,6 +681,8 @@ private:
 
   void Scene00027Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq3 )
+      return;
     if( result.getResult( 0 ) == 1 )
       Scene00028( quest, player );
   }
@@ -680,7 +696,9 @@ private:
 
   void Scene00028Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    eventMgr().sendEventNotice( player, getId(), 1, 0 );
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq3 )
+      return;
+    eventMgr().sendEventNotice( player, getId(), 2, 0 );
     quest.setUI8BH( 0 );
     quest.setSeq( Seq4 );
   }
@@ -705,6 +723,8 @@ private:
 
   void Scene00030Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq4 || quest.getBitFlag16( 1 ) )
+      return;
     quest.setUI8AH( quest.getUI8AH() + 1 );//Increment Journal
     quest.setUI8DH( quest.getUI8DH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 1, true );         //Hide EObj
@@ -731,6 +751,8 @@ private:
 
   void Scene00032Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq4 || quest.getBitFlag16( 2 ) )
+      return;
     quest.setUI8AH( quest.getUI8AH() + 1 );//Increment Journal
     quest.setUI8CL( 1 );                   //Increment KeyItem
     quest.setBitFlag16( 2, true );         //Hide EObj
@@ -757,6 +779,8 @@ private:
 
   void Scene00034Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq4 || quest.getBitFlag16( 11 ) )
+      return;
     quest.setUI8AH( quest.getUI8AH() + 1 );//Increment Journal
     quest.setUI8DH( quest.getUI8DH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 11, true );         //Hide EObj
@@ -783,6 +807,8 @@ private:
 
   void Scene00036Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq4 || quest.getBitFlag16( 12 ) )
+      return;
     quest.setUI8AH( quest.getUI8AH() + 1 );//Increment Journal
     quest.setUI8DH( quest.getUI8DH() + 1 );//Increment KeyItem
     quest.setBitFlag16( 12, true );         //Hide EObj
@@ -963,6 +989,8 @@ private:
 
   void Scene00052Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq5 )
+      return;
     if( result.getResult( 0 ) == 1 )
       Scene00053( quest, player );
   }
@@ -976,6 +1004,8 @@ private:
 
   void Scene00053Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != Seq5 )
+      return;
     eventMgr().sendEventNotice( player, getId(), 4, 0 );
     quest.setSeq( SeqFinish );
   }
@@ -1066,6 +1096,8 @@ private:
 
   void Scene00061Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
+    if( result.errorCode != Common::EVENT_SCENE_SUCCESS || quest.getSeq() != SeqFinish )
+      return;
 
     if( result.getResult( 0 ) == 1 )
     {

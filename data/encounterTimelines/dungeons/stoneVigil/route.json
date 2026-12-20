@@ -1,0 +1,74 @@
+{
+  "steps": [
+    {
+      "encounter": "Gatehouse",
+      "sequence": 1
+    },
+    {
+      "encounter": "ChudoYudo",
+      "sequence": 2,
+      "open": [
+        "sgbg_r1d1_t1_fwal1"
+      ],
+      "checkpoint": [
+        0,
+        4,
+        91
+      ]
+    },
+    {
+      "encounter": "Barracks",
+      "sequence": 3
+    },
+    {
+      "encounter": "Koshchei",
+      "sequence": 4,
+      "open": [
+        "sgbg_r1d1_t1_fwal1_1"
+      ],
+      "checkpoint": [
+        0,
+        0,
+        -94
+      ]
+    },
+    {
+      "encounter": "Strongroom",
+      "sequence": 5,
+      "open": [
+        "Strongroomgate"
+      ],
+      "checkpoint": [
+        0,
+        4,
+        -217
+      ]
+    },
+    {
+      "encounter": "Isgebind",
+      "sequence": 6
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "ChudoYudo",
+      "layoutId": 4249404,
+      "table": "vigil_head"
+    },
+    {
+      "encounter": "Koshchei",
+      "layoutId": 4249408,
+      "table": "vigil_hands"
+    },
+    {
+      "encounter": "Koshchei",
+      "layoutId": 4249410,
+      "table": "vigil_body"
+    },
+    {
+      "encounter": "Isgebind",
+      "layoutId": 4249412,
+      "table": "vigil_isgebind"
+    }
+  ]
+}

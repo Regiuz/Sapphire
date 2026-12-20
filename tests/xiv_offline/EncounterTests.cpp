@@ -156,7 +156,7 @@ namespace Sapphire::World::Tests
     for( const auto& rule : parsedTrial.actions.at( 1801 ) )
     {
       const auto action = rule.rotation.front();
-      if( rule.randomPlayer != ( action == 650 || action == 644 ) )
+      if( rule.randomPlayer != ( action == 650 || action == 973 || action == 645 ) )
         return false;
     }
 
@@ -1035,13 +1035,13 @@ namespace Sapphire::World::Tests
       pPlayer->setPos( pObject->getPos(), false );
       auto& events = Common::Service< Manager::EventMgr >::ref();
       auto eventId = instance.getDirectorId();
-      if( name == "copperbell" || name == "totorak" )
+      if( name == "copperbell" || name == "totorak" || name == "haukke" || name == "brayflox" )
       {
         const auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EObj >( pObject->getBaseId() );
         if( !row )
           throw std::runtime_error( "Missing dungeon interaction data" );
         eventId = row->data().EventHandler;
-        if( ( key == "Tinykey" && eventId != 0x000F0008 ) || ( key == "Sealedblastingdoor" && eventId != 0x000F000A ) )
+        if( ( name == "copperbell" && key == "Tinykey" && eventId != 0x000F0008 ) || ( key == "Sealedblastingdoor" && eventId != 0x000F000A ) )
           throw std::runtime_error( "Unexpected Copperbell key or door handler" );
       }
       events.eventStart( *pPlayer, pObject->getId(), eventId, Event::EventHandler::Talk, 0, 0 );
@@ -1052,7 +1052,7 @@ namespace Sapphire::World::Tests
         if( name == "copperbell" && ( !pPlayer->getEvent( eventId ) || !pPlayer->getEvent( eventId )->isEventAction() ||
                                      pPlayer->getEvent( eventId )->getActorId() != pObject->getId() ) )
           throw std::runtime_error( "Copperbell cast lost its interaction target" );
-        if( ( name != "tamtara" && name != "copperbell" && name != "totorak" ) || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
+        if( ( name != "tamtara" && name != "copperbell" && name != "totorak" && name != "haukke" ) || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
           throw std::runtime_error( "Invalid dungeon interaction" );
         if( cancel )
           cast->interrupt();
@@ -1213,6 +1213,14 @@ namespace Sapphire::World::Tests
         const auto gates = step.value( "open", std::vector< std::string >{} );
         for( const auto& key : step.at( "objects" ).get< std::vector< std::string > >() )
         {
+          if( name == "haukke" )
+          {
+            if( !instance.getEObjByName( key ) )
+              return failed( __LINE__ );
+            use( key, true );
+            if( !dungeon.isCurrentObjective( key ) )
+              return failed( __LINE__ );
+          }
           if( name == "copperbell" && key == "Firesand" )
           {
             // The player walked past the Stonehauler and tried the plunger first.
@@ -1426,9 +1434,11 @@ namespace Sapphire::World::Tests
             if( instance.getEObjByName( key )->getPermissionInvisibility() != 7 )
               return failed( __LINE__ );
           }
-          if( !instance.getEObjByName( key )->getPermissionInvisibility() )
+          // Shifting sands stay usable for the rest of the party.
+          const bool passage = step.contains( "destination" ) && step.at( "objects" ).size() == 1;
+          if( ( instance.getEObjByName( key )->getPermissionInvisibility() == 0 ) != passage )
           {
-            Logger::error( "Dungeon objective {} was not consumed", key );
+            Logger::error( "Unexpected visibility for dungeon objective {}", key );
             return failed( __LINE__ );
           }
           use( key );
@@ -1457,6 +1467,48 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( name == "haukke" && key == "Claviger" )
+        {
+          use( "Lockeddoor" );
+          use( "Lockeddoor_1" );
+          if( !gateMatches( "Lockeddoor", false ) || !gateMatches( "Lockeddoor_1", true ) || instance.getDirectorVar( 1 ) )
+            return failed( __LINE__ );
+          use( "Tinykey_1" );
+          use( "Lockeddoor_1" );
+          if( !gateMatches( "Lockeddoor_1", false ) || instance.getDirectorVar( 1 ) )
+            return failed( __LINE__ );
+        }
+        if( name == "haukke" && key == "Amandine" )
+        {
+          auto lady = pFight->getBNpc( 3632938 );
+          pPlayer->setPos( lady->getPos(), false );
+          pFight->onEnterRange( pPlayer );
+          lady->aggro( pPlayer );
+          tick();
+          pFight->onLockout();
+          if( !gateMatches( "LilyDoor", true ) )
+            return failed( __LINE__ );
+          lady->setHp( lady->getMaxHp() * 3 / 4 );
+          tick();
+          if( !dungeon.nearestLamp( pPlayer->getPos() ) )
+            return failed( __LINE__ );
+          use( "Voidlamp", true );
+          if( instance.getEObjByName( "Voidlamp" )->getPermissionInvisibility() )
+            return failed( __LINE__ );
+          use( "Voidlamp" );
+          if( !instance.getEObjByName( "Voidlamp" )->getPermissionInvisibility() )
+            return failed( __LINE__ );
+          lady->setHp( lady->getMaxHp() / 2 );
+          tick();
+          if( instance.getEObjByName( "Voidlamp" )->getPermissionInvisibility() )
+            return failed( __LINE__ );
+          pFight->setStatus( EncounterStatus::FAIL );
+          tick();
+          if( dungeon.nearestLamp( pPlayer->getPos() ) || pFight->getStatus() != EncounterStatus::IDLE ||
+              !gateMatches( "LilyDoor", false ) )
+            return failed( __LINE__ );
+          Logger::info( "Haukke keys, parchment, lamp cancellation, relighting and wipe passed" );
+        }
         if( name == "totorak" && key == "Graffias" )
         {
           auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
@@ -1695,6 +1747,10 @@ namespace Sapphire::World::Tests
           dungeon.applyDoom( boss, pPlayer );
           if( !pPlayer->hasStatusEffect( 210 ) || !dungeon.partyDestination() )
             return failed( __LINE__ );
+          now += 11000;
+          tick();
+          if( !pPlayer->isAlive() || !pPlayer->hasStatusEffect( 210 ) )
+            return failed( __LINE__ );
           pPlayer->setPos( *dungeon.partyDestination(), false );
           tick();
           if( pPlayer->hasStatusEffect( 210 ) || dungeon.partyDestination() )
@@ -1786,6 +1842,9 @@ namespace Sapphire::World::Tests
           return failed( __LINE__ );
         auto defeat = [ & ]( uint32_t layout ) {
           auto pNpc = pFight->getBNpc( layout );
+          if( layout == 4253686 && contentId == 10011 && pNpc && pNpc->isAlive() &&
+              pNpc->getInvincibilityType() == Common::InvincibilityIgnoreDamage && !pFight->isPriorityTarget( *pNpc ) )
+            return; // Shadow Eye remains alive until Shadowclaw dies.
           if( !pNpc || !pNpc->isAlive() || pNpc->getInvincibilityType() == Common::InvincibilityIgnoreDamage )
             throw std::runtime_error( "Unkillable layout " + std::to_string( layout ) );
           if( name == "tamtara" && pNpc->getBNpcNameId() == 455 )
@@ -1817,10 +1876,10 @@ namespace Sapphire::World::Tests
                 Common::Util::distance( deathPos, drop->getPos() ) > 0.01f )
               throw std::runtime_error( "Missing Kottos key at death position" );
           }
-          else if( name == "copperbell" || name == "totorak" )
+          else if( name == "copperbell" || name == "totorak" || name == "haukke" || name == "brayflox" )
           {
             // Exercise the damage gate instead of bypassing immunity via setHp.
-            for( int strike = 0; pNpc->isAlive() && strike < 200; ++strike )
+            for( int strike = 0; pNpc->isAlive() && strike < 300; ++strike )
               pNpc->takeDamage( 50, false );
             if( pNpc->isAlive() )
               throw std::runtime_error( name + " enemy ignored damage " + std::to_string( layout ) );
@@ -2056,6 +2115,21 @@ namespace Sapphire::World::Tests
           Logger::info( "Copperbell boulder strikes, servant interception, reset and Gyges kill passed" );
           continue;
         }
+        if( key == "Camio" )
+        {
+          auto demon = pFight->getBNpc( 4265636 );
+          pPlayer->setPos( demon->getPos(), false );
+          demon->aggro( pPlayer );
+          tick();
+          defeat( 4265636 );
+          tick();
+          now += 24900;
+          tick();
+          auto raised = pFight->getBNpc( 4265636 );
+          if( !raised || !raised->isAlive() || raised == demon || raised->getHp() != raised->getMaxHp() / 2 )
+            return failed( __LINE__ );
+          pFight->reset();
+        }
         if( !def.waves.empty() && def.waves.front().deadlineMs )
         {
           const auto& wave = def.waves.front();
@@ -2064,6 +2138,17 @@ namespace Sapphire::World::Tests
           pSource->aggro( pPlayer );
           pSource->setHp( pSource->getMaxHp() * wave.hpMax / 100 );
           tick();
+          if( key == "Titan" && name == "navel" )
+          {
+            for( const float radius : { 25.f, 20.f } )
+            {
+              if( pFight->getSafeRadius() != radius || !pSource->hasFlag( Entity::Untargetable ) ||
+                  pFight->getBNpc( wave.layouts.front() ) )
+                return failed( __LINE__ );
+              for( int i = 0; i < 35; ++i )
+                tick();
+            }
+          }
           now += wave.deadlineMs - 101;
           tick();
           if( !pFight->getBNpc( wave.layouts.front() ) )
@@ -2115,7 +2200,7 @@ namespace Sapphire::World::Tests
           if( contentId != 10008 )
           {
             for( const auto& npc : def.participants )
-              if( !npc.timelineOnly )
+              if( !npc.timelineOnly && npc.type != Common::BNpcType::Friendly )
                 defeat( npc.layoutId );
             tick();
           }
@@ -2130,6 +2215,18 @@ namespace Sapphire::World::Tests
         pAlly->setTerritoryTypeId( instance.getTerritoryTypeId() );
         pAlly->setHp( 100 );
         std::set< uint32_t > impIds;
+        if( contentId == 10010 )
+        {
+          auto buso = pFight->getBNpc( 4102193 );
+          tick();
+          use( "Blueflame" );
+          use( "Blueflame_2" );
+          if( !buso || !buso->hasStatusEffect( 61 ) )
+            return failed( __LINE__ );
+          use( "Blueflame_1" );
+          if( buso->hasStatusEffect( 61 ) )
+            return failed( __LINE__ );
+        }
         for( const auto& wave : def.waves )
         {
           if( wave.source )
@@ -2152,6 +2249,9 @@ namespace Sapphire::World::Tests
             }
             pBoss->setHp( pBoss->getMaxHp() * wave.hpMax / 100 );
             tick();
+            if( key == "Titan" && name == "navel" )
+              for( int i = 0; i < 70; ++i )
+                tick();
             if( wave.captiveStatus )
             {
               auto pPrison = pFight->getBNpc( wave.layouts.front() );
@@ -2250,9 +2350,29 @@ namespace Sapphire::World::Tests
               exploded = true;
             }
           }
+          if( contentId == 10009 && wave.layouts.front() == 4098752 )
+          {
+            tick();
+            now += 12100;
+            tick();
+            if( pFight->getBNpc( 4098752 ) || pFight->getBNpc( 4098758 ) || !pFight->getBNpc( 4098739 ) )
+              return failed( __LINE__ );
+            defeat( 4098739 );
+            continue;
+          }
           if( !exploded )
             for( auto layout : wave.layouts )
               defeat( layout );
+          if( contentId == 10010 )
+          {
+            tick();
+            auto buso = pFight->getBNpc( 4102193 );
+            if( !buso->hasStatusEffect( 61 ) )
+              return failed( __LINE__ );
+            use( "HoundFire" + std::to_string( &wave - def.waves.data() ) );
+            if( buso->hasStatusEffect( 61 ) )
+              return failed( __LINE__ );
+          }
           if( wave.holdSource )
           {
             auto source = pFight->getBNpc( wave.source );
@@ -2305,7 +2425,7 @@ namespace Sapphire::World::Tests
         if( pFight->getStatus() != EncounterStatus::SUCCESS )
         {
           for( const auto& npc : def.participants )
-            if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() &&
+            if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() && npc.type != Common::BNpcType::Friendly &&
                 !( contentId == 10008 && pNpc->getBNpcNameId() == 1385 ) )
               defeat( npc.layoutId );
           tick();
@@ -2549,7 +2669,8 @@ namespace Sapphire::World::Tests
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
     for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 10007u, 10008u, 20001u, 20002u,
-                             9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
+                             10011u, 10012u, 10013u, 10014u, 12u, 11u, 13u, 20003u,
+                             9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 10010u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
     {
       InstanceContentPtr pInstance;
       for( const auto& [ id, pCondition ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
@@ -2572,6 +2693,10 @@ namespace Sapphire::World::Tests
         { 1, "totorak" }, { 2, "tamtara" }, { 3, "copperbell" },
         { 6, "haukke" }, { 8, "brayflox" }, { 20002, "navel" },
         { 9, "theSunkenTempleofQarn" },
+        { 12, "cuttersCry" },
+        { 11, "stoneVigil" },
+        { 13, "dzemaelDarkhold" },
+        { 20003, "howlingEye" },
         { 27, "snowcloak" },
         { 32, "theKeeperoftheLake" },
         { 34, "theVault" },
@@ -2585,6 +2710,11 @@ namespace Sapphire::World::Tests
         { 10007, "allsWell" },
         { 10008, "flickingSticks" },
         { 10009, "morethanaFeeler" },
+        { 10010, "annoyTheVoid" },
+        { 10011, "shadowAndClaw" },
+        { 10012, "longLiveTheQueen" },
+        { 10013, "wardUp" },
+        { 10014, "solemnTrinity" },
         { 20004, "theBowlofEmbersHard" },
         { 20005, "theNavelHard" },
         { 20006, "theHowlingEyeHard" },

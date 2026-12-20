@@ -1,0 +1,101 @@
+{
+  "version": 31,
+  "key": "GiantTunnelWorm",
+  "name": "GiantTunnelWorm",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -145,
+      -5,
+      154
+    ],
+    "radius": 32,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4090078",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4090078,
+      "hp": 19000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_1"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1589,
+      "actionId": 1111,
+      "initialDelayMs": 4100,
+      "cooldownMs": 9200,
+      "range": 50,
+      "fallbackPotency": 115,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1589,
+      "actionId": 528,
+      "initialDelayMs": 8500,
+      "cooldownMs": 12100,
+      "range": 8,
+      "fallbackPotency": 145,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1589,
+      "actionId": 1112,
+      "initialDelayMs": 16000,
+      "cooldownMs": 32000,
+      "range": 65,
+      "fallbackPotency": 75,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1589,
+      "actionId": 531,
+      "initialDelayMs": 19000,
+      "cooldownMs": 32000,
+      "range": 11,
+      "fallbackPotency": 220,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,182 @@
+{
+  "version": 31,
+  "key": "BombQueen",
+  "name": "BombQueen",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -756,
+      226,
+      -92
+    ],
+    "radius": 44,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4258784",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4258784,
+      "hp": 8100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4258789",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4258789,
+      "hp": 670,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4259988",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4259988,
+      "hp": 670,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Npc4297112",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4297112,
+      "hp": 670,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Npc4297114",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4297114,
+      "hp": 670,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1620,
+      "actionId": 337,
+      "initialDelayMs": 2400,
+      "cooldownMs": 16000,
+      "range": 8,
+      "fallbackPotency": 240,
+      "targetSelf": true,
+      "selfDestruct": true
+    },
+    {
+      "nameId": 1618,
+      "actionId": 685,
+      "initialDelayMs": 2700,
+      "cooldownMs": 9000,
+      "range": 30,
+      "fallbackPotency": 155,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1618,
+      "actionId": 678,
+      "initialDelayMs": 3500,
+      "cooldownMs": 30000,
+      "range": 19,
+      "fallbackPotency": 410,
+      "targetSelf": true,
+      "hpMax": 22,
+      "once": true
+    },
+    {
+      "nameId": 1621,
+      "actionId": 677,
+      "initialDelayMs": 8100,
+      "cooldownMs": 13000,
+      "range": 7,
+      "fallbackPotency": 320,
+      "targetSelf": true,
+      "selfDestruct": true
+    }
+  ],
+  "waves": [
+    {
+      "source": 4258784,
+      "hpMax": 80,
+      "actors": [
+        4258789,
+        4297112
+      ]
+    },
+    {
+      "source": 4258784,
+      "hpMax": 40,
+      "actors": [
+        4259988,
+        4297114
+      ]
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

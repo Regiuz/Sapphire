@@ -26,8 +26,9 @@ namespace Sapphire::World::Util
   {
     Common::Vector3 m_aoePos;
     float m_radius;
+    float m_innerRadius;
   public:
-    ActorFilterInRange( Common::Vector3 aoePos, float range );
+    ActorFilterInRange( Common::Vector3 aoePos, float range, float innerRadius = 0.f );
     bool conditionApplies( Entity::GameObject& actor ) override;
     bool contains( const Common::Vector3& pos ) const override;
   };

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "AllSeeingEye",
+  "name": "AllSeeingEye",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      48,
+      -13,
+      88
+    ],
+    "radius": 43,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc70001301",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70001301,
+      "hp": 20400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1397,
+      "actionId": 681,
+      "initialDelayMs": 4100,
+      "cooldownMs": 9600,
+      "range": 16,
+      "fallbackPotency": 128,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1397,
+      "actionId": 987,
+      "initialDelayMs": 8600,
+      "cooldownMs": 13000,
+      "range": 10,
+      "fallbackPotency": 165,
+      "targetSelf": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

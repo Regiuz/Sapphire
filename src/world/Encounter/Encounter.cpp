@@ -89,6 +89,8 @@ namespace Sapphire::World::Encounter
     m_pendingRadius = 0.f;
     m_arenaRadius = 0.f;
     m_shrinkAt = 0;
+    m_jumpingActor = 0;
+    m_prisonLayout = 0;
     m_waveDeadline = 0;
     m_nextConsume = 0;
     m_consumingLayout = m_consumedName = 0;
@@ -731,8 +733,20 @@ namespace Sapphire::World::Encounter
     return true;
   }
 
+  void Encounter::restrain( const Entity::CharaPtr& target, const Entity::BNpcPtr& prison, uint16_t status )
+  {
+    if( !target || !prison || !Common::Service< Data::ExdData >::ref().getRow< Excel::Status >( status ) )
+      return;
+    auto effect = StatusEffect::make_StatusEffect( status, prison, target, 0, 3000 );
+    target->addStatusEffect( effect );
+    m_prisonLayout = prison->getLayoutId();
+    m_pCaptive = target;
+    m_pRestraint = effect;
+  }
+
   void Encounter::releaseCaptive()
   {
+    m_prisonLayout = 0;
     auto pTarget = m_pCaptive.lock();
     auto pEffect = m_pRestraint.lock();
     m_pCaptive.reset();
@@ -834,9 +848,6 @@ namespace Sapphire::World::Encounter
       } );
     };
 
-    if( auto pTarget = m_pCaptive.lock(); pTarget && ( !pTarget->isAlive() || pTarget->getTerritoryId() != m_pTeri->getGuId() ) )
-      releaseCaptive();
-
     auto requiredAndAlive = [ this ]( uint32_t layout ) {
       auto pNpc = getBNpc( layout );
       return pNpc && pNpc->isAlive() && m_bossBnpcs.count( pNpc->getId() );
@@ -880,7 +891,8 @@ namespace Sapphire::World::Encounter
       m_completedWaves = m_nextWave;
       m_nextSwitch = 0;
       m_waveDeadline = 0;
-      releaseCaptive();
+      if( previous.captiveStatus )
+        releaseCaptive();
       if( !previous.protectors.empty() )
         if( auto pBoss = getBNpc( previous.source ) )
         {
@@ -1002,14 +1014,8 @@ namespace Sapphire::World::Encounter
     }
     if( spawn( wave.layouts, pTarget, wave.spawnAtSource || pCaptive ? &position : nullptr ) )
     {
-      if( pCaptive && Common::Service< Data::ExdData >::ref().getRow< Excel::Status >( wave.captiveStatus ) )
-      {
-        auto pPrison = getBNpc( wave.layouts.front() );
-        auto pEffect = StatusEffect::make_StatusEffect( wave.captiveStatus, pPrison, pCaptive, 0, 3000 );
-        pCaptive->addStatusEffect( pEffect );
-        m_pCaptive = pCaptive;
-        m_pRestraint = pEffect;
-      }
+      if( pCaptive )
+        restrain( pCaptive, getBNpc( wave.layouts.front() ), wave.captiveStatus );
       m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
       m_nextConsume = time + wave.consumeDelayMs;
       if( !wave.protectors.empty() )
@@ -1047,6 +1053,8 @@ namespace Sapphire::World::Encounter
         actor.hasFlag( Entity::Untargetable ) || actor.getInvincibilityType() != Common::InvincibilityNone )
       return false;
 
+    if( m_prisonLayout )
+      return layout == m_prisonLayout;
     for( const auto& participant : m_definition.participants )
       if( participant.layoutId == layout && participant.priorityTarget )
         return true;
@@ -1073,7 +1081,13 @@ namespace Sapphire::World::Encounter
       return 0.f;
 
     // Plan for an announced collapse before the lethal boundary takes effect.
-    return m_shrinkAt ? m_pendingRadius : m_arenaRadius;
+    if( m_shrinkAt || m_arenaRadius )
+      return m_shrinkAt ? m_pendingRadius : m_arenaRadius;
+    // Keep companions a melee step inside a sealed arena. Crossing the
+    // leash while dodging a cone can otherwise reset an entire boss fight.
+    if( isLocked() && m_definition.shape == EncounterShape::CYLINDER )
+      return std::max( 1.f, m_definition.position2.x - 3.f );
+    return 0.f;
   }
 
   const Common::Vector3& Encounter::getArenaCenter() const
@@ -1098,15 +1112,66 @@ namespace Sapphire::World::Encounter
 
   void Encounter::updateBoundary( uint64_t time )
   {
-    if( m_status != EncounterStatus::ACTIVE )
+    if( ( m_status != EncounterStatus::ACTIVE && m_status != EncounterStatus::IDLE ) || m_definition.actions.empty() )
       return;
 
+    // Resolve jumps independently of the ordinary action rotation. Even a
+    // burst crossing both thresholds must land twice before the heart spawns.
     if( m_shrinkAt && time >= m_shrinkAt )
     {
+      if( auto boss = getBNpc( m_jumpingActor ); m_jumpingActor && boss && boss->isAlive() )
+      {
+        // The BNpc clock may resolve the cast one tick after the director.
+        if( boss->getCurrentAction() && time < m_shrinkAt + 500 )
+          return;
+        boss->removeFlag( m_jumpFlags );
+        boss->setInvincibilityType( Common::InvincibilityStayAlive );
+        if( m_landingAction )
+          Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *boss, m_landingAction, boss->getId(), 0 );
+      }
+      m_jumpingActor = 0;
       m_arenaRadius = m_pendingRadius;
       m_shrinkAt = 0;
     }
-    if( !m_arenaRadius )
+    if( !m_shrinkAt )
+    {
+      for( const auto& [ id, boss ] : m_bossBnpcs )
+      {
+        const auto rules = m_definition.actions.find( boss->getBNpcNameId() );
+        if( rules == m_definition.actions.end() || !boss->isAlive() || !boss->hateListGetHighest() )
+          continue;
+        for( const auto& rule : rules->second )
+        {
+          if( !rule.takeoffAction || boss->getHpPercent() > rule.hpMax ||
+              ( m_arenaRadius && m_arenaRadius <= rule.arenaRadius ) )
+            continue;
+          auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( rule.rotation.front() );
+          if( !row )
+            break;
+          if( auto cast = boss->getCurrentAction() )
+          {
+            cast->interrupt();
+            boss->setCurrentAction( nullptr );
+          }
+          auto& actions = Common::Service< Manager::ActionMgr >::ref();
+          actions.handleTargetedAction( *boss, rule.takeoffAction, boss->getId(), 0 );
+          boss->setPos( m_position );
+          boss->sendPositionUpdate( time );
+          actions.handleTargetedAction( *boss, rule.rotation.front(), boss->getId(), 0, rule.fallbackPotency );
+          m_jumpFlags = ( Entity::Untargetable | Entity::AutoAttackDisabled | Entity::Immobile ) & ~boss->getFlags();
+          boss->setFlag( m_jumpFlags );
+          boss->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+          m_jumpingActor = boss->getLayoutId();
+          m_landingAction = rule.landingAction;
+          m_pendingRadius = rule.arenaRadius;
+          m_shrinkAt = time + row->data().CastTime * 100;
+          break;
+        }
+        if( m_shrinkAt )
+          break;
+      }
+    }
+    if( !m_arenaRadius || m_status != EncounterStatus::ACTIVE )
       return;
 
     // Include party actors without a territory cell. Damage may clear enmity.
@@ -1156,7 +1221,8 @@ namespace Sapphire::World::Encounter
         for( size_t index = 0; index < rules->second.size(); ++index )
         {
           const auto& rule = rules->second[ index ];
-          if( rule.afterConsume || m_completedWaves < rule.afterWave || ( rule.arenaRadius && m_shrinkAt ) )
+          if( rule.afterConsume || m_completedWaves < rule.afterWave || rule.takeoffAction || ( rule.arenaRadius && m_shrinkAt ) ||
+              ( rule.prisonLayout && m_prisonLayout ) )
             continue;
           if( pEnemy->getHpPercent() < rule.hpMin || pEnemy->getHpPercent() > rule.hpMax )
             continue;
@@ -1169,7 +1235,11 @@ namespace Sapphire::World::Encounter
             return Common::Util::distance( pEnemy->getPos(), pActor->getPos() ) <=
                    rule.range + pEnemy->getRadius() + pActor->getRadius();
           };
-          auto pTarget = rule.randomPlayer ? randomParticipant( *pEnemy, inRange ) : pHighest;
+          auto pTarget = rule.randomPlayer ? randomParticipant( *pEnemy, [&]( const auto& candidate ) {
+            return inRange( candidate ) && !isCaptive( *candidate ) &&
+                   ( rule.rotation[ state.index ] != 650 || candidate != pHighest ) &&
+                   ( !rule.prisonLayout || ( candidate != pHighest && !candidate->hasStatusEffect( rule.captiveStatus ) ) );
+          } ) : pHighest;
           if( pTarget && inRange( pTarget ) &&
               ( rule.targetSelf || ( rule.randomPlayer && !pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
                 pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
@@ -1200,6 +1270,12 @@ namespace Sapphire::World::Encounter
             {
               m_pendingRadius = rule.arenaRadius;
               m_shrinkAt = time + pAction->data().CastTime * 100;
+            }
+            if( rule.prisonLayout )
+            {
+              const auto pos = pTarget->getPos();
+              auto prison = spawnParticipant( rule.prisonLayout, 0, 0, 0, &pos, 0.f, pHighest );
+              restrain( pTarget, prison, rule.captiveStatus );
             }
             break;
           }
@@ -1273,7 +1349,14 @@ namespace Sapphire::World::Encounter
       }
       it = m_selfDestructs.erase( it );
       if( source && source->isAlive() && !cast->isInterrupted() )
+      {
+        // Granite Sepulchre has no area of effect. Only the prisoner is hit
+        // when the gaol finishes casting before the party can break it.
+        if( cast->getId() == 1477 && getBNpc( m_prisonLayout ) == source )
+          if( auto prisoner = m_pCaptive.lock(); prisoner && prisoner->isAlive() )
+            prisoner->takeDamage( prisoner->getMaxHp() * 3 / 4, true, source->getId() );
         source->takeDamage( source->getHp(), false );
+      }
     }
 
     if( m_definition.ambient || m_definition.fate.id )
@@ -1282,9 +1365,20 @@ namespace Sapphire::World::Encounter
       updateActions( currTime );
       return;
     }
+    if( m_prisonLayout )
+    {
+      auto captive = m_pCaptive.lock();
+      auto prison = getBNpc( m_prisonLayout );
+      if( !captive || !captive->isAlive() || captive->getTerritoryId() != m_pTeri->getGuId() ||
+          !prison || !prison->isAlive() )
+        releaseCaptive();
+    }
     updateBoundary( currTime );
-    updateWaves( currTime );
-    updateActions( currTime );
+    if( !m_jumpingActor )
+    {
+      updateWaves( currTime );
+      updateActions( currTime );
+    }
     if( m_definition.linkParticipants )
       assistParticipants();
 

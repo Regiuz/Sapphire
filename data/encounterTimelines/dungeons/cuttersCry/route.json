@@ -1,0 +1,154 @@
+{
+  "steps": [
+    {
+      "encounter": "FirstSands",
+      "sequence": 1
+    },
+    {
+      "objects": [
+        "Shiftingsands"
+      ],
+      "destination": [
+        103,
+        -3,
+        171
+      ],
+      "checkpoint": [
+        103,
+        -3,
+        171
+      ]
+    },
+    {
+      "encounter": "SecondSands",
+      "sequence": 3
+    },
+    {
+      "objects": [
+        "Shiftingsands_1"
+      ],
+      "destination": [
+        14,
+        0,
+        124
+      ],
+      "checkpoint": [
+        14,
+        0,
+        124
+      ]
+    },
+    {
+      "encounter": "Tunnel",
+      "sequence": 5
+    },
+    {
+      "encounter": "Princess",
+      "sequence": 6,
+      "checkpoint": [
+        -41,
+        4,
+        162
+      ]
+    },
+    {
+      "objects": [
+        "Shiftingsands_2"
+      ],
+      "destination": [
+        261,
+        0,
+        -14
+      ],
+      "checkpoint": [
+        261,
+        0,
+        -14
+      ]
+    },
+    {
+      "objects": [
+        "Shiftingsands_3"
+      ],
+      "destination": [
+        293,
+        0,
+        -173
+      ],
+      "checkpoint": [
+        293,
+        0,
+        -173
+      ]
+    },
+    {
+      "objects": [
+        "Shiftingsands_4"
+      ],
+      "destination": [
+        -146,
+        0,
+        187
+      ],
+      "checkpoint": [
+        -146,
+        0,
+        187
+      ]
+    },
+    {
+      "encounter": "GiantTunnelWorm",
+      "sequence": 10
+    },
+    {
+      "objects": [
+        "Shiftingsands_5"
+      ],
+      "destination": [
+        -12,
+        -4,
+        -153
+      ],
+      "checkpoint": [
+        -12,
+        -4,
+        -153
+      ]
+    },
+    {
+      "encounter": "ChimeraPass",
+      "sequence": 12,
+      "checkpoint": [
+        -182,
+        0,
+        -155
+      ]
+    },
+    {
+      "encounter": "Chimera",
+      "sequence": 13
+    }
+  ],
+  "treasure": [
+    {
+      "encounter": "Princess",
+      "layoutId": 4235363,
+      "table": "cutters_head"
+    },
+    {
+      "encounter": "GiantTunnelWorm",
+      "layoutId": 4235364,
+      "table": "cutters_armor"
+    },
+    {
+      "encounter": "GiantTunnelWorm",
+      "layoutId": 4235365,
+      "table": "cutters_belt"
+    },
+    {
+      "encounter": "Chimera",
+      "layoutId": 4235366,
+      "table": "cutters_chimera"
+    }
+  ]
+}

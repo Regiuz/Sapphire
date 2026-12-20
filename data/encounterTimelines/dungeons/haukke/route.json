@@ -3,12 +3,6 @@
     {
       "objects": [
         "Tinykey"
-      ],
-      "open": [
-        "Lockeddoor",
-        "Lockeddoor_1",
-        "Lockeddoor_2",
-        "Lockeddoor_3"
       ]
     },
     {
@@ -18,12 +12,14 @@
       "objects": [
         "Greenkey"
       ],
+      "dropped": true
+    },
+    {
+      "objects": [
+        "IvyDoor"
+      ],
       "open": [
-        "IvyDoor",
-        "Lockeddoor_4",
-        "Lockeddoor_5",
-        "Lockeddoor_6",
-        "Lockeddoor_7"
+        "IvyDoor"
       ],
       "sequence": 1,
       "checkpoint": [
@@ -35,6 +31,11 @@
     {
       "objects": [
         "Yellowkey"
+      ]
+    },
+    {
+      "objects": [
+        "CarnationDoor"
       ],
       "open": [
         "CarnationDoor"
@@ -42,15 +43,32 @@
     },
     {
       "encounter": "StewardAndJester",
-      "open": [
-        "LilyDoor",
-        "Sealedbarrier"
-      ],
+      "open": [],
       "sequence": 2,
       "checkpoint": [
-        17,
-        -19,
-        4
+        62,
+        0,
+        0
+      ]
+    },
+    {
+      "objects": [
+        "Bloodyparchment"
+      ],
+      "dropped": true
+    },
+    {
+      "objects": [
+        "Sealedbarrier"
+      ],
+      "open": [
+        "Sealedbarrier"
+      ]
+    },
+    {
+      "encounter": "Sentry",
+      "open": [
+        "LilyDoor"
       ]
     },
     {

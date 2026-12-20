@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "VotiveCandle",
+      "sequence": 1
+    },
+    {
+      "encounter": "Marshmallows",
+      "sequence": 2
+    },
+    {
+      "encounter": "BombQueen",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

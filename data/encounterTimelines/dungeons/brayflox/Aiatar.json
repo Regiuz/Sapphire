@@ -5,11 +5,11 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -27,
+      -37,
       35,
       -235
     ],
-    "radius": 32,
+    "radius": 34,
     "height": 14
   },
   "completion": {
@@ -17,9 +17,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +36,7 @@
         "activation": "initial"
       },
       "layoutId": 3977791,
-      "hp": 7300,
+      "hp": 11300,
       "flags": [
         "NoRoam"
       ],
@@ -44,25 +46,53 @@
       "subactors": []
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_3"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "actions": [
     {
       "nameId": 1279,
-      "actionId": 524,
-      "cooldownMs": 7500,
-      "range": 10,
-      "fallbackPotency": 165,
-      "targetSelf": false
+      "actionId": 559,
+      "initialDelayMs": 3800,
+      "cooldownMs": 15500,
+      "range": 24,
+      "fallbackPotency": 210,
+      "targetSelf": true
     },
     {
       "nameId": 1279,
-      "actionId": 1953,
-      "cooldownMs": 12600,
-      "range": 24,
-      "fallbackPotency": 165,
-      "target": "randomPlayer"
+      "actionId": 563,
+      "initialDelayMs": 8900,
+      "cooldownMs": 15000,
+      "range": 25,
+      "fallbackPotency": 100,
+      "targetSelf": false,
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 6
+      }
+    },
+    {
+      "nameId": 1279,
+      "actionId": 557,
+      "initialDelayMs": 1700,
+      "cooldownMs": 8400,
+      "range": 4,
+      "fallbackPotency": 100,
+      "targetSelf": false
     }
   ],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "placeName": 690
 }

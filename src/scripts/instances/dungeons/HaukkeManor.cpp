@@ -2,6 +2,9 @@
 #include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Actor/Player.h>
+#include <Actor/BNpc.h>
+#include <Encounter/Encounter.h>
 
 using namespace Sapphire;
 
@@ -44,8 +47,6 @@ public:
     pEObj = instance.addEObj( "Tinykey_5", 2000307, 0, 3633097, 4, { 14.015370f, -18.796499f, -43.227589f }, 0.900235f, 0.868678f, 0 ); 
 
     pEObj = instance.addEObj( "Tinykey_6", 2000308, 0, 3633101, 4, { -11.804590f, -18.800249f, -50.647060f }, 0.991789f, 0.312732f, 0 ); 
-
-    pEObj = instance.addEObj( "Greenkey", 2000324, 0, 3633128, 4, { 1.500000f, 0.007936f, -0.000000f }, 0.961271f, 0.638080f, 0 ); 
 
     pEObj = instance.addEObj( "Yellowkey", 2000325, 0, 3633129, 4, { -12.348700f, -18.803230f, 52.290878f }, 1.000000f, -0.839410f, 0 ); 
 
@@ -122,9 +123,33 @@ public:
     instance.getDungeon().load( "haukke" );
   }
 
+  void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
+  {
+    if( !chara.isBattleNpc() )
+      return;
+    const auto layout = chara.getAsBNpc()->getLayoutId();
+    if( layout == 3633770 && !instance.getEObjByName( "Greenkey" ) )
+      instance.addEObj( "Greenkey", 2000324, 0, 3633128, 4, chara.getPos(), 1.f, 0.f, 0 );
+    if( ( layout == 3633631 || layout == 3633633 ) && !instance.getEObjByName( "Bloodyparchment" ) )
+    {
+      auto other = instance.getEncounter( "StewardAndJester" )->getBNpc( layout == 3633631 ? 3633633 : 3633631 );
+      if( !other || !other->isAlive() )
+        instance.addEObj( "Bloodyparchment", 2001235, 0, 0, 4, chara.getPos(), 1.f, 0.f, 0 );
+    }
+  }
+
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-    instance.getDungeon().interact( player, eobj );
+    const auto name = eobj.getName();
+    if( name == "Exit" || name == "Shortcut" )
+      return instance.getDungeon().interact( player, eobj );
+    if( eobj.getPermissionInvisibility() || player.hasAction() )
+      return;
+    eventMgr().eventActionStart( player, eventId, 24,
+      [ area = instance.getAsInstanceContent(), name ]( Entity::Player& user, uint32_t, uint64_t ) {
+        if( auto object = area->getEObjByName( name ) )
+          area->getDungeon().interact( user, *object );
+      }, nullptr, 0 );
   }
 };
 

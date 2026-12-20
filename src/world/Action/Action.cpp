@@ -130,7 +130,8 @@ bool Action::Action::init( uint16_t fallbackPotency )
   m_primaryCostType = static_cast< Common::ActionPrimaryCostType >( m_actionData->data().CostType );
   m_primaryCost = m_actionData->data().CostValue;
 
-  if( !m_castOrigin && !m_actionData->data().SelectGround && m_targetId && !hasClientsideTarget() )
+  // NPC ground casts snapshot their chosen victim's position at cast start.
+  if( !m_castOrigin && ( !m_actionData->data().SelectGround || m_pSource->isBattleNpc() ) && m_targetId && !hasClientsideTarget() )
   {
     if( auto pTarget = m_pSource->lookupTargetById( m_targetId, m_canTargetDead ) )
     {
@@ -383,17 +384,19 @@ void Action::Action::start()
     execute();
 }
 
-// These Sohm Al actions announce a mechanic. The encounter controls the
+// These actions announce a mechanic. The encounter controls the
 // subsequent add, dash or area attack, so the announcement has no potency.
-static bool isSohmAlMechanic( const Entity::Chara& source, uint32_t action )
+static bool isEncounterAnnouncement( const Entity::Chara& source, uint32_t action )
 {
-  return source.isBattleNpc() && source.getTerritoryTypeId() == 441 &&
-         ( action == 3805 || action == 3814 || action == 5013 );
+  if( !source.isBattleNpc() )
+    return false;
+  return action == 645 || action == 653 || action == 654 || action == 655 || action == 1477 ||
+         ( source.getTerritoryTypeId() == 441 && ( action == 3805 || action == 3814 || action == 5013 ) );
 }
 
 void Action::Action::onStart()
 {
-  if( isSohmAlMechanic( *m_pSource, getId() ) )
+  if( isEncounterAnnouncement( *m_pSource, getId() ) )
     return;
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   auto player = m_pSource->getAsPlayer();
@@ -573,7 +576,7 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
 void Action::Action::buildActionResults()
 {
-  if( isSohmAlMechanic( *m_pSource, getId() ) )
+  if( isEncounterAnnouncement( *m_pSource, getId() ) )
   {
     // Ensnare explicitly targets a friendly slime, bypassing damage filters.
     auto target = m_pSource->lookupTargetById( m_targetId );
@@ -644,6 +647,11 @@ void Action::Action::buildActionResults()
     if( m_lutEntry.potency )
     {
       auto hitPotency = potency;
+      if( getId() == 651 && m_pSource->isBattleNpc() ) // Geocrush
+      {
+        const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
+        hitPotency = static_cast< uint32_t >( potency * ( 1.f - std::min( distance / 30.f, 0.65f ) ) );
+      }
       if( m_lutEntry.frontPotency || m_lutEntry.flankPotency || m_lutEntry.rearPotency )
       {
         const auto facing = facingFrom( pTarget->getPos(), pTarget->getRot(), m_pSource->getPos() );
@@ -998,9 +1006,48 @@ bool Action::Action::coversPosition( const Common::Vector3& pos ) const
     [&]( const auto& pFilter ) { return pFilter->contains( pos ); } );
 }
 
+namespace
+{
+  // The normal Howling Eye's four monoliths aren't part of the static navmesh.
+  // Test the segment to the target, so a pillar behind the target gives no cover.
+  class MonolithCover final : public World::Util::ActorFilter
+  {
+    Common::Vector3 m_origin;
+
+  public:
+    explicit MonolithCover( Common::Vector3 origin ) : m_origin( origin ) {}
+
+    bool conditionApplies( Entity::GameObject& actor ) override { return contains( actor.getPos() ); }
+    bool contains( const Common::Vector3& target ) const override
+    {
+      static const Common::Vector3 pillars[] = {
+        { -4.87f, -1.84f, 5.02f }, { 7.91f, -1.81f, 6.31f },
+        { -6.37f, -1.83f, -6.36f }, { 5.83f, -1.86f, -5.60f }
+      };
+      const auto dx = target.x - m_origin.x;
+      const auto dz = target.z - m_origin.z;
+      const auto length2 = dx * dx + dz * dz;
+      if( length2 < 0.001f )
+        return true;
+      for( const auto& pillar : pillars )
+      {
+        const auto x = pillar.x - m_origin.x;
+        const auto z = pillar.z - m_origin.z;
+        const auto t = ( dx * x + dz * z ) / length2;
+        if( t > 0.f && t < 1.f && std::hypot( x - dx * t, z - dz * t ) < 2.f )
+          return false;
+      }
+      return true;
+    }
+  };
+}
+
 void Action::Action::addDefaultActorFilters()
 {
   const auto origin = m_castOrigin.value_or( m_pSource->getPos() );
+  if( ( getId() == 660 || getId() == 661 ) && m_pSource->isBattleNpc() &&
+      m_pSource->getAsBNpc()->getBNpcNameId() == 1644 )
+    addActorFilter( std::make_shared< MonolithCover >( origin ) );
   auto aim = m_pos;
   const auto distance = std::hypot( aim.x - origin.x, aim.z - origin.z );
   const auto heading = m_castOrigin ? m_rot : m_pSource->getRot();
@@ -1028,7 +1075,10 @@ void Action::Action::addDefaultActorFilters()
     case Common::CastType::Unknown:
     case Common::CastType::Circle:
     {
-      auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, m_effectRange + m_pSource->getRadius() );
+      const auto radius = m_actionData->data().SelectGround ? m_effectRange : m_effectRange + m_pSource->getRadius();
+      // The Dragon's Voice and Eye of the Storm have a safe center.
+      const auto inner = getId() == 1105 ? 8.f : getId() == 664 ? 12.f : 0.f;
+      auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, radius, inner );
       addActorFilter( filter );
       break;
     }
@@ -1057,6 +1107,9 @@ void Action::Action::addDefaultActorFilters()
       addActorFilter( coneFilter );
       break;
     }
+    // Type 6 uses a fixed effect radius without adding the caster hitbox
+    // (Creeping Darkness, Verge Pulse and Aerial Blast).
+    case Common::CastType::Unknown2:
     case Common::CastType::PersistentArea:
     {
       auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, m_effectRange );
@@ -1082,6 +1135,10 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
 
   auto pChara = actor.getAsChara();
   auto pSrc = m_pSource->getAsChara();
+  // The gaol absorbs Titan's attacks, including Landslide's knockback.
+  if( actor.isPlayer() && pSrc->isBattleNpc() && pSrc->getAsBNpc()->getBNpcNameId() == 1801 &&
+      pChara->hasStatusEffect( 292 ) )
+    return false;
   if( m_castType == Common::CastType::SingleTarget && m_pSource->isPlayer() )
   {
     if( m_pTarget && pChara != m_pTarget )

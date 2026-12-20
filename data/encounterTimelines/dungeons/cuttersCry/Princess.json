@@ -1,0 +1,151 @@
+{
+  "version": 31,
+  "key": "Princess",
+  "name": "Princess",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -23,
+      -8,
+      198
+    ],
+    "radius": 43,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4272307",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4272307,
+      "hp": 15700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4272313",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4272313,
+      "hp": 1500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Npc4272314",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4272314,
+      "hp": 1500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": false
+    },
+    {
+      "id": 4,
+      "name": "Npc4272315",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4272315,
+      "hp": 1500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": false
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1585,
+      "actionId": 1109,
+      "initialDelayMs": 3500,
+      "cooldownMs": 8500,
+      "range": 7,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1586,
+      "actionId": 1109,
+      "initialDelayMs": 1600,
+      "cooldownMs": 6500,
+      "range": 7,
+      "fallbackPotency": 115,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "source": 4272307,
+      "hpMax": 55,
+      "actors": [
+        4272313,
+        4272314,
+        4272315
+      ]
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

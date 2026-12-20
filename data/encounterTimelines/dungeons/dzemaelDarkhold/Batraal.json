@@ -1,0 +1,201 @@
+{
+  "version": 31,
+  "key": "Batraal",
+  "name": "Batraal",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      81,
+      -39,
+      -177
+    ],
+    "radius": 37,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc70001303",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70001303,
+      "hp": 24200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4236602",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4236602,
+      "hp": 1510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "Npc4236603",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4236603,
+      "hp": 1510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Npc4236604",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4236604,
+      "hp": 1510,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_2"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1396,
+      "actionId": 620,
+      "initialDelayMs": 3400,
+      "cooldownMs": 12700,
+      "range": 25,
+      "fallbackPotency": 120,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1396,
+      "actionId": 621,
+      "initialDelayMs": 8200,
+      "cooldownMs": 16200,
+      "range": 8,
+      "fallbackPotency": 140,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1396,
+      "actionId": 649,
+      "initialDelayMs": 12800,
+      "cooldownMs": 13500,
+      "range": 55,
+      "fallbackPotency": 275,
+      "targetSelf": true,
+      "hpMax": 80
+    },
+    {
+      "nameId": 1396,
+      "actionId": 624,
+      "initialDelayMs": 16200,
+      "cooldownMs": 9300,
+      "range": 10,
+      "fallbackPotency": 135,
+      "targetSelf": true,
+      "hpMax": 30
+    }
+  ],
+  "waves": [
+    {
+      "source": 70001303,
+      "hpMax": 80,
+      "actors": [
+        4236602
+      ],
+      "protectors": [
+        4236602
+      ],
+      "holdSource": true
+    },
+    {
+      "source": 70001303,
+      "hpMax": 55,
+      "actors": [
+        4236603
+      ],
+      "protectors": [
+        4236603
+      ],
+      "holdSource": true
+    },
+    {
+      "source": 70001303,
+      "hpMax": 30,
+      "actors": [
+        4236604
+      ],
+      "protectors": [
+        4236604
+      ],
+      "holdSource": true
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

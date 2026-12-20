@@ -1,0 +1,165 @@
+{
+  "version": 31,
+  "key": "Buso",
+  "name": "Buso",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      212,
+      74,
+      -273
+    ],
+    "radius": 31,
+    "height": 15
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Buso",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4102193,
+      "hp": 6400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "VoidHound1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          211,
+          73,
+          -281
+        ]
+      },
+      "layoutId": 4102196,
+      "hp": 790,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "VoidHound2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          214,
+          73,
+          -281
+        ]
+      },
+      "layoutId": 71001001,
+      "hp": 790,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "VoidHound3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          217,
+          73,
+          -281
+        ]
+      },
+      "layoutId": 71001002,
+      "hp": 790,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1269,
+      "actionId": 341,
+      "initialDelayMs": 2500,
+      "cooldownMs": 8600,
+      "range": 4,
+      "fallbackPotency": 120,
+      "targetSelf": false
+    },
+    {
+      "nameId": 1269,
+      "actionId": 740,
+      "initialDelayMs": 6300,
+      "cooldownMs": 15000,
+      "range": 25,
+      "fallbackPotency": 145,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "hpMax": 80,
+      "source": 4102193,
+      "actors": [
+        4102196
+      ]
+    },
+    {
+      "hpMax": 53,
+      "source": 4102193,
+      "actors": [
+        71001001
+      ]
+    },
+    {
+      "hpMax": 26,
+      "source": 4102193,
+      "actors": [
+        71001002
+      ]
+    }
+  ]
+}

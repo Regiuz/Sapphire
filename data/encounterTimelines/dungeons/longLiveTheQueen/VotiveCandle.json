@@ -1,0 +1,154 @@
+{
+  "version": 31,
+  "key": "VotiveCandle",
+  "name": "VotiveCandle",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -734,
+      226,
+      -65
+    ],
+    "radius": 28,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4258474",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4258474,
+      "hp": 1230,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4258478",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4258478,
+      "hp": 1360,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4258794",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4258794,
+      "hp": 620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Npc4258798",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4258798,
+      "hp": 1190,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Npc4297107",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4297107,
+      "hp": 620,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1619,
+      "actionId": 677,
+      "initialDelayMs": 6700,
+      "cooldownMs": 16000,
+      "range": 7,
+      "fallbackPotency": 275,
+      "targetSelf": true,
+      "selfDestruct": true,
+      "hpMax": 80
+    },
+    {
+      "nameId": 1620,
+      "actionId": 337,
+      "initialDelayMs": 2400,
+      "cooldownMs": 16000,
+      "range": 8,
+      "fallbackPotency": 240,
+      "targetSelf": true,
+      "selfDestruct": true
+    },
+    {
+      "nameId": 1622,
+      "actionId": 413,
+      "initialDelayMs": 2800,
+      "cooldownMs": 6600,
+      "range": 25,
+      "fallbackPotency": 115,
+      "target": "randomPlayer"
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

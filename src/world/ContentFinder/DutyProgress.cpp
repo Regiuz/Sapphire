@@ -15,7 +15,7 @@ namespace
 {
   // Only offer the next guildhest when it has a playable route.
   constexpr uint32_t firstGuildhest = 10001;
-  constexpr uint32_t lastGuildhestInChain = 10008;
+  constexpr uint32_t lastGuildhestInChain = 10014;
 
   struct DutyQuest {
     uint16_t questId;

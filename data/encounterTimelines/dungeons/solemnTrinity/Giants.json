@@ -1,0 +1,588 @@
+{
+  "version": 31,
+  "key": "Giants",
+  "name": "Giants",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      563,
+      12,
+      -506
+    ],
+    "radius": 48,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": false,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4269919",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269919,
+      "hp": 1340,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4269922",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269922,
+      "hp": 1340,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4269928",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269928,
+      "hp": 1340,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Npc4269931",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269931,
+      "hp": 1340,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Npc4269950",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          554,
+          11,
+          -492
+        ]
+      },
+      "layoutId": 4269950,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Npc4269952",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          542,
+          13,
+          -514
+        ]
+      },
+      "layoutId": 4269952,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Npc4269966",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          579,
+          11,
+          -509
+        ]
+      },
+      "layoutId": 4269966,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Npc4269967",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          554,
+          11,
+          -492
+        ]
+      },
+      "layoutId": 4269967,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Npc4269976",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          542,
+          13,
+          -514
+        ]
+      },
+      "layoutId": 4269976,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Npc4269977",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          579,
+          11,
+          -509
+        ]
+      },
+      "layoutId": 4269977,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Npc4269954",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          554,
+          11,
+          -492
+        ]
+      },
+      "layoutId": 4269954,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Npc4269959",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          542,
+          13,
+          -514
+        ]
+      },
+      "layoutId": 4269959,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Npc4269968",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          579,
+          11,
+          -509
+        ]
+      },
+      "layoutId": 4269968,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Npc4269970",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          554,
+          11,
+          -492
+        ]
+      },
+      "layoutId": 4269970,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Npc4269979",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          542,
+          13,
+          -514
+        ]
+      },
+      "layoutId": 4269979,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Npc4269980",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          579,
+          11,
+          -509
+        ]
+      },
+      "layoutId": 4269980,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Npc4269981",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          554,
+          11,
+          -492
+        ]
+      },
+      "layoutId": 4269981,
+      "hp": 1150,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 18,
+      "name": "Npc4269971",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          542,
+          13,
+          -514
+        ]
+      },
+      "layoutId": 4269971,
+      "hp": 3690,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 19,
+      "name": "Npc4269982",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "position": [
+          579,
+          11,
+          -509
+        ]
+      },
+      "layoutId": 4269982,
+      "hp": 3690,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 20,
+      "name": "Npc4269779",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269779,
+      "hp": 5400,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 21,
+      "name": "Npc4269780",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269780,
+      "hp": 5400,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 22,
+      "name": "Npc4269781",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4269781,
+      "hp": 5400,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1629,
+      "actionId": 613,
+      "initialDelayMs": 3500,
+      "cooldownMs": 11100,
+      "range": 6,
+      "fallbackPotency": 165,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1637,
+      "actionId": 534,
+      "initialDelayMs": 3700,
+      "cooldownMs": 10200,
+      "range": 7,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1632,
+      "actionId": 482,
+      "initialDelayMs": 4000,
+      "cooldownMs": 12500,
+      "range": 7,
+      "fallbackPotency": 120,
+      "targetSelf": true
+    },
+    {
+      "nameId": 648,
+      "actionId": 613,
+      "initialDelayMs": 6100,
+      "cooldownMs": 14100,
+      "range": 6,
+      "fallbackPotency": 115,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1634,
+      "actionId": 534,
+      "initialDelayMs": 2500,
+      "cooldownMs": 13500,
+      "range": 7,
+      "fallbackPotency": 110,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4269950,
+        4269952,
+        4269966,
+        4269967,
+        4269976,
+        4269977
+      ]
+    },
+    {
+      "actors": [
+        4269954,
+        4269959,
+        4269968,
+        4269970,
+        4269979,
+        4269980,
+        4269981
+      ]
+    },
+    {
+      "actors": [
+        4269971,
+        4269982
+      ]
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

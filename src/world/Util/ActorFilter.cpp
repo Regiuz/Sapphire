@@ -7,9 +7,10 @@
 
 
 Sapphire::World::Util::ActorFilterInRange::ActorFilterInRange( Common::Vector3 aoePos,
-                                                               float radius ) :
+                                                               float radius, float innerRadius ) :
   m_aoePos( aoePos ),
-  m_radius( radius )
+  m_radius( radius ),
+  m_innerRadius( innerRadius )
 {
 }
 
@@ -18,13 +19,15 @@ bool Sapphire::World::Util::ActorFilterInRange::conditionApplies( Entity::GameOb
   if( actor.isPlayer() )
     return contains( actor.getPos() );
 
-  const auto radius = m_radius + actor.getAsChara()->getRadius();
-  return Common::Util::distance( m_aoePos, actor.getPos() ) <= radius;
+  const auto hitbox = actor.getAsChara()->getRadius();
+  const auto distance = Common::Util::distance( m_aoePos, actor.getPos() );
+  return distance <= m_radius + hitbox && distance + hitbox >= m_innerRadius;
 }
 
 bool Sapphire::World::Util::ActorFilterInRange::contains( const Common::Vector3& pos ) const
 {
-  return Common::Util::distance( m_aoePos, pos ) <= m_radius;
+  const auto distance = Common::Util::distance( m_aoePos, pos );
+  return distance >= m_innerRadius && distance <= m_radius;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////

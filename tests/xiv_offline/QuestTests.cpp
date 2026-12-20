@@ -927,6 +927,9 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 66448, 60, "IntheEyesofGodsandMen", 3, 255, { { 4261259, 4261275, 4261276 }, { 4261302, 4261303 }, { 4261305 } } },
+      { 66477, 61, "TheHereticamongUs", 1, 255, { { 4256791 }, { 4256804, 4256805 }, { 4291248 } } },
+      { 66503, 86, "HistoryRepeating", 3, 4, { { 4294343, 4294345, 4294347 }, { 4294439, 4294440, 4294441 }, { 4294750, 4294751 }, { 4294755, 4294756, 4294758 }, { 4294766 } } },
       { 65662, 90, "StrayintotheShadows", 6, 7, { { 5032415 }, { 5032416, 5032417 }, { 5032445, 5032447 } } },
       { 65680, 91, "StifledScreams", 5, 255, { { 5041156, 5041169 }, { 5041160, 5041168 }, { 5041172, 5041171 } } },
       { 65681, 92, "SlavetotheCode", 1, 255, { { 5039760, 5039758 }, { 5039769, 5039767 }, { 5039765, 5039764 } } },
@@ -3900,6 +3903,264 @@ namespace Sapphire::World::Tests
       moveTo( *pEast );
       pPlayer->setPos( pos, false );
       Logger::info( "Sylph and Buscarron objectives, trades, ambushes and Toto-Rak return passed" );
+
+      auto npc = [&]( uint32_t base ) -> uint32_t {
+        for( uint16_t type = 128; type <= 160; ++type )
+          if( auto entries = objects.getAllENpc( type ) )
+            for( const auto& [ layout, entry ] : *entries )
+              if( entry && entry->header.BaseId == base )
+                return layout;
+        return 0;
+      };
+      auto highbridge = territories.getTerritoryByTypeId( 145 );
+      auto lower = territories.getTerritoryByTypeId( 135 );
+      auto coast = territories.getTerritoryByTypeId( 137 );
+      if( !highbridge || !lower || !coast )
+        return failed( __LINE__ );
+      moveTo( *highbridge );
+      if( !start( 66284, npc( 1006196 ) ) || !interact( npc( 1006205 ), 4 ) ||
+          interact( npc( 1006205 ), 4 ) || quest.getUI8AH() != 1 || quest.getUI8BH() != 1 ||
+          !interact( npc( 1006204 ), 2 ) || !interact( npc( 1006206 ), 6 ) || !finishTalk( npc( 1006196 ), 8 ) ||
+          !start( 66292, npc( 1006196 ) ) || !useItem( 2000604, objectId( 2001965 ), 3 ) ||
+          !defeat( *highbridge, 4279981 ) || quest.getUI8BH() != 1 || !trade( npc( 1006196 ), 4 ) )
+        return failed( __LINE__ );
+      moveTo( *springs );
+      if( !start( 66314, npc( 1006226 ) ) || !interact( npc( 1006228 ), 2 ) ||
+          !defeat( *springs, 4279874 ) || quest.getSeq() != 1 || !interact( npc( 1006228 ), 2 ) ||
+          springs->getActiveBNpcByLayoutIdAndTriggerOwner( 4279874, pPlayer->getId() ) ||
+          !defeat( *springs, 4279871 ) || !interact( npc( 1006228 ), 3 ) || !finishTalk( npc( 1006215 ), 4 ) )
+        return failed( __LINE__ );
+      if( !offerWithMovie( 66318, npc( 1006215 ) ) || !interact( objectId( 2001981 ), 7 ) ||
+          !interact( npc( 1007616 ), 3 ) || !interact( npc( 1007617 ), 4 ) || !interact( objectId( 2001980 ), 5 ) ||
+          quest.getUI8D() != 0x11 || !interact( npc( 1006225 ), 2 ) || quest.getUI8B() != 0x11 ||
+          !trade( npc( 1006215 ), 10 ) || !interact( npc( 1006230 ), 13 ) || quest.getSeq() != 3 )
+        return failed( __LINE__ );
+      moveTo( *pNorth );
+      if( !start( 66323, npc( 1006241 ) ) || !interact( objectId( 2001983 ), 2 ) ||
+          !useItem( 2000616, objectId( 2001983 ), 3 ) || quest.getSeq() != 2 )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 5; ++i )
+        if( !interact( objectId( 2001984 + i ), 4 + 2 * i ) )
+          return failed( __LINE__ );
+      if( quest.getUI8BL() != 5 || !trade( npc( 1006241 ), 14 ) || !start( 66335, npc( 1006240 ) ) )
+        return failed( __LINE__ );
+      pNorth->pushActor( pPlayer );
+      scripts.onWithinRange( *pPlayer, 66335, 4299594, 0, 0, 0 );
+      if( !claimedOnSpawn( 4299601 ) || !defeat( *pNorth, 4299601 ) || !interact( npc( 1007541 ), 4 ) ||
+          quest.getUI8BH() != 1 || !trade( npc( 1002780 ), 7 ) )
+        return failed( __LINE__ );
+      pNorth->removeActor( pPlayer );
+      Logger::info( "Highbridge interviews, Wilred rescue and challenge, Fallgourd search and guard passed" );
+
+      quest = World::Quest( 801, 3, 0 );
+      if( enter( 154, 4 ) || quest.getSeq() != 3 || !enter( 148, 4 ) ||
+          !interact( npc( 1006263 ), 5 ) || !finishTalk( 4259223, 6 ) )
+        return failed( __LINE__ );
+
+      moveTo( *lower );
+      if( !start( 66345, npc( 1006264 ) ) || !interact( objectId( 2002033 ), 3 ) ||
+          !defeat( *lower, 4291279 ) || !defeat( *lower, 4291283 ) || !defeat( *lower, 4291284 ) ||
+          lower->getActiveBNpcByLayoutIdAndTriggerOwner( 4291285, pPlayer->getId() ) ||
+          !defeat( *lower, 4291274 ) || !defeat( *lower, 4291285 ) || !finishTalk( npc( 1006264 ), 4 ) )
+        return failed( __LINE__ );
+      moveTo( *pSouth );
+      if( !start( 66351, npc( 1006279 ) ) || !interact( objectId( 2002038 ), 3 ) )
+        return failed( __LINE__ );
+      auto protectedMob = pSouth->getActiveBNpcByLayoutIdAndTriggerOwner( 4292783, pPlayer->getId() );
+      if( !protectedMob || protectedMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+        return failed( __LINE__ );
+      useItem( 2000959, protectedMob->getId(), 0 );
+      if( protectedMob->getInvincibilityType() != Common::InvincibilityNone || !defeat( *pSouth, 4292783 ) ||
+          !interact( objectId( 2002039 ), 5 ) || quest.getUI8BH() != 1 || !trade( npc( 1006279 ), 8 ) )
+        return failed( __LINE__ );
+      moveTo( *springs );
+      if( !start( 66358, npc( 1004917 ) ) )
+        return failed( __LINE__ );
+      kill( 356, 307, 1 );
+      if( quest.getSeq() != 2 || !interact( objectId( 2002046 ), 2 ) )
+        return failed( __LINE__ );
+      useItem( 2000645, objectId( 2002046 ), 0 );
+      if( quest.getSeq() != 3 || !interact( objectId( 2002576 ), 5 ) || !defeat( *springs, 4293190 ) ||
+          quest.getUI8BH() != 1 || !trade( npc( 1004917 ), 8 ) )
+        return failed( __LINE__ );
+      moveTo( *coast );
+      auto& progress = pPlayer->getDutyProgress();
+      auto bray = npc( 1006268 );
+      if( !start( 66368, npc( 1006266 ) ) || !interact( npc( 1006267 ), 2 ) ||
+          !interact( bray, 3, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getSeq() != 2 ||
+          !interact( bray, 3 ) || quest.getSeq() != 3 || !progress.isUnlocked( 8 ) ||
+          !interact( bray, 4 ) || quest.getSeq() != 3 || !progress.complete( *pPlayer, 8 ) ||
+          quest.getSeq() != 4 || !interact( bray, 5 ) || quest.getUI8BH() != 1 || !trade( npc( 1006266 ), 6 ) )
+        return failed( __LINE__ );
+      if( !start( 66382, npc( 1006312 ) ) )
+        return failed( __LINE__ );
+      kill( 136, 396, 5 );
+      if( !finishTalk( npc( 1006312 ), 2 ) || !start( 66383, npc( 1006312 ) ) )
+        return failed( __LINE__ );
+      kill( 117, 352, 4 );
+      if( quest.getUI8BH() != 4 || !trade( npc( 1006312 ), 2 ) || !start( 66384, npc( 1006312 ) ) )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 3; ++i )
+        if( !interact( objectId( 2002059 + i ), 2 + i * 2 ) )
+          return failed( __LINE__ );
+      if( quest.getUI8BH() != 3 || !trade( npc( 1006305 ), 8 ) )
+        return failed( __LINE__ );
+      Logger::info( "Tidus Slayer waves, Brayflox duty gate, clear, cheese and wine deliveries passed" );
+      if( !start( 66386, npc( 1006305 ) ) || !trade( npc( 1006312 ), 2 ) ||
+          !interact( objectId( 2002062 ), 5 ) || !defeat( *coast, 4293297 ) ||
+          !trade( npc( 1006305 ), 6 ) || !trade( npc( 1006266 ), 8 ) )
+        return failed( __LINE__ );
+      if( !start( 66390, npc( 1006266 ) ) || !interact( npc( 1006272 ), 2 ) ||
+          !trade( objectId( 2002676 ), 3 ) || !trade( objectId( 2002675 ), 5 ) )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 3; ++i )
+        if( quest.getUI8BH() != 3 - i || !useItem( 2000662, objectId( 2002067 + i ), 14 + i * 2 ) )
+          return failed( __LINE__ );
+      if( !finishTalk( npc( 1006266 ), 29 ) )
+        return failed( __LINE__ );
+      quest = World::Quest( 855, 0, 0 );
+      if( !interact( npc( 1006676 ), 0, 1 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, 66391, 1, 0, 0, {} );
+      events.handleReturnEventScene( *pPlayer, 66391, 2, 0, 0, {} );
+      if( !interact( npc( 1006314 ), 3 ) ||
+          !interact( objectId( 2002598 ), 27, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getSeq() != 2 ||
+          !interact( objectId( 2002598 ), 27 ) || !interact( npc( 1006266 ), 51 ) ||
+          interact( npc( 1006266 ), 51 ) || !interact( npc( 1006317 ), 53 ) ||
+          !interact( npc( 1006317 ), 54 ) || quest.getUI8AH() != 2 || !interact( npc( 1006318 ), 57 ) ||
+          !interact( npc( 1006319 ), 59 ) || !interact( npc( 1006316 ), 55 ) || !finishTalk( npc( 1006676 ), 75 ) )
+        return failed( __LINE__ );
+      if( !start( 66392, npc( 1006266 ) ) )
+        return failed( __LINE__ );
+      auto upper = territories.getTerritoryByTypeId( 139 );
+      if( !upper )
+        return failed( __LINE__ );
+      moveTo( *upper );
+      for( uint8_t i = 0; i < 3; ++i )
+        if( !interact( objectId( 2002083 + i ), 2 + i * 2 ) )
+          return failed( __LINE__ );
+      if( !finishTalk( npc( 1006341 ), 8 ) || !start( 66393, npc( 1006341 ) ) ||
+          !interact( 4293686, 3, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getSeq() != 1 ||
+          !interact( 4293686, 3 ) || quest.getSeq() != 2 || !progress.isUnlocked( 20002 ) )
+        return failed( __LINE__ );
+      // The duty entrance test already recorded this character's first clear.
+      progress.complete( *pPlayer, 20002 );
+      if( !finishTalk( npc( 1006343 ), 6 ) )
+        return failed( __LINE__ );
+      moveTo( *pEast );
+      Logger::info( "Company of Heroes banquet, As You Wish and The Navel duty gate passed" );
+      if( !start( 66053, npc( 1006343 ) ) || !interact( npc( 1003281 ), 2 ) ||
+          enter( 140, 3 ) || quest.getSeq() != 2 || !enter( 212, 3 ) ||
+          !interact( 4309225, 8 ) || !finishTalk( npc( 1006355 ), 9 ) )
+        return failed( __LINE__ );
+      moveTo( *highbridge );
+      if( !start( 66407, npc( 1003937 ) ) || quest.getUI8BH() != 1 ||
+          !trade( npc( 1006672 ), 2 ) || !trade( npc( 1006672 ), 4 ) )
+        return failed( __LINE__ );
+      for( bool reverse : { false, true } )
+      {
+        if( !start( 66408, npc( 1006672 ) ) ||
+            !interact( npc( reverse ? 1001679 : 1006357 ), reverse ? 3 : 2 ) ||
+            !interact( npc( reverse ? 1006357 : 1001679 ), reverse ? 2 : 3 ) ||
+            quest.getUI8B() != 0x11 || !trade( npc( 1006672 ), 4 ) || quest.getUI8AH() != 1 ||
+            !trade( npc( 1003958 ), 6 ) )
+          return failed( __LINE__ );
+      }
+      quest = World::Quest( 881, 0, 0 );
+      if( !interact( npc( 1006367 ), 0, 1 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, 66417, 1, 0, 0, {} );
+      events.handleReturnEventScene( *pPlayer, 66417, 2, 0, 0, {} );
+      if( !interact( objectId( 2002104 ), 3 ) || !defeat( *highbridge, 4296986 ) ||
+          !trade( npc( 1006367 ), 4 ) || !trade( npc( 1006672 ), 6 ) )
+        return failed( __LINE__ );
+      if( !start( 66412, npc( 1003958 ) ) || !interact( npc( 1006361 ), 2 ) ||
+          !interact( npc( 1006345 ), 4, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) || quest.getUI8AL() )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 4; ++i )
+        if( !interact( npc( 1006345 + i ), 4 + 2 * i ) || interact( npc( 1006345 + i ), 4 + 2 * i ) )
+          return failed( __LINE__ );
+      if( quest.getUI8BH() != 4 || !trade( npc( 1006362 ), 27 ) ||
+          !interact( npc( 1006351 ), 36 ) || !interact( npc( 1006344 ), 32 ) ||
+          !interact( npc( 1006349 ), 30 ) || !interact( npc( 1006350 ), 34 ) ||
+          quest.getUI8BH() != 1 || quest.getUI8BL() != 3 || !trade( npc( 1006362 ), 52 ) ||
+          !finishTalk( npc( 1003958 ), 61 ) )
+        return failed( __LINE__ );
+      if( !start( 66413, npc( 1003958 ) ) || !interact( objectId( 2002103 ), 3 ) ||
+          !finishTalk( npc( 1003958 ), 4 ) || !start( 66414, npc( 1003958 ) ) ||
+          !interact( npc( 1000580 ), 2, 1 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *pPlayer, 66414, 3, 0, 0, {} );
+      events.handleReturnEventScene( *pPlayer, 66414, 4, 0, 0, {} );
+      if( !finishTalk( npc( 1003958 ), 5 ) || !start( 66054, npc( 1006672 ) ) ||
+          !interact( objectId( 2002105 ), 3 ) || !defeat( *highbridge, 4296987 ) ||
+          !interact( npc( 1006672 ), 4 ) || !trade( npc( 1006355 ), 5 ) ||
+          !start( 66419, npc( 1006355 ) ) || !interact( npc( 1002780 ), 2 ) || !finishTalk( npc( 1006371 ), 3 ) )
+        return failed( __LINE__ );
+      moveTo( *pEast );
+      Logger::info( "Waking Sands, both Drybone branches, Scion recovery and Eyes on Me passed" );
+      auto snow = territories.getTerritoryByTypeId( 155 );
+      if( !snow )
+        return failed( __LINE__ );
+      moveTo( *snow );
+      if( !start( 66420, npc( 1006371 ) ) || !finishTalk( npc( 1006372 ), 2 ) ||
+          !start( 66422, npc( 1006372 ) ) || interact( npc( 1006731 ), 4 ) ||
+          !defeat( *snow, 4289905 ) || interact( npc( 1006731 ), 4 ) ||
+          !defeat( *snow, 4289901 ) || !interact( npc( 1006731 ), 4 ) ||
+          !interact( npc( 1006372 ), 7 ) || !interact( npc( 1006376 ), 8 ) || !finishTalk( npc( 1006377 ), 9 ) )
+        return failed( __LINE__ );
+      if( !start( 66423, npc( 1006378 ) ) || !interact( npc( 1006379 ), 3 ) ||
+          !interact( npc( 1006378 ), 4 ) || !finishTalk( npc( 1006380 ), 5 ) ||
+          !start( 66425, npc( 1006380 ) ) || !interact( objectId( 2002110 ), 7 ) ||
+          interact( objectId( 2002110 ), 7 ) || interact( objectId( 2002261 ), 4 ) ||
+          !defeat( *snow, 4290078 ) || !defeat( *snow, 4290079 ) || !defeat( *snow, 4290080 ) ||
+          !interact( objectId( 2002261 ), 4 ) || !interact( objectId( 2002111 ), 5 ) ||
+          quest.getSeq() != 255 || quest.getUI8B() != 0x11 || quest.getUI8CH() != 1 || !trade( npc( 1006380 ), 9 ) )
+        return failed( __LINE__ );
+      if( !start( 66432, npc( 1006384 ) ) || !interact( npc( 1007715 ), 2 ) ||
+          !defeat( *snow, 4291426 ) || !defeat( *snow, 4291424 ) || !defeat( *snow, 4291425 ) ||
+          !finishTalk( npc( 1006384 ), 3 ) || !start( 66446, npc( 1006384 ) ) ||
+          !interact( npc( 1006407 ), 2 ) || !defeat( *snow, 4293113 ) || !interact( npc( 1006408 ), 7 ) ||
+          interact( npc( 1006408 ), 7 ) || !interact( npc( 1006410 ), 11 ) || !interact( npc( 1006409 ), 9 ) ||
+          !interact( npc( 1006407 ), 14 ) || !finishTalk( npc( 1006384 ), 15 ) )
+        return failed( __LINE__ );
+      if( !start( 66461, npc( 1006445 ) ) )
+        return failed( __LINE__ );
+      kill( 395, 784, 5 );
+      if( !finishTalk( npc( 1006446 ), 2 ) || !start( 66462, npc( 1006447 ) ) ||
+          interact( objectId( 2002157 ), 4 ) || !defeat( *snow, 4293211 ) || !defeat( *snow, 4293210 ) ||
+          !interact( objectId( 2002157 ), 4 ) || !interact( npc( 1006444 ), 8 ) || !finishTalk( npc( 1006447 ), 9 ) ||
+          !start( 66463, npc( 1006448 ) ) || !interact( objectId( 2002158 ), 3 ) || !defeat( *snow, 4293214 ) ||
+          !trade( npc( 1006448 ), 4 ) || quest.getUI8CH() != 3 || !trade( npc( 1006451 ), 10 ) ||
+          !trade( npc( 1006449 ), 6 ) || !trade( npc( 1006450 ), 8 ) || !interact( npc( 1006448 ), 12 ) ||
+          !trade( npc( 1007567 ), 13 ) || !start( 66473, npc( 1006461 ) ) )
+        return failed( __LINE__ );
+      kill( 132, 114, 6 );
+      if( quest.getUI8BH() != 6 || !trade( npc( 1006461 ), 2 ) )
+        return failed( __LINE__ );
+      Logger::info( "Coerthas rescues, ambushes, distinct turn-ins and Whitebrim branches passed" );
+      if( !start( 66515, npc( 1006382 ) ) || !finishTalk( npc( 1006516 ), 2 ) )
+        return failed( __LINE__ );
+      for( auto [ range, territory ] : std::map< uint32_t, uint16_t >{ { 4332874, 132 }, { 4313619, 331 }, { 4332853, 130 } } )
+      {
+        auto point = objects.getPopRangeInfo( range );
+        if( !point || point->m_territoryTypeId != territory )
+          return failed( __LINE__ );
+      }
+      if( !start( 66488, npc( 1006467 ) ) || !interact( npc( 1006444 ), 2 ) ||
+          !interact( npc( 1006490 ), 3 ) || quest.getSeq() != 3 || !progress.isUnlocked( 11 ) )
+        return failed( __LINE__ );
+      progress.complete( *pPlayer, 11 );
+      if( quest.getSeq() != 4 || !enter( 132, 7 ) || !finishTalk( npc( 1006491 ), 8 ) )
+        return failed( __LINE__ );
+      quest = World::Quest( 519, 1, 0 );
+      if( !interact( 4332319, 3 ) || quest.getSeq() != 2 || !progress.isUnlocked( 20003 ) )
+        return failed( __LINE__ );
+      progress.complete( *pPlayer, 20003 );
+      if( quest.getSeq() != 3 || !enter( 130, 7 ) || !finishTalk( npc( 1006730 ), 8 ) )
+        return failed( __LINE__ );
+      Logger::info( "Stone Vigil and Howling Eye unlock, clear, post-duty scenes and rewards passed" );
+      moveTo( *pEast );
     }
 
     if( !start( 66248, 2339560 ) || !useItem( 2000572, objectId( 2000720 ), 3 ) ||

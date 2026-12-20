@@ -9,7 +9,7 @@
       -2,
       -34
     ],
-    "radius": 32,
+    "radius": 28,
     "height": 14
   },
   "completion": {
@@ -17,9 +17,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +36,7 @@
         "activation": "initial"
       },
       "layoutId": 3997806,
-      "hp": 4350,
+      "hp": 6650,
       "flags": [
         "NoRoam"
       ],
@@ -63,29 +65,95 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "AiatarArrival",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3977798,
+      "hp": 2500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_2"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "waves": [
     {
       "source": 3997806,
-      "hpMax": 50,
+      "hpMax": 70,
       "actors": [
         4107077
       ],
       "captiveStatus": 292
+    },
+    {
+      "source": 3997806,
+      "hpMax": 25,
+      "actors": [
+        3977798
+      ]
     }
   ],
   "actions": [
     {
       "nameId": 1286,
-      "actionId": 524,
-      "cooldownMs": 8100,
-      "range": 12,
-      "fallbackPotency": 145,
+      "actionId": 556,
+      "initialDelayMs": 2600,
+      "cooldownMs": 12500,
+      "range": 7,
+      "fallbackPotency": 155,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1286,
+      "actionId": 558,
+      "initialDelayMs": 7100,
+      "cooldownMs": 11500,
+      "range": 4,
+      "fallbackPotency": 125,
       "targetSelf": false
+    },
+    {
+      "nameId": 1279,
+      "actionId": 564,
+      "initialDelayMs": 0,
+      "cooldownMs": 40000,
+      "range": 25,
+      "fallbackPotency": 95,
+      "targetSelf": true,
+      "once": true
+    },
+    {
+      "nameId": 1279,
+      "actionId": 559,
+      "initialDelayMs": 4600,
+      "cooldownMs": 18000,
+      "range": 24,
+      "fallbackPotency": 145,
+      "targetSelf": true
     }
   ],
   "selectors": [],
-  "mechanics": {}
+  "mechanics": {},
+  "placeName": 689
 }

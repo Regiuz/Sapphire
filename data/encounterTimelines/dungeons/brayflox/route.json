@@ -15,6 +15,11 @@
         114,
         -3,
         -18
+      ]
+    },
+    {
+      "objects": [
+        "RunstopGutgate"
       ],
       "open": [
         "RunstopGutgate"
@@ -27,6 +32,11 @@
         -9,
         6,
         -91
+      ]
+    },
+    {
+      "objects": [
+        "RunstopBackgate"
       ],
       "open": [
         "RunstopBackgate"
@@ -39,9 +49,21 @@
         -110,
         -2,
         -34
+      ]
+    },
+    {
+      "objects": [
+        "LongstopHeadgate"
       ],
       "open": [
-        "LongstopHeadgate",
+        "LongstopHeadgate"
+      ]
+    },
+    {
+      "objects": [
+        "LongstopGutgate"
+      ],
+      "open": [
         "LongstopGutgate"
       ]
     },

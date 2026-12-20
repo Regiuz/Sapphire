@@ -66,7 +66,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -92,7 +92,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -116,7 +116,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -135,7 +135,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -156,7 +156,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -177,7 +177,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -198,7 +198,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -223,24 +223,6 @@
       "fallbackPotency": 95,
       "initialDelayMs": 9000,
       "target": "randomPlayer"
-    },
-    {
-      "nameId": 1267,
-      "actionId": 1471,
-      "cooldownMs": 15000,
-      "range": 5,
-      "fallbackPotency": 155,
-      "initialDelayMs": 9000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 1268,
-      "actionId": 1471,
-      "cooldownMs": 13000,
-      "range": 5,
-      "fallbackPotency": 160,
-      "initialDelayMs": 6000,
-      "targetSelf": true
     }
   ],
   "waves": [
@@ -254,20 +236,18 @@
     },
     {
       "hpMax": 48,
+      "source": 4098729,
       "actors": [
-        4098739,
-        71000901
-      ],
-      "source": 4098729
+        71000902
+      ]
     },
     {
       "hpMax": 25,
+      "source": 4098729,
       "actors": [
-        71000902,
         71000903,
         71000904
-      ],
-      "source": 4098729
+      ]
     }
   ]
 }

@@ -5,11 +5,11 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -18,
+      -2,
       17,
-      0
+      4
     ],
-    "radius": 32,
+    "radius": 35,
     "height": 14
   },
   "completion": {
@@ -17,9 +17,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "LilyDoor"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +36,7 @@
         "activation": "initial"
       },
       "layoutId": 3632938,
-      "hp": 5650,
+      "hp": 9000,
       "flags": [
         "NoRoam"
       ],
@@ -139,7 +141,18 @@
       "priorityTarget": true
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "LilyDoor",
+      "binding": {
+        "source": "instance",
+        "name": "LilyDoor"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "waves": [
     {
       "source": 3632938,
@@ -162,6 +175,11 @@
         3632940,
         3632944,
         3632945
+      ],
+      "protectors": [
+        3632940,
+        3632944,
+        3632945
       ]
     }
   ],
@@ -169,17 +187,56 @@
     {
       "nameId": 422,
       "actionId": 705,
-      "cooldownMs": 12700,
+      "initialDelayMs": 13500,
+      "cooldownMs": 26000,
       "range": 9,
-      "fallbackPotency": 175,
+      "fallbackPotency": 155,
       "targetSelf": true
     },
     {
       "nameId": 422,
+      "actionId": 854,
+      "initialDelayMs": 1800,
+      "cooldownMs": 12000,
+      "range": 25,
+      "fallbackPotency": 125,
+      "targetSelf": false
+    },
+    {
+      "nameId": 422,
       "actionId": 856,
-      "cooldownMs": 7400,
+      "initialDelayMs": 7000,
+      "cooldownMs": 16000,
+      "range": 25,
+      "fallbackPotency": 145,
+      "targetSelf": false
+    },
+    {
+      "nameId": 425,
+      "actionId": 337,
+      "initialDelayMs": 7500,
+      "cooldownMs": 30000,
+      "range": 30,
+      "fallbackPotency": 225,
+      "targetSelf": true,
+      "selfDestruct": true
+    },
+    {
+      "nameId": 424,
+      "actionId": 705,
+      "initialDelayMs": 4500,
+      "cooldownMs": 21000,
+      "range": 9,
+      "fallbackPotency": 95,
+      "targetSelf": true
+    },
+    {
+      "nameId": 428,
+      "actionId": 856,
+      "initialDelayMs": 3000,
+      "cooldownMs": 15000,
       "range": 24,
-      "fallbackPotency": 140,
+      "fallbackPotency": 90,
       "targetSelf": false
     }
   ],

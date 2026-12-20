@@ -178,6 +178,7 @@ namespace Sapphire::World
   void Dungeon::beginStep()
   {
     m_used.clear();
+    m_terminalSince.clear();
     if( m_step == m_steps.size() )
     {
       if( auto pExit = m_instance.getEObjByName( "Exit" ) )
@@ -231,6 +232,8 @@ namespace Sapphire::World
   {
     updateLoot( tickCount );
     updateLifts( tickCount );
+    if( m_instance.getInstanceContentId() == 13 )
+      updateTerminals( tickCount );
     for( auto it = m_optional.begin(); it != m_optional.end(); )
     {
       auto fight = m_instance.getEncounter( *it );
@@ -251,6 +254,10 @@ namespace Sapphire::World
         pEncounter->update( tickCount );
         if( m_instance.getInstanceContentId() == 1 && key == "Graffias" )
           updateGraffias( tickCount );
+        if( m_instance.getInstanceContentId() == 6 && key == "Amandine" )
+          updateAmandine( tickCount );
+        if( m_instance.getInstanceContentId() == 8 && key == "Aiatar" )
+          updateAiatar( tickCount );
         if( pEncounter->getStatus() != Encounter::EncounterStatus::SUCCESS )
           complete = false;
       }
@@ -403,6 +410,16 @@ namespace Sapphire::World
       move( *m_checkpoint );
       return;
     }
+    // A one-way passage stays available to players behind the first traveler.
+    for( size_t i = 0; i < m_step; ++i )
+    {
+      const auto& passage = m_steps[ i ];
+      if( passage.destination && passage.objects.size() == 1 && passage.objects.front() == name )
+      {
+        move( *passage.destination );
+        return;
+      }
+    }
     auto& step = m_steps[ m_step ];
     if( useLift( player, object ) || interactObjective( player, object ) )
       return;
@@ -416,7 +433,8 @@ namespace Sapphire::World
     if( !isCurrentObjective( name ) )
       return;
     m_used.insert( name );
-    object.setHidden( true );
+    if( !step.destination || step.objects.size() != 1 )
+      object.setHidden( true );
     if( m_used.size() == step.objects.size() )
     {
       if( step.destination )

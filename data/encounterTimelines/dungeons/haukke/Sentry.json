@@ -1,0 +1,61 @@
+{
+  "version": 31,
+  "key": "Sentry",
+  "name": "Manor Sentry",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      35,
+      17,
+      0
+    ],
+    "radius": 19,
+    "height": 14
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ManorSentry",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 3633689,
+      "hp": 2450,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 428,
+      "actionId": 856,
+      "initialDelayMs": 2000,
+      "cooldownMs": 15000,
+      "range": 24,
+      "fallbackPotency": 125,
+      "targetSelf": false
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

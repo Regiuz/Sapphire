@@ -157,14 +157,24 @@ namespace
     }
     if( !progress.unlock( *pPlayer, 10001 ) || progress.complete( *pPlayer, 10002 ) )
       return false;
-    for( uint32_t id = 10001; id <= 10008; ++id )
+    for( uint32_t id = 10001; id <= 10014; ++id )
     {
       if( !progress.isUnlocked( id ) || progress.isUnlocked( id + 1 ) || !progress.complete( *pPlayer, id ) ||
-          progress.complete( *pPlayer, id ) || progress.isUnlocked( id + 1 ) != ( id < 10008 ) )
+          progress.complete( *pPlayer, id ) || progress.isUnlocked( id + 1 ) != ( id < 10014 ) )
         return false;
     }
     // An older save can have a clear flag with no subsequent unlock.
     auto oldClears = progress.clears();
+    oldClears[ 47 ] = 3;
+    loaded.load( {}, { oldClears.begin(), oldClears.end() } );
+    loaded.restore( *pPlayer );
+    if( !loaded.isUnlocked( 10011 ) || loaded.isUnlocked( 10012 ) )
+      return false;
+    oldClears[ 47 ] = 0;
+    loaded.load( {}, { oldClears.begin(), oldClears.end() } );
+    loaded.restore( *pPlayer );
+    if( !loaded.isUnlocked( 10009 ) || loaded.isUnlocked( 10010 ) )
+      return false;
     oldClears[ 46 ] = 1;
     loaded.load( {}, { oldClears.begin(), oldClears.end() } );
     loaded.restore( *pPlayer );

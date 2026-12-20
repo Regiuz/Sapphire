@@ -23,6 +23,28 @@ namespace Sapphire::World
   namespace
   {
     constexpr uint32_t Doom = 210;
+    constexpr uint32_t DamageUp = 61;
+    constexpr std::array< const char*, 6 > BlueFlames{
+      "Blueflame", "Blueflame_1", "Blueflame_2", "HoundFire0", "HoundFire1", "HoundFire2"
+    };
+    constexpr std::array< const char*, 4 > Lamps{ "Voidlamp", "Voidlamp_1", "Voidlamp_2", "Voidlamp_3" };
+
+    void setLamp( Entity::EventObject& lamp, bool lit )
+    {
+      lamp.setAnimation( lit ? 6 : 12 );
+      lamp.setHidden( !lit );
+    }
+
+    std::set< Entity::GameObjectPtr > dungeonParty( InstanceContent& area )
+    {
+      std::set< Entity::GameObjectPtr > targets;
+      for( const auto& [ id, player ] : area.getPlayers() )
+      {
+        targets.insert( player );
+        OfflineParty::addActionTargets( *player, targets, false, false );
+      }
+      return targets;
+    }
     constexpr std::array< const char*, 3 > Tiles{ "PurificationWest", "PurificationSouth", "PurificationEast" };
     constexpr std::array< const char*, 3 > JurorPanels{ "JurorWest", "JurorSouth", "JurorNorth" };
     constexpr std::array< const char*, 4 > Verges{ "VergeNW", "VergeNE", "VergeSW", "VergeSE" };
@@ -72,6 +94,21 @@ namespace Sapphire::World
 
   void Dungeon::initObjectives()
   {
+    if( m_instance.getInstanceContentId() == 6 )
+    {
+      for( auto name : Lamps )
+        setLamp( *m_instance.getEObjByName( name ), false );
+      for( int i = 1; i <= 6; ++i )
+        m_instance.getEObjByName( "Tinykey_" + std::to_string( i ) )->setHidden( false );
+      // Layout 3633144 has no interaction handler in the 3.3 EObj sheet.
+      for( int i = 0; i <= 7; ++i )
+      {
+        auto door = m_instance.getEObjByName( i ? "Lockeddoor_" + std::to_string( i ) : "Lockeddoor" );
+        door->setHidden( i == 3 );
+        door->setCollisionEnabled( i != 3 );
+      }
+      m_instance.getEObjByName( "Sealedbarrier" )->setAnimation( 6 );
+    }
     if( m_instance.getInstanceContentId() != 9 )
       return;
 
@@ -108,7 +145,7 @@ namespace Sapphire::World
       return;
     if( !m_doomDeadline )
     {
-      m_doomDeadline = m_tickCount + 10000;
+      m_doomDeadline = m_tickCount + 12000;
       auto tile = m_instance.getEObjByName( Tiles[ m_tile ] );
       tile->setHidden( false );
       tile->setState( 5 );
@@ -117,7 +154,7 @@ namespace Sapphire::World
     if( target->hasStatusEffect( Doom ) )
       return;
     // Keep the icon through the last server tick so we can resolve death or cleansing once.
-    target->addStatusEffect( StatusEffect::make_StatusEffect( Doom, source, target, 11000, 3000 ) );
+    target->addStatusEffect( StatusEffect::make_StatusEffect( Doom, source, target, 13000, 3000 ) );
     m_doomed.push_back( target );
   }
 
@@ -153,6 +190,72 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::updateCamio( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Camio" );
+    if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    {
+      m_camioRaise = 0;
+      return;
+    }
+    constexpr uint32_t demons[]{ 4265634, 4265636, 4265638, 4265639, 4265640 };
+    std::vector< uint32_t > dead;
+    Entity::CharaPtr target;
+    for( auto layout : demons )
+    {
+      auto demon = fight->getBNpc( layout );
+      if( !demon || !demon->isAlive() )
+        dead.push_back( layout );
+      else if( !target )
+        target = demon->hateListGetHighest();
+    }
+    if( dead.empty() || dead.size() == std::size( demons ) )
+      m_camioRaise = 0;
+    else if( !m_camioRaise )
+    {
+      m_camioRaise = now + 25000;
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+        Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage,
+                                       "Defeat the remaining camios within 25 seconds to prevent their revival!" );
+    }
+    else if( target && now >= m_camioRaise )
+    {
+      for( auto layout : dead )
+        if( auto raised = fight->spawnParticipant( layout, 0, 0, 0, nullptr, 0.f, target ) )
+          raised->setHp( raised->getMaxHp() / 2 );
+      m_camioRaise = 0;
+    }
+  }
+
+  void Dungeon::updateGiants()
+  {
+    auto fight = m_instance.getEncounter( "Giants" );
+    if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+      return;
+    std::vector< Entity::BNpcPtr > relics;
+    for( auto layout : { 4269779, 4269780, 4269781 } )
+      if( auto relic = fight->getBNpc( layout ); relic && relic->isAlive() )
+        relics.push_back( relic );
+    if( relics.empty() )
+    {
+      fight->reset();
+      return;
+    }
+    // Two points put the nearest relic above a sight pull. A single
+    // ordinary attack can peel the giant away from the artifact.
+    for( const auto& [ id, npc ] : m_instance.getBNpcs() )
+    {
+      if( !npc->isAlive() || !npc->getEnemyType() || npc->hateListGetHighestValue() > 1 ||
+          fight->getBNpc( npc->getLayoutId() ) != npc )
+        continue;
+      auto relic = *std::min_element( relics.begin(), relics.end(), [&]( const auto& a, const auto& b ) {
+        return Common::Util::distance( npc->getPos(), a->getPos() ) < Common::Util::distance( npc->getPos(), b->getPos() );
+      } );
+      npc->hateListAdd( relic, 2 );
+      npc->aggro( relic );
+    }
+  }
+
   void Dungeon::updateQarn( const std::string& key, uint64_t now )
   {
     auto fight = m_instance.getEncounter( key );
@@ -164,7 +267,8 @@ namespace Sapphire::World
       auto panel = m_instance.getEObjByName( plate.panel );
       if( !head )
         return;
-      const bool aligned = onPanel( head->getPos(), panel->getPos(), 3.8f );
+      // Check overlap with the head's hitbox, not only its centre.
+      const bool aligned = onPanel( head->getPos(), panel->getPos(), 3.f + head->getRadius() );
       if( !head->isAlive() )
       {
         if( !aligned )
@@ -181,7 +285,8 @@ namespace Sapphire::World
       {
         if( aligned != !!panel->getPermissionInvisibility() )
           panel->setHidden( aligned );
-        if( head->hateListGetHighest() )
+        if( auto target = head->hateListGetHighest(); target &&
+            Common::Util::distance( target->getPos(), panel->getPos() ) < 25.f )
           m_partyDestination = panel->getPos();
         else if( m_partyDestination && onPanel( *m_partyDestination, panel->getPos() ) )
           m_partyDestination.reset();
@@ -196,7 +301,7 @@ namespace Sapphire::World
       {
         bool sealed = false;
         for( auto name : JurorPanels )
-          sealed |= onPanel( juror->getPos(), m_instance.getEObjByName( name )->getPos(), 3.8f );
+          sealed |= onPanel( juror->getPos(), m_instance.getEObjByName( name )->getPos(), 3.f + juror->getRadius() );
         if( !sealed )
           juror = fight->spawnParticipant( 4003480 );
       }
@@ -232,6 +337,50 @@ namespace Sapphire::World
   {
     const auto& name = object.getName();
     const auto content = m_instance.getInstanceContentId();
+    if( content == 10010 && std::find( BlueFlames.begin(), BlueFlames.end(), name ) != BlueFlames.end() )
+    {
+      object.setHidden( true );
+      updateBlueFlames();
+      return true;
+    }
+    if( content == 6 )
+    {
+      if( name.find( "Voidlamp" ) == 0 )
+      {
+        extinguishLamp( player, object );
+        return true;
+      }
+      if( name.find( "Tinykey" ) == 0 )
+      {
+        if( !m_completed.insert( name ).second )
+          return true;
+        object.setHidden( true );
+        m_instance.setVar( 1, ++m_keys );
+        Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You obtain a tiny key." );
+        return !isCurrentObjective( name );
+      }
+      if( name.find( "Lockeddoor" ) == 0 )
+      {
+        if( !m_keys )
+          Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You need a tiny key to unlock this door." );
+        else if( !m_completed.count( name ) )
+        {
+          m_instance.setVar( 1, --m_keys );
+          openGate( name );
+        }
+        return true;
+      }
+      if( name == "Sealedbarrier" && isCurrentObjective( name ) )
+        object.setAnimation( 3 );
+      if( !isCurrentObjective( name ) )
+      {
+        const char* hint = name == "IvyDoor" ? "You need the green key." :
+                           name == "CarnationDoor" ? "You need the yellow key." :
+                           name == "Sealedbarrier" ? "You need the bloody parchment." : nullptr;
+        if( hint )
+          Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, hint );
+      }
+    }
     if( content == 9 )
     {
       for( const auto& relic : Relics )
@@ -288,6 +437,113 @@ namespace Sapphire::World
       return true;
     }
     return false;
+  }
+
+  Entity::EventObjectPtr Dungeon::nearestLamp( const Common::Vector3& from ) const
+  {
+    Entity::EventObjectPtr result;
+    if( !m_lampPhase )
+      return result;
+    for( auto name : Lamps )
+    {
+      auto lamp = m_instance.getEObjByName( name );
+      if( !lamp->getPermissionInvisibility() &&
+          ( !result || Common::Util::distance( from, lamp->getPos() ) < Common::Util::distance( from, result->getPos() ) ) )
+        result = lamp;
+    }
+    return result;
+  }
+
+  bool Dungeon::extinguishLamp( Entity::Player& player, Entity::EventObject& lamp )
+  {
+    if( !m_lampPhase || lamp.getPermissionInvisibility() || !player.isAlive() ||
+        player.getTerritoryId() != m_instance.getGuId() || Common::Util::distance( player.getPos(), lamp.getPos() ) > 7.f ||
+        std::find( Lamps.begin(), Lamps.end(), lamp.getName() ) == Lamps.end() )
+      return false;
+    setLamp( lamp, false );
+    return true;
+  }
+
+  void Dungeon::updateAmandine( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Amandine" );
+    auto boss = fight->getBNpc( 3632938 );
+    if( !boss || !boss->isAlive() || fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    {
+      if( m_lampPhase )
+        for( auto name : Lamps )
+          setLamp( *m_instance.getEObjByName( name ), false );
+      m_lampPhase = 0;
+      return;
+    }
+    const auto phase = boss->getHpPercent() <= 50 ? 2 : boss->getHpPercent() <= 75 ? 1 : 0;
+    if( phase > m_lampPhase )
+    {
+      m_lampPhase = phase;
+      for( auto name : Lamps )
+        setLamp( *m_instance.getEObjByName( name ), true );
+      m_lampPulse = now + 10000;
+    }
+    if( !m_lampPhase || now < m_lampPulse )
+      return;
+    m_lampPulse = now + 10000;
+    const auto lit = std::count_if( Lamps.begin(), Lamps.end(), [&]( auto name ) {
+      return !m_instance.getEObjByName( name )->getPermissionInvisibility();
+    } );
+    if( lit )
+      for( const auto& target : dungeonParty( m_instance ) )
+        if( auto member = target->getAsPlayer(); member && member->isAlive() && onPanel( member->getPos(), { -2, 17, 4 }, 35.f ) )
+          member->takeDamage( static_cast< uint32_t >( lit * 30 ) );
+  }
+
+  void Dungeon::updateAiatar( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Aiatar" );
+    auto boss = fight->getBNpc( 3977791 );
+    const bool active = boss && boss->isAlive() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    while( !m_toxicPools.empty() && ( !active || now >= m_toxicPools.front().expires ) )
+    {
+      m_instance.removeActor( m_toxicPools.front().actor );
+      m_toxicPools.pop_front();
+    }
+    if( !active )
+    {
+      m_vomit.reset();
+      m_toxicPulse = 0;
+      return;
+    }
+    auto cast = boss->getCurrentAction();
+    if( m_vomit && cast != m_vomit && !m_vomit->isInterrupted() && !m_vomit->getCastTimeRest() )
+    {
+      auto victim = boss->lookupTargetById( m_vomit->getTargetId() );
+      if( victim && victim->isPlayer() && victim->getTerritoryId() == m_instance.getGuId() )
+      {
+        auto pool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), 563, 45, 196,
+                                                           6.f, boss, victim->getPos() );
+        m_instance.pushActor( pool );
+        m_toxicPools.push_back( { pool, now + 45000 } );
+      }
+    }
+    m_vomit = cast && cast->getId() == 563 ? cast : nullptr;
+    if( m_toxicPools.empty() || now < m_toxicPulse )
+      return;
+    m_toxicPulse = now + 3000;
+    auto inside = [&]( const auto& actor ) {
+      return std::any_of( m_toxicPools.begin(), m_toxicPools.end(), [&]( const auto& pool ) {
+        return onPanel( actor->getPos(), pool.actor->getPos(), 6.f );
+      } );
+    };
+    if( inside( boss ) )
+      boss->heal( boss->getMaxHp() / 50 );
+    for( const auto& target : dungeonParty( m_instance ) )
+    {
+      auto player = target->getAsPlayer();
+      if( !player || !player->isAlive() || !inside( player ) || player->hasStatusEffect( 18 ) )
+        continue;
+      auto poison = StatusEffect::make_StatusEffect( 18, boss, player, 6500, 3000 );
+      poison->registerTickEffect( Common::ParamModifier::TickDamage, 45 );
+      player->addStatusEffect( poison );
+    }
   }
 
   void Dungeon::updateGraffias( uint64_t now )
@@ -364,13 +620,7 @@ namespace Sapphire::World
     }
     if( m_poisonPool )
     {
-      std::set< Entity::GameObjectPtr > targets;
-      for( const auto& [ id, player ] : m_instance.getPlayers() )
-      {
-        targets.insert( player );
-        OfflineParty::addActionTargets( *player, targets, false, false );
-      }
-      for( const auto& target : targets )
+      for( const auto& target : dungeonParty( m_instance ) )
       {
         auto player = target->getAsPlayer();
         if( !player || !player->isAlive() || player->getTerritoryId() != m_instance.getGuId() ||
@@ -758,19 +1008,192 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::updateBlueFlames()
+  {
+    auto fight = m_instance.getEncounter( "Buso" );
+    auto boss = fight->getBNpc( 4102193 );
+    if( !boss )
+      return;
+    if( m_busoId != boss->getId() )
+    {
+      // Rebuild the three original fires only when a new attempt starts.
+      if( m_busoId )
+        for( size_t i = 0; i < BlueFlames.size(); ++i )
+          m_instance.getEObjByName( BlueFlames[ i ] )->setHidden( i >= 3 );
+      m_busoId = boss->getId();
+      m_fallenHounds.clear();
+    }
+    constexpr std::array< uint32_t, 3 > hounds{ 4102196, 71001001, 71001002 };
+    for( size_t i = 0; i < hounds.size(); ++i )
+    {
+      auto hound = fight->getBNpc( hounds[ i ] );
+      if( hound && !hound->isAlive() && m_fallenHounds.insert( hound->getId() ).second )
+      {
+        auto fire = m_instance.getEObjByName( BlueFlames[ 3 + i ] );
+        fire->setPos( hound->getPos(), true, false );
+        fire->setHidden( false );
+      }
+    }
+    const bool lit = std::any_of( BlueFlames.begin(), BlueFlames.end(), [&]( auto name ) {
+      return !m_instance.getEObjByName( name )->getPermissionInvisibility();
+    } );
+    if( boss->isAlive() && lit && !boss->hasStatusEffect( DamageUp ) )
+    {
+      const std::vector< Action::StatusModifier > modifiers{ { Common::ParamModifier::DamageDealtPercent, 30 } };
+      boss->addStatusEffect( StatusEffect::make_StatusEffect( DamageUp, boss, boss, 0, modifiers, 0, 3000 ) );
+    }
+    else if( !lit && boss->hasStatusEffect( DamageUp ) )
+      boss->removeSingleStatusEffectById( DamageUp );
+  }
+
+  void Dungeon::updateBubbles( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "ToxicTamlyn" );
+    auto boss = fight->getBNpc( 4098729 );
+    if( !boss || !boss->isAlive() || fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    {
+      m_bubbleTimers.clear();
+      return;
+    }
+    for( auto layout : { 4098752, 4098758, 71000902, 71000903, 71000904 } )
+    {
+      auto bubble = fight->getBNpc( layout );
+      if( !bubble || !bubble->isAlive() )
+        continue;
+      const bool acid = layout == 4098758;
+      auto timer = m_bubbleTimers.emplace( layout, now + ( acid ? 6000 : 12000 ) ).first;
+      if( now < timer->second )
+        continue;
+      auto pos = bubble->getPos();
+      fight->removeBNpc( layout );
+      m_instance.removeActor( bubble );
+      if( acid )
+      {
+        for( const auto& target : dungeonParty( m_instance ) )
+        {
+          auto member = target->getAsPlayer();
+          if( !member || !member->isAlive() || !onPanel( member->getPos(), pos, 5.f ) )
+            continue;
+          member->takeDamage( 90 );
+          if( member->isAlive() && !member->hasStatusEffect( 18 ) )
+          {
+            auto poison = StatusEffect::make_StatusEffect( 18, boss, member, 9000, 3000 );
+            poison->registerTickEffect( Common::ParamModifier::TickDamage, 30 );
+            member->addStatusEffect( poison );
+          }
+        }
+      }
+      else
+      {
+        for( auto jam : { 4098739, 71000901 } )
+        {
+          auto active = fight->getBNpc( jam );
+          if( active && active->isAlive() )
+            continue;
+          fight->spawnParticipant( jam, 0, 0, 0, &pos, 0.f, boss->hateListGetHighest() );
+          break;
+        }
+      }
+    }
+  }
+
+  void Dungeon::updateTerminals( uint64_t now )
+  {
+    if( m_step >= m_steps.size() || m_instance.getState() != InstanceContentState::DutyInProgress )
+      return;
+    for( const auto& name : m_steps[ m_step ].objects )
+    {
+      if( name.find( "Magitekterminal" ) != 0 || !isCurrentObjective( name ) )
+        continue;
+      auto terminal = m_instance.getEObjByName( name );
+      bool occupied = false;
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+      {
+        if( !player || !player->isAlive() || !m_instance.isPlayerBound( id ) ||
+            Common::Util::distance( player->getPos(), terminal->getPos() ) > 3.5f )
+          continue;
+        occupied = true;
+        auto [ it, started ] = m_terminalSince.emplace( name, now );
+        if( started )
+          terminal->setState( 12 );
+        if( now >= it->second + 4000 )
+        {
+          interact( *player, *terminal );
+          return; // A completed set can change the active step.
+        }
+        break;
+      }
+      if( !occupied && m_terminalSince.erase( name ) )
+        terminal->setState( 3 );
+    }
+  }
+
   void Dungeon::updateObjectives( const std::string& key, uint64_t now )
   {
     const auto content = m_instance.getInstanceContentId();
+    if( content == 13 && key == "AllSeeingEye" )
+    {
+      auto fight = m_instance.getEncounter( key );
+      auto eye = fight->getBNpc( 70001301 );
+      if( eye && eye->isAlive() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE )
+      {
+        // The tank brings the Eye into the light. Use the same positions
+        // for its damage gate and the party's movement instruction.
+        const char* lights[] = { "sgvf_r1r1_b0173_4", "sgvf_r1r1_b0173_3", "sgvf_r1r1_b0173_5" };
+        const int phase = eye->getHpPercent() > 66 ? 0 : eye->getHpPercent() > 33 ? 1 : 2;
+        for( int i = 0; i < 3; ++i )
+        {
+          auto light = m_instance.getEObjByName( lights[ i ] );
+          if( ( light->getPermissionInvisibility() == 0 ) != ( i == phase ) )
+            light->setHidden( i != phase );
+          if( i == phase )
+            m_partyDestination = light->getPos();
+        }
+        const bool lit = Common::Util::distance( eye->getPos(), *m_partyDestination ) < 10.f;
+        eye->setInvincibilityType( lit ? Common::InvincibilityNone : Common::InvincibilityIgnoreDamage );
+      }
+      else
+        m_partyDestination.reset();
+    }
+    if( content == 20003 && key == "Garuda" )
+    {
+      auto boss = m_instance.getEncounter( key )->getBNpc( 4246177 );
+      const bool gone = boss && boss->getHpPercent() <= 50;
+      for( int i = 0; i < 4; ++i )
+      {
+        auto rock = m_instance.getEObjByName( i ? "sgbg_r1fa_a_rockcol_" + std::to_string( i ) : "sgbg_r1fa_a_rockcol" );
+        if( ( rock->getPermissionInvisibility() != 0 ) != gone )
+          rock->setHidden( gone );
+      }
+    }
     if( content == 3 && key == "Gyges" )
       updateGyges( now );
+    if( content == 6 && key == "Sentry" )
+    {
+      auto fight = m_instance.getEncounter( key );
+      auto sentry = fight->getBNpc( 3633689 );
+      if( sentry && sentry->isAlive() && sentry->getHpPercent() <= 50 && fight->getStatus() == Encounter::EncounterStatus::ACTIVE )
+      {
+        fight->setStatus( Encounter::EncounterStatus::SUCCESS );
+        fight->removeBNpcs( true );
+      }
+    }
     if( content == 9 )
       updateQarn( key, now );
+    if( content == 10013 )
+      updateCamio( now );
+    if( content == 10014 )
+      updateGiants();
     if( content == 10005 )
       updateBattrap( now );
     if( content == 10006 )
       updateRedbellies( now );
     if( content == 10008 )
       updateGoblinBombs( key, now );
+    if( content == 10009 )
+      updateBubbles( now );
+    if( content == 10010 )
+      updateBlueFlames();
     if( content == 10004 && key == "GilTurtle" )
     {
       auto fight = m_instance.getEncounter( key );

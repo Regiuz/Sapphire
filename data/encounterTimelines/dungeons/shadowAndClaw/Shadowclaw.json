@@ -1,0 +1,176 @@
+{
+  "version": 31,
+  "key": "Shadowclaw",
+  "name": "Shadowclaw",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      540,
+      235,
+      308
+    ],
+    "radius": 45,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4253666",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 4253666,
+      "hp": 9200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4253686",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4253686,
+      "hp": 1200,
+      "flags": [
+        "NoRoam",
+        "Invincible",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4253689",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4253689,
+      "hp": 780,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Npc4253690",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4253690,
+      "hp": 730,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [
+    {
+      "nameId": 1614,
+      "actionId": 648,
+      "initialDelayMs": 2900,
+      "cooldownMs": 8800,
+      "range": 8,
+      "fallbackPotency": 140,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1614,
+      "actionId": 647,
+      "initialDelayMs": 7500,
+      "cooldownMs": 12000,
+      "range": 24,
+      "fallbackPotency": 125,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1615,
+      "actionId": 707,
+      "initialDelayMs": 5000,
+      "cooldownMs": 8500,
+      "range": 9,
+      "fallbackPotency": 180,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1616,
+      "actionId": 705,
+      "initialDelayMs": 2900,
+      "cooldownMs": 10500,
+      "range": 9,
+      "fallbackPotency": 125,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1617,
+      "actionId": 855,
+      "initialDelayMs": 1300,
+      "cooldownMs": 8100,
+      "range": 25,
+      "fallbackPotency": 130,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "source": 4253666,
+      "hpMax": 75,
+      "actors": [
+        4253686
+      ]
+    },
+    {
+      "source": 4253666,
+      "hpMax": 50,
+      "actors": [
+        4253689
+      ]
+    },
+    {
+      "source": 4253666,
+      "hpMax": 25,
+      "actors": [
+        4253690
+      ]
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

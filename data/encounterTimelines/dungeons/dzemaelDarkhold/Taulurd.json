@@ -1,0 +1,148 @@
+{
+  "version": 31,
+  "key": "Taulurd",
+  "name": "Taulurd",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -99,
+      -29,
+      -33
+    ],
+    "radius": 25,
+    "height": 25
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": [
+      "EntryWall"
+    ],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc70001302",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 70001302,
+      "hp": 22500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc70001304",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70001304,
+      "hp": 1450,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc70001305",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70001305,
+      "hp": 1450,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [
+    {
+      "id": 80,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118_1"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1415,
+      "actionId": 618,
+      "initialDelayMs": 3000,
+      "cooldownMs": 8900,
+      "range": 7,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1415,
+      "actionId": 613,
+      "initialDelayMs": 6900,
+      "cooldownMs": 12300,
+      "range": 6,
+      "fallbackPotency": 185,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1499,
+      "actionId": 955,
+      "initialDelayMs": 2400,
+      "cooldownMs": 8300,
+      "range": 45,
+      "fallbackPotency": 95,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "source": 70001302,
+      "hpMax": 80,
+      "actors": [
+        70001304
+      ]
+    },
+    {
+      "source": 70001302,
+      "hpMax": 50,
+      "actors": [
+        70001305
+      ]
+    }
+  ],
+  "selectors": [],
+  "mechanics": {}
+}

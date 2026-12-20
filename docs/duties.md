@@ -36,7 +36,7 @@ The server tests exercise route progression with simulated kills, object events,
 
 ## Early guildhests
 
-The three regional versions of Simply the Hest (65594–65596) open 10001. Each clear through 10007 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
+The three regional versions of Simply the Hest (65594–65596) open 10001. Each clear through 10013 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
 
 | Instance | Objective |
 | --- | --- |
@@ -48,6 +48,12 @@ The three regional versions of Simply the Hest (65594–65596) open 10001. Each 
 | 10006 | Separate the [Redbelly patrols](https://ffxiv.consolegameswiki.com/wiki/Stinging_Back) before attacking Swarmpoint. He calls surviving enemies and summons reinforcements. Interrupt staff-wielding Chanters to prevent heals. |
 | 10007 | [All's Well that Ends in the Well](https://ffxiv.consolegameswiki.com/wiki/All%27s_Well_that_Ends_in_the_Well) uses the four linked packs in go007. Briaxio calls five reinforcements as HP falls. Defeating Briaxio ends the fight even if the creatures survive. Watch for Silence, Pacification and Paralysis. |
 | 10008 | [Flicking Sticks and Taking Names](https://ffxiv.consolegameswiki.com/wiki/Flicking_Sticks_and_Taking_Names) uses the go008 path, three breakable barricades and fixed bomb positions. Defeat each group to advance. Stikflix increases the number of simultaneous circles as HP falls and throws one larger bomb at low HP. |
+| 10009 | [More than a Feeler](https://ffxiv.consolegameswiki.com/wiki/More_than_a_Feeler) ends on Toxic Tamlyn's defeat. Destroy stale bubbles before they hatch into Rotten Jams. Acid bubbles burst on a timer in place of terrain collision. |
+| 10010 | [Annoy the Void](https://ffxiv.consolegameswiki.com/wiki/Annoy_the_Void) starts with three blue flames. Each dead hound leaves another at its position. Extinguish every flame to remove Buso's single Damage Up effect. Defeat Buso and the hounds to finish. |
+| 10011 | [Shadow and Claw](https://ffxiv.consolegameswiki.com/wiki/Shadow_and_Claw) brings in an invulnerable eye and reinforcements as Shadowclaw loses health. |
+| 10012 | [Long Live the Queen](https://ffxiv.consolegameswiki.com/wiki/Long_Live_the_Queen) has two opening groups and two waves during the last fight. Watch for Self-destruct. |
+| 10013 | [Ward Up](https://ffxiv.consolegameswiki.com/wiki/Ward_Up) gives the party 25 seconds from the first Camio death to bring down all five before they revive. Also defeat the gargoyle. |
+| 10014 | [Solemn Trinity](https://ffxiv.consolegameswiki.com/wiki/Solemn_Trinity) sends four waves against the relics. Pull the enemies away from them. |
 
 Neither level 25 fight appears in the supplied captures. The client layouts supply levels, linked groups and positions. The route order, debuff actions, reinforcement order, bomb selection and combat tuning are approximations. Check the bomb warnings, barricade targeting, companion movement and first-clear rewards in the client.
 
@@ -103,9 +109,34 @@ The recruitment, Sylph, Laurentius, Little Ala Mhigo and boulder encounters use 
 | Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine, candles, handmaidens and sentry |
 | Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Tempest Biast, Hellbender, Queer Bubble and Aiatar |
 | The Navel | 20002 | navel | Landslide, Geocrush, heart deadline, Earthen Fury and gaol rescue |
+| The Sunken Temple of Qarn | 9 | theSunkenTempleofQarn | Doom, bees, Soulstone, seals, scales and Adjudicator |
+| Cutter's Cry | 12 | cuttersCry | Shifting sands, Princess, Giant Tunnel Worm and Chimera |
+| The Stone Vigil | 11 | stoneVigil | Chudo-Yudo, Koshchei, Bertha cannons and Isgebind |
+| Dzemael Darkhold | 13 | dzemaelDarkhold | Terminals, All-seeing Eye, Taulurd and Batraal |
+| The Howling Eye | 20003 | howlingEye | Monolith cover, Razor Plumes, Aerial Blast and Eye of the Storm |
 
-These are initial encounter routes. Boss health and action timing are estimates. Titan uses estimated 25 and 20 yalm server boundaries after Geocrush. The client floor animation, fall presentation and exact phase timings need verification. The heart and tail use the normal-mode BNpcParts references from 3.3 (246 to parts row 3 to base 1507, 259 to row 1 to base 266). They use separate targetable actors and do not animate as attached model parts. The gaol and bubble select a living non-primary target on the enmity list. With no eligible target the object spawns without trapping anyone. Tests force defeats, exercise objective order, reset encounters and check completion. A client run is still needed to check door collision, pacing, cutscenes and the full quest sequence.
+### Company of Heroes through Garuda
 
+Lord of Crags opens the Navel at sequence 2. Compare the [first jump](https://www.youtube.com/watch?v=j0P3W9h02zE&t=117s) and [second landing and heart](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=166s). The server uses 80% and 50% HP thresholds and estimates the remaining radii at 25 and 20 yalms. Move away from the center for Geocrush but stay inside the new edge. The heart has a 60-second deadline. Break a gaol before Granite Sepulchre finishes its 15-second cast. The current penalty is 75% of the prisoner's maximum HP. Look for [Earthen Fury and Weight of the Land](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=209s) after the heart. See the [normal trial guide](https://www.thonky.com/final-fantasy-xiv/duties/the-navel) for the phase order.
+
+The heart and Graffias's tail use separate targetable actors based on the 3.3 BNpcParts rows. The client floor animation, attached model parts, knockback and fall presentation still need in-game verification. The party simulations use a Lancer with a Gladiator, Archer and Conjurer. They skip corridor travel. The simulated Lancer switches to the heart and gaols. Companion movement and skill selection run through the normal party AI.
+
+In [Qarn](https://www.youtube.com/watch?v=q4GS1N9pMcI), step on the lit panel for Doom and interrupt Final Sting. Check the [Guardian and Adjudicator fights](https://www.youtube.com/watch?v=DKbGEtRC99k) for Soulstone respawns, heads on panels and Verge attacks. The route tests cover both choices at the scales. In [Cutter's Cry](https://www.icy-veins.com/ffxiv/cutters-cry-dungeon-guide), each sand passage remains usable after the first traveler. Move out for Ram's Voice and into the center for Dragon's Voice.
+
+In the Eyes of Gods and Men, The Heretic among Us and History Repeating use simplified solo waves. Failure keeps the entry sequence. In Pursuit of the Past opens the Stone Vigil at sequence 3. The [cannons](https://www.justpushstart.com/blog/2013/09/09/final-fantasy-xiv-guide-stone-vigil-overview/2/) each target one window. Lady of the Vortex opens the Howling Eye at sequence 2. The return scenes run in Gridania (132) and Ul'dah (130), respectively.
+
+Fort of Fear and Shadows Uncast provide independent paths to [Dzemael](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold). The client layout lacks stationary boss spawns, so the encounter uses local layout IDs 70001301–70001305 and the 3.3 model rows. Stay on a terminal for four seconds. Bring the Eye into the active light and break Batraal's crystals. [Garuda](https://ffxiv.guide/arr/garuda) uses four fixed cover positions until the transition at half health.
+
+Health, damage and timings are estimates. The worm's underground movement, Isgebind's flight path, the Eye's corridor patrol and individual pillar damage are still simplified. Cutter's Cry, Stone Vigil and Dzemael use the four boss coffer locations from each 3.3 zone with estimated equal-weight gear pools. Side coffers and exact retail drops still need confirmation.
+
+
+### Haukke Manor and Brayflox's Longstop
+
+The Manor Gate in Skeletons in Her Closet unlocks Haukke. Check that the return scene plays in the Central Shroud after victory. Inside, spend a tiny key per locked side door. The Claviger drops the green key. The last of the [Steward and Jester](https://www.youtube.com/watch?v=n8KhwmjBKII&t=146s) drops the parchment for the [stair barrier](https://www.youtube.com/watch?v=o7Twv-hKEtI&t=842s). The Sentry retreats at half health. In the [final room](https://www.youtube.com/watch?v=n8KhwmjBKII&t=219s), extinguish the lamps, avoid the candles and kill the handmaidens and sentry. The [Manor guide](https://ffxiv.guide/arr/haukke-manor) informed the phase thresholds. Check that a wipe clears all four lamps.
+
+The Things We Do for Cheese unlocks Brayflox. Check the [Frontblock seal](https://www.youtube.com/watch?v=80GF2SCqYcQ&t=157s), break the bubble and watch for [Aiatar joining Hellbender](https://www.youtube.com/watch?v=nk0bvXIbBt4&t=865s). Use the two Longstop gates before the final pull. Move Aiatar off the [poison pools](https://www.youtube.com/watch?v=nk0bvXIbBt4&t=1159s) to [stop the healing](https://forum.square-enix.com/ffxiv/threads/76821). Check that pools disappear on reset and victory.
+
+The party tests stage the group together at each boss, skipping corridor travel. They use a Lancer, Gladiator, Archer and Conjurer at levels 28 and 32. Health, damage, timers and pool sizes are estimates. Check navigation, object targeting and animations with the client.
 
 ### Little Solace to Toto-Rak
 

@@ -98,7 +98,7 @@ private:
 
   void Scene00000Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )// accept quest
+    if( quest.getSeq() == Seq0 && result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )
     {
       Scene00001( quest, player );
     }
@@ -113,7 +113,8 @@ private:
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setSeq( Seq1 );
+    if( quest.getSeq() == Seq0 && result.errorCode == Common::EVENT_SCENE_SUCCESS )
+      quest.setSeq( Seq1 );
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -175,10 +176,8 @@ private:
   void Scene00006Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
 
-    if( result.getResult( 0 ) == 1 )
-    {
-        player.finishQuest( getId() );
-    }
+    if( quest.getSeq() == SeqFinish && result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 )
+      player.finishQuest( getId() );
   }
 };
 

@@ -72,6 +72,8 @@ namespace Sapphire::ScriptAPI
       uint8_t bit{ 0 };
       Counter counter{ Counter::AL };
       std::optional< Counter > pickup;
+      std::vector< Counter > markers;
+      bool lastEnemySeparate{ false };
       std::optional< Counter > consumed;
       std::optional< uint16_t > visibleScene;
       uint8_t required{ 1 };
@@ -129,6 +131,19 @@ namespace Sapphire::ScriptAPI
       {
         firstEnemyBit = offset;
         enemies = layouts;
+        return *this;
+      }
+
+      // Some ARR journals use a distinct nibble per site as well as a shared total.
+      Objective& mark( Counter variable )
+      {
+        markers.push_back( variable );
+        return *this;
+      }
+
+      Objective& finalWave()
+      {
+        lastEnemySeparate = true;
         return *this;
       }
 
@@ -373,6 +388,8 @@ namespace Sapphire::ScriptAPI
           {
             if( objective.countEachDefeat )
               set( quest, objective.counter, value( quest, objective.counter ) + 1 );
+            if( objective.lastEnemySeparate && i + 1 == layouts.size() )
+              spawnRemaining( quest, player, objective );
             return;
           }
         }
@@ -420,6 +437,8 @@ namespace Sapphire::ScriptAPI
     static bool available( World::Quest& quest, const Objective& objective )
     {
       return quest.getSeq() == objective.sequence && ( !objective.bit || !quest.getBitFlag8( objective.bit ) ) &&
+             std::none_of( objective.markers.begin(), objective.markers.end(),
+                           [&]( Counter marker ) { return value( quest, marker ); } ) &&
              ( objective.transit || objective.wait || !objective.sequence || objective.sequence == SeqFinish ||
                value( quest, objective.counter ) < objective.required );
     }
@@ -536,6 +555,8 @@ namespace Sapphire::ScriptAPI
       bool remaining = false;
       for( size_t i = 0; i < objective.enemies.size(); ++i )
       {
+        if( remaining && objective.lastEnemySeparate && i + 1 == objective.enemies.size() )
+          break;
         if( !defeated( quest, objective.firstEnemyBit + i ) )
         {
           spawnEnemy( player, objective.enemies[ i ], objective.requiresItem );
@@ -636,6 +657,8 @@ namespace Sapphire::ScriptAPI
     {
       if( objective.bit )
         quest.setBitFlag8( objective.bit, true );
+      for( auto marker : objective.markers )
+        set( quest, marker, 1 );
 
       if( objective.sequence && !objective.alternative )
       {

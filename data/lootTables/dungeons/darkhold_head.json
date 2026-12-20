@@ -1,0 +1,18 @@
+{
+  "lootTable": "darkhold_head",
+  "pools": [
+    {
+      "name": "Equipment",
+      "enabled": true,
+      "duplicates": false,
+      "pick": { "min": 1, "max": 1 },
+      "items": [
+        { "id": 2887, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2896, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2906, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2919, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } },
+        { "id": 2856, "weight": 1, "isHq": false, "quantity": { "min": 1, "max": 1 } }
+      ]
+    }
+  ]
+}
