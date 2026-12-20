@@ -32,7 +32,7 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     "Aetheryte, HowTo, Minions, Mounts, Orchestrion, EquippedMannequin, ConfigFlags, "
                     "QuestCompleteFlags, OpeningSequence, QuestTracking, GrandCompany, "
                     "GrandCompanyRank, Discovery, GMRank, EquipDisplayFlags, Unlocks, CFPenaltyUntil, "
-                    "Pose, DutyUnlocks, DutyClears, ChocoboTaxiStands, LeveJournal, LeveHistory, LeveRefresh, LeveAllowances "
+                    "Pose, DutyUnlocks, DutyClears, ChocoboTaxiStands, LeveJournal, LeveHistory, LeveRefresh, LeveAllowances, BuddyName "
                     "FROM charainfo WHERE CharacterId = ?;",
                     CONNECTION_SYNC );
 
@@ -49,7 +49,7 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     "EquippedMannequin = ?, ConfigFlags = ?, QuestCompleteFlags = ?, OpeningSequence = ?, "
                     "QuestTracking = ?, GrandCompany = ?, GrandCompanyRank = ?, Discovery = ?, GMRank = ?, EquipDisplayFlags = ?, Unlocks = ?, "
                     "CFPenaltyUntil = ?, Pose = ?, DutyUnlocks = ?, DutyClears = ?, ChocoboTaxiStands = ?, "
-                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ? WHERE CharacterId = ?;",
+                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ?, BuddyName = ? WHERE CharacterId = ?;",
                     CONNECTION_ASYNC );
 
 

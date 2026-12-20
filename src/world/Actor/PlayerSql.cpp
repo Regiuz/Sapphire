@@ -136,6 +136,7 @@ bool Player::loadFromDb( uint64_t characterId )
   auto aetheryte = res->getBlobVector( "Aetheryte" );
   memcpy( reinterpret_cast< char* >( m_aetheryte.data() ), aetheryte.data(), aetheryte.size() );
 
+  m_buddyName = res->getString( "BuddyName" );
   const auto stands = res->getBlobVector( "ChocoboTaxiStands" );
   if( stands.size() == m_chocoboTaxiStands.size() )
     std::copy( stands.begin(), stands.end(), m_chocoboTaxiStands.begin() );
@@ -443,7 +444,7 @@ void Player::updateDbChara() const
   "EquippedMannequin 44, ConfigFlags 45, QuestCompleteFlags 46, OpeningSequence 47, "
   "QuestTracking 48, GrandCompany 49, GrandCompanyRank 50, Discovery 51, GMRank 52, Unlocks 53, "
   "CFPenaltyUntil 54, Pose 55, DutyUnlocks 56, DutyClears 57, ChocoboTaxiStands 58, "
-  "LeveJournal 59, LeveHistory 60, LeveRefresh 61, LeveAllowances 62"*/
+  "LeveJournal 59, LeveHistory 60, LeveRefresh 61, LeveAllowances 62, BuddyName 63"*/
 
   auto stmt = db.getPreparedStatement( Db::CHARA_UP );
 
@@ -563,7 +564,8 @@ void Player::updateDbChara() const
   stmt->setBinary( 60, std::vector< uint8_t >( m_leveJournal.completed.begin(), m_leveJournal.completed.end() ) );
   stmt->setUInt( 61, m_leveJournal.lastRefresh );
   stmt->setUInt( 62, m_leveJournal.allowances );
-  stmt->setUInt64( 63, m_characterId );
+  stmt->setString( 63, m_buddyName );
+  stmt->setUInt64( 64, m_characterId );
 
   db.execute( stmt );
 }

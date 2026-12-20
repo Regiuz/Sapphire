@@ -48,6 +48,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       memcpy( m_data.Aetheryte, player.getAetheryteArray().data(), sizeof( m_data.Aetheryte ) );
       memcpy( m_data.ChocoboTaxiStand, player.getChocoboTaxiStands().data(), sizeof( m_data.ChocoboTaxiStand ) );
+      const auto& buddyName = player.getBuddyName();
+      const auto length = buddyName.copy( m_data.BuddyName, sizeof( m_data.BuddyName ) - 1 );
+      m_data.BuddyName[ length ] = '\0';
 
       // Set the class levels and exp.
       for( uint8_t i = 0; i < Common::ARRSIZE_CLASSJOB; ++i )

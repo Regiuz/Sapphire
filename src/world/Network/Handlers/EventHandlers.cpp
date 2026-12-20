@@ -434,35 +434,28 @@ void Sapphire::Network::GameConnection::yieldEventString( const Packets::FFXIVAR
                                                           Entity::Player& player )
 {
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
-
-  std::string inString;
-
-  uint16_t type = *( ( uint16_t * ) ( &inPacket.data[ 2 ] ) );
-  switch( type )
+  FFXIVARR_IPC_HEADER header{};
+  if( inPacket.data.size() < sizeof( header ) + sizeof( FFXIVIpcYieldEventSceneStringHeader ) )
+    return;
+  std::memcpy( &header, inPacket.data.data(), sizeof( header ) );
+  // A full-width field (e.g. an eight-byte chocobo name) need not have a terminator.
+  auto dispatch = [&]( const auto& data ) {
+    const auto end = std::find( std::begin( data.result ), std::end( data.result ), '\0' );
+    eventMgr.handleYieldStringEventScene( player, data.handlerId, data.sceneId, data.yieldId,
+                                          std::string( data.result, end ) );
+  };
+  switch( header.type )
   {
     case Packets::WorldPackets::Client::ClientZoneIpcType::YieldEventSceneString8:
-    {
-      const auto packet = ZoneChannelPacket< FFXIVIpcYieldEventSceneString8 >( inPacket );
-      inString = std::string( packet.data().result );
+      dispatch( ZoneChannelPacket< FFXIVIpcYieldEventSceneString8 >( inPacket ).data() );
       break;
-    }
     case Packets::WorldPackets::Client::ClientZoneIpcType::YieldEventSceneString16:
-    {
-      const auto packet = ZoneChannelPacket< FFXIVIpcYieldEventSceneString16 >( inPacket );
-      inString = std::string( packet.data().result );
+      dispatch( ZoneChannelPacket< FFXIVIpcYieldEventSceneString16 >( inPacket ).data() );
       break;
-    }
     case Packets::WorldPackets::Client::ClientZoneIpcType::YieldEventSceneString32:
-    {
-      const auto packet = ZoneChannelPacket< FFXIVIpcYieldEventSceneString32 >( inPacket );
-      inString = std::string( packet.data().result );
+      dispatch( ZoneChannelPacket< FFXIVIpcYieldEventSceneString32 >( inPacket ).data() );
       break;
-    }
   }
-
-  const auto packet = ZoneChannelPacket< FFXIVIpcYieldEventSceneString8 >( inPacket );
-  auto& data = packet.data();
-  eventMgr.handleYieldStringEventScene( player, data.handlerId, data.sceneId, data.yieldId, inString );
 }
 
 void Sapphire::Network::GameConnection::yieldEventSceneIntAndString( const Packets::FFXIVARR_PACKET_RAW& inPacket,

@@ -1233,10 +1233,11 @@ bool Player::collectHandInItems( std::vector< uint32_t > itemIds )
   if( foundItems.size() != itemIds.size() )
     return false;
 
-  // remove items
-  for( auto item : foundItems )
+  // HandIn is temporary, so removing its slot alone leaves the traded item live in the database.
+  for( auto slot : foundItems )
   {
-    container->removeItem( item );
+    deleteItemDb( container->getItem( slot ) );
+    container->removeItem( slot, false );
   }
 
   return true;

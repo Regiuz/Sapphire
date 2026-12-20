@@ -4,6 +4,7 @@
 #include <Actor/BNpc.h>
 #include <ContentFinder/DutyProgress.h>
 #include <Exd/ExdData.h>
+#include <Manager/ItemMgr.h>
 #include <Manager/PlayerMgr.h>
 #include <Notifications/PlayerEvents.h>
 #include <Database/DatabaseDef.h>
@@ -11,9 +12,13 @@
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
 #include <Manager/ShopMgr.h>
+#include <Network/GameConnection.h>
+#include <Network/Hive.h>
+#include <Network/PacketDef/Zone/ClientZoneDef.h>
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/PacketWrappers/EventPlayPacket.h>
 #include <Network/PacketWrappers/ItemChangePackets.h>
+#include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <Territory/Territory.h>
@@ -306,6 +311,128 @@ namespace Sapphire::World::Tests
     return player.isQuestCompleted( 67099 ) && !player.getEventCount();
   }
 
+  static bool testChocoboIssuances( Sapphire::Territory& zone )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    struct Route
+    {
+      uint32_t id, keeper, chocobo;
+      uint8_t company;
+    };
+    const Route routes[] = { { 66236, 1141052, 4165417, 2 }, { 66237, 4054927, 4165581, 1 },
+                             { 66238, 3643138, 4165549, 3 } };
+    for( const auto& [ id, keeper, chocobo, company ] : routes )
+    {
+      auto player = Entity::make_Player();
+      player->setId( 0x10000001 );
+      player->setTerritoryId( zone.getGuId() );
+      player->setTerritoryTypeId( zone.getTerritoryTypeId() );
+      player->initInventory();
+      player->setClassJob( Common::ClassJob::Lancer );
+      player->setLevel( 20 );
+      player->setGrandCompany( company );
+      auto& quest = player->getQuestByIndex( 1 );
+      quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+      auto issuance = player->addItem( 6016u + company );
+      if( !issuance )
+        return false;
+      player->moveItem( Common::Bag0, 0, Common::Bag1, 2 );
+      auto talk = [&]( uint32_t actor, uint16_t scene ) {
+        const auto target = 0x100000000ull + actor;
+        events.eventStart( *player, target, id, Event::EventHandler::Talk, 0, 0 );
+        return scripts.onTalk( *player, target, id ) && player->getEvent( id ) &&
+               player->getEvent( id )->acceptsReturn( scene );
+      };
+      // Another company's issuance must not cause the right one to be taken from a bag.
+      auto wrong = player->addItem( company == 2 ? 6017 : 6018 );
+      if( !wrong || !talk( keeper, 1 ) )
+        return false;
+      player->moveItem( Common::Bag0, 0, Common::HandIn, 0 );
+      events.handleReturnEventScene( *player, id, 1, 0, 1, { 1 } );
+      if( quest.getSeq() != 1 || player->getEventCount() || player->getItemAt( Common::HandIn, 0 ) != wrong ||
+          player->getItemAt( Common::Bag1, 2 ) != issuance )
+        return false;
+      player->moveItem( Common::HandIn, 0, Common::Bag0, 0 );
+
+      if( !talk( keeper, 1 ) )
+        return false;
+      player->moveItem( Common::Bag1, 2, Common::HandIn, 0 );
+      events.handleReturnEventScene( *player, id, 1, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( quest.getSeq() != 1 || player->getEventCount() || player->getItemAt( Common::HandIn, 0 ) != issuance )
+        return false;
+      player->moveItem( Common::HandIn, 0, Common::Bag1, 2 );
+
+      if( !talk( keeper, 1 ) )
+        return false;
+      player->moveItem( Common::Bag1, 2, Common::HandIn, 0 );
+      // The client sends one result in a two-slot packet. Ignore the unused second word.
+      events.handleReturnEventScene( *player, id, 1, 0, 1, { 1, UINT32_MAX } );
+      auto event = player->getEvent( id );
+      if( quest.getSeq() != 2 || !event || !event->acceptsReturn( 2 ) || player->getItemAt( Common::HandIn, 0 ) ||
+          Common::Service< Manager::ItemMgr >::ref().loadItem( issuance->getUId() ) )
+      {
+        Logger::error( "Chocobo issuance failed for quest {}, sequence {}", id, quest.getSeq() );
+        return false;
+      }
+      // A repeated hand-in response must not close the cutscene.
+      events.handleReturnEventScene( *player, id, 1, 0, 1, { 1 } );
+      if( player->getEvent( id ) != event || !event->acceptsReturn( 2 ) || player->getItemAt( Common::Bag0, 0 ) != wrong )
+        return false;
+      events.handleReturnEventScene( *player, id, 2, 0, 0, {} );
+      // The client checks both fields before it allows talking to the quest chocobo.
+      auto canName = [&]() {
+        return quest.getSeq() == 2 && !quest.getUI8AL() && !quest.getBitFlag8( 1 ) && !player->getEventCount();
+      };
+      if( !canName() || !talk( keeper, 5 ) )
+        return false;
+      events.handleReturnEventScene( *player, id, 5, 0, 0, {} );
+      if( !canName() || !talk( chocobo, 4 ) )
+        return false;
+      auto naming = player->getEvent( id );
+      const auto& request = naming->getSceneStringYieldCallback();
+      if( !request || request( *player, 231, "" ) != std::vector< uint32_t >{ 0 } ||
+          request( *player, 231, std::string( 21, 'A' ) ) != std::vector< uint32_t >{ 0 } ||
+          request( *player, 231, "Cancelled" ) != std::vector< uint32_t >{ 1 } )
+        return false;
+      events.handleReturnEventScene( *player, id, 4, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( request || !canName() || !player->getBuddyName().empty() || player->hasMount( 1 ) || !talk( chocobo, 4 ) )
+        return false;
+      events.handleYieldStringEventScene( *player, id, 5, 231, "Stale" );
+      events.handleYieldStringEventScene( *player, id, 4, 230, "Wrong" );
+      events.handleReturnEventScene( *player, id, 4, 0, 0, {} );
+      if( !canName() || !player->getBuddyName().empty() || !talk( chocobo, 4 ) )
+        return false;
+
+      // The client waits for SetMyChocoboName to resume before returning scene 4.
+      Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+      Network::Packets::FFXIVARR_IPC_HEADER header{};
+      header.type = Network::Packets::WorldPackets::Client::YieldEventSceneString8;
+      Network::Packets::WorldPackets::Client::FFXIVIpcYieldEventSceneString8 yield{};
+      yield.handlerId = id;
+      yield.sceneId = 4;
+      yield.yieldId = 231;
+      std::memcpy( yield.result, "Chewchew", sizeof( yield.result ) );
+      Network::Packets::FFXIVARR_PACKET_RAW packet{};
+      packet.data.resize( sizeof( header ) + sizeof( yield ) );
+      std::memcpy( packet.data.data(), &header, sizeof( header ) );
+      std::memcpy( packet.data.data() + sizeof( header ), &yield, sizeof( yield ) );
+      connection.yieldEventString( packet, *player );
+      if( !player->getEvent( id ) || !player->getEvent( id )->acceptsReturn( 4 ) || quest.getSeq() != 2 )
+        return false;
+      events.handleReturnEventScene( *player, id, 4, 0, 0, {} );
+      PlayerSetupPacket setup( *player );
+      if( player->getBuddyName() != "Chewchew" || std::string( setup.data().BuddyName ) != "Chewchew" ||
+          quest.getSeq() != 255 || quest.getUI8AL() != 1 || !talk( keeper, 6 ) )
+        return false;
+      events.handleReturnEventScene( *player, id, 6, 0, 2, { 1, 0 } );
+      if( !player->isQuestCompleted( id ) || !player->hasMount( 1 ) || player->getEventCount() )
+        return false;
+    }
+    Logger::info( "All three My Little Chocobo issuance hand-ins and mount unlocks passed" );
+    return true;
+  }
+
   static bool testCompanyCounter( Sapphire::Territory& zone )
   {
     auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -417,7 +544,8 @@ namespace Sapphire::World::Tests
     if( !rows || !rows->next() || rows->getUInt( 1 ) )
       return false;
     rows.reset();
-    const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone );
+    const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone ) &&
+                        testChocoboIssuances( zone );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     return passed;
   }

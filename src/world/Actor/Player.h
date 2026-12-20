@@ -431,6 +431,8 @@ namespace Sapphire::Entity
 
     bool registerChocoboTaxiStand( uint16_t standId );
     const ChocoboTaxiStandList& getChocoboTaxiStands() const;
+    const std::string& getBuddyName() const { return m_buddyName; }
+    void setBuddyName( const std::string& name ) { m_buddyName = name; }
 
     /*! set homepoint */
     void setHomepoint( uint8_t aetheryteId );
@@ -1035,6 +1037,7 @@ namespace Sapphire::Entity
     uint64_t m_partyId;
     std::vector< uint32_t > m_lastPcSearch;
     ChocoboTaxiStandList m_chocoboTaxiStands{};
+    std::string m_buddyName;
 
     bool addQuest( const World::Quest& quest );
 

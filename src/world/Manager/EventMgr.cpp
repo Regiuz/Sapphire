@@ -354,6 +354,15 @@ void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, 
 void EventMgr::handleYieldStringEventScene( Entity::Player& player, uint32_t eventId, uint16_t sceneId,
                                             uint8_t resumeId, const std::string& resultString )
 {
+  if( auto event = player.getEvent( eventId ); event && event->getSceneStringYieldCallback() )
+  {
+    if( !event->acceptsReturn( sceneId ) )
+      return;
+    auto callback = event->getSceneStringYieldCallback();
+    resumeScene( player, eventId, sceneId, resumeId, callback( player, resumeId, resultString ) );
+    return;
+  }
+
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   std::string eventName = getEventName( eventId );
 
