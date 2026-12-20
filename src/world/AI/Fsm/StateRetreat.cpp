@@ -66,6 +66,7 @@ void AI::Fsm::StateRetreat::onEnter( Entity::GameObjectPtr& pEntity )
       path.m_flags = static_cast< Controller::Controller::PathFlags >( Controller::Controller::PathFlags::IgnoreActorCollision | Controller::Controller::PathFlags::IgnoreObstacles );
       path.m_targetReachedDist = 0.5f;
 
+      pNaviProvider->updateAgentParameters( bnpc.getAgentId(), bnpc.getRadius(), true, bnpc.getRunSpeed(), true, true );
       pNaviProvider->setMoveTarget( bnpc.getAgentId(), path.m_targetPos );
 
       bnpc.moveTo( path.m_targetPos );
@@ -88,6 +89,9 @@ void AI::Fsm::StateRetreat::onExit( Entity::GameObjectPtr& pEntity )
 
     auto& path = bnpc.getController()->getPath();
     path.reset();
+    auto zone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( bnpc.getTerritoryId() );
+    if( zone && zone->getNaviProvider() )
+      zone->getNaviProvider()->updateAgentParameters( bnpc.getAgentId(), bnpc.getRadius(), true, bnpc.getRunSpeed() );
 
     if( bnpc.getHpPercent() < 100 )
       bnpc.heal( bnpc.getMaxHp() );

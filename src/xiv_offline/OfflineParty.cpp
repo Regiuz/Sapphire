@@ -255,7 +255,7 @@ namespace Sapphire::World::OfflinePartyDetail
            target.getBoundEncounterId() == member.getBoundEncounterId() &&
            Common::Util::distance( member.getPos(), target.getPos() ) <=
                    reach + ( target.isBattleNpc() ? target.getRadius() : 0.f ) &&
-           ( &member == &target || navigation.hasLineOfSight( member.getPos(), target.getPos() ) );
+           ( &member == &target || navigation.hasLineOfSight( member.getPos(), target.getPos(), target.getId() ) );
   }
 
   struct HealingTarget {
@@ -341,6 +341,12 @@ namespace Sapphire::World::OfflinePartyDetail
         encounters.push_back( pEncounter );
         if( const auto radius = pEncounter->getSafeRadius(); radius > 0.f )
           regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), radius } );
+      else if( pEncounter->isLocked() && pEncounter->hasPolygonArena() )
+        regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), 0.f, 0,
+          [ arena = std::weak_ptr< Encounter::Encounter >( pEncounter ) ]( const Common::Vector3& p ) {
+            auto encounter = arena.lock();
+            return !encounter || encounter->isPositionInside( p );
+          } } );
 
         auto pObject = pEncounter->getAvailableDevice();
         if( !pDevice && pObject && Common::Util::distance( owner.getPos(), pObject->getPos() ) <= 30.f )
@@ -571,7 +577,7 @@ namespace Sapphire::World::OfflinePartyDetail
 
     const auto eligible = [ & ]( const Entity::PlayerPtr& pTarget ) {
       if( !pTarget || !caster.canResolveAction( *pTarget, true ) || !Action::Resurrection::canTarget( caster, *pTarget ) ||
-          !state.pNavigation->hasLineOfSight( caster.getPos(), pTarget->getPos() ) )
+          !state.pNavigation->hasLineOfSight( caster.getPos(), pTarget->getPos(), pTarget->getId() ) )
         return false;
       const auto castingRaise = [&]( Entity::Player& player ) {
         auto pCast = player.getCurrentAction();
@@ -1822,7 +1828,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( valid && Action::Resurrection::isSpell( pCast->getId() ) )
       {
         valid = pMember->canResolveAction( *pTarget, true ) && Action::Resurrection::canTarget( *pMember, *pTarget ) &&
-                state.pNavigation->hasLineOfSight( pMember->getPos(), pTarget->getPos() );
+                state.pNavigation->hasLineOfSight( pMember->getPos(), pTarget->getPos(), pTarget->getId() );
       }
       else if( valid )
       {
@@ -1942,7 +1948,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const auto& movementAnchor = operate && runningLamp ? focus : anchor;
     if( !state.pNavigation->step( i, tickCount, movementAnchor, focus, operate ? 1.5f : range, dest, member.distance,
                                   trackEnemy ? pEnemy->getRadius() : 0.f, tanking, facing,
-                                  trackEnemy ? pEnemy->getRot() : 0.f, riding ) )
+                                  trackEnemy ? pEnemy->getRot() : 0.f, riding, trackEnemy ? pEnemy->getId() : 0 ) )
     {
       if( companion.visible )
       {

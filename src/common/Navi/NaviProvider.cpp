@@ -5,6 +5,8 @@
 
 #include "NavMeshCacheIO.h"
 #include "NaviProvider.h"
+#include "../../xiv_offline/GroundMesh.h"
+#include <algorithm>
 
 #include <recastnavigation/Detour/Include/DetourNavMesh.h>
 #include <recastnavigation/Detour/Include/DetourNavMeshQuery.h>
@@ -25,6 +27,18 @@ Sapphire::Common::Navi::NaviProvider::NaviProvider( const std::string& internalN
   m_polyFindRange[ 2 ] = 20;
 }
 
+Sapphire::Common::Navi::NaviProvider::~NaviProvider()
+{
+  m_pCrowd.reset();
+  dtFreeObstacleAvoidanceDebugData( m_vod );
+  dtFreeNavMeshQuery( m_naviMeshQuery );
+  dtFreeTileCache( m_tileCache );
+  dtFreeNavMesh( m_naviMesh );
+  delete m_tmproc;
+  delete m_tcomp;
+  delete m_talloc;
+}
+
 bool Sapphire::Common::Navi::NaviProvider::init( const std::string& naviPath )
 {
   m_naviPath = naviPath;
@@ -37,6 +51,7 @@ bool Sapphire::Common::Navi::NaviProvider::init( const std::string& naviPath )
 
     if( !loadMesh( baseMesh.string() ) )
       return false;
+
 
     m_pCrowd = std::make_unique< dtCrowd >();
 
@@ -79,15 +94,8 @@ bool Sapphire::Common::Navi::NaviProvider::init( const std::string& naviPath )
     m_vod = dtAllocObstacleAvoidanceDebugData();
     m_vod->init( 2048 );
 
-    // standard agents
-    dtQueryFilter* defaultFilter = m_pCrowd->getEditableFilter( static_cast< uint32_t >( CrowdFilterIndex::Default ) );
-    defaultFilter->setIncludeFlags( FLAG_WALK );
-    defaultFilter->setExcludeFlags( FLAG_DOOR | FLAG_OBSTACLE ); // cannot traverse door polygons
-
-    // ignore doors and obstacles
-    dtQueryFilter* obstacleIgnoreFilter = m_pCrowd->getEditableFilter( static_cast< uint32_t >( CrowdFilterIndex::IgnoreObstacles ) );
-    obstacleIgnoreFilter->setIncludeFlags( FLAG_ALL );
-    obstacleIgnoreFilter->setExcludeFlags( 0 );
+    configureFilters( *m_pCrowd );
+    m_layers.resize( m_pCrowd->getAgentCount() );
 
     initQuery();
 
@@ -282,9 +290,7 @@ Sapphire::Common::Vector3
   float randomPt[ 3 ];
   float snearest[ 3 ];
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = queryFilter();
 
   dtPolyRef startRef;
   dtPolyRef randomRef;
@@ -329,9 +335,7 @@ Sapphire::Common::Vector3
   polyPickExt[ 2 ] = 0.1f;
   float snearest[ 3 ];
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = queryFilter();
 
   dtPolyRef startRef{ 0 };
 
@@ -384,9 +388,7 @@ Sapphire::Common::Navi::NaviProvider::findNearestPosition( float x, float y, flo
   polyPickExt[ 2 ] = 0.1f;
   float snearest[ 3 ];
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = queryFilter();
 
   dtPolyRef startRef{ 0 };
 
@@ -437,14 +439,12 @@ std::vector< Sapphire::Common::Vector3 >
 
   auto resultCoords = std::vector< Common::Vector3 >();
 
-  dtPolyRef startRef, endRef = 0;
+  dtPolyRef startRef = 0, endRef = 0;
 
   float spos[ 3 ] = { startPos.x, startPos.y, startPos.z };
   float epos[ 3 ] = { endPos.x, endPos.y, endPos.z };
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = queryFilter();
 
   m_naviMeshQuery->findNearestPoly( spos, m_polyFindRange, &filter, &startRef, 0 );
   m_naviMeshQuery->findNearestPoly( epos, m_polyFindRange, &filter, &endRef, 0 );
@@ -456,13 +456,9 @@ std::vector< Sapphire::Common::Vector3 >
   dtPolyRef polys[ MAX_POLYS ];
   int32_t numPolys = 0;
 
-  m_naviMeshQuery->findPath( startRef, endRef, spos, epos, &filter, polys, &numPolys, MAX_POLYS );
-
-  // Check if we got polys back for navigation
-  if( numPolys )
+  auto status = m_naviMeshQuery->findPath( startRef, endRef, spos, epos, &filter, polys, &numPolys, MAX_POLYS );
+  if( dtStatusSucceed( status ) && numPolys && polys[ numPolys - 1 ] == endRef )
   {
-    // Iterate over the path to find smooth path on the detail mesh surface.
-    memcpy( polys, polys, sizeof( dtPolyRef )*numPolys );
     int32_t npolys = numPolys;
 
     float iterPos[3], targetPos[3];
@@ -474,7 +470,7 @@ std::vector< Sapphire::Common::Vector3 >
     //               targetPos[ 0 ], targetPos[ 1 ], targetPos[ 2 ] );
 
     // todo: adjust these for the actor radius
-    const float STEP_SIZE = radius >= 0 ? radius / 2.f : 0.5f;
+    const float STEP_SIZE = radius > 0 ? radius / 2.f : 0.5f;
     const float SLOP = 0.15f;
 
     int32_t numSmoothPath = 0;
@@ -587,7 +583,7 @@ std::vector< Sapphire::Common::Vector3 >
       }
     }
 
-    for( int32_t i = 0; i < numSmoothPath; i += 3 )
+    for( int32_t i = 0; i < numSmoothPath * 3; i += 3 )
     {
       resultCoords.emplace_back( Common::Vector3{ smoothPath[ i ], smoothPath[ i + 1 ], smoothPath[ i + 2 ] } );
     }
@@ -637,7 +633,7 @@ bool Sapphire::Common::Navi::NaviProvider::loadMesh( const std::string& path )
   if( m_tmproc )
     delete m_tmproc;
 
-  m_talloc = new LinearAllocator( 32000 );
+  m_talloc = new LinearAllocator( 128 * 1024 );
   m_tcomp = new FastLZCompressor();
   m_tmproc = new MeshProcess();
 
@@ -757,6 +753,7 @@ bool Sapphire::Common::Navi::NaviProvider::initCrowd( dtCrowd& crowd, int maxAge
   if( !m_pCrowd || !crowd.init( maxAgents, maxRadius, m_naviMesh ) )
     return false;
 
+  configureFilters( crowd );
   for( int i = 0; i < DT_CROWD_MAX_OBSTAVOIDANCE_PARAMS; ++i )
     crowd.setObstacleAvoidanceParams( i, m_pCrowd->getObstacleAvoidanceParams( i ) );
   return true;
@@ -766,80 +763,48 @@ int32_t Sapphire::Common::Navi::NaviProvider::addAgent( const Common::Vector3& p
 {
   dtCrowdAgentParams params{};
   std::memset( &params, 0, sizeof( params ) );
-  params.height = 0.1f;
+  params.height = 2.f;
   params.maxAcceleration = 40.f;
   params.maxSpeed = speed;
   params.radius = radius;
-  params.collisionQueryRange = speed * 0.5f;
   params.pathOptimizationRange = speed * 3.0f;
-  params.updateFlags = 0;
-  params.updateFlags |= DT_CROWD_ANTICIPATE_TURNS |
-                    DT_CROWD_OPTIMIZE_VIS |
-                    DT_CROWD_OPTIMIZE_TOPO |
-                    DT_CROWD_OBSTACLE_AVOIDANCE;
-  params.separationWeight = 2.0f;
-  params.obstacleAvoidanceType = 3;
+  params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO;
 
-  auto layer = ignoreAgentCollision ? CrowdAgentLayer::IgnoreAgents : CrowdAgentLayer::Default;
-  auto layerCollision = ignoreAgentCollision ? CrowdAgentLayer::None : CrowdAgentLayer::Default;
-
-  params.userData = new CrowdAgentLayerData{ static_cast< uint32_t >( layer ), static_cast< uint32_t >( layerCollision ) };
-
-  auto pLayerData = static_cast< CrowdAgentLayerData* >( params.userData );
-
-  // set these both to 0.0f since we're running our own agent collision before crowd->update
-  params.collisionQueryRange = 0.0f;
-  params.separationWeight = 0.0f;
-
-  if( ignoreAgentCollision )
-  {
-    pLayerData->m_group = static_cast< uint32_t >( CrowdAgentLayer::IgnoreAgents );
-    pLayerData->m_mask = static_cast< uint32_t >( CrowdAgentLayer::None );
-  }
-  else
-  {
-    pLayerData->m_group = static_cast< uint32_t >( CrowdAgentLayer::Default );
-    pLayerData->m_mask = static_cast< uint32_t >( CrowdAgentLayer::Default );
-  }
-
-  if( passThroughObstacles )
-  {
-    params.queryFilterType = static_cast< uint8_t >( CrowdFilterIndex::IgnoreObstacles );
-  }
-  else
-  {
-    params.queryFilterType = static_cast< uint8_t >( CrowdFilterIndex::Default );
-  }
-
+  // Separation is handled below, constrained to each actor's own corridor.
+  params.collisionQueryRange = 0.f;
+  params.separationWeight = 0.f;
+  params.queryFilterType = static_cast< uint8_t >( passThroughObstacles ? CrowdFilterIndex::IgnoreObstacles : CrowdFilterIndex::Default );
   float position[] = { pos.x, pos.y, pos.z };
-  return m_pCrowd->addAgent( position, &params );
+  const auto id = m_pCrowd->addAgent( position, &params );
+  if( id != -1 )
+  {
+    auto& layer = m_layers[ id ];
+    layer = { static_cast< uint32_t >( ignoreAgentCollision ? CrowdAgentLayer::IgnoreAgents : CrowdAgentLayer::Default ),
+              static_cast< uint32_t >( ignoreAgentCollision ? CrowdAgentLayer::None : CrowdAgentLayer::Default ) };
+    m_pCrowd->getEditableAgent( id )->params.userData = &layer;
+  }
+  return id;
 }
 
 void Sapphire::Common::Navi::NaviProvider::updateAgentParameters( int32_t naviAgentId, float radius, bool isRunning, float speed, bool ignoreAgentCollision, bool passThroughObstacles )
 {
-  if( naviAgentId == -1 )
+  if( !isAgentActive( naviAgentId ) )
     return;
 
   auto ag = m_pCrowd->getEditableAgent( naviAgentId );
+  if( !ag || !ag->active )
+    return;
   dtCrowdAgentParams params = ag->params;
-  
-  params.height = 0.1f;
+  params.height = 2.f;
   params.maxAcceleration = 40.f;
   params.maxSpeed = speed;
   params.radius = radius;
-  params.collisionQueryRange = params.radius * 10.0f;
   params.pathOptimizationRange = params.radius * 30.0f;
-  params.updateFlags = 0;
-  params.updateFlags |= DT_CROWD_ANTICIPATE_TURNS |
-                    DT_CROWD_OPTIMIZE_VIS |
-                    DT_CROWD_OPTIMIZE_TOPO |
-                    DT_CROWD_OBSTACLE_AVOIDANCE;
-  params.separationWeight = 2.0f;
-  params.obstacleAvoidanceType = 3;
+  params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_VIS | DT_CROWD_OPTIMIZE_TOPO;
 
   auto pLayerData = static_cast< CrowdAgentLayerData* >( params.userData );
 
-  // set these both to 0.0f since we're running our own agent collision before crowd->update
+  // Separation runs after the crowd update.
   params.collisionQueryRange = 0.0f;
   params.separationWeight = 0.0f;
 
@@ -865,8 +830,8 @@ void Sapphire::Common::Navi::NaviProvider::updateAgentParameters( int32_t naviAg
 
   m_pCrowd->updateAgentParameters( naviAgentId, &params );
 
-  if( ag->active && ag->targetState == DT_CROWDAGENT_TARGET_VALID )
-    m_pCrowd->requestMoveTarget( naviAgentId, ag->targetRef, ag->targetPos );
+  if( ag->targetState == DT_CROWDAGENT_TARGET_VALID )
+    setMoveTarget( naviAgentId, { ag->targetPos[ 0 ], ag->targetPos[ 1 ], ag->targetPos[ 2 ] } );
 }
 
 void Sapphire::Common::Navi::NaviProvider::update( float timeInSeconds )
@@ -875,80 +840,55 @@ void Sapphire::Common::Navi::NaviProvider::update( float timeInSeconds )
   info.idx = -1;
   info.vod = m_vod;
 
-  bool upToDate = false;
-  while( !upToDate )
-  {
-    if( dtStatusFailed( m_tileCache->update( timeInSeconds, m_naviMesh, &upToDate ) ) )
-    {
-      Logger::error( "[Navmesh] Failed to update obstacle tiles for {}", m_internalName );
-      return;
-    }
-  }
+  if( !flushTiles() )
+    return;
   m_pCrowd->update( timeInSeconds, &info );
 
-  // handle agent collision by layer ids
-  // todo: probably modify recast to support this
-  const int maxAgents = m_pCrowd->getAgentCount();
-  for( int i = 0; i < maxAgents; ++i )
+  // Sweep on X, then reject separate floors before resolving overlaps in XZ.
+  std::vector< dtCrowdAgent* > active;
+  float largest = 0.f;
+  for( int i = 0; i < m_pCrowd->getAgentCount(); ++i )
   {
-    dtCrowdAgent* agA = const_cast< dtCrowdAgent* >( m_pCrowd->getAgent( i ) );
-    if( !agA || !agA->active ) continue;
-
-    auto* layerA = static_cast< CrowdAgentLayerData* >( agA->params.userData );
-    if( !layerA || layerA->m_mask == 0 ) continue;
-
-    for( int j = i + 1; j < maxAgents; ++j )
+    auto* a = m_pCrowd->getEditableAgent( i );
+    if( !a || !a->active || !m_layers[ i ].m_mask )
+      continue;
+    largest = std::max( largest, a->params.radius );
+    active.push_back( a );
+  }
+  std::stable_sort( active.begin(), active.end(), []( const auto* a, const auto* b ) { return a->npos[ 0 ] < b->npos[ 0 ]; } );
+  auto push = [ this ]( dtCrowdAgent& actor, const float* normal, float delta ) {
+    float point[ 3 ];
+    dtVmad( point, actor.npos, normal, delta );
+    const auto* filter = m_pCrowd->getFilter( actor.params.queryFilterType );
+    if( actor.corridor.movePosition( point, m_naviMeshQuery, filter ) )
+      dtVcopy( actor.npos, actor.corridor.getPos() );
+  };
+  for( size_t i = 0; i < active.size(); ++i )
+  {
+    auto& a = *active[ i ];
+    for( size_t j = i + 1; j < active.size(); ++j )
     {
-      dtCrowdAgent* agB = const_cast< dtCrowdAgent* >( m_pCrowd->getAgent( j ) );
-      if( !agB || !agB->active ) continue;
-
-      auto* layerB = static_cast< CrowdAgentLayerData* >( agB->params.userData );
-      if( !layerB ) continue;
-
-      bool aCollidesB = ( layerA->m_mask & layerB->m_group ) != 0;
-      bool bCollidesA = ( layerB->m_mask & layerA->m_group ) != 0;
-
-      if( !aCollidesB && !bCollidesA )
+      auto& b = *active[ j ];
+      if( b.npos[ 0 ] - a.npos[ 0 ] > a.params.radius + largest )
+        break;
+      if( std::abs( a.npos[ 1 ] - b.npos[ 1 ] ) >= std::min( a.params.height, b.params.height ) )
         continue;
-
-      float diff[ 3 ];
-      dtVsub( diff, agA->npos, agB->npos );
-      diff[ 1 ] = 0.0f;
-
-      float distSqr = dtVlenSqr( diff );
-      float minDist = agA->params.radius + agB->params.radius;
-
-      if( distSqr < minDist * minDist )
+      const auto& left = *static_cast< CrowdAgentLayerData* >( a.params.userData );
+      const auto& right = *static_cast< CrowdAgentLayerData* >( b.params.userData );
+      if( !( left.m_mask & right.m_group ) || !( right.m_mask & left.m_group ) )
+        continue;
+      const float minDist = a.params.radius + b.params.radius;
+      const float dist = dtVdist2D( a.npos, b.npos );
+      if( dist >= minDist )
+        continue;
+      float normal[]{ 1.f, 0.f, 0.f };
+      if( dist > 0.0001f )
       {
-        float dist = dtMathSqrtf( distSqr );
-        float overlap = minDist - dist;
-
-        float normal[ 3 ];
-        if( dist > 0.0001f )
-        {
-          dtVscale( normal, diff, 1.0f / dist );
-        }
-        else
-        {
-          normal[ 0 ] = 1.0f;
-          normal[ 1 ] = 0.0f;
-          normal[ 2 ] = 0.0f;
-        }
-
-        if( aCollidesB && bCollidesA )
-        {
-          dtVmad( agA->npos, agA->npos, normal, overlap * 0.5f );
-          dtVmad( agB->npos, agB->npos, normal, -overlap * 0.5f );
-        }
-        else if( aCollidesB )
-        {
-          dtVmad( agA->npos, agA->npos, normal, overlap );
-        }
-        else if( bCollidesA )
-        {
-          dtVmad( agB->npos, agB->npos, normal, -overlap );
-        }
+        normal[ 0 ] = ( a.npos[ 0 ] - b.npos[ 0 ] ) / dist;
+        normal[ 2 ] = ( a.npos[ 2 ] - b.npos[ 2 ] ) / dist;
       }
+      push( a, normal, ( minDist - dist ) * 0.5f );
+      push( b, normal, ( dist - minDist ) * 0.5f );
     }
   }
 }
@@ -958,14 +898,8 @@ void Sapphire::Common::Navi::NaviProvider::removeAgent( int32_t naviAgentId )
   if( naviAgentId == -1 )
     return;
 
-  auto pAgent = m_pCrowd->getAgent( naviAgentId );
-  if( pAgent )
-  {
-    auto pUserData = static_cast< CrowdAgentLayer* >( pAgent->params.userData );
-    if( pUserData )
-      delete pUserData;
-  }
-  m_pCrowd->removeAgent( naviAgentId );
+  if( isAgentActive( naviAgentId ) )
+    m_pCrowd->removeAgent( naviAgentId );
 }
 
 void Sapphire::Common::Navi::NaviProvider::calcVel( float* vel, const float* pos, const float* tgt, const float speed )
@@ -978,42 +912,29 @@ void Sapphire::Common::Navi::NaviProvider::calcVel( float* vel, const float* pos
 
 void Sapphire::Common::Navi::NaviProvider::resetMoveTarget( int32_t naviAgentId )
 {
-  m_pCrowd->resetMoveTarget( naviAgentId );
+  if( isAgentActive( naviAgentId ) )
+    m_pCrowd->resetMoveTarget( naviAgentId );
 }
 
 void Sapphire::Common::Navi::NaviProvider::setMoveTarget( int32_t naviAgentId,
                                                          const Sapphire::Common::Vector3& endPos )
 {
   // Find nearest point on navmesh and set move request to that location.
-  dtNavMeshQuery* navquery = m_naviMeshQuery;
-
-  const dtQueryFilter* filter = m_pCrowd->getFilter( 0 );
-  const float* halfExtents = m_pCrowd->getQueryExtents();
-
-  float p[ 3 ] = { endPos.x, endPos.y, endPos.z };
-
-  dtPolyRef ref;
-
-  auto status = m_naviMeshQuery->findNearestPoly( p, halfExtents, filter, &ref, nullptr );
-
-  if( !dtStatusSucceed( status ) )
-  {
-    Logger::error( "Failed to find nearest poly for Chara-Agent#{} for pos X: {} Y: {} Z: {}",
-                   naviAgentId, endPos.x, endPos.y, endPos.z );
-
+  if( !isAgentActive( naviAgentId ) )
     return;
-  }
-
-  const dtCrowdAgent* ag = m_pCrowd->getAgent( naviAgentId );
-  if( ag && ag->active )
-  {
-    m_pCrowd->requestMoveTarget( naviAgentId, ref, p );
-  }
+  const auto* agent = m_pCrowd->getAgent( naviAgentId );
+  const auto* filter = m_pCrowd->getFilter( agent->params.queryFilterType );
+  float p[]{ endPos.x, endPos.y, endPos.z }, nearest[ 3 ];
+  dtPolyRef ref = 0;
+  auto status = m_naviMeshQuery->findNearestPoly( p, m_pCrowd->getQueryExtents(), filter, &ref, nearest );
+  if( dtStatusFailed( status ) || !ref )
+    return;
+  m_pCrowd->requestMoveTarget( naviAgentId, ref, nearest );
 }
 
 Sapphire::Common::Vector3 Sapphire::Common::Navi::NaviProvider::getAgentPos( int32_t naviAgentId )
 {
-  const dtCrowdAgent* ag = m_pCrowd->getAgent( naviAgentId );
+  const dtCrowdAgent* ag = isAgentActive( naviAgentId ) ? m_pCrowd->getAgent( naviAgentId ) : nullptr;
   if( !ag )
     return { 0.f, 0.f, 0.f };
   return { ag->npos[ 0 ], ag->npos[ 1 ], ag->npos[ 2 ] };
@@ -1021,9 +942,9 @@ Sapphire::Common::Vector3 Sapphire::Common::Navi::NaviProvider::getAgentPos( int
 
 float Sapphire::Common::Navi::NaviProvider::getAgentSpeed( int32_t naviAgentId )
 {
-  const dtCrowdAgent* ag = m_pCrowd->getAgent( naviAgentId );
-  if( !ag )
+  if( !isAgentActive( naviAgentId ) )
     return 0.f;
+  const auto* ag = m_pCrowd->getAgent( naviAgentId );
 
   // Get current velocity vector
   const float* vel = ag->vel;
@@ -1036,6 +957,8 @@ float Sapphire::Common::Navi::NaviProvider::getAgentSpeed( int32_t naviAgentId )
 
 bool Sapphire::Common::Navi::NaviProvider::isAgentActive( int32_t naviAgentId ) const
 {
+  if( !m_pCrowd || naviAgentId < 0 || naviAgentId >= m_pCrowd->getAgentCount() )
+    return false;
   const dtCrowdAgent* ag = m_pCrowd->getAgent( naviAgentId );
   return ag && ag->active;
 
@@ -1043,8 +966,7 @@ bool Sapphire::Common::Navi::NaviProvider::isAgentActive( int32_t naviAgentId ) 
 
 bool Sapphire::Common::Navi::NaviProvider::hasTargetState( int32_t naviAgentId ) const
 {
-  const dtCrowdAgent* ag = m_pCrowd->getAgent( naviAgentId );
-  return ag->targetState != DT_CROWDAGENT_TARGET_NONE;
+  return isAgentActive( naviAgentId ) && m_pCrowd->getAgent( naviAgentId )->targetState != DT_CROWDAGENT_TARGET_NONE;
 }
 
 int32_t Sapphire::Common::Navi::NaviProvider::updateAgentPosition( int32_t naviAgentId, const Common::Vector3& pos, float radius, float speed, bool ignoreAgentCollision, bool ignoreObstacles )
@@ -1075,67 +997,182 @@ void Sapphire::Common::Navi::NaviProvider::removeAgentUpdateFlag( int32_t naviAg
   ag->params.updateFlags &= ~flags;
 }
 
-void Sapphire::Common::Navi::NaviProvider::toggleBox( dtObstacleRef& obstacleRef, const Common::Vector3& pos,
-                                                       const Common::Vector3& halfExtents, float rot, bool enabled )
+namespace Sapphire::Common::Navi
 {
-  const float cellSize = m_tileCache->getParams()->cs;
-  const float minHalfThickness = cellSize * 2.0f;
-
-  float fpos[ 3 ] = { pos.x, pos.y, pos.z };
-  float fhalfExtents[ 3 ] = {
-          dtMax( halfExtents.x, minHalfThickness ),
-          halfExtents.y,
-          dtMax( halfExtents.z, minHalfThickness ) };
-
-  if( obstacleRef != 0 && enabled )
+  bool NaviProvider::flushTiles()
   {
-    m_tileCache->removeObstacle( obstacleRef );
-    obstacleRef = 0;
+    if( !m_pendingChanges )
+      return true;
+    bool done = false;
+    while( !done )
+    {
+      const auto status = m_tileCache->update( 0.f, m_naviMesh, &done );
+      if( dtStatusFailed( status ) )
+      {
+        Logger::error( "[Navmesh] Tile rebuild failed in {} ({:#x})", m_internalName, status );
+        return false;
+      }
+    }
+    m_pendingChanges = 0;
+    ++m_revision;
+    return true;
   }
 
-  if( enabled && obstacleRef == 0 )
+  bool NaviProvider::changeVolume( dtObstacleRef& ref, const Volume& v, bool enabled )
   {
-    auto status = m_tileCache->addBoxObstacle( fpos, fhalfExtents, rot, &obstacleRef, AREA_DOOR );
-    if( dtStatusFailed( status ) )
-      Logger::error( "[Navmesh] addBoxObstacle failed (request queue full?) at X:{} Y:{} Z:{}",
-                     pos.x, pos.y, pos.z );
+    if( !enabled && !ref )
+      return true;
+    if( !m_tileCache )
+      return false;
+    if( ref )
+    {
+      const auto it = m_volumes.find( ref );
+      if( it == m_volumes.end() )
+        return false;
+      const auto& old = it->second;
+      if( enabled && old.center.x == v.center.x && old.center.y == v.center.y && old.center.z == v.center.z &&
+          old.half.x == v.half.x && old.half.y == v.half.y && old.half.z == v.half.z &&
+          old.rotation == v.rotation && old.kind == v.kind && old.owner == v.owner && old.cylinder == v.cylinder )
+        return true;
+    }
+
+    dtObstacleRef next = 0;
+    auto submit = [&]( auto operation ) {
+      // Detour queues at most 64 tile rebuilds. One obstacle can touch 32 tiles.
+      if( m_pendingChanges >= 2 && !flushTiles() )
+        return false;
+      auto status = operation();
+      if( dtStatusFailed( status ) && m_pendingChanges && flushTiles() )
+        status = operation();
+      if( dtStatusFailed( status ) )
+      {
+        Logger::error( "[Navmesh] Obstacle request failed in {} ({:#x})", m_internalName, status );
+        return false;
+      }
+      ++m_pendingChanges;
+      return true;
+    };
+    if( enabled )
+    {
+      const auto area = static_cast< unsigned char >( v.kind );
+      float p[] = { v.center.x, v.center.y - ( v.cylinder ? v.half.y : 0.f ), v.center.z };
+      float h[] = { v.half.x, v.half.y, v.half.z };
+      if( h[ 0 ] <= 0.f || h[ 1 ] <= 0.f || h[ 2 ] <= 0.f ||
+          !submit( [&] { return v.cylinder ? m_tileCache->addObstacle( p, h[ 0 ], h[ 1 ] * 2.f, &next, area ) :
+                                             m_tileCache->addBoxObstacle( p, h, v.rotation, &next, area ); } ) )
+        return false;
+    }
+    if( ref && !submit( [&] { return m_tileCache->removeObstacle( ref ); } ) )
+    {
+      if( next )
+        submit( [&] { return m_tileCache->removeObstacle( next ); } );
+      return false;
+    }
+    m_volumes.erase( ref );
+    ref = next;
+    if( enabled )
+      m_volumes.emplace( ref, v );
+    return true;
   }
-  else if( !enabled && obstacleRef != 0 )
+
+  bool NaviProvider::toggleBox( dtObstacleRef& ref, const Vector3& pos, const Vector3& half,
+                                float rot, bool enabled, Surface kind, uint32_t owner )
   {
-    // REMOVE: Use the previously assigned doorRef to identify the obstacle
-    m_tileCache->removeObstacle( obstacleRef );
-    // RESET: Clear the handle so the system knows the door is "free"
-    obstacleRef = 0;
+    const float minimum = m_tileCache ? m_tileCache->getParams()->cs * 2.f : 0.f;
+    return changeVolume( ref, { pos, { dtMax( half.x, minimum ), half.y, dtMax( half.z, minimum ) },
+                                rot, kind, owner, false }, enabled );
+  }
+
+  bool NaviProvider::toggleObstacle( dtObstacleRef& ref, const Vector3& base, float radius, float height,
+                                     bool enabled, Surface kind, uint32_t owner )
+  {
+    return changeVolume( ref, { { base.x, base.y + height * 0.5f, base.z }, { radius, height * 0.5f, radius },
+                                0.f, kind, owner, true }, enabled );
+  }
+
+  bool NaviProvider::Volume::intersects( const Vector3& a, const Vector3& b ) const
+  {
+    float lo = 0.f, hi = 1.f;
+    auto clip = [&]( float p, float d, float h ) {
+      if( std::abs( d ) < 1e-6f )
+        return std::abs( p ) <= h;
+      const float t1 = ( -h - p ) / d, t2 = ( h - p ) / d;
+      lo = dtMax( lo, dtMin( t1, t2 ) );
+      hi = dtMin( hi, dtMax( t1, t2 ) );
+      return lo <= hi;
+    };
+    if( !clip( a.y - center.y, b.y - a.y, half.y ) )
+      return false;
+    const float x = a.x - center.x, z = a.z - center.z, dx = b.x - a.x, dz = b.z - a.z;
+    if( cylinder )
+    {
+      const float len = dx * dx + dz * dz;
+      const float t = len > 1e-8f ? dtClamp( -( dx * x + dz * z ) / len, lo, hi ) : lo;
+      return dtSqr( x + t * dx ) + dtSqr( z + t * dz ) <= half.x * half.x;
+    }
+    const float c = std::cos( rotation ), s = std::sin( rotation );
+    return clip( c * x - s * z, c * dx - s * dz, half.x ) &&
+           clip( s * x + c * z, s * dx + c * dz, half.z );
+  }
+
+  bool NaviProvider::blocksSight( const Vector3& from, const Vector3& to, uint32_t exempt ) const
+  {
+    for( const auto& [ref, v] : m_volumes )
+      if( ( !exempt || v.owner != exempt ) && ( polygonFlags( static_cast< unsigned char >( v.kind ) ) & BlockSight ) &&
+          v.intersects( from, to ) )
+        return true;
+    return false;
+  }
+
+  bool NaviProvider::visible( const Vector3& from, const Vector3& to, uint32_t exempt ) const
+  {
+    const Vector3 a{ from.x, from.y + 1.2f, from.z }, b{ to.x, to.y + 1.2f, to.z };
+    if( blocksSight( a, b, exempt ) )
+      return false;
+    // Most loaded territories never see combat. Load collision faces only on
+    // demand and share immutable geometry between simultaneous instances.
+    std::call_once( m_visibilityOnce, [this] {
+      const auto path = std::filesystem::path( m_naviPath ) / m_internalName / ( m_internalName + ".visibility" );
+      std::error_code ec;
+      if( !std::filesystem::exists( path, ec ) )
+        return;
+      static std::mutex guard;
+      static std::unordered_map< std::string, std::weak_ptr< const GroundMesh > > cache;
+      std::lock_guard< std::mutex > lock( guard );
+      auto& entry = cache[ path.string() ];
+      m_visibility = entry.lock();
+      if( !m_visibility )
+      {
+        auto mesh = std::make_shared< GroundMesh >();
+        if( mesh->load( path ) )
+          entry = m_visibility = mesh;
+        else
+          Logger::warn( "[Navmesh] Invalid visibility mesh for {}", m_internalName );
+      }
+    } );
+    if( m_visibility )
+    {
+      const float p[]{ a.x, a.y, a.z }, q[]{ b.x, b.y, b.z };
+      return !m_visibility->intersectsSegment( p, q );
+    }
+    // Legacy meshes lack wall triangles. Only infer static occlusion for two
+    // points on the mesh. Dynamic objects have already been checked exactly.
+    if( !m_naviMeshQuery )
+      return true;
+    auto filter = queryFilter( Query::IgnoreObstacles );
+    for( auto pos : { from, to } )
+    {
+      float p[]{ pos.x, pos.y, pos.z }, ext[]{ 0.05f, 1.f, 0.05f }, nearest[ 3 ];
+      dtPolyRef ref{};
+      if( dtStatusFailed( m_naviMeshQuery->findNearestPoly( p, ext, &filter, &ref, nearest ) ) ||
+          !ref || dtVdist2DSqr( p, nearest ) > 0.0001f || std::abs( nearest[ 1 ] - p[ 1 ] ) > 1.f )
+        return true;
+    }
+    return hasLineOfSight( from, to, true );
   }
 }
 
-void Sapphire::Common::Navi::NaviProvider::toggleObstacle( dtObstacleRef& obstacleRef, const Common::Vector3& pos, float radius, float height, bool enabled )
-{
-  float fpos[ 3 ] = { pos.x, pos.y, pos.z };
-
-  if( obstacleRef != 0 && enabled )
-  {
-    m_tileCache->removeObstacle( obstacleRef );
-    obstacleRef = 0;
-  }
-
-  if( enabled && obstacleRef == 0 )
-  {
-    auto status = m_tileCache->addObstacle( fpos, radius, height, &obstacleRef, AREA_OBSTACLE );
-    if( dtStatusFailed( status ) )
-      Logger::error( "[Navmesh] addObstacle failed (request queue full?) at X:{} Y:{} Z:{}",
-                     pos.x, pos.y, pos.z );
-  }
-  else if( !enabled && obstacleRef != 0 )
-  {
-    // REMOVE: Use the previously assigned doorRef to identify the obstacle
-    m_tileCache->removeObstacle( obstacleRef );
-    // RESET: Clear the handle so the system knows the door is "free"
-    obstacleRef = 0;
-  }
-}
-
-bool Sapphire::Common::Navi::NaviProvider::hasLineOfSight( const Common::Vector3& startPos, const Common::Vector3& endPos, bool ignoreObstacles )
+bool Sapphire::Common::Navi::NaviProvider::hasLineOfSight( const Common::Vector3& startPos, const Common::Vector3& endPos, bool ignoreObstacles ) const
 {
   if( m_naviMeshQuery == nullptr )
   {
@@ -1143,24 +1180,13 @@ bool Sapphire::Common::Navi::NaviProvider::hasLineOfSight( const Common::Vector3
     return false;
   }
 
-  dtQueryFilter filter;
+  auto filter = queryFilter( ignoreObstacles ? Query::IgnoreObstacles : Query::Sight );
   dtPolyRef startRef{ 0 }, endRef{ 0 };
   float startNearest[ 3 ], endNearest[ 3 ];
-  float extents[ 3 ] = { 1.0f, 10.0f, 1.0f };
+  float extents[ 3 ] = { 1.f, 2.f, 1.f };
   float fstartPos[ 3 ] = { startPos.x, startPos.y, startPos.z };
   float fendPos[ 3 ] = { endPos.x, endPos.y, endPos.z };
 
-
-  if( ignoreObstacles )
-  {
-    filter.setIncludeFlags( FLAG_ALL );
-    filter.setExcludeFlags( 0 );
-  }
-  else
-  {
-    filter.setIncludeFlags( FLAG_WALK );
-    filter.setExcludeFlags( FLAG_DOOR | FLAG_OBSTACLE );
-  }
 
   if( dtStatusFailed( m_naviMeshQuery->findNearestPoly( fstartPos, extents, &filter, &startRef, startNearest ) ) || !startRef ||
       dtStatusFailed( m_naviMeshQuery->findNearestPoly( fendPos, extents, &filter, &endRef, endNearest ) ) || !endRef )
@@ -1197,40 +1223,18 @@ bool Sapphire::Common::Navi::NaviProvider::isPointReachable( const Common::Vecto
 
   dtPolyRef startRef{ 0 }, endRef{ 0 };
   float startNearest[ 3 ], endNearest[ 3 ];
-  dtQueryFilter filter;
-  float extents[ 3 ] = { 1.0f, 10.0f, 1.0f };
-
-  if( passThroughObstacles )
-  {
-    filter.setIncludeFlags( FLAG_ALL );
-    filter.setExcludeFlags( 0 );
-  }
-  else
-  {
-    filter.setIncludeFlags( FLAG_WALK );
-    filter.setExcludeFlags( FLAG_DOOR | FLAG_OBSTACLE );
-  }
+  auto filter = queryFilter( passThroughObstacles ? Query::IgnoreObstacles : Query::Walk );
+  float extents[ 3 ] = { 1.f, 2.f, 1.f };
 
   if( dtStatusFailed( m_naviMeshQuery->findNearestPoly( fstartPos, extents, &filter, &startRef, startNearest ) ) || !startRef ||
       dtStatusFailed( m_naviMeshQuery->findNearestPoly( fendPos, extents, &filter, &endRef, endNearest ) ) || !endRef )
     return false;
 
-  // todo: this is probably way too large but hopefully should prevent partial paths
-  std::vector< dtPolyRef > pathCorridor( MAX_SMOOTH );
-  int pathCount = 0;
-  dtStatus status = m_naviMeshQuery->findPath( startRef, endRef, fstartPos, fendPos, &filter, pathCorridor.data(), &pathCount, static_cast< int >( pathCorridor.size() ) );
-
-  if( dtStatusSucceed( status ) && pathCount > 0 )
-  {
-    // final poly matches endRef
-    if( pathCorridor[ pathCount - 1 ] == endRef )
-    {
-      return true;
-    }
-    else
-    {
-      return false;
-    }
-  }
-  return false;
+  if( startRef == endRef )
+    return true;
+  dtPolyRef corridor[ MAX_SMOOTH ];
+  int count = 0;
+  auto status = m_naviMeshQuery->findPath( startRef, endRef, startNearest, endNearest, &filter, corridor, &count, MAX_SMOOTH );
+  return dtStatusSucceed( status ) && !dtStatusDetail( status, DT_PARTIAL_RESULT | DT_BUFFER_TOO_SMALL ) &&
+         count > 0 && corridor[ count - 1 ] == endRef;
 }

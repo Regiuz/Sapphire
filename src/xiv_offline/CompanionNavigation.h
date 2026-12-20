@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -32,6 +33,7 @@ namespace Sapphire::World
       Position center;
       float radius;
       uint64_t marked{ 0 };
+      std::function< bool( const Position& ) > contains{};
     };
 
     struct Obstacle {
@@ -54,6 +56,7 @@ namespace Sapphire::World
       bool tanking = false;
       Action::Facing facing = Action::Facing::Any;
       float rotation = 0.f;
+      uint32_t focusId = 0;
       bool evading = false;
       Position escape{};
       float pace = 7.5f;
@@ -77,7 +80,8 @@ namespace Sapphire::World
     uint64_t m_lastUpdate = 0;
     Common::Navi::GroundMesh m_ground;
     dtNavMeshQuery m_query;
-    dtQueryFilter m_filter;
+    dtQueryFilter m_filter = Common::Navi::queryFilter();
+    uint64_t m_revision{ 0 };
     bool m_ready = false;
 
     bool addAgent( size_t slot, const Position& start );
@@ -108,7 +112,8 @@ namespace Sapphire::World
     bool planEscape( size_t slot, const Position& position );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
                Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false,
-               Action::Facing facing = Action::Facing::Any, float rotation = 0.f, bool mounted = false );
-    bool hasLineOfSight( const Position& start, const Position& end ) const;
+               Action::Facing facing = Action::Facing::Any, float rotation = 0.f, bool mounted = false, uint32_t focusId = 0 );
+    bool hasClearPath( const Position& start, const Position& end ) const;
+    bool hasLineOfSight( const Position& start, const Position& end, uint32_t targetId = 0 ) const;
   };
 }// namespace Sapphire::World

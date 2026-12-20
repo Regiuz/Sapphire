@@ -4,6 +4,7 @@
 #include <Service.h>
 
 #include "PathFinder.h"
+#include "NavPolicy.h"
 #include "Common.h"
 #include "Vector3.h"
 
@@ -99,9 +100,7 @@ PathfindingResponse PathFinder::findPath( const PathfindingRequest& request )
   toDetourCoords( request.start, startPos );
   toDetourCoords( request.end, endPos );
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Common::Navi::queryFilter();
 
   auto startPoly = findNearestPoly( request.start );
   auto endPoly = findNearestPoly( request.end );
@@ -188,9 +187,7 @@ std::vector< Common::Vector3 > PathFinder::findStraightPath(
   toDetourCoords( start, startPos );
   toDetourCoords( end, endPos );
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Common::Navi::queryFilter();
 
   auto startPoly = findNearestPoly( start );
   auto endPoly = findNearestPoly( end );
@@ -339,9 +336,7 @@ Common::Vector3 PathFinder::findNearestWalkablePosition( const Common::Vector3& 
   float extents[ 3 ] = { searchRadius, searchRadius * 2.0f, searchRadius };
   float nearest[ 3 ];
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Common::Navi::queryFilter();
 
   dtPolyRef nearestRef;
   dtStatus status = m_naviMeshQuery->findNearestPoly( pos, extents, &filter, &nearestRef, nearest );
@@ -361,9 +356,7 @@ Common::Vector3 PathFinder::findRandomPositionInRadius( const Common::Vector3& c
   float centerPos[ 3 ];
   toDetourCoords( center, centerPos );
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Common::Navi::queryFilter();
 
   auto centerPoly = findNearestPoly( center );
   if( !centerPoly.has_value() )
@@ -712,6 +705,7 @@ void PathFinder::initializeCrowd()
     return;
   }
 
+  Common::Navi::configureFilters( *m_crowd );
   m_avoidanceDebug = dtAllocObstacleAvoidanceDebugData();
   m_avoidanceDebug->init( 2048 );
 }
@@ -756,9 +750,7 @@ std::optional< dtPolyRef > PathFinder::findNearestPoly( const Common::Vector3& p
 
   const float *searchExtents = extents ? extents : m_pathfindingExtents;
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Common::Navi::queryFilter();
 
   dtPolyRef nearestRef;
   dtStatus status = m_naviMeshQuery->findNearestPoly( pos, searchExtents, &filter, &nearestRef, nullptr );

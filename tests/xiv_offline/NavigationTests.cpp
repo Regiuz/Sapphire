@@ -1,6 +1,7 @@
 #include "TestSuites.h"
 
 #include <xiv_offline/CompanionNavigation.h>
+#include <Encounter/Encounter.h>
 #include <Manager/TerritoryMgr.h>
 #include <Territory/Territory.h>
 #include <Service.h>
@@ -28,6 +29,15 @@ namespace Sapphire::World
 
 bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider > pProvider, Position& start )
 {
+  Encounter::Encounter::Polygon polygon;
+  polygon.minY = -1.f;
+  polygon.maxY = 1.f;
+  polygon.points = { {0,0}, {8,0}, {8,4}, {4,4}, {4,8}, {0,8} };
+  polygon.holes = { { {1,1}, {2,1}, {2,2}, {1,2} } };
+  if( !polygon.contains( { 0, 0, 4 } ) || !polygon.contains( { 3, 0, 6 } ) ||
+      polygon.contains( { 6, 0, 6 } ) || polygon.contains( { 3, 2, 6 } ) || polygon.contains( { 1.5f, 0, 1.5f } ) )
+    return false;
+
   // Make staggered departures reproducible for this mesh traversal.
   Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( 330 );
   CompanionNavigation crowd( pProvider );
@@ -97,7 +107,7 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
     if( dtStatusFailed( crowd.m_query.findNearestPoly( candidate, box, &crowd.m_filter, &last, b ) ) || !last )
       continue;
     end = { b[ 0 ], b[ 1 ], b[ 2 ] };
-    if( crowd.hasLineOfSight( start, end ) )
+    if( crowd.hasClearPath( start, end ) )
       continue;
     int count = 0;
     found = dtStatusSucceed( crowd.m_query.findPath( first, last, a, b, &crowd.m_filter, path, &count, 128 ) ) &&
@@ -179,7 +189,9 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
       open = crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 26.5f, goal ) &&
              Common::Util::distance( goal, centerPoint ) > 25.f &&
              crowd.chooseGoal( 0, centerPoint, centerPoint, centerPoint, 14.f, approach ) &&
-             Common::Util::distance( approach, centerPoint ) > 13.f;
+             Common::Util::distance( approach, centerPoint ) > 13.f &&
+             crowd.hasClearPath( centerPoint, approach ) && pProvider->visible( centerPoint, approach ) &&
+             pProvider->hasLineOfSight( centerPoint, approach, true );
     }
     if( !open )
       return false;
@@ -212,6 +224,71 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
                           ( centerPoint.z + approach.z ) * 0.5f },
                         middle ) )
       return false;
+    // Exercise live Detour tile replacement, not just query-filter bit masks.
+    using namespace Common::Navi;
+    const Position half{ 1.4f, 4.f, 1.4f };
+    dtObstacleRef gate{};
+    const auto checkGate = [&]( Surface kind, bool walk, bool sight ) {
+      if( !pProvider->toggleBox( gate, middle, half, 0.35f, true, kind, 42 ) || !gate )
+        return false;
+      pProvider->update( 0.05f );
+      const auto revision = pProvider->revision();
+      const auto original = gate;
+      if( !pProvider->toggleBox( gate, middle, half, 0.35f, true, kind, 42 ) )
+        return false;
+      pProvider->update( 0.05f );
+      const bool clear = crowd.hasClearPath( centerPoint, approach );
+      const bool visible = crowd.hasLineOfSight( centerPoint, approach );
+      if( gate != original || revision != pProvider->revision() || clear != walk || visible != sight ||
+          !crowd.hasLineOfSight( centerPoint, approach, 42 ) || !pProvider->hasLineOfSight( centerPoint, approach, true ) )
+      {
+        Logger::error( "Barrier {} expected walk={} sight={}, observed walk={} sight={} owner={} ray={} stable={}",
+                       static_cast< int >( kind ), walk, sight, clear, visible,
+                       crowd.hasLineOfSight( centerPoint, approach, 42 ),
+                       pProvider->hasLineOfSight( centerPoint, approach, true ),
+                       gate == original && revision == pProvider->revision() );
+        return false;
+      }
+      return true;
+    };
+    if( !checkGate( Surface::Door, false, false ) || !checkGate( Surface::SightOnly, true, false ) ||
+        !checkGate( Surface::MovementOnly, false, true ) || !checkGate( Surface::ArenaSeal, false, false ) ||
+        !checkGate( Surface::Slow, true, true ) || !checkGate( Surface::Hazard, true, true ) ||
+        !pProvider->toggleBox( gate, middle, half, 0.f, false ) || gate )
+      return false;
+    pProvider->update( 0.05f );
+    if( !crowd.hasClearPath( centerPoint, approach ) || !crowd.hasLineOfSight( centerPoint, approach ) )
+      return false;
+    if( !pProvider->toggleObstacle( gate, middle, 1.f, 3.f, true ) ||
+        pProvider->visible( centerPoint, approach ) ||
+        !pProvider->visible( { centerPoint.x, middle.y + 6.f, centerPoint.z }, { approach.x, middle.y + 6.f, approach.z } ) ||
+        !pProvider->toggleObstacle( gate, middle, 1.f, 3.f, false ) )
+      return false;
+    pProvider->update( 0.05f );
+    // A one-shot walk must survive a tile rebuild even if there is no
+    // follow controller to repeat the order on the next frame.
+    CompanionNavigation walker( pProvider );
+    Position walking{}, destination{};
+    if( !walker.place( 0, centerPoint, centerPoint, walking ) ||
+        !walker.walkTo( 0, approach, 6.f, destination ) ||
+        !pProvider->toggleBox( gate, middle, half, 0.f, true, Surface::SightOnly ) )
+      return false;
+    pProvider->update( 0.05f );
+    for( int step = 1; step <= 60; ++step )
+    {
+      walker.update( step * 100, {} );
+      if( !walker.sample( 0, walking ) )
+        return false;
+    }
+    if( Common::Util::distance( walking, destination ) > 0.9f ||
+        !pProvider->toggleBox( gate, middle, half, 0.f, false ) )
+    {
+      Logger::error( "Companion lost its walk destination during a sight change" );
+      return false;
+    }
+    pProvider->update( 0.05f );
+    Logger::info( "Live navigation gate, arena seal, cost, cylinder, owner and sight filters passed" );
+
     constexpr float bossRadius = 4.f;
     constexpr float otherRadius = 1.f;
     const auto boss = pProvider->addAgent( centerPoint, bossRadius, 7.5f );

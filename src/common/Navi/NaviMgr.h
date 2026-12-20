@@ -18,11 +18,12 @@ namespace Sapphire::Common::Navi
 
     virtual ~NaviMgr() = default;
 
+    NaviProviderPtr createProvider( const std::string& bgPath ) const;
     bool setupTerritory( const std::string& bgPath, uint32_t guid );
     NaviProviderPtr getNaviProvider( const std::string& bgPath, uint32_t guid );
 
   private:
-    std::string getBgName( const std::string& bgPath );
+    std::string getBgName( const std::string& bgPath ) const;
 
     std::unordered_map< uint32_t, NaviProviderPtr > m_naviProviderTerritoryMap;
 

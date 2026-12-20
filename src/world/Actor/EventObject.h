@@ -2,6 +2,8 @@
 
 #include "GameObject.h"
 
+namespace Sapphire::Common::Navi { enum class Surface : unsigned char; }
+
 namespace Sapphire::Entity
 {
   enum EventObjectType : uint32_t
@@ -107,7 +109,10 @@ namespace Sapphire::Entity
 
     uint32_t getOwnerId() const;
 
+    void setRot( float rot ) override;
     void setCollisionEnabled( bool enabled );
+    void setBarrier( bool closed, uint32_t targetActor = 0 );
+    void setCollisionSurface( Common::Navi::Surface surface, uint32_t targetActor = 0 );
 
     void addCollisionBox( Common::Vector3 pos, float rot, float width, float height, float depth );
 
@@ -139,7 +144,12 @@ namespace Sapphire::Entity
     uint32_t m_baseId;
     uint32_t m_ownerId;
     uint8_t m_state;
-    float m_scale{};
+    float m_scale{ 1.f };
+    Common::Vector3 m_initialPosition{};
+    float m_initialRotation{};
+    float m_initialScale{};
+    Common::Navi::Surface m_surface{};
+    uint32_t m_collisionTarget{ 0 };
     std::string m_name;
     TerritoryPtr m_parentInstance;
     OnTalkEventHandler m_onTalkEventHandler;

@@ -50,16 +50,12 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
 
     auto ignoreObstacles = bnpc.getController() && bnpc.getController()->getPath().m_flags & AI::Controller::Controller::PathFlags::IgnoreObstacles;
 
-    // deaggro if target is dead, not in zone, or unreachable
-    if( !pHatedActor->isAlive() || bnpc.getTerritoryId() != pHatedActor->getTerritoryId() ||
-      ( pNaviProvider && !pNaviProvider->isPointReachable( bnpc.getPos(), pHatedActor->getPos(), ignoreObstacles ) && !bnpc.hasFlag( Entity::NoDeaggro ) )  )
+    if( !pHatedActor->isAlive() || bnpc.getTerritoryId() != pHatedActor->getTerritoryId() )
     {
       bnpc.deaggro( pHatedActor );
-      pHatedActor = bnpc.hateListGetHighest();
-    }
-
-    if( !pHatedActor )
+      m_routeTarget = 0;
       return;
+    }
 
     auto distance = Common::Util::distance( bnpc.getPos(), pHatedActor->getPos() );
 
@@ -74,10 +70,12 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
         if( bnpc.hasFlag( Entity::Immobile ) && distance > 40.0f )
         {
           bnpc.deaggro( pHatedActor );
+          return;
         }
         else if( distance > 80.0f )
         {
           bnpc.deaggro( pHatedActor );
+          return;
         }
       }
     }
@@ -90,12 +88,38 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     float stopDistance = targetRadius + bnpc.getNaviTargetReachedDistance() + bnpc.getCombatRange();
     float startDistance = stopDistance + 0.5f;
 
+    const bool inReach = distance <= startDistance &&
+      ( !pNaviProvider || pNaviProvider->visible( bnpc.getPos(), pHatedActor->getPos(), pHatedActor->getId() ) );
+    // A tile rebuild, ledge or temporarily blocked approach must not reset a fight.
+    if( inReach || m_routeTarget != pHatedActor->getId() )
+    {
+      m_routeTarget = pHatedActor->getId();
+      m_unreachableSince = m_nextRouteCheck = 0;
+    }
+    if( !inReach && pNaviProvider && !bnpc.hasFlag( Entity::Immobile ) &&
+        !bnpc.hasFlag( Entity::NoDeaggro ) && !bnpc.getBoundEncounterId() &&
+        ( tickCount >= m_nextRouteCheck || m_routeRevision != pNaviProvider->revision() ) )
+    {
+      m_nextRouteCheck = tickCount + 500;
+      m_routeRevision = pNaviProvider->revision();
+      if( pNaviProvider->isPointReachable( bnpc.getPos(), pHatedActor->getPos(), ignoreObstacles ) )
+        m_unreachableSince = 0;
+      else if( !m_unreachableSince )
+        m_unreachableSince = tickCount;
+      else if( tickCount - m_unreachableSince >= 6000 )
+      {
+        bnpc.deaggro( pHatedActor );
+        m_routeTarget = 0;
+        return;
+      }
+    }
+
     bool isPathing = bnpc.getNaviIsPathing();
 
     // movement
     if( !bnpc.hasFlag( Entity::Immobile ) && !hasQueuedAction )
     {
-      if( distance > startDistance )
+      if( !inReach )
       {
         // Start chasing immediately. Only replan a live route when the target moves.
         if( !isPathing || ( dtMove >= 250 && Common::Util::distance( bnpc.getNaviMoveTarget(), pHatedActor->getPos() ) > 0.25f ) )
@@ -153,7 +177,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     }
 
     // combat
-    if( !hasQueuedAction && distance <= startDistance )
+    if( !hasQueuedAction && inReach )
     {
       bnpc.processGambits( tickCount );
 
@@ -169,6 +193,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
 
 void AI::Fsm::StateCombat::onEnter( Entity::GameObjectPtr& pEntity )
 {
+  m_routeTarget = 0;
   auto npc = pEntity->getAsBNpc();
   if( !npc || !npc->isAlive() )
     return;

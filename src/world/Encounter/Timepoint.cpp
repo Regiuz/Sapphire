@@ -1,4 +1,5 @@
 #include "Timepoint.h"
+#include <Navi/NavPolicy.h>
 #include "TimelineActor.h"
 #include "TimelinePack.h"
 #include "Encounter.h"
@@ -504,7 +505,13 @@ namespace Sapphire::World::Encounter
         auto permissionInvisibility = dataJ.at( "permissionInvisibility" ).get< uint32_t >();
         auto collision = dataJ.at( "collision" ).get< bool >();
 
-        m_pData = std::make_shared< TimepointDataEObjState >( eobjName, state, animation, permissionInvisibility, collision );
+        auto step = std::make_shared< TimepointDataEObjState >( eobjName, state, animation, permissionInvisibility, collision );
+        if( dataJ.contains( "surface" ) )
+        {
+          step->m_surface = dataJ.at( "surface" ).get< std::string >();
+          Common::Navi::parseSurface( step->m_surface );
+        }
+        m_pData = step;
       }
       break;
       case TimepointDataType::SetBgm:
@@ -609,7 +616,7 @@ namespace Sapphire::World::Encounter
 
         bool useNavi = dataJ.at( "useNavi" ).get< bool >();
 
-        m_pData = std::make_shared< TimepointDataPathTo >( type, actorRef, targetRef, selector, selectorIndex, x, y, z, serverPath, useNavi );
+        m_pData = std::make_shared< TimepointDataPathTo >( type, actorRef, targetRef, selector, selectorIndex, x, y, z, serverPath, useNavi, dataJ.value( "ignoreObstacles", false ) );
       }
       break;
       case TimepointDataType::NpcYell:
@@ -1190,6 +1197,8 @@ namespace Sapphire::World::Encounter
             pEObj->setState( pEObjData->m_state );
             pEObj->setAnimation( pEObjData->m_animation );
             pEObj->setPermissionInvisibility( pEObjData->m_permissionInvisibility );
+              if( !pEObjData->m_surface.empty() )
+                pEObj->setCollisionSurface( Common::Navi::parseSurface( pEObjData->m_surface ) );
             pEObj->setCollisionEnabled( pEObjData->m_collision );
           }
         }
@@ -1446,7 +1455,8 @@ namespace Sapphire::World::Encounter
         if( !pPathData->m_useNavi )
           flags |= World::AI::Controller::Controller::PathFlags::IgnoreNavmesh;
 
-        flags |= World::AI::Controller::Controller::PathFlags::IgnoreObstacles;
+        if( pPathData->m_ignoreObstacles )
+          flags |= World::AI::Controller::Controller::PathFlags::IgnoreObstacles;
 
         Common::Vector3 pos{ pPathData->m_posX, pPathData->m_posY, pPathData->m_posZ };
 

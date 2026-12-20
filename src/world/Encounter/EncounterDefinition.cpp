@@ -1,4 +1,5 @@
 #include "Encounter.h"
+#include <Navi/NavPolicy.h>
 #include "Timepoint.h"
 
 #include <algorithm>
@@ -632,6 +633,11 @@ namespace Sapphire::World::Encounter
         require( step.at( "type" ) == "setEObjTimeline" || step.at( "type" ) == "setEObjState", "Invalid lifecycle action" );
         if( args.contains( "collision" ) )
           require( step.at( "type" ) == "setEObjState" && args.at( "collision" ).is_boolean(), "Invalid object collision" );
+        if( args.contains( "surface" ) )
+        {
+          require( args.contains( "collision" ), "Surface requires an explicit collision state" );
+          Common::Navi::parseSurface( args.at( "surface" ).get< std::string >() );
+        }
         if( args.contains( "permissionInvisibility" ) )
         {
           const auto& permission = args.at( "permissionInvisibility" );

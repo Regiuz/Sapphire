@@ -87,8 +87,7 @@ namespace Sapphire::World
   void Dungeon::openGate( const std::string& name )
   {
     auto gate = m_instance.getEObjByName( name );
-    gate->setCollisionEnabled( false );
-    gate->setHidden( true );
+    gate->setBarrier( false );
     m_completed.insert( name );
   }
 
@@ -104,8 +103,7 @@ namespace Sapphire::World
       for( int i = 0; i <= 7; ++i )
       {
         auto door = m_instance.getEObjByName( i ? "Lockeddoor_" + std::to_string( i ) : "Lockeddoor" );
-        door->setHidden( i == 3 );
-        door->setCollisionEnabled( i != 3 );
+      door->setBarrier( i != 3 );
       }
       m_instance.getEObjByName( "Sealedbarrier" )->setAnimation( 6 );
     }
@@ -115,16 +113,14 @@ namespace Sapphire::World
     for( const auto& relic : Relics )
     {
       auto door = m_instance.getEObjByName( relic.door );
-      door->setHidden( false );
-      door->setCollisionEnabled( true );
+      door->setBarrier( true );
       m_instance.getEObjByName( relic.name )->setHidden( false );
       m_instance.getEObjByName( relic.pedestal )->setHidden( false );
     }
     for( auto name : { "Sealeddoor_1", "Sealeddoor_2", "RewardDoor" } )
     {
       auto door = m_instance.getEObjByName( name );
-      door->setHidden( false );
-      door->setCollisionEnabled( true );
+      door->setBarrier( true );
     }
     for( auto name : Tiles )
       m_instance.getEObjByName( name )->setHidden( true );
@@ -728,9 +724,8 @@ namespace Sapphire::World
       const uint8_t state = closed ? 13 : 8;
       if( gate->getState() != state )
       {
-        gate->setHidden( !closed );
-        gate->setState( state );
-        gate->setCollisionEnabled( closed );
+      gate->setState( state );
+      gate->setBarrier( closed );
       }
     }
     if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE )

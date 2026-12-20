@@ -194,7 +194,7 @@ public:
           const int maxTiles ) const;
 
   void saveNavmesh( const std::string& name );
-  bool saveGround( const std::string& name ) const;
+  bool saveGround( const std::string& name, bool visibility = false ) const;
 
 private:
   ThreadPool m_threadpool;

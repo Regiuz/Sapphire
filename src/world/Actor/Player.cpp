@@ -1420,8 +1420,8 @@ void Player::autoAttack( CharaPtr pTarget )
     return;
 
   auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
-  actionMgr.handleTargetedAction( *this, ranged ? 8 : 7, pTarget->getId(), 0 );
-  setLastAttack( Common::Util::getTimeMs() );
+  if( actionMgr.handleTargetedAction( *this, ranged ? 8 : 7, pTarget->getId(), 0 ) )
+    setLastAttack( Common::Util::getTimeMs() );
 }
 
 

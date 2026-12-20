@@ -1,4 +1,5 @@
 #include "Encounter.h"
+#include <Navi/NavPolicy.h>
 
 #include "TimelinePack.h"
 #include "Timepoint.h"
@@ -252,6 +253,8 @@ namespace Sapphire::World::Encounter
         pObject->setState( args.at( "state" ).get< uint8_t >() );
         if( args.contains( "permissionInvisibility" ) )
           pObject->setPermissionInvisibility( args.at( "permissionInvisibility" ).get< uint8_t >() );
+        if( args.contains( "surface" ) )
+          pObject->setCollisionSurface( Common::Navi::parseSurface( args.at( "surface" ).get< std::string >() ) );
         if( args.contains( "collision" ) )
           pObject->setCollisionEnabled( args.at( "collision" ).get< bool >() );
       }
@@ -1092,7 +1095,7 @@ namespace Sapphire::World::Encounter
 
   const Common::Vector3& Encounter::getArenaCenter() const
   {
-    return m_position;
+    return hasPolygonArena() ? m_hull.anchor : m_position;
   }
 
   PartyInstruction Encounter::getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const
@@ -1383,49 +1386,7 @@ namespace Sapphire::World::Encounter
       assistParticipants();
 
     if( dtRange >= 1000 )
-    {
-      if( m_definition.shape == EncounterShape::CYLINDER )
-      {
-        // todo: this is hacky, ideally we'd have an actor at m_position coords 
-        auto pCell = m_pTeri->getCellByCoords( m_position.x, m_position.z );
-        std::set< Entity::GameObjectPtr > inRange;
-
-        if( pCell && pCell->getActorCount() > 0 )
-          inRange = ( *pCell->begin() )->getInRangeActors( true );
-
-        handleInRangeActors( inRange );
-      }
-      else if( m_definition.shape == EncounterShape::BOX )
-      {
-        auto min = m_definition.position;
-        auto max = m_definition.position2;
-
-        // find centre of arena
-        auto pos = ( min + max ) / 2.f ;
-        auto pCell = m_pTeri->getCellByCoords( pos.x, pos.z );
-        std::set< Entity::GameObjectPtr > inRange;
-
-        // todo: this is hacky, ideally we'd have an actor at m_position coords 
-        if( pCell && pCell->getActorCount() > 0 )
-          inRange = ( *pCell->begin() )->getInRangeActors( true );
-
-        handleInRangeActors( inRange );
-      }
-      else if( m_definition.shape == EncounterShape::POLYGON )
-      {
-        // use the anchor as centre of polygon
-        // todo: what do we do if an arena spans > 80 units?
-        const auto& pos = m_hull.anchor;
-
-        auto pCell = m_pTeri->getCellByCoords( pos.x, pos.z );
-        std::set< Entity::GameObjectPtr > inRange;
-
-        if( pCell && pCell->getActorCount() > 0 )
-          inRange = ( *pCell->begin() )->getInRangeActors( true );
-
-        handleInRangeActors( inRange );
-      }
-    }
+      refreshParticipants();
 
     if( m_definition.version == 31 )
     {
@@ -1487,9 +1448,30 @@ namespace Sapphire::World::Encounter
         removePlayer( pPlayer );
     }
 
-    // reset if no players remaining
     if( m_status == EncounterStatus::ACTIVE && m_playerList.empty() && m_playersInside.empty() )
-      setStatus( EncounterStatus::IDLE );
+    {
+      // Unsealed linked packs can chase the party outside their spawn region.
+      // Keep them engaged only while a living player in this territory has hate.
+      bool pursuing = false;
+      if( m_definition.version == 31 && !m_definition.hasLockout && m_definition.linkParticipants )
+      {
+        for( const auto& [ id, player ] : m_pTeri->getPlayers() )
+        {
+          if( !player || !player->isAlive() || player->getTerritoryId() != m_pTeri->getGuId() ||
+              OfflineParty::isCompanion( player->getId() ) )
+            continue;
+          if( std::any_of( m_bossBnpcs.begin(), m_bossBnpcs.end(), [&]( const auto& entry ) {
+                return entry.second->isAlive() && entry.second->hateListHasActor( player );
+              } ) )
+          {
+            pursuing = true;
+            break;
+          }
+        }
+      }
+      if( !pursuing )
+        setStatus( EncounterStatus::IDLE );
+    }
 
     if( m_status == EncounterStatus::ACTIVE && m_definition.hasLockout && !isLocked() && canBindActors() )
     {
@@ -1860,6 +1842,8 @@ namespace Sapphire::World::Encounter
 
   void Encounter::onLockout()
   {
+    // The party can cross the entrance during the last range polling interval.
+    refreshParticipants();
     m_playerList = m_playersInside;
 
     for( auto& pActor : m_actorsInside )
@@ -1889,16 +1873,9 @@ namespace Sapphire::World::Encounter
 
       if( pEObj )
       {
-        if( locked )
-        {
-          pEObj->setPermissionInvisibility( 0 );
-          pEObj->setCollisionEnabled( true );
-        }
-        else
-        {
-          pEObj->setHidden( true );
-          pEObj->setCollisionEnabled( false );
-        }
+      if( locked )
+        pEObj->setCollisionSurface( Common::Navi::Surface::ArenaSeal );
+      pEObj->setBarrier( locked );
       }
     }
   }
@@ -1911,23 +1888,35 @@ namespace Sapphire::World::Encounter
 
       if( pEObj )
       {
-        if( locked )
-        {
-          pEObj->setPermissionInvisibility( 0 );
-          pEObj->setCollisionEnabled( true );
-        }
-        else
-        {
-          pEObj->setPermissionInvisibility( 1 );
-          pEObj->setCollisionEnabled( false );
-        }
+      if( locked )
+        pEObj->setCollisionSurface( Common::Navi::Surface::ArenaSeal );
+      pEObj->setBarrier( locked );
       }
     }
   }
 
-  static float cross2D( const Encounter::Point2D& a, const Encounter::Point2D& b, const Encounter::Point2D& c )
+  bool Encounter::Polygon::contains( const Common::Vector3& pos ) const
   {
-    return ( b.x - a.x ) * ( c.z - a.z ) - ( b.z - a.z ) * ( c.x - a.x );
+    if( pos.y < minY || pos.y > maxY )
+      return false;
+    auto inside = [&]( const std::vector< Point2D >& ring ) {
+      if( ring.size() < 3 )
+        return false;
+      bool odd = false;
+      for( size_t i = 0, j = ring.size() - 1; i < ring.size(); j = i++ )
+      {
+        const auto& a = ring[ j ];
+        const auto& b = ring[ i ];
+        const auto cross = ( b.x - a.x ) * ( pos.z - a.z ) - ( b.z - a.z ) * ( pos.x - a.x );
+        if( std::abs( cross ) <= 0.0001f && pos.x >= std::min( a.x, b.x ) && pos.x <= std::max( a.x, b.x ) &&
+            pos.z >= std::min( a.z, b.z ) && pos.z <= std::max( a.z, b.z ) )
+          return true;
+        if( ( a.z > pos.z ) != ( b.z > pos.z ) && ( cross > 0 ) == ( b.z > a.z ) )
+          odd = !odd;
+      }
+      return odd;
+    };
+    return inside( points ) && std::none_of( holes.begin(), holes.end(), inside );
   }
 
   bool Encounter::isPositionInside( const Common::Vector3& pos ) const
@@ -1957,25 +1946,9 @@ namespace Sapphire::World::Encounter
       break;
       case EncounterShape::POLYGON:
       {
-        Point2D point = { pos.x, pos.z };
-        const auto& polygon = m_hull.points;
-        if( polygon.size() < 3 )
-          return false;
-
-        bool hasPos = false;
-        bool hasNeg = false;
-
-        for( size_t i = 0; i < polygon.size(); ++i )
-        {
-          const Point2D& a = polygon[ i ];
-          const Point2D& b = polygon[ ( i + 1 ) % polygon.size() ];
-          const float c = cross2D( a, b, point );
-          hasPos = hasPos || c > 0.0001f;
-          hasNeg = hasNeg || c < -0.0001f;
-          if( hasPos && hasNeg )
-            return false;
-        }
-        return pos.y >= m_hull.minY && pos.y <= m_hull.maxY;
+        if( m_regions.empty() )
+          return m_hull.contains( pos );
+        return std::any_of( m_regions.begin(), m_regions.end(), [&]( const auto& region ) { return region.contains( pos ); } );
       }
       break;
       default:
@@ -2153,6 +2126,20 @@ namespace Sapphire::World::Encounter
     return m_pTimeline;
   }
 
+  void Encounter::refreshParticipants()
+  {
+    // Virtual party members inherit their owner's binding in OfflineParty.
+    // Counting those actors as separate players can prevent a wipe reset.
+    std::set< Entity::GameObjectPtr > candidates;
+    for( const auto& [ id, player ] : m_pTeri->getPlayers() )
+      if( player && isPositionInside( player->getPos() ) )
+        candidates.emplace( player );
+    for( const auto& [ id, npc ] : m_pTeri->getBNpcs() )
+      if( npc && ( !npc->getBoundEncounterId() || npc->getBoundEncounterId() == m_id ) && isPositionInside( npc->getPos() ) )
+        candidates.emplace( npc );
+    handleInRangeActors( candidates );
+  }
+
   void Encounter::handleInRangeActors( const std::set< Entity::GameObjectPtr >& inRange )
   {
     for( auto& pActor : inRange )
@@ -2181,35 +2168,47 @@ namespace Sapphire::World::Encounter
     nlohmann::json json;
     std::ifstream f( fmtPath );
 
-    if( f.good() )
+    try
     {
+      if( !f.good() )
+        throw std::runtime_error( "file missing" );
       f >> json;
-      f.close();
+      auto ring = []( const nlohmann::json& vertices ) {
+        std::vector< Point2D > points;
+        for( const auto& vertex : vertices )
+          points.push_back( { vertex.at( 0 ).get< float >(), vertex.at( 1 ).get< float >() } );
+        if( points.size() < 3 )
+          throw std::runtime_error( "polygon needs at least three vertices" );
+        return points;
+      };
+      auto read = [&]( const nlohmann::json& item ) {
+        Polygon region;
+        region.points = ring( item.at( "clippedHull2D" ) );
+        if( item.contains( "holes" ) )
+          for( const auto& hole : item.at( "holes" ) )
+            region.holes.emplace_back( ring( hole ) );
+        const auto& y = item.at( "yRange" );
+        region.minY = y.at( 0 ).get< float >();
+        region.maxY = y.at( 1 ).get< float >();
+        if( region.minY > region.maxY )
+          throw std::runtime_error( "invalid arena height range" );
+        return region;
+      };
+      m_hull = read( json );
+      const auto& anchor = json.at( "anchor" );
+      m_hull.anchor = { anchor.at( 0 ).get< float >(), anchor.at( 1 ).get< float >(), anchor.at( 2 ).get< float >() };
+      m_regions.clear();
+      if( json.contains( "regions" ) )
+        for( const auto& item : json.at( "regions" ) )
+          m_regions.push_back( read( item ) );
+      if( !isPositionInside( m_hull.anchor ) )
+        throw std::runtime_error( "anchor outside arena" );
+      return true;
     }
-    else
+    catch( const std::exception& e )
     {
-      Logger::error( "Encounter::loadEncounterShape: Unable to load encounter shape at {}", path );
+      Logger::error( "Encounter shape {} failed validation: {}", path, e.what() );
       return false;
     }
-
-    m_hull.points.clear();
-    const auto& clippedHull2DJson = json.at( "clippedHull2D" );
-    for( const auto& v : clippedHull2DJson )
-    {
-      auto point = v.get< std::vector< float > >();
-      m_hull.points.push_back( { point[ 0 ], point[ 1 ] } );
-    }
-
-    auto anchor = json.at( "anchor" ).get< std::vector< float > >();
-    m_hull.anchor.x = anchor[ 0 ];
-    m_hull.anchor.y = anchor[ 1 ];
-    m_hull.anchor.z = anchor[ 2 ];
-
-    const auto& yRangeJson = json.at( "yRange" );
-    auto yRange = yRangeJson.get< std::vector< float > >();
-    m_hull.minY = yRange[ 0 ];
-    m_hull.maxY = yRange[ 1 ];
-
-    return true;
   }
 }

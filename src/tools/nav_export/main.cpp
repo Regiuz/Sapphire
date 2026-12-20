@@ -370,7 +370,7 @@ std::string getTerrainPath( const std::string& path )
 
 int main( int argc, char* argv[] )
 {
-  printf( "Usage: nav_export \"path/to/game/sqpack\" <jobs> [--list | --ground | --verify | zone ...]\n"
+  printf( "Usage: nav_export \"path/to/game/sqpack\" <jobs> [--list | --ground | --verify | --visibility zone ... | zone ...]\n"
           "- Omit zones to generate all maps. Use --list to print territory IDs, names and map paths.\n" );
 
   auto startTime = std::chrono::high_resolution_clock::now();
@@ -402,7 +402,7 @@ int main( int argc, char* argv[] )
       if( !fs::exists( obj ) || !fs::exists( entry.path() / ( name + ".nav" ) ) )
         continue;
       TiledNavmeshGenerator gen;
-      if( !gen.init( fs::absolute( obj ).string(), 1 ) || !gen.saveGround( name ) )
+      if( !gen.init( fs::absolute( obj ).string(), 1 ) || !gen.saveGround( name ) || !gen.saveGround( name, true ) )
       {
         std::cerr << "Failed to generate ground for " << name << std::endl;
         ++failures;
@@ -459,9 +459,13 @@ int main( int argc, char* argv[] )
   }
 
   ExportMgr exportMgr( nJobs );
+  const bool visibilityOnly = argc > 3 && std::string( argv[ 3 ] ) == "--visibility";
+  if( visibilityOnly && argc < 5 )
+    return 1;
+  int failures = 0;
   if( argc > 3 )
   {
-    for( int i = 3; i < argc; ++i )
+    for( int i = visibilityOnly ? 4 : 3; i < argc; ++i )
       zoneDumpList.emplace( argv[ i ] );
   }
   else
@@ -481,6 +485,8 @@ int main( int argc, char* argv[] )
       entryStartTime = std::chrono::high_resolution_clock::now();
 
       const auto& zonePath = zoneNameToPath( zoneName );
+      if( zonePath.empty() )
+        throw std::runtime_error( "Unknown zone " + zoneName );
       if( exportedTeriMap.find( zonePath ) != exportedTeriMap.end() )
         continue;
 
@@ -701,11 +707,21 @@ int main( int argc, char* argv[] )
       }
       if( !hasGeometry )
       {
+        ++failures;
         std::cout << "No collision geometry for " << zoneNameShort << std::endl;
         continue;
       }
 
-      exportMgr.exportZone( exportedZone, static_cast< ExportFileType >( exportFileType ) );
+      if( visibilityOnly )
+      {
+        exportMgr.exportZone( exportedZone, ExportFileType::WavefrontObj );
+        const auto obj = fs::absolute( fs::path( "navi" ) / zoneNameShort / ( zoneNameShort + ".obj" ) );
+        TiledNavmeshGenerator gen;
+        if( !gen.init( obj.string(), nJobs ) || !gen.saveGround( zoneNameShort, true ) )
+          throw std::runtime_error( "Unable to write visibility mesh for " + zoneNameShort );
+      }
+      else
+        exportMgr.exportZone( exportedZone, static_cast< ExportFileType >( exportFileType ) );
 
       printf( "Export completed for %s in %lld seconds \n",
               zoneName.c_str(),
@@ -713,6 +729,7 @@ int main( int argc, char* argv[] )
                 std::chrono::high_resolution_clock::now() - entryStartTime ).count() );
     } catch( std::exception& e )
     {
+      ++failures;
       printf( "%s", ( std::string( e.what() ) + "\n" ).c_str() );
       printf( "Unable to extract collision data for %s.\n", zoneName.c_str() );
     }
@@ -728,5 +745,5 @@ int main( int argc, char* argv[] )
   delete eData;
   delete gameData;
 
-  return 0;
+  return failures ? 1 : 0;
 }

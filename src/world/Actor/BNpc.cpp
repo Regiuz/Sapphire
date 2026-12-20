@@ -1109,8 +1109,10 @@ void BNpc::checkAggro()
   };
 
   auto canSenseTarget = [ this, &pNavi ]( const CharaPtr& target ) {
-    return pNavi->hasLineOfSight( getPos(), target->getPos() ) &&
-           pNavi->isPointReachable( getPos(), target->getPos() );
+    if( !pNavi->visible( getPos(), target->getPos(), target->getId() ) )
+      return false;
+    return Common::Util::distance( getPos(), target->getPos() ) <= getCombatRange() + target->getRadius() ||
+           ( !hasFlag( Immobile ) && pNavi->isPointReachable( getPos(), target->getPos() ) );
   };
 
   for( uint32_t i = 0; i < 2; ++i )
@@ -1440,8 +1442,8 @@ void BNpc::autoAttack( CharaPtr pTarget )
   if( !m_autoAttackId || !pTarget || !pTarget->isAlive() || now < m_lastAttack + m_autoAttackIntervalMs )
     return;
 
-  m_lastAttack = now;
-  Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, m_autoAttackId, pTarget->getId(), 0 );
+  if( Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, m_autoAttackId, pTarget->getId(), 0 ) )
+    m_lastAttack = now;
 }
 
 void BNpc::calculateStats()

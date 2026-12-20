@@ -73,6 +73,60 @@ namespace Sapphire::Common::Navi
 
     bool empty() const { return m_nodes.empty(); }
 
+    // Two-sided ray against collision faces. Skip endpoints so standing against
+    // a wall or targeting an object on it does not count as crossing that wall.
+    bool intersectsSegment( const float* a, const float* b ) const
+    {
+      float d[ 3 ];
+      dtVsub( d, b, a );
+      for( size_t i = 0; i < m_nodes.size(); )
+      {
+        const auto& node = m_nodes[ i ];
+        float lo = 0.001f, hi = 0.999f;
+        for( int k = 0; k < 2; ++k )
+        {
+          const int axis = k * 2;
+          if( std::abs( d[ axis ] ) < 1e-6f )
+          {
+            if( a[ axis ] < node.min[ k ] || a[ axis ] > node.max[ k ] )
+              hi = -1.f;
+            continue;
+          }
+          float u = ( node.min[ k ] - a[ axis ] ) / d[ axis ];
+          float v = ( node.max[ k ] - a[ axis ] ) / d[ axis ];
+          lo = dtMax( lo, dtMin( u, v ) );
+          hi = dtMin( hi, dtMax( u, v ) );
+        }
+        if( lo > hi )
+        {
+          i = node.next;
+          continue;
+        }
+        ++i;
+        for( auto j = node.first; j < node.first + node.count; ++j )
+        {
+          const auto& v = m_triangles[ j ].vertices;
+          float e1[ 3 ], e2[ 3 ], p[ 3 ], q[ 3 ], offset[ 3 ];
+          dtVsub( e1, v[ 1 ], v[ 0 ] );
+          dtVsub( e2, v[ 2 ], v[ 0 ] );
+          dtVcross( p, d, e2 );
+          const float det = dtVdot( e1, p );
+          if( std::abs( det ) < 1e-7f )
+            continue;
+          dtVsub( offset, a, v[ 0 ] );
+          const float u = dtVdot( offset, p ) / det;
+          if( u < 0.f || u > 1.f )
+            continue;
+          dtVcross( q, offset, e1 );
+          const float w = dtVdot( d, q ) / det;
+          const float t = dtVdot( e2, q ) / det;
+          if( w >= 0.f && u + w <= 1.f && t > 0.001f && t < 0.999f )
+            return true;
+        }
+      }
+      return false;
+    }
+
     bool getHeight( float x, float y, float z, float& height ) const
     {
       const float point[]{ x, y, z };

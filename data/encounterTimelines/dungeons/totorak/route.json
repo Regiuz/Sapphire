@@ -1,4 +1,5 @@
 {
+  "scriptedDirector": true,
   "steps": [
     {
       "encounter": "FirstCoeurl"
@@ -7,7 +8,6 @@
       "objects": [
         "Magitekterminal"
       ],
-      "sequence": 1,
       "checkpoint": [
         -112,
         -4,
@@ -24,7 +24,6 @@
       "objects": [
         "Magitekterminal_1"
       ],
-      "sequence": 2,
       "checkpoint": [
         -80,
         -8,

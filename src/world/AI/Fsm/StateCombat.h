@@ -13,6 +13,8 @@ namespace Sapphire::World::AI::Fsm
     uint64_t m_lastTick{ 0 };
     uint64_t m_lastMoveTime{ 0 };
     uint64_t m_lastRotTime{ 0 };
+    uint32_t m_routeTarget{ 0 };
+    uint64_t m_unreachableSince{ 0 }, m_nextRouteCheck{ 0 }, m_routeRevision{ 0 };
   public:
     virtual ~StateCombat() = default;
 

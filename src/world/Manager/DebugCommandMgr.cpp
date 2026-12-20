@@ -899,8 +899,7 @@ void DebugCommandMgr::get( char* data, Entity::Player& player, std::shared_ptr< 
   else if( subCommand == "los" )
   {
     auto targetId = player.getTargetId();
-    bool los = false;
-    bool naviLos = false;
+
     auto& teriMgr = Common::Service< Manager::TerritoryMgr >::ref();
     auto pTeri = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
 
@@ -910,14 +909,17 @@ void DebugCommandMgr::get( char* data, Entity::Player& player, std::shared_ptr< 
       {
         if( auto pNavi = pTeri->getNaviProvider() )
         {
-          los = player.isFacingTarget( *pChara );
-          naviLos = pNavi->hasLineOfSight( player.getPos(), pChara->getPos() );
+          const auto& from = player.getPos();
+          const auto& to = pChara->getPos();
+          PlayerMgr::sendServerNotice( player, "Facing {} | Sight {} | Nav ray {} | Path {} | Tile revision {}",
+            player.isFacingTarget( *pChara ), pNavi->visible( from, to, pChara->getId() ),
+            pNavi->hasLineOfSight( from, to ), pNavi->isPointReachable( from, to ), pNavi->revision() );
         }
         break;
       }
     }
 
-    PlayerMgr::sendServerNotice( player, "Facing: {0} NaviLos: {1}\n", los ? "true" : "false", naviLos ? "true" : "false" );
+
   }
   else if( subCommand == "eobj" )
   {

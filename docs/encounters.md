@@ -25,6 +25,31 @@ A single-actor wave can specify captiveStatus to restrain an eligible player oth
 
 Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per spawn or afterWave for a one-based wave completion requirement. On a cylindrical arena, arenaRadius on a one-time action sets the lethal outer boundary after the cast time. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
 
+## Navigation and cover
+
+Build navigation in the launcher to add missing `.visibility` files to existing maps. The launcher retains valid walking meshes and their receipts. For a single map, run `nav_export "<game>/sqpack" 2 --visibility s1d1` from a staging directory and copy the resulting `navi/s1d1/s1d1.visibility` alongside the matching `.nav` file. A full export writes both walking and sight data. Re-export both when the underlying geometry changes.
+
+Each territory owns its crowd, tile cache and active barriers. `setBarrier(closed)` synchronizes collision and the object's hide mask. Use `setState` separately for an animated door. A destructible barrier can specify its damageable actor with `setBarrier(true, actorId)`. Only shots targeting that actor ignore its own collider. Box dimensions are half extents. Vector rotations describe bound-group coordinates and scalar rotations describe legacy world coordinates.
+
+Lifecycle and timeline `setEObjState` steps accept an optional `surface` alongside `collision`.
+
+| Surface | Movement | Sight |
+| --- | --- | --- |
+| `door`, `obstacle`, `arenaSeal` | Blocked | Blocked |
+| `movementOnly` | Blocked | Clear |
+| `sightOnly` | Walkable | Blocked |
+| `slow`, `hazard` | Route cost 1.5 or 8 | Clear |
+
+Route costs influence path choice. Apply gameplay effects such as Leaden separately. Keep cost and sight-only volumes clear of blocking volumes. Detour stores one area per cell, so an overlapping volume can replace the movement flags of a closed door. Sight checks evaluate each active volume independently. Scripted `pathTo` defaults to respecting barriers. Use `ignoreObstacles` only for paths explicitly allowed to cross them. Retreating enemies restore normal filtering when they return home.
+
+Targeted actions check sight at cast start and resolution. A party response of `cover` also applies visibility per victim when resolving an area attack. The sight test checks active volumes immediately and traces between points 1.2 yalms above each actor's feet. Maps without sight data fall back to a navigation ray when both endpoints are on the mesh. Use the `get los` debug command with an actor targeted to compare facing, sight, navigation ray, walking route and tile revision.
+
+## Arena shapes
+
+In Toolkit's Zone Editor, pick a floor anchor and select collision boxes across each entrance and exit. Generate the region, inspect the barrier edges and test markers on both sides. Use the Y gate for stacked rooms. Enable **Preserve navmesh gaps and floors** for concave rooms, holes and multiple floor heights. The editor exports to `tools/arena_bounds/<territory>`. Copy the reviewed JSON to `data/encounterShapes` and reference its relative path without the extension in `arena.file`.
+
+The runtime accepts the existing `anchor`, `clippedHull2D` and `yRange` fields. A ring may contain concave edges and an optional `holes` array of excluded rings. When `regions` is present and nonempty, its entries each provide their own `clippedHull2D`, `yRange` and optional holes. Their union defines membership. Polygon references are diagnostic and can change on a tile rebuild. Check the anchor, every participant spawn, the entrance threshold and the floor above and below before enabling a new shape.
+
 ## Copperbell Mines
 
 Regenerate `w1d1` with the current `nav_export` if companions drop below the metal grates between Kottos and the second lift. The grates use model collision boxes. An older OBJ contains the rails but omits the deck. Export the zone again from the client and install the matching `.nav`, `.navmesh_cache` and `.ground` files together. A fresh duty instance loads the updated routes.

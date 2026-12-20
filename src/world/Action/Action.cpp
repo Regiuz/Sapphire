@@ -16,6 +16,9 @@
 #include "Actor/BNpc.h"
 
 #include "Territory/Territory.h"
+#include "Navi/NaviProvider.h"
+#include "Encounter/Encounter.h"
+#include "Territory/InstanceContent.h"
 
 #include "Manager/PlayerMgr.h"
 #include "Manager/MgrUtil.h"
@@ -834,6 +837,15 @@ bool Action::Action::checkCast() const
                      !m_pSource->canResolveAction( *m_pTarget, m_canTargetDead ) ) )
     return false;
 
+  // checkCast runs both at cast start and before resources are consumed.
+  if( !m_castOrigin && m_pTarget && m_pTarget != m_pSource )
+  {
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( m_pSource->getTerritoryId() );
+    if( zone && zone->getNaviProvider() &&
+        !zone->getNaviProvider()->visible( m_pSource->getPos(), m_pTarget->getPos(), m_pTarget->getId() ) )
+      return false;
+  }
+
   return Common::Service< Scripting::ScriptMgr >::ref().canCast( *this );
 }
 
@@ -1008,6 +1020,28 @@ bool Action::Action::coversPosition( const Common::Vector3& pos ) const
 
 namespace
 {
+  // Only mechanics explicitly tagged for cover use per-victim visibility.
+  // Keep the same filter for damage snapshots and companion hazard previews.
+  class TerrainCover final : public World::Util::ActorFilter
+  {
+    std::shared_ptr< Navi::NaviProvider > m_nav;
+    Common::Vector3 m_origin;
+
+  public:
+    TerrainCover( std::shared_ptr< Navi::NaviProvider > nav, Common::Vector3 origin ) :
+      m_nav( std::move( nav ) ), m_origin( origin ) {}
+
+    bool conditionApplies( Entity::GameObject& actor ) override
+    {
+      return m_nav->visible( m_origin, actor.getPos(), actor.getId() );
+    }
+
+    bool contains( const Common::Vector3& target ) const override
+    {
+      return m_nav->visible( m_origin, target );
+    }
+  };
+
   // The normal Howling Eye's four monoliths aren't part of the static navmesh.
   // Test the segment to the target, so a pillar behind the target gives no cover.
   class MonolithCover final : public World::Util::ActorFilter
@@ -1048,6 +1082,21 @@ void Action::Action::addDefaultActorFilters()
   if( ( getId() == 660 || getId() == 661 ) && m_pSource->isBattleNpc() &&
       m_pSource->getAsBNpc()->getBNpcNameId() == 1644 )
     addActorFilter( std::make_shared< MonolithCover >( origin ) );
+  if( auto npc = m_pSource->getAsBNpc(); npc && m_castType != CastType::SingleTarget )
+  {
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
+    auto instance = zone ? zone->getAsInstanceContent() : nullptr;
+    if( instance && zone->getNaviProvider() )
+    {
+      const auto usesCover = [&]( const auto& fight ) {
+        return fight && fight->getPartyInstruction( *npc, getId() ).response == Encounter::PartyResponse::Cover;
+      };
+      const auto& fights = zone->getEncounters();
+      if( usesCover( instance->getControllerEncounter() ) ||
+          std::any_of( fights.begin(), fights.end(), [&]( const auto& pair ) { return usesCover( pair.second ); } ) )
+        addActorFilter( std::make_shared< TerrainCover >( zone->getNaviProvider(), origin ) );
+    }
+  }
   auto aim = m_pos;
   const auto distance = std::hypot( aim.x - origin.x, aim.z - origin.z );
   const auto heading = m_castOrigin ? m_rot : m_pSource->getRot();

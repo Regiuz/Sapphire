@@ -117,6 +117,7 @@ void LgbViewer::initializeCache()
     std::transform( cachedZone->searchText.begin(), cachedZone->searchText.end(),
                     cachedZone->searchText.begin(), ::tolower );
 
+
     m_cachedZones[ id ] = std::move( cachedZone );
   }
 
@@ -215,13 +216,14 @@ bool LgbViewer::loadLgbData( std::string lgbPath, std::vector< LGB_GROUP >& grou
 {
   auto& gameData = Engine::Service< xiv::dat::GameData >::ref();
 
+  name.clear();
+  groups.clear();
   std::vector< char > data_section;
   if( !gameData.doesFileExist( lgbPath ) )
     return true;
   auto bg_file = gameData.getFile( lgbPath );
   data_section = bg_file->access_data_sections().at( 0 );
 
-  groups.clear();
   LGB_FILE bgLgb( &data_section[ 0 ], "bg" );
   name = bgLgb.m_name;
   for( auto& group : bgLgb.groups )
@@ -274,7 +276,6 @@ void LgbViewer::onSelectionChanged()
       }
 
       std::string lgbPath = "bg/" + strippedPath;
-      std::vector< LGB_GROUP > groups;
 
       try
       {
@@ -282,6 +283,7 @@ void LgbViewer::onSelectionChanged()
         loadLgbData( lgbPath + "planmap.lgb", planmapGroups, planmapName );
         loadLgbData( lgbPath + "planevent.lgb", planeventGroups, planeventName );
         loadLgbData( lgbPath + "planlive.lgb", planliveGroups, planliveName );
+        loadLgbData( lgbPath + "vfx.lgb", vfxGroups, vfxName );
         loadLgbData( lgbPath + "planner.lgb", plannerGroups, plannerName );
       } catch( ... )
       {
@@ -308,7 +310,7 @@ void LgbViewer::showGroupsWindow()
 
   // Statistics summary
   int totalGroups = bgGroups.size() + planeventGroups.size() +
-                    planliveGroups.size() + planmapGroups.size() + plannerGroups.size();
+                    planliveGroups.size() + planmapGroups.size() + plannerGroups.size() + vfxGroups.size();
   ImGui::Text( "Total Groups: %d", totalGroups );
 
   ImGui::Separator();
@@ -550,6 +552,7 @@ void LgbViewer::showGroupsWindow()
   displayGroupCategory( "Plan Event Groups", planeventGroups, ImVec4( 0.8f, 0.2f, 0.2f, 1.0f ), planeventName ); // Red
   displayGroupCategory( "Plan Live Groups", planliveGroups, ImVec4( 0.2f, 0.2f, 0.8f, 1.0f ), planliveName ); // Blue
   displayGroupCategory( "Plan Map Groups", planmapGroups, ImVec4( 0.8f, 0.8f, 0.2f, 1.0f ), planmapName ); // Yellow
+  displayGroupCategory( "VFX Groups", vfxGroups, ImVec4( 0.2f, 0.8f, 0.2f, 1.0f ), vfxName ); // Green
   displayGroupCategory( "Planner Groups", plannerGroups, ImVec4( 0.8f, 0.2f, 0.8f, 1.0f ), plannerName ); // Magenta
 
   ImGui::EndChild();
@@ -2183,7 +2186,7 @@ void LgbViewer::showZoneDetails()
       ImGui::Text( "Unknown1: %u", data.Unknown1 );
       ImGui::Text( "Unknown2: %u", data.Unknown2 );
       ImGui::Text( "Unknown3: %u", data.Unknown3 );
-      ImGui::Text( "Unknown4: %u", data.Unknown4 );
+
       ImGui::Unindent();
     }
 

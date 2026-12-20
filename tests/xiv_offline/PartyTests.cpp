@@ -423,14 +423,17 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     else if( pull.layout == 3642541 )
     {
       if( !poison || !use( "Magitekphotocell" ) || !use( "Magitekphotocell_1" ) ||
-          !use( "Magitekphotocell_2" ) || !use( "Magitekphotocell_3" ) || !use( "Magitekterminal" ) )
+          !use( "Magitekphotocell_2" ) || !use( "Magitekphotocell_3" ) || !use( "Magitekphotocell_10" ) ||
+          !use( "Magitekterminal" ) || area.getDirectorVar( 0 ) != 1 || area.getDirectorVar( 1 ) != 1 )
         return false;
     }
     else if( pull.layout == 3642543 )
     {
-      // Supply the corridor drops. Actual drop creation is tested by EncounterTests.
-      area.setVar( 1, 4 );
-      if( !poison || !killed.count( 3656529 ) || !use( "Magitekterminal_1" ) )
+      // Carry one spare through the first gate and collect the other three through real interactions.
+      if( !poison || !killed.count( 3656529 ) || !use( "Magitekphotocell_9" ) ||
+          !use( "Magitekphotocell_11" ) || !use( "Magitekphotocell_12" ) ||
+          !use( "Magitekterminal_1" ) || area.getDirectorVar( 0 ) || area.getDirectorVar( 1 ) != 3 ||
+          !use( "Abacinationchamberdoor" ) || area.getDirectorVar( 1 ) != 7 )
         return false;
     }
     else if( !web || !killed.count( 3862492 ) || !killed.count( 3656506 ) || !killed.count( 3877515 ) )

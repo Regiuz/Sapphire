@@ -5,17 +5,20 @@
 
 using namespace Sapphire;
 
+Common::Navi::NaviProviderPtr Common::Navi::NaviMgr::createProvider( const std::string& bgPath ) const
+{
+  auto provider = std::make_shared< Common::Navi::NaviProvider >( getBgName( bgPath ) );
+  return provider->init( m_naviPath ) ? provider : nullptr;
+}
+
 bool Common::Navi::NaviMgr::setupTerritory( const std::string& bgPath, uint32_t guid )
 {
-  std::string bg = getBgName( bgPath );
 
   // check if a provider exists already
   if( m_naviProviderTerritoryMap.find( guid ) != m_naviProviderTerritoryMap.end() )
     return true;
 
-  auto provider = std::make_shared< Common::Navi::NaviProvider >( bg );
-
-  if( provider->init( m_naviPath ) )
+  if( auto provider = createProvider( bgPath ) )
   {
     m_naviProviderTerritoryMap[ guid ] = provider;
     return true;
@@ -34,7 +37,7 @@ Common::Navi::NaviProviderPtr Common::Navi::NaviMgr::getNaviProvider( const std:
   return nullptr;
 }
 
-std::string Common::Navi::NaviMgr::getBgName( const std::string& bgPath )
+std::string Common::Navi::NaviMgr::getBgName( const std::string& bgPath ) const
 {
   auto findPos = bgPath.find_last_of( '/' );
   if( findPos != std::string::npos )

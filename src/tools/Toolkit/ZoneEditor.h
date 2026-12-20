@@ -20,24 +20,29 @@
 #include "DetourNavMesh.h"
 #include "DetourNavMeshQuery.h"
 
+#include "datReader/DatCategories/bg/lgb.h"
 
 struct CachedEObjCollision
 {
   std::string eobjName;
   uint32_t baseId{ 0 };
   uint32_t instanceId{ 0 };
+  uint32_t boundInstanceId{ 0 };
   // eobj world origin (for position marker)
   glm::vec3 eobjPos{ 0.f, 0.f, 0.f };
+  float eobjScale{ 1.f };
   float eobjRot{ 0.f };
   // collision shape type (should just use Sapphire::Entity::EventObjectCollisionType tbh)
   enum class ShapeType : uint32_t { Box = 1, Sphere = 3, Cylinder = 4 } type{ ShapeType::Box };
   // collision shape world position / orientation
   glm::vec3 collPos{ 0.f, 0.f, 0.f };
   float collRot{ 0.f };
+  glm::vec3 collRotV3{ 0.f, 0.f, 0.f };
   // box half-extents (already full w/h/d stored; halved in geometry parser)
   float width{ 1.f }, height{ 1.f }, depth{ 1.f };
   // cylinder / sphere
   float radius{ 1.f }, cylinderH{ 1.f };
+  bool useBoundGroupTransform{ false };
 };
 
 struct CachedServerPath
@@ -132,6 +137,8 @@ struct CachedZoneInfo
   // Pre-computed display strings
   std::string displayText;
   std::string searchText; // Lowercase for searching
+
+  std::unordered_map< uint32_t, std::shared_ptr< InstanceObjectEntry > > instanceObjects;
 };
 
 class ZoneEditor
@@ -246,6 +253,12 @@ private:
     std::unordered_set< dtPolyRef > visitedPolys;
     std::vector< glm::vec2 > convexHull2D;
     std::vector< glm::vec2 > clippedHull2D;
+    struct Cell
+    {
+      std::vector< glm::vec2 > points;
+      float minY, maxY;
+    };
+    std::vector< Cell > cells;
     bool hasYRange{ false };
     float minY{ 0.0f };
     float maxY{ 0.0f };
@@ -314,7 +327,8 @@ private:
   float m_arenaPolySnapExtentY{ 6.0f };
   float m_arenaHybridObjMarginXZ{ 18.0f };
   float m_arenaHybridObjYTolerance{ 16.0f };
-  bool m_arenaUseYGate{ false };
+  bool m_arenaUseYGate{ true };
+  bool m_arenaUseCells{ false };
   glm::vec3 m_arenaAnchor{ 0.f, 0.f, 0.f };
   std::set< int > m_arenaSelectedCollisionIndices;
   std::unordered_set< uint64_t > m_arenaBarrierEdgeKeys;

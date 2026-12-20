@@ -53,6 +53,10 @@ public:
     if( dtStatusFailed( mesh.init( &header.meshParams ) ) || !isNavMeshCacheFresh( path, cache ) ||
         !loadNavMeshCache( cache, &mesh, nullptr ) || !ground.load( directory / ( name + ".ground" ) ) )
       return false;
+    const auto sight = directory / ( name + ".visibility" );
+    GroundMesh visibility;
+    if( fs::exists( sight ) && !visibility.load( sight ) )
+      return false;
 
     const auto& nav = std::as_const( mesh );
     int samples = 0;

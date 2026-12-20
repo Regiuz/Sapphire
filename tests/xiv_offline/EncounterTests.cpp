@@ -39,6 +39,8 @@
 #include <cstring>
 #include <Network/Hive.h>
 #include <Script/ScriptMgr.h>
+#include <Notifications/InstanceEvents.h>
+#include <StatusEffect/StatusEffect.h>
 #include <Territory/InstanceContent.h>
 #include <Territory/Dungeon.h>
 #include <Manager/LootTableMgr.h>
@@ -415,11 +417,26 @@ namespace Sapphire::World::Tests
       return false;
 
     auto pTarget = makeCombatTarget( pReaver );
-    auto pos = pReaver->getPos();
-    pos.x += pReaver->getCombatRange();
+    auto nav = instance.getNaviProvider();
+    // Clear north/south lane between the cabins. The old +X shot crossed a wall.
+    const auto from = nav->findNearestPosition( -80.f, 14.f, 124.f );
+    const auto pos = nav->findNearestPosition( -80.f, 14.f, 104.1f );
+    if( Common::Util::distance( from, pos ) < 19.f || !nav->visible( from, pos ) )
+    {
+      Logger::error( "Shalloweye lane obstructed at {} {} {} to {} {} {}, nav ray {}",
+                     from.x, from.y, from.z, pos.x, pos.y, pos.z, nav->hasLineOfSight( from, pos ) );
+      return false;
+    }
+    pReaver->setPos( from, false );
     pTarget->setPos( pos, false );
     pReaver->addInRangeActor( pTarget );
     auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    dtObstacleRef cover{};
+    const auto mid = ( from + pos ) / 2.f;
+    if( !nav->toggleBox( cover, mid, { 1, 4, 1 }, 0.f, true, Common::Navi::Surface::SightOnly ) ||
+        actions.handleTargetedAction( *pReaver, pReaver->getAutoAttackId(), pTarget->getId(), 0 ) ||
+        !nav->toggleBox( cover, mid, { 1, 4, 1 }, 0.f, false ) )
+      return false;
     if( !actions.handleTargetedAction( *pReaver, 101, pReaver->getId(), 0 ) )
       return false;
     resolveActionResults();
@@ -997,6 +1014,51 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testTotoRakSlimeCombat( InstanceContent& instance, uint64_t& now )
+  {
+    auto enemy = instance.getActiveBNpcByLayoutId( 1513702 );
+    if( !enemy )
+      return false;
+    auto lancer = makeCombatTarget( enemy );
+    lancer->setLevel( 24 );
+    lancer->calculateStats();
+    lancer->resetHp();
+    lancer->setTp( 1000 );
+    lancer->setPos( enemy->getPos() + Common::Vector3{ 0.f, 0.f, 1.f }, false );
+    instance.pushActor( lancer );
+    enemy->addInRangeActor( lancer );
+    lancer->addInRangeActor( enemy );
+    lancer->face( enemy->getPos() );
+
+    SimulationClock::Scope clock( now );
+    Common::Service< Scripting::ScriptMgr >::ref().onInstanceUpdate( instance, now );
+    auto slow = lancer->getStatusEffectById( 67 );
+    if( !slow || lancer->hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) )
+      return false;
+
+    // This enemy detects running players by sound. Let its own AI choose and attack the target.
+    lancer->setRunning( true );
+    enemy->update( now );
+    lancer->setRunning( false );
+    if( enemy->hateListGetHighest() != lancer )
+      return false;
+    const auto hp = lancer->getHp();
+    const auto mobHp = enemy->getHp();
+    if( !Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *lancer, 75, enemy->getId(), 1 ) )
+      return false;
+    for( int step = 0; step < 60 && lancer->getHp() == hp; ++step )
+    {
+      clock.advance( 100 );
+      enemy->update( now += 100 );
+      Common::Service< Manager::TaskMgr >::ref().update( now );
+    }
+    const bool tradedHits = enemy->getHp() < mobHp && lancer->getHp() < hp && lancer->getStatusEffectById( 67 ) == slow;
+    Logger::info( "Toto-Rak slime combat with Leaden, enemy HP {} -> {}, lancer HP {} -> {}", mobHp, enemy->getHp(), hp, lancer->getHp() );
+    enemy->deaggro( lancer );
+    instance.removeActor( lancer );
+    return tradedHits;
+  }
+
   static bool testDungeon( InstanceContent& instance, const std::string& name, bool solveScales = true )
   {
     using namespace Sapphire::World::Encounter;
@@ -1074,6 +1136,9 @@ namespace Sapphire::World::Tests
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
     };
+    auto totoProgress = [ & ]( uint8_t cells, uint8_t objectives ) {
+      return instance.getDirectorVar( 0 ) == cells && instance.getDirectorVar( 1 ) == objectives;
+    };
     if( name == "totorak" )
     {
       if( !gateMatches( "unknown_4", true ) || !gateMatches( "unknown_5", true ) ||
@@ -1081,12 +1146,18 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       use( "Accusationchamberdoor" );
       use( "Magitekphotocell_10", true );
-      if( instance.getDirectorVar( 1 ) || !gateMatches( "Accusationchamberdoor", false ) )
+      if( !totoProgress( 0, 0 ) || !gateMatches( "Accusationchamberdoor", false ) )
         return failed( __LINE__ );
-      for( auto cell : { "Magitekphotocell_10", "Magitekphotocell_1", "Magitekphotocell", "Magitekphotocell" } )
+      uint8_t cells = 0;
+      for( auto cell : { "Magitekphotocell_10", "Magitekphotocell_1", "Magitekphotocell" } )
+      {
         use( cell );
+        if( !totoProgress( ++cells, 0 ) )
+          return failed( __LINE__ );
+      }
+      use( "Magitekphotocell" );
       use( "Magitekterminal" );
-      if( instance.getDirectorVar( 1 ) != 3 || !gateMatches( "unknown_4", true ) )
+      if( !totoProgress( 3, 0 ) || !gateMatches( "unknown_4", true ) )
         return failed( __LINE__ );
     }
     if( name == "tamtara" )
@@ -1260,15 +1331,16 @@ namespace Sapphire::World::Tests
             if( key == "Magitekterminal" )
             {
               use( key );
-              if( !gateMatches( "unknown_4", true ) || instance.getDirectorVar( 1 ) != 3 )
+              if( !gateMatches( "unknown_4", true ) || !totoProgress( 3, 0 ) )
                 return failed( __LINE__ );
               use( "Magitekphotocell_3" );
             }
             else
             {
-              if( !gateMatches( "unknown_4", false ) || instance.getDirectorVar( 1 ) )
+              if( !gateMatches( "unknown_4", false ) || !totoProgress( 0, 1 ) )
                 return failed( __LINE__ );
               instance.updateSpawnPoints();
+              uint8_t cells = 0;
               for( const auto& [ layout, cell ] : std::map< uint32_t, std::string >{
                 { 3908842, "Magitekphotocell_4" }, { 3910755, "Magitekphotocell_5" }, { 3921258, "Magitekphotocell_7" } } )
               {
@@ -1280,11 +1352,13 @@ namespace Sapphire::World::Tests
                 if( !drop || Common::Util::distance( drop->getPos(), plant->getPos() ) > 0.1f )
                   return failed( __LINE__ );
                 use( cell );
+                if( !totoProgress( ++cells, 1 ) )
+                  return failed( __LINE__ );
               }
               use( "Magitekphotocell_9" );
             }
             use( key, true );
-            if( !dungeon.isCurrentObjective( key ) || instance.getDirectorVar( 1 ) != 4 )
+            if( !dungeon.isCurrentObjective( key ) || !totoProgress( 4, key == "Magitekterminal" ? 0 : 1 ) )
               return failed( __LINE__ );
           }
           if( name == "tamtara" && key == "Cultistorb" && instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() )
@@ -1454,9 +1528,14 @@ namespace Sapphire::World::Tests
       for( const auto& key : keys )
       {
         Logger::info( "Testing dungeon step {}", key );
-        if( name == "totorak" && key == "Graffias" &&
-            ( instance.getDirectorVar( 1 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() ) )
-          return failed( __LINE__ );
+        if( name == "totorak" && key == "Graffias" )
+        {
+          if( !totoProgress( 0, 3 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
+            return failed( __LINE__ );
+          use( "Abacinationchamberdoor" );
+          if( !totoProgress( 0, 7 ) || !gateMatches( "Abacinationchamberdoor", false ) )
+            return failed( __LINE__ );
+        }
         if( name == "tamtara" &&
             ( ( key == "RitualTwo" && !gateMatches( "sgvf_w_lvd_b0118", false ) ) ||
               ( key == "Rosary" && !gateMatches( "sgvf_w_lvd_b0118_1", false ) ) ||
@@ -1512,17 +1591,73 @@ namespace Sapphire::World::Tests
         if( name == "totorak" && key == "Graffias" )
         {
           auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
-          auto lastWeb = instance.getEObjByName( "unknown_14" );
-          pPlayer->setLoadingComplete( true );
-          pPlayer->setPos( lastWeb->getPos(), false );
-          instance.pushActor( pPlayer );
-          scripts.onInstanceUpdate( instance, now );
-          auto web = instance.getActiveBNpcByLayoutId( 3911111 );
-          if( !web || !gateMatches( "unknown_14", true ) || !pPlayer->hasStatusEffect( 67 ) )
+          if( !testTotoRakSlimeCombat( instance, now ) )
             return failed( __LINE__ );
-          web->takeDamage( web->getHp(), false );
+          constexpr uint32_t webLayouts[] = { 3911096, 3911098, 3911103, 3911107, 3911110, 3911100, 3911106, 3911109, 3911111 };
+          pPlayer->setLoadingComplete( true );
+          for( size_t i = 0; i < std::size( webLayouts ); ++i )
+          {
+            const auto wallName = "unknown_" + std::to_string( i + 6 );
+            auto wall = instance.getEObjByName( wallName );
+            if( !wall )
+              return failed( __LINE__ );
+            pPlayer->setPos( wall->getPos(), false );
+            if( i == 0 )
+              instance.pushActor( pPlayer );
+            scripts.onInstanceUpdate( instance, now += 100 );
+            auto web = instance.getActiveBNpcByLayoutId( webLayouts[ i ] );
+            if( !web || !gateMatches( wallName, true ) )
+              return failed( __LINE__ );
+
+            // Give the combat controller time to lose aggro and retreat between hits.
+            auto pos = web->getPos();
+            pos.z += 2.f;
+            pPlayer->setPos( pos, false );
+            if( !instance.getNaviProvider()->visible( pos, web->getPos(), web->getId() ) )
+            {
+              Logger::error( "Web layout {} cannot be targeted through its own barrier", webLayouts[ i ] );
+              return failed( __LINE__ );
+            }
+            web->takeDamage( 40, false );
+            for( int step = 0; step < 75; ++step )
+            {
+              instance.getNaviProvider()->update( 0.1f );
+              web->update( now += 100 );
+            }
+            if( !web->hateListHasActor( pPlayer ) || web->getHp() != web->getMaxHp() - 40 || !gateMatches( wallName, true ) )
+            {
+              Logger::error( "Sticky web layout {} has {} HP, aggro {}, reachable {}", webLayouts[ i ], web->getHp(),
+                             web->hateListHasActor( pPlayer ), instance.getNaviProvider()->isPointReachable( web->getPos(), pos ) );
+              return failed( __LINE__ );
+            }
+            web->takeDamage( web->getHp(), false );
+            scripts.onInstanceUpdate( instance, now += 100 );
+            scripts.onInstanceUpdate( instance, now += 100 );
+            if( !gateMatches( wallName, false ) || web->isAlive() )
+              return failed( __LINE__ );
+          }
+          auto slow = pPlayer->getStatusEffectById( 67 );
+          if( !slow || slow->getParam() != 30 )
+            return failed( __LINE__ );
+          {
+            SimulationClock::Scope clock( now );
+            for( int step = 0; step < 6; ++step )
+            {
+              clock.advance( 1000 );
+              pPlayer->updateStatusEffects();
+              scripts.onInstanceUpdate( instance, now += 1000 );
+              if( pPlayer->getStatusEffectById( 67 ) != slow )
+                return failed( __LINE__ );
+            }
+          }
+          scripts.onInstancePlayerRemoved( { instance, *pPlayer } );
+          if( pPlayer->hasStatusEffect( 67 ) )
+            return failed( __LINE__ );
           scripts.onInstanceUpdate( instance, now += 100 );
-          if( !gateMatches( "unknown_14", false ) || web->isAlive() )
+          if( !pPlayer->hasStatusEffect( 67 ) )
+            return failed( __LINE__ );
+          scripts.onInstanceStateChange( { instance, InstanceContentState::DutyInProgress, InstanceContentState::DutyReset } );
+          if( pPlayer->hasStatusEffect( 67 ) )
             return failed( __LINE__ );
           auto pod = instance.getActiveBNpcByLayoutId( 3679648 );
           if( !pod || !pod->isAlive() || !pod->hasFlag( Entity::Immobile ) )
@@ -1537,9 +1672,22 @@ namespace Sapphire::World::Tests
           if( pod->isAlive() )
             return failed( __LINE__ );
           pod->removeInRangeActor( *pPlayer );
-          pPlayer->removeSingleStatusEffectById( 67 );
           auto boss = pFight->getBNpc( 3446839 );
+          pPlayer->setPos( instance.getEObjByName( "unknown_14" )->getPos(), false );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          if( !pPlayer->hasStatusEffect( 67 ) )
+            return failed( __LINE__ );
           pPlayer->setPos( boss->getPos(), false );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          if( pPlayer->hasStatusEffect( 67 ) )
+            return failed( __LINE__ );
+          auto timedSlow = StatusEffect::make_StatusEffect( 67, boss, pPlayer, 5000, 1000 );
+          timedSlow->setParam( 30 );
+          pPlayer->addStatusEffect( timedSlow );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          if( pPlayer->getStatusEffectById( 67 ) != timedSlow )
+            return failed( __LINE__ );
+          pPlayer->removeSingleStatusEffectById( 67 );
           pFight->onEnterRange( pPlayer );
           boss->aggro( pPlayer );
           tick();
@@ -1555,7 +1703,7 @@ namespace Sapphire::World::Tests
           if( pFight->getStatus() != EncounterStatus::IDLE || pFight->getBNpc( 3446839 ) == boss ||
               pFight->getBNpc( 3877515 ) || instance.getActiveBNpcByLayoutId( 3853665 ) ||
               pFight->getBNpc( 3656506 ) || pFight->getBNpc( 3862492 ) || !gateMatches( "sgvf_w_lvd_b0118", false ) ||
-              !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
+              !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() || !totoProgress( 0, 7 ) )
             return failed( __LINE__ );
           Logger::info( "Toto-Rak sticky web, Leaden, pod fuse, Graffias wipe cleanup and checkpoint passed" );
         }
@@ -1764,6 +1912,23 @@ namespace Sapphire::World::Tests
           tick();
           if( head == pFight->getBNpc( 4002765 ) || !gateMatches( "Sealeddoor", true ) )
             return failed( __LINE__ );
+        }
+        if( key == "Judgment" )
+        {
+          auto mob = pFight->getBNpc( 4003473 );
+          const auto start = mob->getPos();
+          pPlayer->setPos( start, false );
+          instance.pushActor( pPlayer );
+          pFight->onEnterRange( pPlayer );
+          mob->aggro( pPlayer );
+          tick();
+          pPlayer->setPos( start - Common::Vector3{ 35.f, 0.f, 0.f }, false );
+          now += 1500;
+          tick();
+          if( pFight->getStatus() != EncounterStatus::ACTIVE || pFight->getBNpc( 4003473 ) != mob ||
+              !mob->hateListHasActor( pPlayer ) || pFight->isPositionInside( pPlayer->getPos() ) )
+            return failed( __LINE__ );
+          pPlayer->setPos( start, false );
         }
         if( key == "TempleGuardian" && solveScales )
         {
@@ -2571,7 +2736,9 @@ namespace Sapphire::World::Tests
         instance.getState() != InstanceContentState::DutyFinished ||
         ( !guildhest && ( ( contentId < 10000 && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return failed( __LINE__ );
-    if( name == "copperbell" || name == "totorak" )
+    if( name == "totorak" && !totoProgress( 0, 15 ) )
+      return failed( __LINE__ );
+    if( name == "copperbell" || name == "totorak" || ( contentId == 9 && !solveScales ) )
       instance.removeActor( pPlayer );
     else
       instance.unbindPlayer( pPlayer->getId() );

@@ -60,6 +60,65 @@
 extern Sapphire::Db::DbWorkerPool< Sapphire::Db::ZoneDbConnection > g_charaDb;
 
 
+
+// todo: i don't trust the overloads enough
+template< typename TVec >
+vec3 toVec3( const TVec& value )
+{
+  return { value.x, value.y, value.z };
+}
+
+vec3 applyRotation( vec3 value, const vec3& rotation )
+{
+  value = value * matrix4::rotateX( rotation.x );
+  value = value * matrix4::rotateY( rotation.y );
+  value = value * matrix4::rotateZ( rotation.z );
+  return value;
+}
+
+vec3 applyTransform( vec3 value, const vec3& scale, const vec3& rotation, const vec3& translation )
+{
+  value.x *= scale.x;
+  value.y *= scale.y;
+  value.z *= scale.z;
+
+  value = applyRotation( value, rotation );
+
+  value.x += translation.x;
+  value.y += translation.y;
+  value.z += translation.z;
+
+  return value;
+}
+
+vec3 scaleExtents( const vec3& extents, const vec3& scale )
+{
+  return { std::fabs( extents.x * scale.x ), std::fabs( extents.y * scale.y ), std::fabs( extents.z * scale.z ) };
+}
+
+float wrapAngle( float angle )
+{
+  return std::atan2( std::sin( angle ), std::cos( angle ) );
+}
+
+float toGameYaw( float yaw )
+{
+  return wrapAngle( -yaw );
+}
+
+float directionFromForward( const vec3& forward )
+{
+  return wrapAngle( std::atan2( forward.x, forward.z ) );
+}
+
+float composeCollisionRotation( const vec3& parentRotation, const vec3& localRotation )
+{
+  auto forward = applyRotation( vec3{ 0.0f, 0.0f, 1.0f }, localRotation );
+  forward = applyRotation( forward, parentRotation );
+  return directionFromForward( forward );
+}
+
+
 ZoneEditor::ZoneEditor()
 {
 }
@@ -90,6 +149,26 @@ void ZoneEditor::init()
   initializeNavmeshRendering();
   initializeServerPathShader();
 
+}
+
+static void loadZoneGroups( const std::string& lgbPath, std::vector< LGB_GROUP >& groups )
+{
+  auto& gameData = Engine::Service< xiv::dat::GameData >::ref();
+
+  std::vector< char > data_section;
+  if( !gameData.doesFileExist( lgbPath ) )
+    return;
+  auto bg_file = gameData.getFile( lgbPath );
+  data_section = bg_file->access_data_sections().at( 0 );
+
+  if( data_section.empty() )
+    return;
+  LGB_FILE bgLgb( data_section.data(), "bg" );
+
+  for( auto& group : bgLgb.groups )
+  {
+    groups.push_back( group );
+  }
 }
 
 void ZoneEditor::initializeCache()
@@ -123,6 +202,7 @@ void ZoneEditor::initializeCache()
     cachedZone->searchText = cachedZone->displayText;
     std::transform( cachedZone->searchText.begin(), cachedZone->searchText.end(),
                     cachedZone->searchText.begin(), ::tolower );
+
 
     m_cachedZones[ id ] = std::move( cachedZone );
   }
@@ -2992,6 +3072,31 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
 {
   m_cachedEObjCollisions.clear();
   m_loadedScriptPath.clear();
+  if( !m_selectedZone )
+    return;
+  // Only decode the current zone. A missing layer must not discard the others.
+  auto& cache = m_selectedZone->instanceObjects;
+  if( cache.empty() )
+  {
+    const auto& lvb = m_selectedZone->lvb;
+    const auto prefix = "bg/" + lvb.substr( 0, lvb.find_last_of( '/' ) + 1 );
+    for( const auto* file : { "bg.lgb", "planmap.lgb", "planevent.lgb", "planlive.lgb", "vfx.lgb", "planner.lgb" } )
+    {
+      try
+      {
+        std::vector< LGB_GROUP > groups;
+        loadZoneGroups( prefix + file, groups );
+        for( const auto& group : groups )
+          for( const auto& entry : group.entries )
+            if( entry )
+              cache[ entry->header.InstanceID ] = entry;
+      }
+      catch( const std::exception& e )
+      {
+        printf( "[EObj] Cannot read %s: %s\n", file, e.what() );
+      }
+    }
+  }
 
   std::ifstream f( path );
   if( !f.is_open() )
@@ -3003,16 +3108,26 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
                      std::istreambuf_iterator< char >() );
 
   // Regex for addEObj(name, baseId, boundInstanceId, instanceId, state, {x,y,z}, scale, rotation, perm)
-  // We capture: name, baseId, instanceId, position group, rotation
-  // Note: the position is the 6th argument, preceded by state (arg5) and followed by scale (arg7)
+  // Capture groups (1-based):
+  //   1 name
+  //   2 baseId
+  //   3 boundInstanceId
+  //   4 instanceId
+  //   5 position ({x,y,z} contents)
+  //   6 scale
+  //   7 rotation
   // Float pattern: optional leading '-', digits/dot/exponent, optional 'f' suffix
   // The 'f?' is outside every capture group so captured strings are pure numbers.
   std::regex eobjRe(
-    R"~(addEObj\s*\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*\d+\s*,\s*(\d+)\s*,\s*\d+\s*,\s*\{([^}]+)\}\s*,\s*[\d.eE+\-]+f?\s*,\s*([\d.eE+\-]+)f?\s*,)~" );
+          R"~(addEObj\s*\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*\d+\s*,\s*\{([^}]+)\}\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?\s*,)~" );
 
   // Regex for addCollisionBox({x,y,z}, rot, w, h, d)
   std::regex boxRe(
     R"~(addCollisionBox\s*\(\s*\{([^}]+)\}\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?)~" );
+
+  // Regex for addCollisionBox({x,y,z}, {rotX, rotY, rotZ}, w, h, d)
+  std::regex boxRe2(
+    R"~(addCollisionBox\s*\(\s*\{([^}]+)\}\s*,\s*\{([^}]+)\}\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?\s*,\s*([\d.eE+\-]+)f?)~" );
 
   // Regex for addCollisionCylinder({x,y,z}, radius, height)
   std::regex cylRe(
@@ -3025,18 +3140,76 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
   auto srcBegin = std::sregex_iterator( src.begin(), src.end(), eobjRe );
   auto srcEnd   = std::sregex_iterator{};
 
+  auto transformPos = [ & ]( CachedEObjCollision& entry ) -> void
+  {
+    // Legacy boxes are already in world space with a scalar yaw.
+    if( !entry.useBoundGroupTransform )
+    {
+      const auto diameter = std::abs( entry.eobjScale ) * 2.f;
+      entry.width *= diameter;
+      entry.height *= diameter;
+      entry.depth *= diameter;
+      return;
+    }
+    {
+      auto parentScale = vec3( entry.eobjScale, entry.eobjScale, entry.eobjScale );
+      auto parentRotation = vec3( 0, entry.eobjRot, 0 );
+      auto parentTranslation = toVec3( entry.eobjPos );
+
+      const auto group = m_selectedZone->instanceObjects.find( entry.boundInstanceId );
+      auto pBoundGroup = group == m_selectedZone->instanceObjects.end() ? nullptr : group->second;
+
+      if( pBoundGroup && entry.useBoundGroupTransform )
+      {
+        parentScale = pBoundGroup->header.Transformation.Scale;
+        parentRotation = pBoundGroup->header.Transformation.Rotation;
+        parentTranslation = pBoundGroup->header.Transformation.Translation;
+      }
+
+      auto pos = applyTransform(
+              toVec3( entry.collPos ),
+              parentScale,
+              parentRotation,
+              parentTranslation );
+
+      auto rot = composeCollisionRotation( parentRotation, toVec3( entry.collRotV3 ) );
+
+      const auto scale = entry.useBoundGroupTransform ? parentScale : vec3( entry.eobjScale, entry.eobjScale, entry.eobjScale );
+
+      if( entry.type == CachedEObjCollision::ShapeType::Box )
+      {
+        const auto box = scaleExtents( vec3( entry.width, entry.height, entry.depth ), scale );
+
+        entry.width  = box.x * 2.f;
+        entry.height = box.y * 2.f;
+        entry.depth  = box.z * 2.f;
+      }
+      else
+      {
+        entry.radius *= std::max( std::abs( scale.x ), std::abs( scale.z ) );
+        entry.cylinderH *= std::abs( scale.y );
+      }
+      entry.collPos = { pos.x, pos.y, pos.z };
+      entry.collRot = rot;
+    }
+  };
+
   for( auto it = srcBegin; it != srcEnd; ++it )
   {
     const auto& eobjMatch = *it;
-    std::string eobjName   = eobjMatch[ 1 ].str();
-    uint32_t    baseId     = static_cast< uint32_t >( std::stoul( eobjMatch[ 2 ] ) );
-    uint32_t    instanceId = static_cast< uint32_t >( std::stoul( eobjMatch[ 3 ] ) );
-    glm::vec3   eobjPos{};
-    float       eobjRot    = std::stof( eobjMatch[ 5 ].str() );
+    std::string eobjName = eobjMatch[ 1 ].str();
+    uint32_t baseId = static_cast< uint32_t >( std::stoul( eobjMatch[ 2 ] ) );
+    uint32_t boundInstanceId = static_cast< uint32_t >( std::stoul( eobjMatch[ 3 ] ) );
+    uint32_t instanceId = static_cast< uint32_t >( std::stoul( eobjMatch[ 4 ] ) );
+    glm::vec3 eobjPos{};
+    float eobjRot = 0.f;
+    float eobjScale = 1.f;
 
-    if( !parseVec3( eobjMatch[ 4 ].str(), eobjPos ) )
+    if( !parseVec3( eobjMatch[ 5 ].str(), eobjPos ) )
       continue;
 
+    eobjScale = std::stof( eobjMatch[ 6 ].str() );
+    eobjRot = std::stof( eobjMatch[ 7 ].str() );
     // Search for collision calls following this addEObj (until the next one or end of string)
     auto searchStart = static_cast< std::string::size_type >( eobjMatch.position() + eobjMatch.length() );
     auto nextEObj    = ( std::next( it ) != srcEnd ) ?
@@ -3053,6 +3226,7 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
         continue;
       CachedEObjCollision c;
       c.eobjName   = eobjName;
+      c.eobjScale  = eobjScale;
       c.baseId     = baseId;
       c.instanceId = instanceId;
       c.eobjPos    = eobjPos;
@@ -3060,9 +3234,43 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
       c.type       = CachedEObjCollision::ShapeType::Box;
       c.collPos    = cpos;
       c.collRot    = std::stof( (*b)[ 2 ].str() );
+      c.collRotV3  = { 0.f, c.collRot, 0.f };
       c.width      = std::stof( (*b)[ 3 ].str() );
       c.height     = std::stof( (*b)[ 4 ].str() );
       c.depth      = std::stof( (*b)[ 5 ].str() );
+      c.useBoundGroupTransform = false;
+
+      transformPos( c );
+      m_cachedEObjCollisions.push_back( c );
+    }
+
+    boxIt = std::sregex_iterator( segment.begin(), segment.end(), boxRe2 );
+    for( auto b = boxIt; b != std::sregex_iterator{}; ++b )
+    {
+      glm::vec3 cpos{};
+      if( !parseVec3( ( *b )[ 1 ].str(), cpos ) )
+        continue;
+      glm::vec3 crot {};
+      if( !parseVec3( ( *b )[ 2 ].str(), crot ) )
+        continue;
+
+      CachedEObjCollision c;
+      c.eobjName        = eobjName;
+      c.eobjScale       = eobjScale;
+      c.baseId          = baseId;
+      c.instanceId      = instanceId;
+      c.boundInstanceId = boundInstanceId;
+      c.eobjPos         = eobjPos;
+      c.eobjRot         = eobjRot;
+      c.type            = CachedEObjCollision::ShapeType::Box;
+      c.collPos         = cpos;
+      c.collRotV3       = crot;
+      c.width           = std::stof( ( *b )[ 3 ].str() );
+      c.height          = std::stof( ( *b )[ 4 ].str() );
+      c.depth           = std::stof( ( *b )[ 5 ].str() );
+      c.useBoundGroupTransform = true;
+
+      transformPos( c );
       m_cachedEObjCollisions.push_back( c );
     }
 
@@ -3074,16 +3282,21 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
       if( !parseVec3( (*c)[ 1 ].str(), cpos ) )
         continue;
       CachedEObjCollision col;
-      col.eobjName   = eobjName;
-      col.baseId     = baseId;
-      col.instanceId = instanceId;
-      col.eobjPos    = eobjPos;
-      col.eobjRot    = eobjRot;
-      col.type       = CachedEObjCollision::ShapeType::Cylinder;
-      col.collPos    = cpos;
-      col.collRot    = 0.f;
-      col.radius     = std::stof( (*c)[ 2 ].str() );
-      col.cylinderH  = std::stof( (*c)[ 3 ].str() );
+      col.eobjName        = eobjName;
+      col.eobjScale       = eobjScale;
+      col.baseId          = baseId;
+      col.instanceId      = instanceId;
+      col.boundInstanceId = boundInstanceId;
+      col.eobjPos         = eobjPos;
+      col.eobjRot         = eobjRot;
+      col.type            = CachedEObjCollision::ShapeType::Cylinder;
+      col.collPos         = cpos;
+      col.collRot         = 0.f;
+      col.radius          = std::stof( (*c)[ 2 ].str() );
+      col.cylinderH       = std::stof( (*c)[ 3 ].str() );
+      col.useBoundGroupTransform = true;
+
+      transformPos( col );
       m_cachedEObjCollisions.push_back( col );
     }
 
@@ -3095,15 +3308,20 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
       if( !parseVec3( (*s)[ 1 ].str(), cpos ) )
         continue;
       CachedEObjCollision col;
-      col.eobjName   = eobjName;
-      col.baseId     = baseId;
-      col.instanceId = instanceId;
-      col.eobjPos    = eobjPos;
-      col.eobjRot    = eobjRot;
-      col.type       = CachedEObjCollision::ShapeType::Sphere;
-      col.collPos    = cpos;
-      col.collRot    = 0.f;
-      col.radius     = std::stof( (*s)[ 2 ].str() );
+      col.eobjName        = eobjName;
+      col.eobjScale       = eobjScale;
+      col.baseId          = baseId;
+      col.instanceId      = instanceId;
+      col.boundInstanceId = boundInstanceId;
+      col.eobjPos         = eobjPos;
+      col.eobjRot         = eobjRot;
+      col.type            = CachedEObjCollision::ShapeType::Sphere;
+      col.collPos         = cpos;
+      col.collRot         = 0.f;
+      col.radius          = std::stof( (*s)[ 2 ].str() );
+      col.useBoundGroupTransform = true;
+
+      transformPos( col );
       m_cachedEObjCollisions.push_back( col );
     }
 
@@ -3112,14 +3330,17 @@ void ZoneEditor::parseInstanceScript( const std::filesystem::path& path )
         m_cachedEObjCollisions.back().instanceId != instanceId )
     {
       CachedEObjCollision marker;
-      marker.eobjName   = eobjName;
-      marker.baseId     = baseId;
-      marker.instanceId = instanceId;
-      marker.eobjPos    = eobjPos;
-      marker.eobjRot    = eobjRot;
-      marker.type       = CachedEObjCollision::ShapeType::Box;
-      marker.collPos    = eobjPos;
+      marker.eobjName        = eobjName;
+      marker.eobjScale       = eobjScale;
+      marker.baseId          = baseId;
+      marker.instanceId      = instanceId;
+      marker.boundInstanceId = boundInstanceId;
+      marker.eobjPos         = eobjPos;
+      marker.eobjRot         = eobjRot;
+      marker.type            = CachedEObjCollision::ShapeType::Box;
+      marker.collPos         = eobjPos;
       marker.width = marker.height = marker.depth = 0.f; // zero-size -> no box drawn
+
       m_cachedEObjCollisions.push_back( marker );
     }
   }
@@ -3180,7 +3401,7 @@ void ZoneEditor::buildEObjCollisionGeometry()
 
   for( const auto& col : m_cachedEObjCollisions )
   {
-    const glm::vec3& p = col.collPos;
+    glm::vec3 p = col.collPos;
     float r = col.collRot;
 
     if( col.type == CachedEObjCollision::ShapeType::Box )
@@ -3213,6 +3434,7 @@ void ZoneEditor::buildEObjCollisionGeometry()
     {
       float rad = col.radius;
       float h   = col.cylinderH;
+      p.y -= h * 0.5f;
       // Bottom + top circles, then 4 vertical lines
       for( int i = 0; i < CYL_SEGS; ++i )
       {
@@ -4924,6 +5146,8 @@ void ZoneEditor::showNavmeshWindow()
   ImGui::SetNextItemWidth( 200.0f );
   ImGui::SliderFloat( "Hybrid OBJ Y Tolerance##arena", &m_arenaHybridObjYTolerance, 2.0f, 48.0f, "%.1f" );
   ImGui::Checkbox( "Use Y Gate For Inside Check##arena", &m_arenaUseYGate );
+    if( ImGui::Checkbox( "Preserve navmesh gaps and floors##arena", &m_arenaUseCells ) )
+      m_arenaResult = {};
 
   if( ImGui::Button( m_arenaPickAnchorMode ? "Click navmesh to set anchor..." : "Pick Anchor" ) )
   {
@@ -4939,6 +5163,13 @@ void ZoneEditor::showNavmeshWindow()
   {
     ImGui::TextColored( ImVec4( 0.2f, 1.0f, 1.0f, 1.0f ),
                         "Anchor: (%.2f, %.2f, %.2f)", m_arenaAnchor.x, m_arenaAnchor.y, m_arenaAnchor.z );
+      if( m_pNaviProvider && m_showClickMarker )
+      {
+        const Sapphire::Common::Vector3 a{ m_arenaAnchor.x, m_arenaAnchor.y, m_arenaAnchor.z };
+        const Sapphire::Common::Vector3 b{ m_lastClickWorldPos.x, m_lastClickWorldPos.y, m_lastClickWorldPos.z };
+        ImGui::Text( "Anchor to marker   Sight %s   Path %s", m_pNaviProvider->visible( a, b ) ? "clear" : "blocked",
+                     m_pNaviProvider->isPointReachable( a, b ) ? "connected" : "blocked" );
+      }
   }
   else
   {
@@ -5391,7 +5622,7 @@ void ZoneEditor::showZoneDetails()
       ImGui::Text( "Unknown1: %u", data.Unknown1 );
       ImGui::Text( "Unknown2: %u", data.Unknown2 );
       ImGui::Text( "Unknown3: %u", data.Unknown3 );
-      ImGui::Text( "Unknown4: %u", data.Unknown4 );
+
       ImGui::Unindent();
     }
 
@@ -6466,9 +6697,7 @@ std::optional< dtPolyRef > ZoneEditor::findNearestPolyForPoint( const glm::vec3&
     return std::nullopt;
   }
 
-  dtQueryFilter filter;
-  filter.setIncludeFlags( 0xffff );
-  filter.setExcludeFlags( 0 );
+  auto filter = Sapphire::Common::Navi::queryFilter();
 
   float pos[ 3 ] = { worldPos.x, worldPos.y, worldPos.z };
   float nearest[ 3 ] = { 0.0f, 0.0f, 0.0f };
@@ -6634,6 +6863,7 @@ ZoneEditor::ArenaRegion ZoneEditor::floodFillRegion( dtPolyRef startPoly ) const
   if( !navMesh || startPoly == 0 )
     return region;
 
+  const auto filter = Sapphire::Common::Navi::queryFilter();
   std::queue< dtPolyRef > queue;
   queue.push( startPoly );
 
@@ -6650,8 +6880,17 @@ ZoneEditor::ArenaRegion ZoneEditor::floodFillRegion( dtPolyRef startPoly ) const
     if( dtStatusFailed( navMesh->getTileAndPolyByRef( currentRef, &tile, &poly ) ) || !tile || !poly )
       continue;
 
-    if( poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION )
+    if( poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION ||
+        !( poly->flags & filter.getIncludeFlags() ) || ( poly->flags & filter.getExcludeFlags() ) )
       continue;
+    if( m_arenaUseYGate )
+    {
+      bool onFloor = false;
+      for( int i = 0; i < poly->vertCount; ++i )
+        onFloor |= std::abs( tile->verts[ poly->verts[ i ] * 3 + 1 ] - m_arenaAnchor.y ) <= m_arenaPolySnapExtentY;
+      if( !onFloor )
+        continue;
+    }
 
     region.visitedPolys.insert( currentRef );
 
@@ -6853,16 +7092,38 @@ void ZoneEditor::buildHybridHullFromRegion( ArenaGenerationResult& result ) cons
     if( poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION )
       continue;
 
+    ArenaRegion::Cell cell{ {}, std::numeric_limits< float >::max(), std::numeric_limits< float >::lowest() };
     for( int i = 0; i < poly->vertCount; ++i )
     {
       const float* v = &tile->verts[ poly->verts[ i ] * 3 ];
       points2D.emplace_back( v[ 0 ], v[ 2 ] );
+      if( m_arenaUseCells )
+      {
+        cell.points.emplace_back( v[ 0 ], v[ 2 ] );
+        cell.minY = std::min( cell.minY, v[ 1 ] - 1.25f );
+        cell.maxY = std::max( cell.maxY, v[ 1 ] + 1.25f );
+      }
       minX = std::min( minX, v[ 0 ] );
       minY = std::min( minY, v[ 1 ] );
       minZ = std::min( minZ, v[ 2 ] );
       maxX = std::max( maxX, v[ 0 ] );
       maxY = std::max( maxY, v[ 1 ] );
       maxZ = std::max( maxZ, v[ 2 ] );
+    }
+    if( m_arenaUseCells )
+    {
+      for( const auto& line : result.lines )
+      {
+        const glm::vec2 a( line.pointA.x, line.pointA.z ), b( line.pointB.x, line.pointB.z );
+        glm::vec2 normal( b.y - a.y, a.x - b.x );
+        if( glm::dot( glm::vec2( result.anchor.x, result.anchor.z ) - a, normal ) < 0.f )
+          normal = -normal;
+        cell.points = clipPolygonByHalfPlane( cell.points, a, normal );
+        if( cell.points.size() < 3 )
+          break;
+      }
+      if( cell.points.size() >= 3 )
+        result.region.cells.push_back( std::move( cell ) );
     }
   }
 
@@ -6885,8 +7146,7 @@ void ZoneEditor::buildHybridHullFromRegion( ArenaGenerationResult& result ) cons
         continue;
 
       points2D.emplace_back( p.x, p.z );
-      minY = std::min( minY, p.y );
-      maxY = std::max( maxY, p.y );
+
     }
   }
 
@@ -6911,8 +7171,8 @@ void ZoneEditor::buildHybridHullFromRegion( ArenaGenerationResult& result ) cons
   if( minY <= maxY && std::isfinite( minY ) && std::isfinite( maxY ) )
   {
     result.region.hasYRange = true;
-    result.region.minY = minY;
-    result.region.maxY = maxY;
+    result.region.minY = minY - 1.25f;
+    result.region.maxY = maxY + 1.25f;
   }
 }
 
@@ -6943,6 +7203,11 @@ bool ZoneEditor::isPointInsideArenaPolyfill( const glm::vec3& worldPos ) const
   if( !m_arenaResult.ok )
     return false;
 
+  if( !m_arenaResult.region.cells.empty() )
+    return std::any_of( m_arenaResult.region.cells.begin(), m_arenaResult.region.cells.end(), [&]( const auto& cell ) {
+      return worldPos.y >= cell.minY && worldPos.y <= cell.maxY &&
+             isPointInsideConvexPolygon2D( cell.points, { worldPos.x, worldPos.z } );
+    } );
   const auto& clippedHull = m_arenaResult.region.clippedHull2D;
   if( clippedHull.size() >= 3 )
   {
@@ -7036,7 +7301,7 @@ ZoneEditor::ArenaGenerationResult ZoneEditor::generateArenaRegion()
   result.startPoly = startPolyOpt.value();
   result.navmeshFingerprint = computeNavmeshFingerprint();
 
-  constexpr int sampleCount = 7;
+
 
   for( auto collisionIndex : m_arenaSelectedCollisionIndices )
   {
@@ -7060,6 +7325,7 @@ ZoneEditor::ArenaGenerationResult ZoneEditor::generateArenaRegion()
     line.pointA = endpointOpt->first;
     line.pointB = endpointOpt->second;
 
+    const auto sampleCount = std::clamp( static_cast< int >( glm::distance( line.pointA, line.pointB ) * 2.f ) + 1, 7, 256 );
     for( int sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
     {
       const float t = sampleCount > 1 ? static_cast< float >( sampleIndex ) / static_cast< float >( sampleCount - 1 ) : 0.0f;
@@ -7113,6 +7379,18 @@ ZoneEditor::ArenaGenerationResult ZoneEditor::generateArenaRegion()
   }
 
   buildHybridHullFromRegion( result );
+  const glm::vec2 anchor{ result.anchor.x, result.anchor.z };
+  if( !result.region.hasYRange || !isPointInsideConvexPolygon2D( result.region.clippedHull2D, anchor ) ||
+      result.anchor.y < result.region.minY || result.anchor.y > result.region.maxY ||
+      ( m_arenaUseCells && std::none_of( result.region.cells.begin(), result.region.cells.end(), [&]( const auto& cell ) {
+          return result.anchor.y >= cell.minY && result.anchor.y <= cell.maxY && isPointInsideConvexPolygon2D( cell.points, anchor );
+        } ) ) )
+  {
+    result.error = "Arena does not contain its anchor. Check the floor and selected lines.";
+    return result;
+  }
+  if( result.region.maxY - result.region.minY > 12.f )
+    result.warnings.push_back( "Arena spans several possible floors. Check the height gate and barrier endpoints." );
 
   result.ok = true;
   return result;
@@ -7135,8 +7413,8 @@ bool ZoneEditor::exportArenaGenerationJson( const ArenaGenerationResult& result 
     return false;
   }
 
-  std::filesystem::path outputFile = outputDir /
-                                     fmt::format( "{}_arena_bounds.json", m_selectedZone->name );
+  const std::filesystem::path outputFile = outputDir /
+    fmt::format( "{}_{}_arena_bounds.json", m_selectedZone->id, static_cast< uint64_t >( result.startPoly ) );
 
   nlohmann::json root;
   root[ "version" ] = 2;
@@ -7207,6 +7485,18 @@ bool ZoneEditor::exportArenaGenerationJson( const ArenaGenerationResult& result 
     root[ "yRange" ] = { result.region.minY, result.region.maxY };
   }
 
+  if( !result.region.cells.empty() )
+  {
+    root[ "version" ] = 3;
+    root[ "mode" ] = "clipped_navmesh_cells";
+    for( const auto& cell : result.region.cells )
+    {
+      auto points = nlohmann::json::array();
+      for( const auto& p : cell.points )
+        points.push_back( { p.x, p.y } );
+      root[ "regions" ].push_back( { { "clippedHull2D", points }, { "yRange", { cell.minY, cell.maxY } } } );
+    }
+  }
   root[ "warnings" ] = result.warnings;
 
   std::ofstream out( outputFile );

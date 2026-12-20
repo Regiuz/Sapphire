@@ -156,19 +156,32 @@ public:
     for( auto name : { "sgpl_f1r1_subboss1wall", "sgpl_f1r1_subboss2wall", "sgvf_w_lvd_b0118" } )
     {
       auto wall = instance.getEObjByName( name );
-      wall->setHidden( true );
-      wall->setCollisionEnabled( false );
+      wall->setBarrier( false );
     }
     for( const auto& web : Webs )
     {
       auto wall = instance.getEObjByName( web.wall );
       wall->setState( 6 );
-      wall->setCollisionEnabled( false );
-      wall->setHidden( true );
+      wall->setBarrier( false );
     }
     instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/totorak/Maws" ),
                                           instance.getAsInstanceContent() )->init();
     instance.getDungeon().load( "totorak" );
+  }
+
+  void onStateChange( InstanceContent& instance, InstanceContentState, InstanceContentState state ) override
+  {
+    if( state != InstanceContentState::DutyInProgress )
+      for( const auto& [ id, player ] : instance.getPlayers() )
+        removeFloorLeaden( *player );
+
+    if( state == InstanceContentState::DutyFinished )
+      instance.setVar( Checkpoints, instance.getDirectorVar( Checkpoints ) | Graffias );
+  }
+
+  void onLeaveTerritory( InstanceContent&, Entity::Player& player ) override
+  {
+    removeFloorLeaden( player );
   }
 
   void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
@@ -181,8 +194,7 @@ public:
       {
         auto wall = instance.getEObjByName( web.wall );
         wall->setState( 6 );
-        wall->setCollisionEnabled( false );
-        wall->setHidden( true );
+        wall->setBarrier( false );
         return;
       }
 
@@ -197,7 +209,7 @@ public:
       { 1513285, 2000107, 3842623, "Magitekphotocell_8" }
     };
     for( const auto& drop : drops )
-      if( layout == drop.carrier && !instance.getEObjByName( drop.name ) && instance.getDirectorVar( Checkpoints ) < 2 )
+      if( layout == drop.carrier && !instance.getEObjByName( drop.name ) && !( instance.getDirectorVar( Checkpoints ) & FoolsRest ) )
         instance.addEObj( drop.name, drop.item, 0, drop.layout, 4, chara.getPos(), 1.f, 0.f, 0 );
   }
 
@@ -218,8 +230,9 @@ public:
     if( door )
     {
       eobj.setState( eDoorState::Open );
-      eobj.setCollisionEnabled( false );
-      eobj.setHidden( true );
+      eobj.setBarrier( false );
+      if( name == "Abacinationchamberdoor" )
+        instance.setVar( Checkpoints, instance.getDirectorVar( Checkpoints ) | Abacination );
       return;
     }
     if( terminal && ( !instance.getDungeon().isCurrentObjective( name ) || instance.getDirectorVar( Cells ) < 4 ) )
@@ -236,7 +249,7 @@ public:
         auto count = area->getDirectorVar( Cells );
         if( cell )
         {
-          if( area->getDirectorVar( Checkpoints ) >= 2 )
+          if( area->getDirectorVar( Checkpoints ) & FoolsRest )
             return;
           object->setHidden( true );
           area->setVar( Cells, count + 1 );
@@ -248,8 +261,10 @@ public:
           return;
         const bool first = name == "Magitekterminal";
         area->getEObjByName( first ? "unknown_4" : "unknown_5" )->setState( 2 );
-        area->setDirectorVar( Cells, first ? count - 4 : 0 );
         area->getDungeon().interact( user, *object );
+        // Publish the remaining cells and the new terminal bit in a single update.
+        area->setDirectorVar( Cells, first ? count - 4 : 0 );
+        area->setVar( Checkpoints, area->getDirectorVar( Checkpoints ) | ( first ? Confession : FoolsRest ) );
         if( !first )
         {
           for( int i = 0; i <= 12; ++i )
@@ -272,7 +287,12 @@ public:
     updatePods( instance, now );
     for( const auto& [ id, player ] : instance.getPlayers() )
     {
-      if( !player->isAlive() || !player->isLoadingComplete() )
+      if( !player->isAlive() )
+      {
+        removeFloorLeaden( *player );
+        continue;
+      }
+      if( !player->isLoadingComplete() )
         continue;
       const auto pos = player->getPos();
       for( const auto& web : Webs )
@@ -284,26 +304,41 @@ public:
         if( !enemy )
           continue;
         instance.setCustomVar( web.actor, 1 );
-        enemy->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+        // The web blocks its own path to the attacker. Keep combat active across the barrier.
+        enemy->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled | Entity::NoDeaggro );
         instance.pushActor( enemy );
-        wall->setHidden( false );
-        wall->setState( 5 );
-        wall->setCollisionEnabled( true );
+      wall->setState( 5 );
+      wall->setBarrier( true, enemy->getId() );
         enemy->aggro( player );
       }
-      // The slime-filled descent runs from the second generator to the
-      // entrance of the arena. Short refreshes let Leaden expire on dry land.
-      if( pos.y < -10 && pos.y > -36 && pos.z < -66 && pos.x < 177 &&
-          !player->hasStatusEffect( 67 ) )
+      // The slime between the second generator and Graffias applies one continuous slow.
+      const bool inSlime = pos.y < -10 && pos.y > -36 && pos.z < -66 && pos.x < 177;
+      if( !inSlime )
+        removeFloorLeaden( *player );
+      else if( !player->hasStatusEffect( Leaden ) )
       {
-        auto slow = StatusEffect::make_StatusEffect( 67, player, player, 2500, 1000 );
-        slow->setParam( 30 );
+        auto slow = StatusEffect::make_StatusEffect( Leaden, player, player, 0, 1000 );
+        // Status 67 in the 3.3 sheet also sets action and movement locks.
+        // This floor only slows movement via the Leaden parameter.
+        slow->setFlag( static_cast< uint32_t >( Common::StatusEffectFlag::DebuffCategory ) );
+        slow->setParam( FloorSlow );
         player->addStatusEffect( slow );
       }
     }
   }
 
 private:
+  static constexpr uint32_t Leaden = 67;
+  static constexpr uint16_t FloorSlow = 30;
+
+  static void removeFloorLeaden( Entity::Player& player )
+  {
+    // Leave timed and enemy-applied Leaden alone.
+    auto slow = player.getStatusEffectById( Leaden );
+    if( slow && slow->getSrcActorId() == player.getId() && !slow->getDuration() && slow->getParam() == FloorSlow )
+      player.removeStatusEffect( slow->getSlot() );
+  }
+
   // Both tunnel pods and those placed by Sticky Web use the same burst.
   // Track the fuse per entity, since several live pods can share a layout.
   static void updatePods( InstanceContent& area, uint64_t now )
@@ -338,7 +373,9 @@ private:
     }
   }
 
-  enum Objective : uint8_t { Checkpoints, Cells };
+  // Byte 1 is a cumulative objective mask. A cell count there toggles terminal checkmarks.
+  enum Objective : uint8_t { Cells, Checkpoints };
+  enum Milestone : uint8_t { Confession = 1, FoolsRest = 2, Abacination = 4, Graffias = 8 };
   struct Web { uint32_t actor; const char* wall; };
   static constexpr Web Webs[] = {
     { 3911096, "unknown_6" }, { 3911098, "unknown_7" }, { 3911100, "unknown_11" },

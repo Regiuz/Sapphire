@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include "xiv_offline/GroundMesh.h"
+#include "Navi/NavPolicy.h"
 #include <cstring>
 #include <fstream>
 
@@ -140,23 +141,7 @@ void MeshProcess::process( struct dtNavMeshCreateParams* params,
   // Update poly flags from areas.
   for( int i = 0; i < params->polyCount; ++i )
   {
-    if( polyAreas[ i ] == DT_TILECACHE_WALKABLE_AREA )
-      polyAreas[ i ] = SAMPLE_POLYAREA_GROUND;
-
-    if( polyAreas[ i ] == SAMPLE_POLYAREA_GROUND ||
-        polyAreas[ i ] == SAMPLE_POLYAREA_GRASS ||
-        polyAreas[ i ] == SAMPLE_POLYAREA_ROAD )
-    {
-      polyFlags[ i ] = SAMPLE_POLYFLAGS_WALK;
-    }
-    else if( polyAreas[ i ] == SAMPLE_POLYAREA_WATER )
-    {
-      polyFlags[ i ] = SAMPLE_POLYFLAGS_SWIM;
-    }
-    else if( polyAreas[ i ] == SAMPLE_POLYAREA_DOOR )
-    {
-      polyFlags[ i ] = SAMPLE_POLYFLAGS_WALK | SAMPLE_POLYFLAGS_DOOR;
-    }
+    polyFlags[ i ] = Sapphire::Common::Navi::polygonFlags( polyAreas[ i ] );
   }
 
   // Pass in off-mesh connections.
@@ -264,7 +249,7 @@ TiledNavmeshGenerator::~TiledNavmeshGenerator()
     dtFreeTileCache( m_tileCache );
 }
 
-bool TiledNavmeshGenerator::saveGround( const std::string& name ) const
+bool TiledNavmeshGenerator::saveGround( const std::string& name, bool visibility ) const
 {
   using Sapphire::Common::Navi::GroundMesh;
   const auto& tree = m_geom->partitionedMesh;
@@ -285,7 +270,7 @@ bool TiledNavmeshGenerator::saveGround( const std::string& name ) const
                              node.numTris, areas.data() );
     for( int j = 0; j < node.numTris; ++j )
     {
-      if( !areas[ j ] )
+      if( !visibility && !areas[ j ] )
         continue;
       GroundMesh::Triangle triangle{};
       for( int k = 0; k < 3; ++k )
@@ -294,7 +279,7 @@ bool TiledNavmeshGenerator::saveGround( const std::string& name ) const
       ++nodes.back().count;
     }
   }
-  return GroundMesh::save( fs::current_path() / "navi" / name / ( name + ".ground" ), nodes, triangles );
+  return GroundMesh::save( fs::current_path() / "navi" / name / ( name + ( visibility ? ".visibility" : ".ground" ) ), nodes, triangles );
 }
 
 void TiledNavmeshGenerator::saveNavmesh( const std::string& name )
@@ -359,7 +344,7 @@ void TiledNavmeshGenerator::saveNavmesh( const std::string& name )
   if( out.fail() )
     return;
 
-  if( !saveGround( name ) )
+  if( !saveGround( name ) || !saveGround( name, true ) )
     throw std::runtime_error( "Failed to write ground collision for " + name );
 
   // export navmesh_cache file so server inits faster
@@ -1105,23 +1090,7 @@ unsigned char* TiledNavmeshGenerator::buildTileMesh( const int tx, const int ty,
     // Update poly flags from areas.
     for( int i = 0; i < m_pmesh->npolys; ++i )
     {
-      if( m_pmesh->areas[ i ] == RC_WALKABLE_AREA )
-        m_pmesh->areas[ i ] = SAMPLE_POLYAREA_GROUND;
-
-      if( m_pmesh->areas[ i ] == SAMPLE_POLYAREA_GROUND ||
-          m_pmesh->areas[ i ] == SAMPLE_POLYAREA_GRASS ||
-          m_pmesh->areas[ i ] == SAMPLE_POLYAREA_ROAD )
-      {
-        m_pmesh->flags[ i ] = SAMPLE_POLYFLAGS_WALK;
-      }
-      else if( m_pmesh->areas[ i ] == SAMPLE_POLYAREA_WATER )
-      {
-        m_pmesh->flags[ i ] = SAMPLE_POLYFLAGS_SWIM;
-      }
-      else if( m_pmesh->areas[ i ] == SAMPLE_POLYAREA_DOOR )
-      {
-        m_pmesh->flags[ i ] = SAMPLE_POLYFLAGS_WALK | SAMPLE_POLYFLAGS_DOOR;
-      }
+      m_pmesh->flags[ i ] = Sapphire::Common::Navi::polygonFlags( m_pmesh->areas[ i ] );
     }
 
     dtNavMeshCreateParams params;

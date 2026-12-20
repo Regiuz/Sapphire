@@ -309,6 +309,8 @@ namespace Sapphire::World::Encounter
     struct Polygon
     {
       std::vector< Point2D > points;
+      std::vector< std::vector< Point2D > > holes;
+      bool contains( const Common::Vector3& pos ) const;
       Common::Vector3 anchor;
       float minY{ 0.f };
       float maxY{ 0.f };
@@ -351,6 +353,7 @@ namespace Sapphire::World::Encounter
     bool isPriorityTarget( const Entity::BNpc& actor ) const;
     bool isCaptive( const Entity::Chara& actor ) const;
     float getSafeRadius() const;
+    bool hasPolygonArena() const { return m_definition.shape == EncounterShape::POLYGON; }
     const Common::Vector3& getArenaCenter() const;
     PartyInstruction getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const;
 
@@ -456,6 +459,7 @@ namespace Sapphire::World::Encounter
     void assistParticipants();
     bool loadEncounterShape( const std::string& path );
 
+    void refreshParticipants();
     virtual void handleInRangeActors( const std::set< Entity::GameObjectPtr >& inRange );
 
     uint32_t m_id{ 0 };
@@ -474,6 +478,7 @@ namespace Sapphire::World::Encounter
 
     Common::Vector3 m_position;
     Polygon m_hull;
+    std::vector< Polygon > m_regions;
 
     // <name, pEObj >
     std::map< std::string, Entity::EventObjectPtr > m_eobjs;

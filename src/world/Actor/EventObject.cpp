@@ -1,6 +1,7 @@
 #include "EventObject.h"
 
 #include "Territory/InstanceContent.h"
+#include <Navi/NaviProvider.h>
 #include "Actor/Player.h"
 
 #include <Logging/Logger.h>
@@ -100,11 +101,12 @@ EventObject::EventObject( uint32_t actorId, uint32_t baseId, uint32_t boundInsta
   m_housingLink( 0 ),
   m_ownerId( INVALID_GAME_OBJECT_ID )
 {
+  m_initialPosition = pos;
   m_id = actorId;
   m_pos.x = pos.x;
   m_pos.y = pos.y;
   m_pos.z = pos.z;
-  m_rot = rotation;
+  m_initialRotation = m_rot = rotation;
   m_permissionInvisibility = permissionInv;
 }
 
@@ -130,6 +132,8 @@ float EventObject::getScale() const
 
 void EventObject::setScale( float scale )
 {
+  if( !m_initialScale )
+    m_initialScale = scale;
   m_scale = scale;
 
   if( m_collisionEnabled )
@@ -253,11 +257,39 @@ uint32_t EventObject::getOwnerId() const
   return m_ownerId;
 }
 
+void EventObject::setRot( float rot )
+{
+  GameObject::setRot( rot );
+  if( m_collisionEnabled )
+    setCollisionEnabled( true );
+}
+
+void EventObject::setCollisionSurface( Navi::Surface surface, uint32_t targetActor )
+{
+  m_surface = surface;
+  m_collisionTarget = targetActor;
+  if( m_collisionEnabled )
+    setCollisionEnabled( true );
+}
+
+void EventObject::setBarrier( bool closed, uint32_t targetActor )
+{
+  m_collisionTarget = targetActor;
+  setCollisionEnabled( closed );
+  if( m_collisionEnabled == closed && getPermissionInvisibility() != ( closed ? 0 : m_hideMask ) )
+    setHidden( !closed );
+}
+
 void EventObject::setCollisionEnabled( bool enabled )
 {
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
-
-  m_collisionEnabled = enabled;
+  auto territory = teriMgr.getTerritoryByGuId( getTerritoryId() );
+  auto pNavi = territory ? territory->getNaviProvider() : nullptr;
+  if( !pNavi || !pNavi->getTileCache() || m_collision.empty() )
+  {
+    m_collisionEnabled = enabled;
+    return;
+  }
 
   auto& instanceObjCache = Common::Service< InstanceObjectCache >::ref();
   auto pBoundGroup = instanceObjCache.getSharedGroup( getTerritoryTypeId(), m_boundInstanceId );
@@ -266,73 +298,58 @@ void EventObject::setCollisionEnabled( bool enabled )
   auto parentRotation = vec3( 0, m_rot, 0 );
   auto parentTranslation = toVec3( m_pos );
 
-  if( !pBoundGroup )
+  const float delta = m_rot - m_initialRotation;
+  const auto transformWorld = [&]( const vec3& point ) {
+    const auto offset = applyRotation( { point.x - m_initialPosition.x, point.y - m_initialPosition.y, point.z - m_initialPosition.z },
+                                       { 0.f, delta, 0.f } );
+    return vec3( m_pos.x + offset.x, m_pos.y + offset.y, m_pos.z + offset.z );
+  };
+  if( pBoundGroup )
   {
-    auto pos = getPos();
-    Logger::warn( "EventObject::setCollisionEnabled: EObj InstanceID {} BoundInstanceID {} Pos {} {} {} unable to find bound group. Has this collision been manually added?", m_instanceId, m_boundInstanceId, pos.x, pos.y, pos.z );
-  }
-  else
-  {
-    parentScale = pBoundGroup->header.Transformation.Scale;
-    parentRotation = pBoundGroup->header.Transformation.Rotation;
-    parentTranslation = pBoundGroup->header.Transformation.Translation;
+    const auto& transform = pBoundGroup->header.Transformation;
+    const auto factor = m_initialScale ? m_scale / m_initialScale : 1.f;
+    parentScale = { transform.Scale.x * factor, transform.Scale.y * factor, transform.Scale.z * factor };
+    parentRotation = transform.Rotation;
+    parentRotation.y += delta;
+    parentTranslation = transformWorld( toVec3( transform.Translation ) );
   }
 
-  if( auto pTeri = teriMgr.getTerritoryByGuId( getTerritoryId() ) )
+  bool success = true;
+  for( auto& collision : m_collision )
   {
-    if( auto pNavi = pTeri->getNaviProvider() )
+    const auto local = collision.m_useParentTransformation;
+    const auto scale = local ? parentScale : vec3( m_scale, m_scale, m_scale );
+    const auto pos = local ? applyTransform( toVec3( collision.m_pos ), parentScale, parentRotation, parentTranslation ) :
+                             transformWorld( toVec3( collision.m_pos ) );
+    const auto surface = m_surface != Navi::Surface{} ? m_surface :
+      ( collision.m_type == EventObjectCollisionType::Box ? Navi::Surface::Door : Navi::Surface::Obstacle );
+    if( collision.m_type == EventObjectCollisionType::Box )
     {
-      for( auto& collision : m_collision )
-      {
-        auto pos = applyTransform(
-                toVec3( collision.m_pos ),
-                parentScale,
-                parentRotation,
-                parentTranslation );
-
-        auto rot = composeCollisionRotation( parentRotation, toVec3( collision.m_rot ) );
-
-        if( !collision.m_useParentTransformation )
-        {
-          pos = { collision.m_pos.x, collision.m_pos.y, collision.m_pos.z };
-          rot = collision.m_rot.y;
-        }
-
-        switch( collision.m_type )
-        {
-          case EventObjectCollisionType::Box:
-          {
-            const auto scale = collision.m_useParentTransformation ? parentScale : vec3( m_scale, m_scale, m_scale );
-            const auto box = scaleExtents( vec3( collision.m_shape.box.width, collision.m_shape.box.height, collision.m_shape.box.depth ), scale );
-
-            pNavi->toggleBox( collision.m_obstacleRef, { pos.x, pos.y, pos.z }, { box.x, box.y, box.z }, rot, enabled );
-          }
-          break;
-          case EventObjectCollisionType::Sphere:
-          {
-            auto& sphere = collision.m_shape.sphere;
-            pNavi->toggleObstacle( collision.m_obstacleRef, collision.m_pos, sphere.radius, sphere.radius, enabled );
-          }
-          break;
-          case EventObjectCollisionType::Cylinder:
-          {
-            auto& cylinder = collision.m_shape.cylinder;
-            pNavi->toggleObstacle( collision.m_obstacleRef, collision.m_pos, cylinder.radius, cylinder.height, enabled );
-          }
-          break;
-          default:
-            break;
-        }
-      }
+      const auto& shape = collision.m_shape.box;
+      const auto box = scaleExtents( vec3( shape.width, shape.height, shape.depth ), scale );
+      const auto yaw = local ? composeCollisionRotation( parentRotation, toVec3( collision.m_rot ) ) : collision.m_rot.y + delta;
+      success &= pNavi->toggleBox( collision.m_obstacleRef, { pos.x, pos.y, pos.z }, { box.x, box.y, box.z },
+                                   yaw, enabled, surface, m_collisionTarget );
+    }
+    else if( collision.m_type == EventObjectCollisionType::Cylinder || collision.m_type == EventObjectCollisionType::Sphere )
+    {
+      const bool sphere = collision.m_type == EventObjectCollisionType::Sphere;
+      const auto radius = ( sphere ? collision.m_shape.sphere.radius : collision.m_shape.cylinder.radius ) *
+                          std::max( std::abs( scale.x ), std::abs( scale.z ) );
+      const auto height = ( sphere ? 2.f * collision.m_shape.sphere.radius : collision.m_shape.cylinder.height ) * std::abs( scale.y );
+      success &= pNavi->toggleObstacle( collision.m_obstacleRef, { pos.x, pos.y - height * 0.5f, pos.z },
+                                        radius, height, enabled, surface, m_collisionTarget );
     }
   }
+  if( success )
+    m_collisionEnabled = enabled;
+  else
+    Logger::error( "Failed to update collision for EObj {}", m_instanceId );
 }
 
 void EventObject::addCollisionBox( Common::Vector3 pos, float rot, float width, float height, float depth )
 {
-  Logger::warn( "EventObject::addCollisionBox: EObj InstanceID {} using old collision box data. May not function correctly. Re-export instance/quest battle script using event_object_parser.", m_instanceId );
-
-  EventObjectCollision collision;
+  EventObjectCollision collision{};
   collision.m_type = EventObjectCollisionType::Box;
   collision.m_pos = pos;
   collision.m_rot = Common::Vector3( 0.f, rot, 0.f );
@@ -346,7 +363,7 @@ void EventObject::addCollisionBox( Common::Vector3 pos, float rot, float width, 
 
 void EventObject::addCollisionBox( Common::Vector3 pos, Common::Vector3 rot, float width, float height, float depth )
 {
-  EventObjectCollision collision;
+  EventObjectCollision collision{};
   collision.m_type = EventObjectCollisionType::Box;
   collision.m_pos = pos;
   collision.m_rot = rot;
@@ -360,7 +377,7 @@ void EventObject::addCollisionBox( Common::Vector3 pos, Common::Vector3 rot, flo
 
 void EventObject::addCollisionCylinder( Common::Vector3 pos, float radius, float height )
 {
-  EventObjectCollision collision;
+  EventObjectCollision collision{};
   collision.m_type = EventObjectCollisionType::Cylinder;
   collision.m_pos = pos;
   collision.m_shape.cylinder.radius = radius;
@@ -372,7 +389,7 @@ void EventObject::addCollisionCylinder( Common::Vector3 pos, float radius, float
 
 void EventObject::addCollisionSphere( Common::Vector3 pos, float radius )
 {
-  EventObjectCollision collision;
+  EventObjectCollision collision{};
   collision.m_type = EventObjectCollisionType::Sphere;
   collision.m_pos = pos;
   collision.m_shape.sphere.radius = radius;

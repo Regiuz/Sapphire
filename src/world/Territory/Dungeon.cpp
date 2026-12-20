@@ -281,9 +281,7 @@ namespace Sapphire::World
       const auto doorState = docked ? eDoorState::Open : eDoorState::Closed;
       if( floor.gate->getState() != doorState )
         floor.gate->setState( doorState );
-      floor.gate->setHidden( docked );
-      if( floor.gate->isCollisionEnabled() == docked )
-        floor.gate->setCollisionEnabled( !docked );
+      floor.gate->setBarrier( !docked );
       floor.lever->setHidden( !docked );
       floor.call->setHidden( !ready );
     }

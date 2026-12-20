@@ -359,6 +359,7 @@ namespace Sapphire::World::Encounter
     uint32_t m_animation{ 0 };
     uint32_t m_permissionInvisibility{ 0 };
     bool m_collision{ false };
+    std::string m_surface;
 
     TimepointDataEObjState( const std::string& name, uint32_t state, uint32_t animation, uint32_t permissionInvisibilty, bool collision ) :
       TimepointData( TimepointDataType::SetEObjState ),
@@ -504,11 +505,12 @@ namespace Sapphire::World::Encounter
     int32_t m_selectorIndex;
     std::string m_targetRef;
     bool m_useNavi;
+    bool m_ignoreObstacles;
     uint32_t m_serverPathId;
 
     TimepointDataPathTo( PathToTargetType type, const std::string& actorRef, const std::string& targetRef, const std::string& selector, int32_t selectorIndex,
                          float x, float y, float z,
-                         uint32_t serverPathId, bool useNavi ) :
+                         uint32_t serverPathId, bool useNavi, bool ignoreObstacles ) :
       TimepointData( TimepointDataType::PathTo ),
       m_type( type ),
       m_actorRef( actorRef ),
@@ -519,7 +521,8 @@ namespace Sapphire::World::Encounter
       m_posY( y ),
       m_posZ( z ),
       m_serverPathId( serverPathId ),
-      m_useNavi( useNavi )
+      m_useNavi( useNavi ),
+      m_ignoreObstacles( ignoreObstacles )
     {
     }
   };

@@ -854,9 +854,7 @@ int main( int argc, char* argv[] )
                     case TriggerBoxShapeBox:
                     {
                       shapeStr = "Box";
-                      const auto rot = composeCollisionRotation( parentRotation, toVec3( collisionBox->header.Transformation.Rotation ) );
-                      // SGB stores Transformation.Scale as half-extents; addCollisionBox expects full extents, so multiply by 2
-                      const auto box = scaleExtents( toVec3( collisionBox->header.Transformation.Scale ), parentScale );
+                      // Local SGB half extents. The server applies the bound group transform.
                       eobjLine += "    pEObj->addCollisionBox( { " +
                                   std::to_string( colPos.x ) + ", " + std::to_string( colPos.y ) + ", " + std::to_string( colPos.z ) + " }, " +
                                   " { " + std::to_string( colRot.x ) + ", " + std::to_string( colRot.y ) + ", " + std::to_string( colRot.z ) + " }, " +
@@ -865,15 +863,13 @@ int main( int argc, char* argv[] )
                     break;
                     case TriggerBoxShapeSphere:
                       shapeStr = "Sphere";
-                      // todo:
-                      // eobjLine += "    pEObj->addCollisionSphere( { " +
-                      //             std::to_string( pos.x ) + ", " + std::to_string( pos.y ) + ", " + std::to_string( pos.z ) + " }, " +
-                      //             std::to_string( radius ) + " );\n";
+                      eobjLine += "    pEObj->addCollisionSphere( { " +
+                                  std::to_string( colPos.x ) + ", " + std::to_string( colPos.y ) + ", " + std::to_string( colPos.z ) + " }, " +
+                                  std::to_string( colScale.x ) + " );\n";
                     break;
                     case TriggerBoxShapeCylinder:
                     {
                       shapeStr = "Cylinder";
-                      // todo:
                       auto radius = collisionBox->header.Transformation.Scale.x;
                       auto height = collisionBox->header.Transformation.Scale.y;
 
@@ -882,13 +878,11 @@ int main( int argc, char* argv[] )
                                   std::to_string( radius ) + ", " + std::to_string( height ) + " );\n";
                     }
                     break;
+                    case TriggerBoxShapeBoardBothSides:
                     case TriggerBoxShapeBoard:
                     {
                       shapeStr = "Board";
 
-                      const auto rot = composeCollisionRotation( parentRotation, toVec3( collisionBox->header.Transformation.Rotation ) );
-                      // SGB stores Transformation.Scale as half-extents; addCollisionBox expects full extents, so multiply by 2
-                      const auto box = scaleExtents( toVec3( collisionBox->header.Transformation.Scale ), parentScale );
                       eobjLine += "    pEObj->addCollisionBox( { " +
                                   std::to_string( colPos.x ) + ", " + std::to_string( colPos.y ) + ", " + std::to_string( colPos.z ) + " }, " +
                                   " { " + std::to_string( colRot.x ) + ", " + std::to_string( colRot.y ) + ", " + std::to_string( colRot.z ) + " }, " +
@@ -898,9 +892,7 @@ int main( int argc, char* argv[] )
                     case TriggerBoxShapeMesh:
                       shapeStr = "Mesh";
                     break;
-                    case TriggerBoxShapeBoardBothSides:
-                      shapeStr = "Board Both Sides";
-                    break;
+
                     default:
                       shapeStr = "Unknown";
                     break;

@@ -1,6 +1,9 @@
 #pragma once
 
 #include <Common.h>
+#include "NavPolicy.h"
+#include <mutex>
+#include <unordered_map>
 #include "recastnavigation/Detour/Include/DetourNavMesh.h"
 #include "recastnavigation/Detour/Include/DetourNavMeshQuery.h"
 #include "recastnavigation/Detour/Include/DetourNavMeshBuilder.h"
@@ -13,14 +16,10 @@
 
 namespace Sapphire::Common::Navi
 {
+  class GroundMesh;
   const int32_t MAX_POLYS = 512;
   const int32_t MAX_SMOOTH = 2048;
 
-  enum class CrowdFilterIndex : uint32_t
-  {
-    Default,
-    IgnoreObstacles
-  };
 
   enum class CrowdAgentLayer : uint32_t
   {
@@ -76,20 +75,7 @@ namespace Sapphire::Common::Navi
     void process( struct dtNavMeshCreateParams* params, unsigned char* polyAreas, unsigned short* polyFlags ) override
     {
       for( int i = 0; i < params->polyCount; ++i )
-      {
-        if( polyAreas[ i ] == AREA_GROUND )
-        {
-          polyFlags[ i ] = static_cast< uint16_t >( FLAG_WALK );// Walkable Flag
-        }
-        else if( polyAreas[ i ] == AREA_DOOR )
-        {
-          polyFlags[ i ] = static_cast< uint16_t >( FLAG_DOOR );
-        }
-        else if( polyAreas[ i ] == AREA_OBSTACLE )
-        {
-          polyFlags[ i ] = static_cast< uint16_t >( FLAG_OBSTACLE );
-        }
-      }
+        polyFlags[ i ] = polygonFlags( polyAreas[ i ] );
     }
   };
 
@@ -123,6 +109,7 @@ namespace Sapphire::Common::Navi
 
   public:
     explicit NaviProvider( const std::string& internalName );
+    ~NaviProvider();
 
     bool init( const std::string& naviPath );
     bool loadMesh( const std::string& path );
@@ -172,10 +159,15 @@ namespace Sapphire::Common::Navi
     std::string getNaviPath() const { return m_naviPath; }
     const std::string& getInternalName() const { return m_internalName; }
 
-    // halfExtents: { width, height, depth } 
-    void toggleBox( dtObstacleRef& doorRef, const Common::Vector3& pos, const Common::Vector3& halfExtents, float rot, bool enabled );
-    void toggleObstacle( dtObstacleRef& obstacleRef, const Common::Vector3& pos, float radius, float height, bool enabled );
-    bool hasLineOfSight( const Common::Vector3& startPos, const Common::Vector3& endPos, bool ignoreObstacles = false );
+    // Boxes use a center and half extents. Cylinders use a base position and full height.
+    bool toggleBox( dtObstacleRef& ref, const Common::Vector3& pos, const Common::Vector3& halfExtents,
+                    float rot, bool enabled, Surface kind = Surface::Door, uint32_t owner = 0 );
+    bool toggleObstacle( dtObstacleRef& ref, const Common::Vector3& pos, float radius, float height,
+                         bool enabled, Surface kind = Surface::Obstacle, uint32_t owner = 0 );
+    uint64_t revision() const { return m_revision; }
+    bool blocksSight( const Common::Vector3& from, const Common::Vector3& to, uint32_t exempt = 0 ) const;
+    bool visible( const Common::Vector3& from, const Common::Vector3& to, uint32_t exempt = 0 ) const;
+    bool hasLineOfSight( const Common::Vector3& startPos, const Common::Vector3& endPos, bool ignoreObstacles = false ) const;
 
     bool isPointReachable( const Common::Vector3& startPos, const Common::Vector3& endPos, bool passThroughObstacles = false );
 
@@ -196,6 +188,24 @@ namespace Sapphire::Common::Navi
     float m_polyFindRange[ 3 ];
 
   private:
+    struct Volume
+    {
+      Common::Vector3 center, half;
+      float rotation;
+      Surface kind;
+      uint32_t owner;
+      bool cylinder;
+
+      bool intersects( const Common::Vector3& from, const Common::Vector3& to ) const;
+    };
+    bool changeVolume( dtObstacleRef& ref, const Volume& volume, bool enabled );
+    bool flushTiles();
+    mutable std::once_flag m_visibilityOnce;
+    mutable std::shared_ptr< const GroundMesh > m_visibility;
+    unsigned int m_pendingChanges{ 0 };
+    uint64_t m_revision{ 0 };
+    std::unordered_map< dtObstacleRef, Volume > m_volumes;
+    std::vector< CrowdAgentLayerData > m_layers;
     int32_t fixupCorridor( dtPolyRef* path, int32_t npath, int32_t maxPath, const dtPolyRef* visited, int32_t nvisited );
     int32_t fixupShortcuts( dtPolyRef* path, int32_t npath, dtNavMeshQuery* navQuery );
     inline bool inRange( const float* v1, const float* v2, const float r, const float h );

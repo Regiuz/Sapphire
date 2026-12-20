@@ -234,9 +234,9 @@ bool Territory::init()
   auto& naviMgr = Common::Service< Common::Navi::NaviMgr >::ref();
   std::string lvb = m_territoryTypeInfo->getString( m_territoryTypeInfo->data().LVB );
 
-  naviMgr.setupTerritory( lvb, m_guId );
-
-  m_pNaviProvider = naviMgr.getNaviProvider( lvb, m_guId );
+  // Toolkit caches zones by ID. A playable territory owns its mutable crowd and
+  // obstacles, even when another instance uses the same base mesh.
+  m_pNaviProvider = naviMgr.createProvider( lvb );
 
   if( !m_pNaviProvider )
   {
@@ -461,6 +461,7 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
   }
   else if( pActor->isEventObj() )
   {
+    pActor->getAsEventObj()->setCollisionEnabled( false );
     m_eventObjects.erase( pActor->getId() );
   }
   else if( pActor->isArea() )
