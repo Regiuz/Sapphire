@@ -741,14 +741,27 @@ Sapphire::Event::EventHandlerPtr EventMgr::bootstrapSceneEvent( Entity::Player& 
 void EventMgr::sendEventNotice( Entity::Player& player, uint32_t questId, int8_t noticeId, uint8_t numOfArgs,
                                 uint32_t var1, uint32_t var2 )
 {
-  std::vector< uint32_t > args{ var1, var2 };
-  auto noticePacket = std::make_shared< EventNotice2Packet >( player, questId, noticeId, args );
-  auto& server = Common::Service< World::WorldServer >::ref();
-  server.queueForPlayer( player.getCharacterId(), noticePacket );
+  std::vector< uint32_t > args;
+  if( numOfArgs >= 1 )
+    args.push_back( var1 );
+  if( numOfArgs >= 2 )
+    args.push_back( var2 );
+  sendNotice( player, questId, noticeId, std::move( args ) );
 }
 
 void EventMgr::sendNotice( Entity::Player& player, uint32_t questId, int8_t noticeId, std::vector< uint32_t > args )
 {
+  if( ( questId >> 16 ) == Event::EventHandler::EventHandlerType::Quest )
+  {
+    // Older quest scripts use two placeholder zeros for a plain check-off.
+    if( args.size() == 2 && !args[ 0 ] && !args[ 1 ] )
+      args.clear();
+    const auto id = static_cast< uint16_t >( questId );
+    auto slot = player.getQuestIndex( id );
+    if( slot >= 0 && ( args.size() < 2 || args[ 0 ] >= args[ 1 ] ) )
+      player.getQuestNotices( slot ).reported( id, noticeId );
+  }
+
   FFXIVPacketBasePtr pPacket = nullptr;
   size_t paramCount = args.size();
 

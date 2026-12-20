@@ -1,37 +1,19 @@
-#include "../../TrainingQuest.h"
+#include "quest/classquest/JobUnlockQuest.h"
 
 using namespace Sapphire;
 
 // A Song of Bards and Bowmen
-class JobBrd300 : public ScriptAPI::TrainingQuest
+class JobBrd300 : public ScriptAPI::JobUnlockQuest
 {
 public:
-  JobBrd300() : TrainingQuest( 66621, 1000200, 1006750, 10, TurnIn::Trade )
+  JobBrd300() : JobUnlockQuest( 66621 )
   {
-  }
-
-  void reward( Entity::Player& player, uint32_t choice ) override
-  {
-    FieldQuest::reward( player, choice );
-    if( player.isQuestCompleted( getId() ) )
-      player.addGearSet();
-  }
-
-  void onTalk( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
-  {
-    if( player.getClass() != Common::ClassJob::Archer )
-      return;
-
-    if( quest.getSeq() == Seq1 && actorId == 1006750 )
-      advance( quest, player, 2, Seq2 );
-    else if( quest.getSeq() == Seq2 && actorId == 1007834 )
-      advance( quest, player, 3, Seq3 );
-    else if( quest.getSeq() == Seq3 && actorId == 2002364 )
-      advance( quest, player, 4, Seq4, 1 );
-    else if( quest.getSeq() == Seq4 && actorId == 1007834 )
-      advance( quest, player, 7, SeqFinish, 1, true );
-    else
-      FieldQuest::onTalk( quest, player, actorId );
+    step( 0, Trigger::Talk, 1000200, { prompt( 0 ), dialogue( 1 ) } );
+    step( 1, Trigger::Talk, 1006750, { dialogue( 2 ) } );
+    step( 2, Trigger::Talk, 1007834, { dialogue( 3 ) } );
+    step( 3, Trigger::Talk, 2002364, { dialogue( 4 ) } ).give( Counter::BH, 1 );
+    step( 4, Trigger::Talk, 1007834, { prompt( 7 ) } ).give( Counter::BH, 1 );
+    step( SeqFinish, Trigger::Talk, 1006750, { prompt( 9 ), rewards( 10 ), jobStone( 11 ) } );
   }
 };
 

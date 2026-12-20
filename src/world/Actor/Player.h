@@ -10,6 +10,7 @@
 #include "Chara.h"
 #include "ContentFinder/DutyProgress.h"
 #include "Quest/Quest.h"
+#include "Quest/QuestNotices.h"
 #include "Quest/LeveJournal.h"
 #include "Quest/QuestTracker.h"
 #include "Event/EventHandler.h"
@@ -111,6 +112,7 @@ namespace Sapphire::Entity
     /*! return the index of a given quest in the players quest list */
     int8_t getQuestIndex( uint16_t questId );
     World::Quest& getQuestByIndex( uint16_t questId );
+    World::QuestNotices& getQuestNotices( uint8_t slot ) { return m_questNotices.at( slot ); }
 
     int16_t getQuestTracking( uint8_t index ) const;
 
@@ -956,6 +958,7 @@ namespace Sapphire::Entity
     EnmityDisplay m_enmityDisplay;
 
     std::array< World::Quest, 30 > m_quests;
+    std::array< World::QuestNotices, 30 > m_questNotices;
     World::QuestTracker m_questTracking;
 
 

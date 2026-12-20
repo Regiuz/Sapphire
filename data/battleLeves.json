@@ -1,6 +1,7 @@
 [
   {
     "leve": 546,
+    "assignment": 1672782,
     "name": "Too Close to Home",
     "directions": "Go northwest of Bentbranch Meadows to Central Shroud (X 18.8, Y 19.3). Choose Initiate in Journal > Levequests, then defeat the three Anole Stalkers.",
     "exp": 684,
@@ -25,6 +26,7 @@
   },
   {
     "leve": 537,
+    "assignment": 1672782,
     "quest": 65756,
     "sequence": 0,
     "territory": 148,
@@ -46,6 +48,7 @@
   },
   {
     "leve": 538,
+    "assignment": 1672782,
     "quest": 65756,
     "sequence": 0,
     "territory": 148,
@@ -67,6 +70,7 @@
   },
   {
     "leve": 566,
+    "assignment": 2540071,
     "quest": 66223,
     "sequence": 2,
     "territory": 140,
@@ -98,6 +102,7 @@
   },
   {
     "leve": 588,
+    "assignment": 2540213,
     "quest": 66224,
     "sequence": 1,
     "territory": 145,
@@ -110,25 +115,15 @@
       160.559
     ],
     "seconds": 1200,
-    "count": 2,
+    "count": 1,
     "name": "The Law Won",
-    "targets": [
-      {
-        "base": 12,
-        "enemy": 1039,
-        "level": 14,
-        "count": 1
-      },
-      {
-        "base": 206,
-        "enemy": 1047,
-        "level": 14,
-        "count": 1
-      }
-    ]
+    "route": [ 4085024, 4085033, 4085042, 4085043, 4085045, 4085046 ],
+    "directions": "Choose Initiate at the marked area and use /beckon to guide your charge.",
+    "turnIn": "Return to the levemete for your reward."
   },
   {
     "leve": 616,
+    "assignment": 3974981,
     "quest": 66228,
     "sequence": 1,
     "territory": 146,
@@ -160,6 +155,7 @@
   },
   {
     "leve": 556,
+    "assignment": 2540254,
     "quest": 66229,
     "sequence": 2,
     "territory": 138,
@@ -191,6 +187,7 @@
   },
   {
     "leve": 580,
+    "assignment": 2540476,
     "quest": 66230,
     "sequence": 1,
     "territory": 138,
@@ -205,17 +202,13 @@
     "seconds": 1200,
     "count": 1,
     "name": "Tail in Tow",
-    "targets": [
-      {
-        "base": 1305,
-        "enemy": 1171,
-        "level": 14,
-        "count": 1
-      }
-    ]
+    "route": [ 4165437, 4165438, 4165440, 4165441, 4165442, 4165443 ],
+    "directions": "Choose Initiate at the marked area and use /beckon to guide your charge.",
+    "turnIn": "Return to the levemete for your reward."
   },
   {
     "leve": 603,
+    "assignment": 4018485,
     "quest": 66231,
     "sequence": 1,
     "territory": 135,
@@ -247,6 +240,7 @@
   },
   {
     "leve": 629,
+    "assignment": 3999029,
     "quest": 66232,
     "sequence": 1,
     "territory": 137,
@@ -287,5 +281,205 @@
         "count": 1
       }
     ]
+  },
+  {
+    "quest": 65757,
+    "leve": 573,
+    "assignment": 1646078,
+    "name": "The Transporter",
+    "sequence": 1,
+    "territory": 152,
+    "level": 15,
+    "layout": 1136142,
+    "marker": 3258963,
+    "center": [
+      -156.891,
+      -5.773,
+      303.61
+    ],
+    "seconds": 1200,
+    "count": 1,
+    "route": [ 3872157, 3872158, 3872159, 3872162, 3872163, 3872164 ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65979,
+    "leve": 596,
+    "assignment": 2257020,
+    "name": "Treevenge",
+    "sequence": 1,
+    "territory": 153,
+    "level": 20,
+    "layout": 1145309,
+    "marker": 3258964,
+    "center": [
+      120.403,
+      12.851,
+      -22.585
+    ],
+    "seconds": 1200,
+    "count": 6,
+    "targets": [
+      {
+        "base": 79,
+        "enemy": 140,
+        "level": 17,
+        "count": 2
+      },
+      {
+        "base": 24,
+        "enemy": 508,
+        "level": 18,
+        "count": 2
+      },
+      {
+        "base": 81,
+        "enemy": 139,
+        "level": 16,
+        "count": 2
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65980,
+    "leve": 622,
+    "assignment": 3643652,
+    "name": "Where the Fur's At",
+    "sequence": 1,
+    "territory": 153,
+    "level": 30,
+    "layout": 2299754,
+    "marker": 3799688,
+    "center": [
+      -276.126,
+      1.424,
+      365.062
+    ],
+    "seconds": 1200,
+    "count": 5,
+    "targets": [
+      {
+        "base": 79,
+        "enemy": 140,
+        "level": 28,
+        "count": 2
+      },
+      {
+        "base": 81,
+        "enemy": 139,
+        "level": 28,
+        "count": 2
+      },
+      {
+        "base": 79,
+        "enemy": 140,
+        "level": 29,
+        "count": 1
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65550,
+    "leve": 635,
+    "assignment": 3629068,
+    "name": "Appetite for Abduction",
+    "sequence": 1,
+    "territory": 137,
+    "level": 35,
+    "layout": 3967079,
+    "marker": 3629769,
+    "center": [
+      98.095,
+      67.22,
+      20.599
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "targets": [
+      {
+        "base": 178,
+        "enemy": 1065,
+        "level": 34,
+        "count": 1
+      },
+      {
+        "base": 2,
+        "enemy": 1064,
+        "level": 32,
+        "count": 2
+      },
+      {
+        "base": 320,
+        "enemy": 1091,
+        "level": 36,
+        "count": 1
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65552,
+    "leve": 642,
+    "assignment": 3643001,
+    "name": "Saving Bessy",
+    "sequence": 1,
+    "territory": 155,
+    "level": 35,
+    "layout": 4298933,
+    "marker": 3631241,
+    "center": [
+      332.313,
+      235.495,
+      254.527
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "targets": [
+      {
+        "base": 395,
+        "enemy": 1755,
+        "level": 33,
+        "count": 2
+      },
+      {
+        "base": 327,
+        "enemy": 1749,
+        "level": 32,
+        "count": 1
+      },
+      {
+        "base": 398,
+        "enemy": 1756,
+        "level": 36,
+        "count": 1
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 66232,
+    "leve": 628,
+    "assignment": 3999029,
+    "name": "Clearing Steer",
+    "sequence": 0,
+    "territory": 137,
+    "level": 30,
+    "layout": 4057253,
+    "marker": 4167320,
+    "center": [ 393.774, 20.6779, 441.225 ],
+    "seconds": 1200,
+    "count": 1,
+    "route": [ 4167322, 4167327, 4167330, 4167332, 4167335, 4167336 ],
+    "wantedLayout": 4180070,
+    "exp": 5928,
+    "gil": 360,
+    "turnIn": "Return to the levemete at Costa del Sol for your reward."
   }
 ]

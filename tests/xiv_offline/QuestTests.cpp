@@ -27,6 +27,7 @@
 #include <Manager/PlayerMgr.h>
 #include <Manager/MapMgr.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
+#include <Network/PacketWrappers/QuestUpdatePacket.h>
 #include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Network/GameConnection.h>
 #include <Network/Hive.h>
@@ -902,6 +903,7 @@ namespace Sapphire::World::Tests
       { 65697, 14, "LeiasLegacy", 3 },
       { 65665, 15, "SpiritholdBroken", 3 },
       { 65797, 19, "UldahsMostWanted", 4 },
+      { 65824, 19, "UldahsMostWanted", 4 },
       { 66079, 35, "LurkersintheGrotto", 1 },
       { 66086, 37, "UnderneaththeSultantree", 1 },
       { 66196, 44, "IntoaCopperHell", 4 },
@@ -925,6 +927,13 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 65662, 90, "StrayintotheShadows", 6, 7, { { 5032415 }, { 5032416, 5032417 }, { 5032445, 5032447 } } },
+      { 65680, 91, "StifledScreams", 5, 255, { { 5041156, 5041169 }, { 5041160, 5041168 }, { 5041172, 5041171 } } },
+      { 65681, 92, "SlavetotheCode", 1, 255, { { 5039760, 5039758 }, { 5039769, 5039767 }, { 5039765, 5039764 } } },
+      { 65682, 93, "GrinnersintheMist", 7, 8, { { 5042744, 5045558 }, { 5045543, 5045559 }, { 5045696 }, { 5045697, 5045705 } } },
+      { 65684, 94, "SweetSorrows", 5, 6, { { 5047099, 5047100 }, { 5047777, 5047778 }, { 5047781, 5047780 } } },
+      { 65691, 95, "CloyingVictory", 1, 255, { { 5072084, 5072088 }, { 5072110, 5072115 }, { 5072762, 5072763, 5072764 }, { 5072146, 5072145 } } },
+      { 65749, 96, "MyFirstMudra", 3, 255, { { 5032996, 5032997 }, { 5033011 }, { 5033008, 5033009 }, { 5032995 } } },
       { 66612, 73, "TheVoidgateBreathesGloomy", 1, 2, { { 4294980, 4294986, 4294988 }, { 4294992, 4294997, 4294998 }, { 4294984, 4294987, 4294989, 4294990 } } },
       { 66614, 74, "AlwaysBetonBlack", 2, 3, { { 4278142, 4278143, 4278336, 4278337 }, { 4278156, 4278157 }, { 4278139 } } },
       { 66992, 89, "GuardianofEorzea", 2, 255, { { 4755440 }, { 4755441 } } },
@@ -1042,6 +1051,295 @@ namespace Sapphire::World::Tests
            loaded.refresh( 93 * period ) && loaded.allowances == 100;
   }
 
+  bool testJobUnlocks()
+  {
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+    auto enter = [ & ]( Entity::Player& player, uint32_t layout ) {
+      auto point = exd.getRow< Excel::Level >( layout );
+      if( !point )
+        return false;
+      const auto& pos = point->data();
+      auto area = territories.getTerritoryByTypeId( pos.TerritoryType );
+      if( !area )
+        area = territories.createTerritoryInstance( pos.TerritoryType );
+      if( !area )
+        return false;
+      player.setTerritoryId( area->getGuId() );
+      player.setTerritoryTypeId( pos.TerritoryType );
+      player.setPos( { pos.TransX, pos.TransY, pos.TransZ }, false );
+      return true;
+    };
+    auto talk = [ & ]( Entity::Player& player, uint32_t layout, uint32_t id ) {
+      events.eventStart( player, layout, id, Event::EventHandler::Talk, 0, 0 );
+      const bool handled = scripts.onTalk( player, layout, id );
+      events.checkEvent( player, id );
+      return handled && player.getEvent( id );
+    };
+    auto answer = [ & ]( Entity::Player& player, uint32_t id, uint16_t scene, uint32_t result ) {
+      auto event = player.getEvent( id );
+      if( !event || !event->acceptsReturn( scene ) )
+        return false;
+      events.handleReturnEventScene( player, id, scene, Common::EVENT_SCENE_SUCCESS, 2, { result, 0 } );
+      return true;
+    };
+    // Starting guilds use class IDs, which can differ from EXP indices.
+    for( uint32_t id : { 65789, 66069, 65847, 65559, 65557, 65558, 65881, 65989 } )
+    {
+      auto player = Entity::make_Player();
+      auto row = exd.getRow< Excel::Quest >( id );
+      if( !row )
+        return false;
+      player->setClassJob( static_cast< Common::ClassJob >( row->data().ClassJobUnlock ) );
+      player->setLevel( 1 );
+      if( !maps.canAcceptQuest( *player, id, row->data() ) )
+      {
+        Logger::error( "Starting guild unavailable for quest {}", id );
+        return false;
+      }
+    }
+    constexpr uint32_t story = QuestRequirements::SylphManagement;
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    for( uint32_t oath : { 66219, 66220, 66221 } )
+    {
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000e );
+      player->setClassJob( Common::ClassJob::Lancer );
+      player->setLevel( 20 );
+      if( !enter( *player, 4170057 ) || talk( *player, 4170057, story ) )
+        return false;
+      player->setConnected( true );
+      const auto position = player->getPos() + Common::Vector3{ 1.f, 0.f, 0.5f };
+      player->setPos( position, false );
+      player->setRot( 0.5f );
+      auto checkReturn = [ & ]( bool accepted ) {
+        tasks.update( Common::Util::getTimeMs() );
+        tasks.update( Common::Util::getTimeMs() + 1100 );
+        return !player->getEventCount() && !player->isOccupiedByEvent() &&
+               warps.acknowledgeWarp( *player ) == accepted && ( !accepted || warps.finishWarp( *player ) ) &&
+               player->getTerritoryTypeId() == 212 && Common::Util::distance( player->getPos(), position ) < 0.01f &&
+               player->getRot() == 0.5f;
+      };
+      player->updateQuestsCompleted( oath );
+      if( !talk( *player, 4170057, story ) || !answer( *player, story, 0, 1 ) )
+        return false;
+      events.handleReturnEventScene( *player, story, 1, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( player->hasQuest( story ) || !checkReturn( false ) ||
+          !talk( *player, 4170057, story ) || !answer( *player, story, 0, 1 ) || !answer( *player, story, 1, 0 ) )
+        return false;
+      auto quest = player->getQuest( story );
+      if( !quest || quest->getSeq() != 255 || !checkReturn( true ) || !enter( *player, 1141151 ) ||
+          !talk( *player, 1141151, story ) || !answer( *player, story, 2, 0 ) || !player->hasQuest( story ) )
+        return false;
+      player->initInventory();
+      player->updateContainer( Common::Currency, 0, make_Item( 1, 1 ) );
+      if( !talk( *player, 1141151, story ) || !answer( *player, story, 2, 1 ) ||
+          !player->isQuestCompleted( story ) || player->hasQuest( story ) || player->isOccupiedByEvent() )
+        return false;
+    }
+    recordCoverage( story, Coverage::Interaction );
+    Logger::info( "Sylph-management passed all three company paths, cancellation, Solar return warp and Vorsaile turn-in" );
+
+    struct Unlock
+    {
+      uint32_t id, prerequisite, giver, recipient;
+      uint8_t primary, secondary, job, trade, reward;
+    };
+    constexpr Unlock unlocks[] = {
+      { 66591, 65801, 3279279, 4253800, 1, 6, 19, 14, 15 }, // Paladin
+      { 66597, 66103, 2360563, 4254631, 2, 4, 20, 8, 9 },   // Monk
+      { 66585, 65855, 1673098, 4253717, 3, 1, 21, 0, 7 },   // Warrior
+      { 66603, 65975, 1141274, 4254173, 4, 3, 22, 0, 19 },  // Dragoon
+      { 66621, 65612, 1141211, 4254700, 5, 2, 23, 9, 10 },  // Bard
+      { 66615, 65977, 1170796, 4254719, 6, 26, 24, 0, 6 },  // White Mage
+      { 66609, 65889, 3642535, 4323301, 7, 5, 25, 0, 7 },   // Black Mage
+      { 66627, 65997, 2470123, 4254780, 26, 7, 27, 0, 7 },  // Summoner
+      { 66633, 65997, 1673275, 4254781, 26, 6, 28, 0, 12 }, // Scholar
+      { 65748, 65691, 5013506, 5327230, 29, 2, 30, 0, 26 }  // Ninja
+    };
+    for( const auto& row : unlocks )
+    {
+      auto failed = [ & ]( int line ) {
+        Logger::error( "Job unlock {} failed at line {}", row.id, line );
+        return false;
+      };
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000e );
+      player->initInventory();
+      player->updateContainer( Common::Currency, 0, make_Item( 1, 1 ) );
+      player->setMaxGearSets( 5 );
+      player->setHp( 100 );
+      const auto primary = static_cast< Common::ClassJob >( row.primary );
+      const auto secondary = static_cast< Common::ClassJob >( row.secondary );
+      const auto job = static_cast< Common::ClassJob >( row.job );
+      player->setClassJob( secondary );
+      player->setLevel( 15 );
+      player->setClassJob( primary );
+      player->setLevel( 30 );
+      auto offer = [ & ] { return talk( *player, row.giver, row.id ); };
+      if( !enter( *player, row.giver ) )
+        return failed( __LINE__ );
+      player->updateQuestsCompleted( row.prerequisite );
+      if( offer() )
+        return failed( __LINE__ );
+      player->removeQuestsCompleted( row.prerequisite );
+      player->updateQuestsCompleted( story );
+      if( offer() )
+        return failed( __LINE__ );
+      player->updateQuestsCompleted( row.prerequisite );
+      if( row.job == 27 )
+      {
+        if( offer() )
+          return failed( __LINE__ );
+        auto& duties = player->getDutyProgress();
+        duties.unlock( *player, 20001 );
+        duties.complete( *player, 20001 );
+      }
+      player->setLevel( 29 );
+      if( offer() )
+        return failed( __LINE__ );
+      player->setLevel( 30 );
+      player->setClassJob( secondary );
+      player->setLevel( 14 );
+      player->setClassJob( primary );
+      if( offer() )
+        return failed( __LINE__ );
+      player->setClassJob( secondary );
+      player->setLevel( 15 );
+      player->setClassJob( primary );
+      auto markers = maps.getMarkers( *player, Manager::MapMgr::Quest );
+      if( std::none_of( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+            return marker.handlerId == row.id && marker.layoutId == row.giver;
+          } ) )
+        return failed( __LINE__ );
+      if( !offer() || !answer( *player, row.id, 0, 1 ) ||
+          ( row.job != 21 && !answer( *player, row.id, 1, 0 ) ) )
+        return failed( __LINE__ );
+      auto slot = player->getQuestIndex( static_cast< uint16_t >( row.id ) );
+      if( slot < 0 || player->getQuestByIndex( slot ).getSeq() != 1 )
+        return failed( __LINE__ );
+
+      auto& quest = player->getQuestByIndex( slot );
+      auto speak = [ & ]( uint32_t layout, uint16_t scene, uint32_t result = 0 ) {
+        return enter( *player, layout ) && talk( *player, layout, row.id ) && answer( *player, row.id, scene, result );
+      };
+      auto interact = [ & ]( uint32_t layout ) {
+        if( !enter( *player, layout ) )
+          return false;
+        events.eventStart( *player, layout, row.id, Event::EventHandler::Talk, 0, 0 );
+        if( !scripts.onTalk( *player, layout, row.id ) || !player->getCurrentAction() )
+          return false;
+        player->getCurrentAction()->execute();
+        player->setCurrentAction( nullptr );
+        events.checkEvent( *player, row.id );
+        return true;
+      };
+      auto use = [ & ]( uint32_t layout, uint32_t item, uint16_t scene ) {
+        if( !enter( *player, layout ) )
+          return false;
+        events.eventStart( *player, layout, row.id, Event::EventHandler::ActionResult, 0, 0 );
+        scripts.onEventItem( *player, item, row.id, layout );
+        return answer( *player, row.id, scene, 0 );
+      };
+      auto defeat = [ & ]( std::initializer_list< uint32_t > layouts ) {
+        auto zone = territories.getTerritoryByGuId( player->getTerritoryId() );
+        const auto seq = quest.getSeq();
+        for( auto layout : layouts )
+        {
+          auto enemy = zone->getActiveBNpcByLayoutIdAndTriggerOwner( layout, player->getId() );
+          if( !enemy || !enemy->isAlive() || quest.getSeq() != seq )
+            return false;
+          scripts.onBNpcKill( { *player, *enemy } );
+          enemy->hateListClear();
+          zone->removeActor( enemy );
+        }
+        return true;
+      };
+      // Decline the duty prompt here and resume at the sequence validated
+      // by the separate victory and wipe tests for each solo battle.
+      switch( row.id )
+      {
+        case 66591:
+          if( !speak( row.recipient, 2 ) || !interact( 4302757 ) || !answer( *player, row.id, 4, 0 ) ||
+              !defeat( { 4302782, 4302786, 4302787 } ) || !use( 4302758, 2000822, 5 ) ||
+              !answer( *player, row.id, 7, 0 ) || !speak( row.recipient, 10, 1 ) || !answer( *player, row.id, 11, 0 ) )
+            return failed( __LINE__ );
+          break;
+        case 66597:
+          if( !speak( row.recipient, 2 ) || !use( 4308108, 2000816, 4 ) || !interact( 4308110 ) ||
+              !answer( *player, row.id, 5, 0 ) || quest.getSeq() != 3 )
+            return failed( __LINE__ );
+          quest.setSeq( 255 );
+          break;
+        case 66585:
+          if( !speak( 4295523, 2 ) || !speak( 4295513, 3 ) || quest.getSeq() != 2 )
+            return failed( __LINE__ );
+          quest.setSeq( 3 );
+          if( !speak( 4295519, 6 ) )
+            return failed( __LINE__ );
+          break;
+        case 66603:
+          if( !speak( row.recipient, 2 ) || !speak( 4307839, 5 ) || !speak( 4257011, 8 ) ||
+              !speak( 4307839, 11 ) || !enter( *player, 4307733 ) )
+            return failed( __LINE__ );
+          scripts.onWithinRange( *player, row.id, 4307737, 0, 0, 0 );
+          if( !defeat( { 4307738, 4307739 } ) || quest.getSeq() != 5 || !speak( 4307733, 16 ) )
+            return failed( __LINE__ );
+          break;
+        case 66621:
+          if( !speak( row.recipient, 2 ) || !speak( 4305235, 3 ) || !speak( 4305255, 4 ) || !speak( 4305235, 7, 1 ) )
+            return failed( __LINE__ );
+          break;
+        case 66615:
+          if( !speak( 4306509, 2 ) || quest.getSeq() != 1 )
+            return failed( __LINE__ );
+          quest.setSeq( 255 );
+          break;
+        case 66609:
+          if( !interact( 4323975 ) || !defeat( { 4308050, 4308051, 4308052 } ) ||
+              !use( 4308038, 2000808, 3 ) || !answer( *player, row.id, 5, 0 ) || !speak( row.giver, 6 ) )
+            return failed( __LINE__ );
+          break;
+        case 66627:
+        case 66633:
+          if( !speak( row.recipient, 2 ) || !speak( row.id == 66627 ? 4302291 : 4305741, 3 ) || quest.getSeq() != 2 )
+            return failed( __LINE__ );
+          quest.setSeq( 3 );
+          if( !( row.id == 66627 ? speak( 4302291, 6 ) : speak( 4305751, 5 ) ) )
+            return failed( __LINE__ );
+          break;
+        case 65748:
+          if( !speak( 5327235, 2 ) || !speak( 5327236, 3 ) || !speak( 5327240, 4 ) ||
+              !speak( 5327272, 8 ) || !speak( 5327245, 15 ) || !speak( 5327234, 22, 1 ) )
+            return failed( __LINE__ );
+          break;
+      }
+      if( quest.getSeq() != 255 || !enter( *player, row.recipient ) )
+        return failed( __LINE__ );
+      auto reward = [ & ]( uint32_t result ) {
+        return talk( *player, row.recipient, row.id ) &&
+               ( !row.trade || answer( *player, row.id, row.trade, 1 ) ) &&
+               answer( *player, row.id, row.reward, result );
+      };
+      if( !reward( 0 ) || player->isClassJobUnlocked( job ) || player->getMaxGearSets() != 5 ||
+          !reward( 1 ) || !answer( *player, row.id, row.reward + 1, 0 ) ||
+          !player->isQuestCompleted( row.id ) || !player->isClassJobUnlocked( job ) ||
+          player->getMaxGearSets() != 6 || player->isOccupiedByEvent() || offer() )
+        return failed( __LINE__ );
+      auto crystal = player->getItemAt( Common::ArmorySoulCrystal, 0 );
+      if( !crystal || crystal->getId() != exd.getRow< Excel::ClassJob >( row.job )->data().JobCrystalItemId )
+        return failed( __LINE__ );
+      player->discardItem( Common::ArmorySoulCrystal, 0 );
+      recordCoverage( row.id, Coverage::Interaction );
+    }
+    Logger::info( "All ten ARR job offers, level gates, soul crystals and gear sets passed" );
+    return true;
+  }
+
   static bool testBattleLeves( Sapphire::Territory& zone )
   {
     using namespace Network::ActorControl;
@@ -1088,7 +1386,8 @@ namespace Sapphire::World::Tests
       return true;
     };
     constexpr uint32_t assignmentId = 393217;
-    constexpr uint32_t leveDirector = 0x80010000 | 546;
+    constexpr uint32_t leveDirector = 0x80010002;
+    static_assert( BattleLeve::DirectorId == leveDirector );
     auto acceptTrial = [ & ] {
       if( !talk( 1 ) )
         return false;
@@ -1153,8 +1452,10 @@ namespace Sapphire::World::Tests
       return false;
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 4 );
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 2 );
-    if( enemies().size() != 3 || enemies().front()->getLevel() != 12 || !state( 546, LeveEntry::Active ) ||
+    if( !enemies().empty() || !state( 546, LeveEntry::Active ) || journal.find( 546 )->wire().sequence != 1 ||
+        journal.find( 546 )->wire().flags != 0x20 || journal.find( 546 )->flags != 4 ||
         pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) ||
+        enemies().size() != 3 || enemies().front()->getLevel() != 12 ||
         !pPlayer->isDirectorInitialized() || pPlayer->getDirectorId() != leveDirector ||
         enemies().front()->getDirectorId() != leveDirector )
       return false;
@@ -1196,11 +1497,13 @@ namespace Sapphire::World::Tests
       return false;
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 0 );
     // Cancel during the initial Lua load. A late reply cannot start this attempt.
-    if( enemies().size() != 3 || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) ||
+    if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) ||
         pPlayer->getDirectorId() || BattleLeve::syncDirector( *pPlayer ) )
       return false;
     BattleLeve::update( *pPlayer, now + 100 );
     if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve 546" ) )
+      return false;
+    if( !enemies().empty() || !BattleLeve::syncDirector( *pPlayer ) )
       return false;
     auto trial = enemies();
     if( trial.size() != 3 || trial.front()->getBNpcNameId() != 206 || trial.front()->getBNpcBaseId() != 53 ||
@@ -1245,9 +1548,11 @@ namespace Sapphire::World::Tests
       return false;
     pPlayer->setLevel( 16 );
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 4 );
+    if( !enemies().empty() || pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) )
+      return false;
     trial = enemies();
-    if( trial.size() != 2 || pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) ||
-        !pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) )
+    if( trial.size() != 2 || !pPlayer->isDirectorInitialized() || !BattleLeve::syncDirector( *pPlayer ) ||
+        enemies().size() != 2 )
       return false;
     BattleLeve::credit( *pPlayer, *trial.front() );
     if( quest.getSeq() != 2 || quest.getUI8AL() )
@@ -1367,7 +1672,7 @@ namespace Sapphire::World::Tests
     if( !state( 537, LeveEntry::Accepted ) || journal.allowances != 2 || !enemies().empty() )
       return false;
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 537, 0 );
-    if( enemies().size() != 4 || journal.allowances != 2 )
+    if( !enemies().empty() || !BattleLeve::syncDirector( *pPlayer ) || enemies().size() != 4 || journal.allowances != 2 )
       return false;
     BattleLeve::handleJournal( *pPlayer, RETIRE_GUILDLEVE, 537, 0 );
     pPlayer->setPos( { 55.005f, -6.f, 40.809f }, false );
@@ -1381,7 +1686,7 @@ namespace Sapphire::World::Tests
       return false;
     BattleLeve::handleJournal( *pPlayer, CANCEL_GUILDLEVE, 537, 0 );
     BattleLeve::handleCommand( *pPlayer, "!leve 538" );
-    if( enemies().size() != 5 || journal.find( 537 ) || journal.allowances )
+    if( !BattleLeve::syncDirector( *pPlayer ) || enemies().size() != 5 || journal.find( 537 ) || journal.allowances )
       return false;
     BattleLeve::handleCommand( *pPlayer, "!leve cancel" );
     BattleLeve::handleCommand( *pPlayer, "!leve accept 537" );
@@ -1426,6 +1731,197 @@ namespace Sapphire::World::Tests
     if( journal.allowances || pPlayer->isOccupiedByEvent() || !enemies().empty() )
       return false;
     Logger::info( "Tierney native list, acceptance, cancellation and repeated selection checks passed" );
+    // Other regional trial quests enroll directly. Rebuilding the journal
+    // must restore the entry and the correct turn-in state without charging.
+    for( const auto& [ parent, leve ] : std::initializer_list< std::pair< uint32_t, uint16_t > >{
+           { 65757, 573 }, { 65979, 596 }, { 65980, 622 }, { 65550, 635 }, { 65552, 642 } } )
+    {
+      const auto questId = static_cast< uint16_t >( parent );
+      quest = World::Quest( questId, 1, 0 );
+      BattleLeve::onQuestChanged( *pPlayer, questId, false );
+      if( !state( leve, LeveEntry::Accepted ) || journal.allowances )
+        return false;
+      journal.slots.fill( {} );
+      BattleLeve::sendJournal( *pPlayer );
+      if( !state( leve, LeveEntry::Accepted ) || journal.allowances )
+        return false;
+      quest.setSeq( 255 );
+      BattleLeve::onQuestChanged( *pPlayer, questId, false );
+      if( !state( leve, LeveEntry::Complete ) )
+        return false;
+      quest = World::Quest();
+      BattleLeve::onQuestChanged( *pPlayer, questId, true );
+      if( journal.find( leve ) || !journal.hasCompleted( leve ) )
+        return false;
+    }
+    Logger::info( "Five regional leve trials passed journal acceptance, restoration and turn-in checks" );
+    auto checkGuide = []( int line ) {
+      Logger::error( "Guide leve failed at line {}", line );
+      return false;
+    };
+    auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+    auto coast = territories.getTerritoryByTypeId( 137 );
+    if( !coast )
+      coast = territories.createTerritoryInstance( 137 );
+    if( !coast )
+      return checkGuide( __LINE__ );
+    pPlayer->setTerritoryId( coast->getGuId() );
+    pPlayer->setTerritoryTypeId( 137 );
+    pPlayer->setLevel( 30 );
+    pPlayer->setHp( 100 );
+    pPlayer->updateQuestsCompleted( 66232 );
+    pPlayer->setPos( { 453.79248f, 17.68826f, 470.4469f }, false );
+    journal.allowances = 2;
+    constexpr uint32_t costaMenu = 393236;
+    constexpr uint32_t levemete = 3999029;
+    auto visit = [ & ]( uint16_t scene ) {
+      events.eventStart( *pPlayer, levemete, costaMenu, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, levemete, costaMenu ) )
+        return false;
+      auto event = pPlayer->getEvent( costaMenu );
+      return event && event->acceptsReturn( scene ) && event->getSceneYieldCallback();
+    };
+    if( !visit( 0 ) )
+      return checkGuide( __LINE__ );
+    events.handleYieldEventScene( *pPlayer, costaMenu, 0, 0, 1, { 0 } );
+    events.handleYieldEventScene( *pPlayer, costaMenu, 0, 1, 1, { 628 } );
+    events.handleReturnEventScene( *pPlayer, costaMenu, 0, 0, 0, {} );
+    if( !state( 628, LeveEntry::Accepted ) || journal.allowances != 1 )
+      return checkGuide( __LINE__ );
+    pPlayer->setPos( { 393.774f, 20.6779f, 441.225f }, false );
+    auto owned = [ & ]( uint32_t layout ) {
+      return coast->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+    };
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 628, 4 );
+    if( owned( 4167322 ) || !BattleLeve::syncDirector( *pPlayer ) || !owned( 4167322 ) )
+      return checkGuide( __LINE__ );
+    BattleLeve::handleJournal( *pPlayer, RETIRE_GUILDLEVE, 628, 0 );
+    if( !state( 628, LeveEntry::Failed ) || owned( 4167322 ) || owned( 4180070 ) )
+      return checkGuide( __LINE__ );
+    BattleLeve::handleJournal( *pPlayer, RETRY_GUILDLEVE, 628, 0 );
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 628, 4 );
+    if( journal.allowances || !state( 628, LeveEntry::Active ) || !BattleLeve::syncDirector( *pPlayer ) )
+      return checkGuide( __LINE__ );
+    auto calf = owned( 4167322 );
+    auto wanted = owned( 4180070 );
+    if( !calf || !wanted || calf->getLevel() != 28 || wanted->getLevel() != 34 ||
+        calf->getBNpcNameId() != 1061 || wanted->getBNpcNameId() != 1053 )
+      return checkGuide( __LINE__ );
+    BattleLeve::credit( *pPlayer, *wanted );
+    pPlayer->setPos( calf->getPos() + Common::Vector3{ 21.f, 0.f, 0.f }, false );
+    if( scripts.onEmote( *pPlayer, calf->getId(), leveDirector, 8 ) )
+      return checkGuide( __LINE__ );
+    pPlayer->setPos( calf->getPos() + Common::Vector3{ 6.f, 0.f, 0.f }, false );
+    if( scripts.onEmote( *pPlayer, wanted->getId(), leveDirector, 8 ) ||
+        scripts.onEmote( *pPlayer, calf->getId(), leveDirector, 7 ) ||
+        !scripts.onEmote( *pPlayer, calf->getId(), leveDirector, 8 ) ||
+        !calf->getController()->getPath().m_active || !scripts.onEmote( *pPlayer, calf->getId(), leveDirector, 8 ) )
+      return checkGuide( __LINE__ );
+
+    const auto from = calf->getPos();
+    auto tick = Common::Util::getTimeMs();
+    for( int i = 0; i < 80 && calf->getController()->getPath().m_active; ++i )
+    {
+      if( auto nav = coast->getNaviProvider() )
+        nav->update( 0.1f );
+      tick += 100;
+      calf->update( tick );
+    }
+    if( Common::Util::distance( from, calf->getPos() ) < 1.f || calf->getController()->getPath().m_active )
+      return checkGuide( __LINE__ );
+
+    // Move the fixture to each checkpoint to check wave selection independently of pathfinding.
+    for( auto [ layout, count ] : std::initializer_list< std::pair< uint32_t, int > >{
+           { 4167327, 2 }, { 4167330, 2 }, { 4167332, 1 }, { 4167335, 1 }, { 4167336, 0 } } )
+    {
+      auto point = Common::Service< Data::ExdData >::ref().getRow< Excel::Level >( layout );
+      if( !point )
+        return checkGuide( __LINE__ );
+      const auto& location = point->data();
+      pPlayer->setPos( { location.TransX, location.TransY, location.TransZ }, false );
+      calf->setPos( pPlayer->getPos(), false );
+      tick += 20000;
+      BattleLeve::update( *pPlayer, tick );
+      BattleLeve::update( *pPlayer, tick );
+      for( const auto& [ id, npc ] : coast->getBNpcs() )
+        if( npc->getTriggerOwnerId() == pPlayer->getId() && npc->getLayoutId() == layout )
+          --count;
+      if( count || !state( 628, LeveEntry::Active ) )
+        return checkGuide( __LINE__ );
+    }
+    BattleLeve::update( *pPlayer, tick + 4999 );
+    if( !state( 628, LeveEntry::Active ) )
+      return checkGuide( __LINE__ );
+    BattleLeve::update( *pPlayer, tick + 5000 );
+    BattleLeve::update( *pPlayer, tick + 5100 );
+    if( !state( 628, LeveEntry::Complete ) || !pPlayer->getEvent( leveDirector ) || journal.hasCompleted( 628 ) )
+      return checkGuide( __LINE__ );
+    pPlayer->setConnected( true );
+    events.handleReturnEventScene( *pPlayer, leveDirector, 2, 0, 1, { 1 } );
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 1200 );
+    if( !pPlayer->getEvent( leveDirector ) || !pPlayer->getDirectorId() ||
+        !warps.acknowledgeWarp( *pPlayer ) || !warps.finishWarp( *pPlayer ) ||
+        pPlayer->isOccupiedByEvent() || pPlayer->getDirectorId() || owned( 4167322 ) || owned( 4180070 ) )
+      return checkGuide( __LINE__ );
+    BattleLeve::sendJournal( *pPlayer );
+    if( !visit( 5 ) )
+      return checkGuide( __LINE__ );
+    auto claim = pPlayer->getEvent( costaMenu )->getSceneYieldCallback();
+    const std::vector< uint32_t > paid{ 628, 1 }, denied{ 628, 0 };
+    if( claim( *pPlayer, 2, { 628 } ) != paid || claim( *pPlayer, 2, { 628 } ) != denied ||
+        journal.find( 628 ) || !journal.hasCompleted( 628 ) )
+      return checkGuide( __LINE__ );
+    events.handleReturnEventScene( *pPlayer, costaMenu, 5, 0, 0, {} );
+    Logger::info( "Clearing Steer retry, Beckon, ambushes, return warp and single payout passed" );
+    // Exercise every regional Guide definition against real 3.3 sheet rows.
+    struct GuideTrial
+    {
+      uint16_t territory, leve;
+      uint32_t quest, start, end;
+    };
+    for( const GuideTrial row : { GuideTrial{ 152, 573, 65757, 3872157, 3872164 },
+                                 GuideTrial{ 138, 580, 66230, 4165437, 4165443 },
+                                 GuideTrial{ 145, 588, 66224, 4085024, 4085046 } } )
+    {
+      auto area = territories.getTerritoryByTypeId( row.territory );
+      if( !area )
+        area = territories.createTerritoryInstance( row.territory );
+      auto& exd = Common::Service< Data::ExdData >::ref();
+      auto start = exd.getRow< Excel::Level >( row.start );
+      auto end = exd.getRow< Excel::Level >( row.end );
+      if( !area || !start || !end )
+        return checkGuide( __LINE__ );
+      pPlayer->setTerritoryId( area->getGuId() );
+      pPlayer->setTerritoryTypeId( row.territory );
+      pPlayer->setPos( { start->data().TransX, start->data().TransY, start->data().TransZ }, false );
+      auto questId = static_cast< uint16_t >( row.quest );
+      quest = World::Quest( questId, 1, 0 );
+      BattleLeve::onQuestChanged( *pPlayer, questId, false );
+      BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, row.leve, 0 );
+      if( !BattleLeve::syncDirector( *pPlayer ) )
+        return checkGuide( __LINE__ );
+      auto escort = area->getActiveBNpcByLayoutIdAndTriggerOwner( row.start, pPlayer->getId() );
+      if( !escort || !scripts.onEmote( *pPlayer, escort->getId(), leveDirector, 8 ) )
+        return checkGuide( __LINE__ );
+      pPlayer->setPos( { end->data().TransX, end->data().TransY, end->data().TransZ }, false );
+      escort->setPos( pPlayer->getPos(), false );
+      tick = Common::Util::getTimeMs();
+      BattleLeve::update( *pPlayer, tick );
+      BattleLeve::update( *pPlayer, tick + 5000 );
+      BattleLeve::update( *pPlayer, tick + 5100 );
+      if( !state( row.leve, LeveEntry::Complete ) || quest.getSeq() != 255 || !pPlayer->getEvent( leveDirector ) )
+        return checkGuide( __LINE__ );
+      BattleLeve::update( *pPlayer, tick + 36000 );
+      if( pPlayer->getDirectorId() || pPlayer->isOccupiedByEvent() ||
+          area->getActiveBNpcByLayoutIdAndTriggerOwner( row.start, pPlayer->getId() ) )
+        return checkGuide( __LINE__ );
+      quest = World::Quest();
+      BattleLeve::onQuestChanged( *pPlayer, questId, true );
+    }
+    Logger::info( "Hawthorne, Aleport and Camp Drybone Guide trials and return timeouts passed" );
     Logger::info( "Leve journal, allowance refresh, trial recovery, native commands and repeatable costs passed" );
     return true;
   }
@@ -1879,8 +2375,101 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testQuestNotices()
+  {
+    using namespace Network::Packets;
+    using namespace Network::Packets::WorldPackets::Server;
+    using Kind = Notifications::ActiveQuestChanged::Kind;
+    static_assert( sizeof( FFXIVIpcNotice2 ) == 16 && offsetof( FFXIVIpcNotice2, args ) == 8 );
+    auto player = Entity::make_Player();
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    constexpr uint8_t slot = 10;
+    auto& quest = player->getQuestByIndex( slot );
+    auto publish = [ & ]( Kind kind ) {
+      return makeQuestUpdatePackets( { *player, quest.getId(), slot, kind } );
+    };
+    auto journalOnly = [ & ]( Kind kind ) {
+      auto packets = publish( kind );
+      return packets.size() == 1 && std::dynamic_pointer_cast< ZoneChannelPacket< FFXIVIpcQuest > >( packets.front() );
+    };
+    auto expect = [ & ]( uint8_t next, uint8_t todo, uint32_t total = 0 ) {
+      quest.setSeq( next );
+      auto packets = publish( Kind::Updated );
+      if( packets.size() != 2 )
+        return false;
+      auto notice = std::dynamic_pointer_cast< EventNotice2Packet >( packets.front() );
+      auto journal = std::dynamic_pointer_cast< ZoneChannelPacket< FFXIVIpcQuest > >( packets.back() );
+      if( !notice || !journal || notice->ipcType() != 0x1E9 || journal->ipcType() != 0x1E1 ||
+          journal->data().index != slot || journal->data().questInfo.c.sequence != next )
+        return false;
+      const auto& data = notice->data();
+      return data.handlerId == ( 0x10000u | quest.getId() ) && data.noticeId == todo &&
+             data.numOfArgs == ( total ? 2 : 0 ) && data.args[ 0 ] == total && data.args[ 1 ] == total;
+    };
+
+    // emote_quest has five consecutive, zero-argument notices in slot 10.
+    quest = World::Quest( 40, 1, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    for( uint8_t i = 0; i < 5; ++i )
+      if( !expect( i == 4 ? 255 : i + 2, i ) || !journalOnly( Kind::Updated ) )
+        return false;
+    if( !journalOnly( Kind::Completed ) )
+      return false;
+
+    // quest_cure starts mid-quest. A login snapshot must not replay old steps.
+    quest = World::Quest( 92, 4, 0 );
+    player->getQuestNotices( slot ).reset( quest.getId(), quest.getSeq() );
+    if( !expect( 5, 3 ) || !expect( 6, 4 ) )
+      return false;
+    quest.setSeq( 4 );
+    if( !journalOnly( Kind::Updated ) || !expect( 255, 3 ) || !journalOnly( Kind::Removed ) )
+      return false;
+
+    // quest_say_progression_noughts_and_crosses ends with objective 1 at 2/2.
+    quest = World::Quest( 67192 - 65536, 2, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    events.sendEventNotice( *player, 67192, 1, 2, 1, 2 );
+    quest.setUI8AL( 1 );
+    if( !journalOnly( Kind::Updated ) || !expect( 255, 1, 2 ) )
+      return false;
+
+    // quest_battle3 and quest_battle4 show two objectives in sequence 2.
+    // The script already sent row 2. Only row 1 is due at the transition.
+    quest = World::Quest( 67162 - 65536, 2, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    events.sendEventNotice( *player, 67162, 2 );
+    quest.setBitFlag8( 2, true );
+    if( !journalOnly( Kind::Updated ) || !expect( 255, 1 ) )
+      return false;
+
+    // Preserve a script's count and icon and avoid a second check-off.
+    quest = World::Quest( 67156 - 65536, 1, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    events.sendNotice( *player, 67156, 0, { 3, 3, 25055 } );
+    quest.setSeq( 255 );
+    if( !journalOnly( Kind::Updated ) || !journalOnly( Kind::Removed ) )
+      return false;
+    quest = World::Quest( 65974 - 65536, 2, 0 );
+    if( !journalOnly( Kind::Added ) )
+      return false;
+    quest.setUI8AL( 3 );
+    if( !journalOnly( Kind::Updated ) || !expect( 3, 1 ) )
+      return false;
+    Logger::info( "Quest notices passed captured order, counts, parallel objectives, retries and script deduplication" );
+    return true;
+  }
+
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testQuestNotices() )
+    {
+      Logger::error( "Quest objective notices did not match the 3.3 packet captures" );
+      return false;
+    }
     if( !testCompanyOaths() )
     {
       Logger::error( "Grand Company assignment or return to Minfilia failed" );
@@ -2036,6 +2625,10 @@ namespace Sapphire::World::Tests
       prerequisites.insert( id );
       return true;
     };
+    for( auto id : { 65748, 65749, 66585, 66591, 66597, 66603, 66609, 66615, 66621, 66627, 66633 } )
+      if( !checkRoute( checkRoute, id ) )
+        return false;
+    Logger::info( "Verified {} quests across the ARR job routes including alternative prerequisites", prerequisites.size() );
     for( auto id : { 65628, 65976, 65977, 66615, 66620, 67256, 67261, 67218, 67175, 67180, 67193, 66694 } )
       if( !checkRoute( checkRoute, id ) )
         return false;
@@ -2588,14 +3181,14 @@ namespace Sapphire::World::Tests
       auto pObject = objects.getEObjByBaseId( pPlayer->getTerritoryTypeId(), base );
       return pObject ? pObject->header.InstanceID : 0u;
     };
-    auto useItem = [ & ]( uint32_t item, uint32_t target, uint16_t scene ) {
+    auto useItem = [ & ]( uint32_t item, uint32_t target, uint16_t scene, uint8_t error = 0 ) {
       const uint32_t id = 0x10000 | quest.getId();
       events.eventStart( *pPlayer, target, id, Event::EventHandler::ActionResult, 0, 0 );
       scripts.onEventItem( *pPlayer, item, id, target );
       auto pEvent = pPlayer->getEvent( id );
       const bool played = pEvent && pEvent->hasPlayedScene();
       if( played )
-        events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+        events.handleReturnEventScene( *pPlayer, id, scene, error, 0, {} );
       else
         events.checkEvent( *pPlayer, id );
       return played;
@@ -2617,9 +3210,8 @@ namespace Sapphire::World::Tests
       if( !enemy )
         return false;
       Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *enemy, *pPlayer );
-      const auto party = pPlayer->getPartyId();
-      return packet.data().FirstAttackType == ( party ? 2 : 1 ) &&
-             packet.data().FirstAttackId == ( party ? party : pPlayer->getId() );
+      return packet.data().FirstAttackType == 1 && packet.data().FirstAttackId == pPlayer->getId() &&
+             packet.data().TriggerId == pPlayer->getId();
     };
     quest = World::Quest( 67217 - 65536, 1, 0 );
     scripts.onWithinRange( *pPlayer, 67217, 5854746, 0, 0, 0 );
@@ -2929,6 +3521,80 @@ namespace Sapphire::World::Tests
     auto pSouth = territories.getTerritoryByTypeId( 153 );
     if( !pEast || !pSouth )
       return failed( __LINE__ );
+    // Questions and Lancers uses a single layout for all five Blood Bats.
+    const auto oldClass = pPlayer->getClass();
+    pPlayer->setClassJob( Common::ClassJob::Lancer );
+    pPlayer->setPartyId( 42 );
+    moveTo( *pEast );
+    pEast->pushActor( pPlayer );
+    auto bats = [ & ] {
+      std::vector< Entity::BNpcPtr > group;
+      for( const auto& [ id, enemy ] : pEast->getBNpcs() )
+        if( enemy->getLayoutId() == 3783324 && enemy->getTriggerOwnerId() == pPlayer->getId() && enemy->isAlive() )
+          group.push_back( enemy );
+      return group;
+    };
+    auto lure = [ & ] { return useItem( 2000243, 3783340, 3 ); };
+    quest = World::Quest( 65974 - 65536, 1, 0 );
+    if( !interact( 1332304, 1 ) || quest.getUI8BH() != 1 || !interact( 3783340, 2 ) ||
+        !lure() || !quest.getBitFlag8( 1 ) || bats().size() != 5 || !lure() || bats().size() != 5 )
+      return failed( __LINE__ );
+    kill( 38, 612, 1 );
+    if( quest.getUI8AL() )
+      return failed( __LINE__ );
+    for( unsigned i = 0; i < 5; ++i )
+    {
+      const auto remaining = bats();
+      if( remaining.size() != 5 - i || quest.getSeq() != 2 || quest.getUI8AL() != i )
+        return failed( __LINE__ );
+      const auto& bat = remaining.front();
+      Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *bat, *pPlayer );
+      if( packet.data().FirstAttackType != 1 || packet.data().FirstAttackId != pPlayer->getId() ||
+          packet.data().TriggerId != pPlayer->getId() || !bat->hateListHasActor( pPlayer ) )
+        return failed( __LINE__ );
+      bat->setHp( 0 );
+      scripts.onBNpcKill( { *pPlayer, *bat } );
+      bat->hateListClear();
+      pEast->removeActor( bat );
+      if( i == 2 )
+      {
+        // Simulate leaving with three kills, then retry with the old save.
+        Common::Service< Manager::QuestMgr >::ref().clearEnemies( pPlayer->getId(), quest.getId() );
+        if( !bats().empty() || quest.getBitFlag8( 1 ) || !lure() || bats().size() != 2 )
+          return failed( __LINE__ );
+      }
+    }
+    if( quest.getSeq() != 3 || quest.getUI8BH() || quest.getBitFlag8( 1 ) || lure() ||
+        !bats().empty() || !interact( 1332304, 14 ) )
+      return failed( __LINE__ );
+    pEast->removeActor( pPlayer );
+    moveTo( *pSouth );
+    // Check the packed item counts the 3.3 client uses to populate Key Items.
+    if( !interact( 1146551, 15, 0, 1 ) || quest.getSeq() != 4 || quest.getUI8B() ||
+        !interact( 1146551, 15 ) || quest.getSeq() != 5 || quest.getUI8B() != 0x10 ||
+        !interact( 3781604, 16 ) || !useItem( 2000232, 3781604, 17, 1 ) ||
+        quest.getSeq() != 5 || quest.getUI8B() != 0x10 || !interact( 3781604, 16 ) ||
+        !useItem( 2000232, 3781604, 17 ) || quest.getSeq() != 6 || quest.getUI8B() ||
+        useItem( 2000232, 3781604, 17 ) || !interact( 1146551, 19 ) )
+      return failed( __LINE__ );
+    moveTo( *pNorth );
+    pNorth->pushActor( pPlayer );
+    if( !interact( 3656581, 20 ) )
+      return failed( __LINE__ );
+    kill( 17, 17, 3 );
+    if( quest.getSeq() != 8 || quest.getUI8B() != 3 || quest.getUI8C() )
+      return failed( __LINE__ );
+    kill( 17, 17, 3 );
+    if( quest.getSeq() != 9 || quest.getUI8B() != 6 || quest.getUI8C() || !interact( 3781816, 25 ) ||
+        pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( 3781827, pPlayer->getId() ) ||
+        !trade( 3781816, 25 ) || !claimedOnSpawn( 3781827 ) || !defeat( *pNorth, 3781827 ) ||
+        quest.getUI8B() || !interact( 3656581, 29 ) || !finishTalk( 1141274, 33 ) )
+      return failed( __LINE__ );
+    pNorth->removeActor( pPlayer );
+    pPlayer->setPartyId( 0 );
+    pPlayer->setClassJob( oldClass );
+    Logger::info( "Questions and Lancers bat group, private claims, partial retry, mead cancellation and balloon finger counts passed" );
+
     moveTo( *pEast );
     if( !start( 66248, 2339560 ) || !useItem( 2000572, objectId( 2000720 ), 3 ) ||
         useItem( 2000572, objectId( 2000720 ), 3 ) || !useItem( 2000572, objectId( 2000721 ), 5 ) ||

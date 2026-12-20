@@ -7,9 +7,11 @@
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Quest/QuestRequirements.h>
 #include <Script/NativeScriptMgr.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
+#include <StatusEffect/StatusEffect.h>
 #include <WorldServer.h>
 #include <Territory/InstanceObjectCache.h>
 #include <Territory/Territory.h>
@@ -38,6 +40,11 @@ bool Tests::testRegionalQuests()
     std::vector< uint32_t > ids;
   };
   const Offer offers[] = {
+    { 1, {
+      65968, 67094, 65662, 65681, 65698, 65691, 65749, 67096, 66369, 66370, 66371, 66373,
+      66374, 66388, 66389, 66395, 66397, 66399, 66400, 66401, 66402, 66403, 66404, 66409
+    } },
+    { 2, { 65680, 65757, 65682, 65979, 65684, 65690, 65980, 65550, 65552 } },
     { 0, {
       65587, 65597, 65671, 65672, 65673, 65676, 65677, 65678, 65704, 65705, 65741, 65745,
       65790, 65810, 65828, 66071, 66113, 66146
@@ -101,8 +108,39 @@ bool Tests::testRegionalQuests()
       const auto giver = row->data().Client;
       auto pPlayer = Entity::make_Player();
       pPlayer->setId( 0x1000000a );
+      if( QuestRequirements::isJobUnlock( row->data() ) )
+      {
+        // The script checks the equipped class on each conversation.
+        auto train = [ & ]( uint32_t category, uint8_t level ) {
+          auto group = exd.getRow< Excel::ClassJobCategory >( category );
+          if( !group )
+            return false;
+          const auto& classes = group->data().ClassJob;
+          for( size_t i = 1; i < std::size( classes ); ++i )
+          {
+            if( !classes[ i ] )
+              continue;
+            pPlayer->setClassJob( static_cast< Common::ClassJob >( i ) );
+            pPlayer->setLevel( level );
+            return true;
+          }
+          return false;
+        };
+        if( !train( row->data().ClassJob2, row->data().ClassLevel2 ) ||
+            !train( row->data().ClassJob, row->data().ClassLevel ) )
+          return failed( id, __LINE__ );
+      }
       auto& quest = pPlayer->getQuestByIndex( 0 );
       quest = Quest( static_cast< uint16_t >( id ), 0, 0 );
+      if( id == 65968 )
+      {
+        if( script->getQuestAvailability( *pPlayer, id ) != Event::EventHandler::QuestAvailability::Invisible )
+          return failed( id, __LINE__ );
+        for( auto mount : { 28, 29, 30, 31, 40, 43 } )
+          pPlayer->unlockMount( mount );
+        if( script->getQuestAvailability( *pPlayer, id ) != Event::EventHandler::QuestAvailability::Available )
+          return failed( id, __LINE__ );
+      }
       auto talk = [ & ] {
         events.eventStart( *pPlayer, giver, id, Event::EventHandler::Talk, 0, 0 );
         script->onTalk( quest, *pPlayer, giver );
@@ -163,6 +201,68 @@ bool Tests::testRegionalQuests()
     events.handleReturnEventScene( *pPlayer, id, scene, 0, 1, { answer } );
     return true;
   };
+
+  // Bird's-eye View opens the item prompt on talk. Only using the item at
+  // a new site spends a charge, and the fourth site unlocks the report.
+  auto survey = scripts.getScript< ScriptAPI::QuestScript >( 66388 );
+  quest = Quest( static_cast< uint16_t >( 66388 ), 2, 0 );
+  quest.setUI8CL( 4 );
+  if( !speak( 66388, 2002064, 10, 0 ) || quest.getUI8CL() != 4 )
+    return failed( 66388, __LINE__ );
+  survey->onEventItem( quest, *pPlayer, 2002064 );
+  survey->onEventItem( quest, *pPlayer, 2002064 );
+  if( quest.getUI8AH() != 1 || quest.getUI8CL() != 3 )
+    return failed( 66388, __LINE__ );
+  survey->onEventItem( quest, *pPlayer, 2002677 );
+  survey->onEventItem( quest, *pPlayer, 2002066 );
+  if( quest.getSeq() != 2 || quest.getUI8CL() != 1 )
+    return failed( 66388, __LINE__ );
+  survey->onEventItem( quest, *pPlayer, 2002065 );
+  if( quest.getSeq() != 3 || quest.getUI8CL() )
+    return failed( 66388, __LINE__ );
+
+  // A Sight to Behold requires /lookout at the vista in Old Gridania.
+  auto vista = scripts.getScript< ScriptAPI::QuestScript >( 65698 );
+  quest = Quest( static_cast< uint16_t >( 65698 ), 3, 0 );
+  pPlayer->setTerritoryTypeId( 133 );
+  events.eventStart( *pPlayer, pPlayer->getId(), 65698, Event::EventHandler::Emote, 0, 22 );
+  vista->onEmote( quest, 0, 22, *pPlayer );
+  pPlayer->setPos( { -150.987f, 4.f, -28.9235f }, false );
+  vista->onEmote( quest, 0, 11, *pPlayer );
+  if( pPlayer->getEvent( 65698 )->acceptsReturn( 7 ) )
+    return failed( 65698, __LINE__ );
+  vista->onEmote( quest, 0, 22, *pPlayer );
+  if( !pPlayer->getEvent( 65698 )->acceptsReturn( 7 ) )
+    return failed( 65698, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 65698, 7, 0, 0, {} );
+  if( quest.getSeq() != 255 )
+    return failed( 65698, __LINE__ );
+
+  // The checkpoint warns a visible Rogue. While hidden all three listening
+  // spots are required, in any order.
+  auto stealth = scripts.getScript< ScriptAPI::QuestScript >( 65662 );
+  quest = Quest( static_cast< uint16_t >( 65662 ), 4, 0 );
+  auto listen = [ & ]( uint32_t range, uint16_t scene ) {
+    events.eventStart( *pPlayer, pPlayer->getId(), 65662, Event::EventHandler::WithinRange, 1, range );
+    stealth->onWithinRange( quest, *pPlayer, 65662, range, 0, 0, 0 );
+    auto event = pPlayer->getEvent( 65662 );
+    if( !event || !event->acceptsReturn( scene ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, 65662, scene, 0, 0, {} );
+    return true;
+  };
+  if( !listen( 5102250, 9 ) || quest.getBitFlag8( 1 ) )
+    return failed( 65662, __LINE__ );
+  // Applying a status recalculates stats from equipped items and class level.
+  pPlayer->initInventory();
+  pPlayer->setClassJob( Common::ClassJob::Rogue );
+  pPlayer->setLevel( 10 );
+  pPlayer->addStatusEffect( StatusEffect::make_StatusEffect( 1108, pPlayer, pPlayer, 18000, 3000 ) );
+  if( !listen( 5098053, 7 ) || !listen( 5102250, 6 ) || quest.getSeq() != 4 ||
+      !listen( 5098095, 8 ) || quest.getSeq() != 5 )
+    return failed( 65662, __LINE__ );
+
+  pPlayer->removeSingleStatusEffectById( 1108 );
 
   // Survey Says permits any order, with just one answer per resident.
   quest = Quest( static_cast< uint16_t >( 66360 ), 1, 0 );
@@ -358,6 +458,53 @@ bool Tests::testRegionalQuests()
       return failed( id, __LINE__ );
   }
 
-  Logger::info( "{} regional quest offers, travel ranges, emotes, action hits, hunt credit and delivery cancellation passed", tested );
+  auto ambushItem = [ & ]( uint32_t id, uint16_t territory, uint8_t sequence, uint32_t object,
+                           uint16_t scene, uint32_t layout ) {
+    auto area = territories.getTerritoryByTypeId( territory );
+    if( !area )
+      area = territories.createTerritoryInstance( territory );
+    if( !area )
+      return false;
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( id );
+    pPlayer->setTerritoryTypeId( territory );
+    pPlayer->setTerritoryId( area->getGuId() );
+    pPlayer->setHp( 100 );
+    quest = Quest( static_cast< uint16_t >( id ), sequence, 0 );
+    quest.setUI8BH( 1 );
+    events.eventStart( *pPlayer, object, id, Event::EventHandler::Talk, 0, 0 );
+    route->onTalk( quest, *pPlayer, object );
+    auto action = pPlayer->getCurrentAction();
+    if( !action )
+      return false;
+    action->execute();
+    pPlayer->setCurrentAction( nullptr );
+    events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+    auto mob = area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+    if( !mob || mob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+      return false;
+    auto apply = [ & ] {
+      events.eventStart( *pPlayer, mob->getId(), id, Event::EventHandler::ActionResult, 0, 0 );
+      route->onEventItem( quest, *pPlayer, mob->getBNpcBaseId() );
+      events.checkEvent( *pPlayer, id );
+    };
+    mob->setTriggerOwnerId( pPlayer->getId() + 1 );
+    apply();
+    if( mob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+      return false;
+    mob->setTriggerOwnerId( pPlayer->getId() );
+    apply();
+    if( mob->getInvincibilityType() != Common::InvincibilityNone || quest.getSeq() != sequence )
+      return false;
+    route->onBNpcKill( quest, *mob, *pPlayer );
+    mob->hateListClear();
+    area->removeActor( mob );
+    return quest.getSeq() == 255;
+  };
+  if( !ambushItem( 66370, 137, 2, 2002052, 3, 4293258 ) )
+    return failed( 66370, __LINE__ );
+  if( !ambushItem( 66397, 180, 3, 2002089, 5, 4294228 ) )
+    return failed( 66397, __LINE__ );
+
+  Logger::info( "{} regional quest offers, travel ranges, emotes, stealth, ambush items, action hits, hunt credit and delivery cancellation passed", tested );
   return true;
 }

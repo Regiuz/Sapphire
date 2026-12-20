@@ -82,6 +82,14 @@ using namespace Sapphire::World::Manager;
 
 namespace
 {
+  auto makeClaimPacket( const BNpc& enemy )
+  {
+    auto packet = makeZonePacket< FFXIVIpcFirstAttack >( enemy.getId() );
+    packet->data().Type = enemy.getFirstAttack().type;
+    packet->data().Id = enemy.getFirstAttack().id;
+    return packet;
+  }
+
   std::shared_ptr< Excel::ExcelStruct< Excel::ModelSkeleton > > movementSkeleton( Data::ExdData& data, uint16_t modelId )
   {
     auto model = data.getRow< Excel::ModelChara >( modelId );
@@ -465,6 +473,10 @@ void BNpc::spawn( PlayerPtr pTarget )
 
   auto& server = Common::Service< World::WorldServer >::ref();
   server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget ) );
+  // The initial setOwner runs before there are observers. Send the private
+  // claim after Create as well, including when a player comes back in range.
+  if( m_triggerOwnerId && m_firstAttack.type == 1 && m_firstAttack.id == m_triggerOwnerId )
+    server.queueForPlayer( pTarget->getCharacterId(), makeClaimPacket( *this ) );
   for( const auto& actor : m_subActors )
     server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget, &actor ) );
 }
@@ -1328,16 +1340,15 @@ void BNpc::setOwner( const CharaPtr& pChara )
   {
     // The client compares type 1 with the local entity and type 2 with the party ID.
     auto pPlayer = pChara->getAsPlayer();
-    if( pPlayer && pPlayer->getPartyId() )
+    // A personal quest spawn belongs to the triggering player even in a
+    // virtual party. Shared overworld enemies still use the party claim.
+    if( pPlayer && pPlayer->getPartyId() && pPlayer->getId() != m_triggerOwnerId )
       m_firstAttack = { 2, pPlayer->getPartyId() };
     else
       m_firstAttack = { 1, pChara->getId() };
   }
 
-  auto pPacket = makeZonePacket< FFXIVIpcFirstAttack >( getId() );
-  pPacket->data().Type = m_firstAttack.type;
-  pPacket->data().Id = m_firstAttack.id;
-  server().queueForPlayers( getInRangePlayerIds(), pPacket );
+  server().queueForPlayers( getInRangePlayerIds(), makeClaimPacket( *this ) );
 }
 
 const BNpc::FirstAttack& BNpc::getFirstAttack() const

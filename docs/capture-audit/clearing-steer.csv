@@ -1,0 +1,140 @@
+packet_index_0,seconds,direction,opcode_4x,body_bytes,observation,selected_fields
+15,2.116,C,0x0134,32,Command,id=0x323 arg0=628 arg1=0
+16,2.119,S,0x0168,16,Allowance candidate,refresh=1542283200 balance=98
+17,2.141,S,0x01C6,16,Single slot candidate,slot=6 leve=628 seq=1 field8=0x0 field10=0xcdcc field12=0
+73,8.287,C,0x0134,32,Command,id=0x324 arg0=628 arg1=4
+74,8.289,C,0x0134,32,Command,id=0x2bf arg0=2 arg1=628
+78,8.793,S,0x0143,32,Director self control,id=0x64 director=0x80010002 arg1=628 arg2=0 arg3=0
+79,8.799,S,0x01C6,16,Single slot candidate,slot=6 leve=628 seq=1 field8=0x0 field10=0xcdcc field12=21
+80,8.800,S,0x01E6,24,Event log,message=1377 count=0 args=
+81,8.805,S,0x01C6,16,Single slot candidate,slot=6 leve=628 seq=1 field8=0x20 field10=0xcdcc field12=21
+83,8.812,S,0x019E,112,Director object candidate,entity=0x40001412 offset12=0xb8ec0 offset36=0x20000
+84,8.818,C,0x0134,32,Command,id=0x321 arg0=0 arg1=0
+86,8.823,S,0x0143,32,Self control,id=0x6b arg0=4167322
+87,8.825,S,0x01CB,24,Notice,notice=0 count=4 args=1 1 1542284488 1200
+88,8.830,S,0x01E1,24,Director variables,seq=1 flags=0 A=0x50 B=0
+89,8.832,S,0x01E6,24,Event log,message=1357 count=1 args=628
+90,8.834,S,0x0143,32,Director self control,id=0x6d director=0x80010002 arg1=2 arg2=1200 arg3=1542284488
+91,8.836,S,0x0143,32,Self control,id=0x68 arg0=4
+92,9.339,S,0x01E6,24,Event log,message=1826 count=1 args=1053
+93,9.339,S,0x01E1,24,Director variables,seq=1 flags=0 A=0x50 B=0
+95,9.344,S,0x016E,640,Director NPC,entity=0x40001414 base=857 name=1061 layout=4167322 level=28 hp=373 maxHp=373
+96,9.367,S,0x016E,640,Director NPC,entity=0x40001415 base=850 name=1053 layout=4180070 level=34 hp=1896 maxHp=1896
+199,16.127,S,0x01E6,24,Event log,message=1844 count=1 args=1053
+268,19.280,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=0
+354,23.474,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+360,23.501,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+362,23.509,S,0x0143,32,Self control,id=0x6c arg0=4167322
+363,23.510,S,0x0143,32,Self control,id=0x6b arg0=4167336
+364,23.512,S,0x020D,32,Calf-related packet,target=0x40001414
+365,23.515,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+366,23.517,S,0x01AC,16,Pop event,event=2 arg=8
+418,26.645,S,0x019E,112,Director object candidate,entity=0x40001412 offset12=0x28ec0 offset36=0x0
+460,29.255,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=7
+465,29.265,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+472,29.785,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+474,29.788,S,0x01E6,24,Event log,message=1823 count=1 args=1061
+475,29.790,S,0x01AC,16,Pop event,event=2 arg=8
+485,30.309,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=9
+507,32.862,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+511,32.869,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+513,32.873,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+514,32.876,S,0x01AC,16,Pop event,event=2 arg=8
+527,33.901,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=10
+603,39.090,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=17
+613,40.111,S,0x01E1,24,Director variables,seq=2 flags=0 A=0x50 B=18
+629,41.154,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+633,41.162,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+635,41.164,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+636,41.168,S,0x01AC,16,Pop event,event=2 arg=8
+671,44.250,S,0x01E6,24,Event log,message=1824 count=1 args=22
+672,44.252,S,0x020D,32,Calf-related packet,target=0x40001414
+673,44.252,S,0x01E7,32,Event log,message=1369 count=3 args=115 2 1
+674,44.256,S,0x01E1,24,Director variables,seq=3 flags=0 A=0x50 B=22
+687,44.789,S,0x016E,640,Director NPC,entity=0x4000141e base=312 name=1069 layout=4167327 level=32 hp=1003 maxHp=1003
+688,44.800,S,0x016E,640,Director NPC,entity=0x4000141f base=133 name=115 layout=4167327 level=31 hp=912 maxHp=912
+741,47.953,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+748,47.962,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+750,47.967,S,0x01E6,24,Event log,message=1823 count=1 args=1061
+751,47.967,S,0x01AC,16,Pop event,event=2 arg=8
+767,49.011,S,0x01E1,24,Director variables,seq=3 flags=0 A=0x50 B=29
+772,49.522,C,0x013B,24,Crossing 60y from 3.3 start marker,distance=60.99
+779,50.039,S,0x016E,640,Director NPC,entity=0x40001413 base=312 name=1069 layout=4167335 level=32 hp=1003 maxHp=1003
+786,50.569,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+794,50.584,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+796,50.585,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+797,50.585,S,0x01AC,16,Pop event,event=2 arg=8
+905,54.302,S,0x01E1,24,Director variables,seq=3 flags=0 A=0x50 B=34
+931,54.878,S,0x01E1,24,Director variables,seq=3 flags=0 A=0x50 B=35
+1065,59.208,C,0x013B,24,Crossing 60y from 3.3 start marker,distance=61.18
+1068,59.711,C,0x014B,16,Talk candidate,target=0x40001414 field12=0x0 arg=0
+1070,59.716,S,0x01EF,32,Talk response candidate,target=0x40001414
+1075,60.225,S,0x016E,640,Director NPC,entity=0x40001413 base=312 name=1069 layout=4167335 level=32 hp=1003 maxHp=1003
+1088,60.765,C,0x014B,16,Talk candidate,target=0x40001414 field12=0x0 arg=0
+1092,61.271,S,0x01EF,32,Talk response candidate,target=0x40001414
+1147,64.748,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+1154,64.767,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+1156,64.771,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+1157,64.771,S,0x01AC,16,Pop event,event=2 arg=8
+1231,69.439,S,0x01E6,24,Event log,message=1824 count=1 args=41
+1232,69.439,S,0x020D,32,Calf-related packet,target=0x40001414
+1233,69.444,S,0x01E7,32,Event log,message=1369 count=3 args=1073 2 1
+1234,69.445,S,0x01E1,24,Director variables,seq=4 flags=0 A=0x50 B=41
+1240,69.456,S,0x016E,640,Director NPC,entity=0x40001423 base=133 name=115 layout=4167327 level=31 hp=912 maxHp=912
+1241,69.470,S,0x016E,640,Director NPC,entity=0x40001424 base=327 name=1073 layout=4167327 level=31 hp=912 maxHp=912
+1271,72.569,S,0x01E1,24,Director variables,seq=4 flags=0 A=0x50 B=46
+1282,73.093,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+1289,73.606,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+1291,73.611,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+1292,73.612,S,0x01AC,16,Pop event,event=2 arg=8
+1304,74.137,S,0x01E1,24,Director variables,seq=4 flags=0 A=0x50 B=47
+1393,79.314,S,0x01E1,24,Director variables,seq=4 flags=0 A=0x50 B=54
+1446,81.914,S,0x01E1,24,Director variables,seq=4 flags=0 A=0x50 B=57
+1792,95.165,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+1795,95.171,S,0x01AB,24,Push event,target=0x40001414 field12=0x43060002 arg=8
+1797,95.177,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+1798,95.181,S,0x01AC,16,Pop event,event=2 arg=8
+1893,99.422,S,0x01E6,24,Event log,message=1824 count=1 args=63
+1894,99.426,S,0x020D,32,Calf-related packet,target=0x40001414
+1895,99.427,S,0x01E7,32,Event log,message=1369 count=3 args=1069 1 0
+1896,99.427,S,0x01E1,24,Director variables,seq=5 flags=0 A=0x50 B=63
+1907,99.947,S,0x016E,640,Director NPC,entity=0x40001428 base=312 name=1069 layout=4167332 level=32 hp=1003 maxHp=1003
+1961,104.578,S,0x01E1,24,Director variables,seq=5 flags=0 A=0x50 B=69
+1967,104.588,S,0x01E1,24,Director variables,seq=5 flags=0 A=0x50 B=70
+2107,111.363,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+2112,111.368,S,0x01AB,24,Push event,target=0x40001414 field12=0x40990002 arg=8
+2114,111.372,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+2115,111.374,S,0x01AC,16,Pop event,event=2 arg=8
+2159,114.459,S,0x01E1,24,Director variables,seq=5 flags=0 A=0x50 B=74
+2264,119.741,S,0x01E6,24,Event log,message=1824 count=1 args=80
+2265,119.741,S,0x020D,32,Calf-related packet,target=0x40001414
+2266,119.745,S,0x01E7,32,Event log,message=1369 count=3 args=115 1 0
+2267,119.747,S,0x01E1,24,Director variables,seq=6 flags=0 A=0x50 B=80
+2270,119.749,S,0x016E,640,Director NPC,entity=0x4000142f base=133 name=115 layout=4167335 level=31 hp=912 maxHp=912
+2277,119.766,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+2281,119.773,S,0x01AB,24,Push event,target=0x40001414 field12=0x40990002 arg=8
+2283,119.777,S,0x01E6,24,Event log,message=1823 count=1 args=1061
+2284,119.780,S,0x01AC,16,Pop event,event=2 arg=8
+2756,139.956,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+2761,139.968,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+2763,139.973,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+2764,139.973,S,0x01AC,16,Pop event,event=2 arg=8
+2862,144.742,S,0x01E1,24,Director variables,seq=6 flags=0 A=0x50 B=88
+2925,148.352,S,0x01E1,24,Director variables,seq=6 flags=0 A=0x50 B=93
+2941,149.387,C,0x014C,16,Emote event,target=0x40001414 field12=0x8 arg=0
+2946,149.396,S,0x01AB,24,Push event,target=0x40001414 field12=0x2 arg=8
+2948,149.400,S,0x01E6,24,Event log,message=1821 count=2 args=1061 player
+2949,149.401,S,0x01AC,16,Pop event,event=2 arg=8
+3036,154.585,S,0x01E6,24,Event log,message=1833 count=1 args=1061
+3037,154.587,S,0x020D,32,Calf-related packet,target=0x40001414
+3038,154.589,S,0x01E1,24,Director variables,seq=6 flags=0 A=0x50 B=100
+3083,159.725,S,0x01C6,16,Single slot candidate,slot=6 leve=628 seq=255 field8=0x6c field10=0xcdcc field12=21
+3084,159.728,S,0x01CA,16,Notice,notice=1 count=1 args=1
+3086,159.731,S,0x01AB,24,Push event,target=player field12=0x10e arg=0
+3088,159.734,S,0x01A2,40,Scene play,scene=2 flags=0x2001 count=1 arg0=1
+3090,159.736,S,0x01E1,24,Director variables,seq=254 flags=0 A=0x50 B=100
+3149,164.851,C,0x0154,16,Scene return,scene=2 result=0 count=1 arg0=1
+3171,166.384,S,0x0172,24,Return position,xyz=453.792 17.688 470.447
+3294,169.525,C,0x0134,32,Command,id=0xc9 arg0=0 arg1=0
+3324,172.592,S,0x0143,32,Director self control,id=0x65 director=0x80010002 arg1=0 arg2=0 arg3=0
+3325,172.592,S,0x01AC,16,Pop event,event=14 arg=0

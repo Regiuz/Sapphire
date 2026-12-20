@@ -13,6 +13,7 @@
 #include <Network/PacketWrappers/ActorControlSelfPacket.h>
 
 #include <Logging/Logger.h>
+#include <unordered_set>
 #include <Util/Util.h>
 
 #include <Actor/Player.h>
@@ -251,6 +252,34 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
   return mapData;
 }
 
+namespace
+{
+  // The 3.3 HideOfferIcon column is set on all ten job introductions,
+  // Sylph-management and most class steps. Allow their prerequisite graph
+  // to use the normal visibility and availability checks on the map.
+  bool onJobRoute( uint32_t questId )
+  {
+    static const auto route = [] {
+      auto& exd = Sapphire::Common::Service< Sapphire::Data::ExdData >::ref();
+      std::unordered_set< uint32_t > ids;
+      // Include the other level 30 Ninja quest and existing ARR mage follow-ups.
+      std::vector< uint32_t > pending{ 65749, 66585, 66591, 66597, 66603, 66614, 66620, 66621, 66627, 66633 };
+      while( !pending.empty() )
+      {
+        const auto id = pending.back();
+        pending.pop_back();
+        if( !id || !ids.insert( id ).second )
+          continue;
+        if( auto row = exd.getRow< Excel::Quest >( id ) )
+          for( auto previous : row->data().PrevQuest )
+            pending.push_back( previous );
+      }
+      return ids;
+    }();
+    return route.count( questId ) != 0;
+  }
+}
+
 void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -262,7 +291,7 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
 
   auto& quest = questRow->data();
 
-  if( quest.Client == baseId && !quest.HideOfferIcon && isQuestVisible( player, questId, quest ) )
+  if( quest.Client == baseId && ( !quest.HideOfferIcon || onJobRoute( questId ) ) && isQuestVisible( player, questId, quest ) )
   {
     auto script = scriptMgr.getNativeScriptHandler().getScript< Sapphire::ScriptAPI::QuestScript >( questId );
 
@@ -286,6 +315,11 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
       mapData.insert( eventData );
     }
   }
+}
+
+bool MapMgr::canAcceptQuest( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
+{
+  return isQuestVisible( player, questId, quest ) && isQuestAvailable( player, questId, quest );
 }
 
 bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
@@ -332,20 +366,20 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
   if( ( player.isQuestCompleted( questId ) && ( !quest.Repeatable && questId != 67114 ) ) || player.hasQuest( questId ) )
     return false;
 
-  if( quest.ClassJobUnlock && quest.ClassJob != 1 )
+  if( quest.ClassJobUnlock )
   {
-    auto pClass = exdData.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) );
-    if( !pClass )
-      return false;
-    const auto classJobIndex = pClass->data().WorkIndex;
+    // ClassJobUnlock is a ClassJob row ID. WorkIndex is a shared EXP
+    // slot and differs even for starting classes such as Pugilist.
+    const auto required = static_cast< Common::ClassJob >( quest.ClassJobUnlock );
     if( quest.ClassJobUnlockFlag == 3 )
     {
-      if( classJobIndex != quest.ClassJobUnlock )
+      auto first = player.getFirstClass();
+      if( ( static_cast< uint8_t >( first ) ? first : player.getClass() ) != required )
         return false;
     }
     else if( quest.ClassJobUnlockFlag == 4 )
     {
-      if( static_cast< uint8_t >( player.getClass() ) == quest.ClassJobUnlock )
+      if( player.getFirstClass() == required || player.isClassJobUnlocked( required ) )
         return false;
     }
     else

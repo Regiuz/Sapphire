@@ -236,6 +236,7 @@ bool Player::loadActiveQuests()
   if( !res )
     return false;
 
+  m_questNotices = {};
   for( size_t idx = 0; idx < 30; ++ idx )
     m_quests[ idx ] = World::Quest();
 
@@ -258,6 +259,7 @@ bool Player::loadActiveQuests()
       continue;
     }
     m_quests[ slotId ] = quest;
+    m_questNotices[ slotId ].reset( quest.getId(), quest.getSeq() );
   }
 
   // Preserve deliberately untracked quests. Old saves can contain five copies of slot zero.

@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class MyFirstMudra : public Sapphire::ScriptAPI::QuestBattleScript
+class MyFirstMudra : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_ENPC_01 = 5032993;
@@ -29,11 +29,12 @@ private:
   static constexpr auto QIB_YELL_01 = 2346;
 
 public:
-  MyFirstMudra() : Sapphire::ScriptAPI::QuestBattleScript( 96 )
+  MyFirstMudra() : TimelineQuestBattle( 96, "MyFirstMudra", { -4.0f, 39.0f, 257.0f }, 3, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Earthspritecore", 2001221, 0, 4317453, 4, { 24.254431f, 33.082001f, 77.006813f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Earthspritecore_1", 2001221, 0, 4317463, 4, { 36.383110f, 29.327450f, 97.069283f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Earthspritecore_2", 2001221, 0, 4317464, 4, { 57.943031f, 25.847639f, 102.136200f }, 1.000000f, 0.000000f, 0); 

@@ -73,6 +73,7 @@ namespace
     Goal goal = Goal::ClearOnce;
     Common::ClassJob job = Common::ClassJob::Lancer;
     uint8_t level = 0;
+    uint8_t completionSequence = 0;
   };
 
   struct Result
@@ -402,7 +403,8 @@ namespace
     {
       scene( 60001 );
       auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
-      if( !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != scenario.sequence + 1 )
+      const auto expected = scenario.completionSequence ? scenario.completionSequence : scenario.sequence + 1;
+      if( !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != expected )
         return false;
     }
     else if( pBattle->getState() == Event::Director::DutyInProgress )
@@ -422,6 +424,21 @@ bool Tests::simulateQuestBattles()
 {
   const Tests::Equipment lanceGear{ 1821, 0, 2665, 3022, 3539, 3967, 3321, 3772, 0, 0, 4092, 4422 };
   const Scenario scenarios[] = {
+    // At the quest level with standard gear and Spinning Edge / Gust Slash.
+    { 65662, 90, "StrayintotheShadows", 6, { 5032415, 5032416, 5032417, 5032445, 5032447 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 7 },
+    { 65680, 91, "StifledScreams", 5, { 5041156, 5041169, 5041160, 5041168, 5041172, 5041171 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 255 },
+    { 65681, 92, "SlavetotheCode", 1, { 5039760, 5039758, 5039769, 5039767, 5039765, 5039764 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 255 },
+    { 65682, 93, "GrinnersintheMist", 7, { 5042744, 5045558, 5045543, 5045559, 5045696, 5045697, 5045705 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 8 },
+    { 65684, 94, "SweetSorrows", 5, { 5047099, 5047100, 5047777, 5047778, 5047781, 5047780 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 6 },
+    { 65691, 95, "CloyingVictory", 1, { 5072084, 5072088, 5072110, 5072115, 5072762, 5072763, 5072764, 5072146, 5072145 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 255 },
+    { 65749, 96, "MyFirstMudra", 3, { 5032996, 5032997, 5033011, 5033008, 5033009, 5032995 },
+      {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Ninja, 0, 255 },
     { 65665, 15, "SpiritholdBroken", 3, { 3869528 } },
     { 65697, 14, "LeiasLegacy", 3, { 2319772, 2319771, 2319773, 2319770 } },
     // Level 14 quest gear, True Thrust / Vorpal Thrust and time to acquire

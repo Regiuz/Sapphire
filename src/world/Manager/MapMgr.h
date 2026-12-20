@@ -74,6 +74,7 @@ namespace Sapphire::World::Manager
     using EventSet = std::multiset< EventData, less >;
 
     EventSet getMarkers( Entity::Player& player, UpdateMode mode );
+    bool canAcceptQuest( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
 
   private:
     QuestMap m_questCacheMap;

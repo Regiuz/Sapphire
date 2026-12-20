@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class StrayintotheShadows : public Sapphire::ScriptAPI::QuestBattleScript
+class StrayintotheShadows : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1ST_EXC_01 = 5032415;
@@ -55,11 +55,12 @@ private:
   static constexpr auto WARP_01 = 5032443;
 
 public:
-  StrayintotheShadows() : Sapphire::ScriptAPI::QuestBattleScript( 90 )
+  StrayintotheShadows() : TimelineQuestBattle( 90, "StrayintotheShadows", { -188.3f, 2.0f, 232.0f }, 6, 7 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Companychest", 2000470, 4255817, 4255818, 4, { -199.998505f, 17.071720f, 58.787498f }, 1.000000f, -0.402012f, 0); 
     instance.addEObj( "unknown_0", 2004734, 0, 5032469, 4, { -219.744400f, 3.999157f, 273.263306f }, 1.100000f, 0.756548f, 0); 
     instance.addEObj( "Stolenfirearms", 2004733, 0, 5032470, 4, { -219.383301f, 4.908100f, 272.230713f }, 1.000000f, -0.801010f, 0); 

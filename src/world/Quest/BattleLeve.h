@@ -6,6 +6,12 @@
 
 namespace Sapphire::World::BattleLeve
 {
+  // The offline player has one active leve. Keep its director handle
+  // independent of the Leve sheet row carried in DirectorInit.
+  constexpr uint32_t DirectorId = 0x80010002;
+  void finishReturn( Entity::Player& player );
+  bool onTalk( Entity::Player& player, uint64_t target );
+  bool onEmote( Entity::Player& player, uint64_t target, uint32_t emote );
   // LeveDirector.OnNotice and OnScene00002 share these wire values.
   enum Result : uint32_t { Success = 1, Retired = 2, FailedTimer = 3 };
 

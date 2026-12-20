@@ -153,6 +153,7 @@ namespace Sapphire::Event
       Idle,
       Playing,
       Cutscene,
+      WaitingForWarp,
       EventAction
     };
 

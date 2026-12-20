@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class GrinnersintheMist : public Sapphire::ScriptAPI::QuestBattleScript
+class GrinnersintheMist : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1ST_01 = 5042744;
@@ -38,11 +38,12 @@ private:
   static constexpr auto LCUT_BGM1 = 130;
 
 public:
-  GrinnersintheMist() : Sapphire::ScriptAPI::QuestBattleScript( 93 )
+  GrinnersintheMist() : TimelineQuestBattle( 93, "GrinnersintheMist", { 0.0f, 14.0f, -6.0f }, 7, 8 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
 
   }
 

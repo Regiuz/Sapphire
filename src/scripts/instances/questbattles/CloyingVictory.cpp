@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class CloyingVictory : public Sapphire::ScriptAPI::QuestBattleScript
+class CloyingVictory : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1TEAM_EXC_01 = 5072084;
@@ -62,11 +62,12 @@ private:
   static constexpr auto DEF_ACTION_EXPLOSION_TRIGGER = 3269;
 
 public:
-  CloyingVictory() : Sapphire::ScriptAPI::QuestBattleScript( 95 )
+  CloyingVictory() : TimelineQuestBattle( 95, "CloyingVictory", { -47.0f, 40.0f, 101.0f }, 1, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Companychest", 2000470, 4255757, 4255756, 4, { 90.371834f, 41.346722f, 60.735680f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Huntboard", 2004438, 4887771, 4889754, 4, { 94.366341f, 40.247021f, 60.480110f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "sgpl_a_evt_bind_collision01", 2001679, 4105300, 4105298, 4, { -57.398460f, 17.999990f, 0.063036f }, 1.000000f, 0.000000f, 0); 

@@ -8,6 +8,7 @@
 #include <Network/PacketContainer.h>
 
 #include "Network/GameConnection.h"
+#include "Network/PacketWrappers/QuestUpdatePacket.h"
 
 #include <Manager/PlayerMgr.h>
 #include "xiv_offline/OfflineRules.h"
@@ -25,6 +26,25 @@ using namespace Sapphire::Common;
 using namespace Sapphire::World::Manager;
 using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
+
+uint32_t Sapphire::World::QuestNotices::advance( uint16_t questId, uint8_t sequence, const Excel::Quest& sheet )
+{
+  if( m_questId == questId && sequence == m_sequence )
+    return 0;
+
+  uint32_t completed = 0;
+  if( m_questId == questId && m_sequence && sequence > m_sequence )
+  {
+    // A branch can skip sequences, and several objectives can share one.
+    // Only the objectives from the sequence actually left are complete.
+    for( size_t i = 0; i < std::size( sheet.QuestTodo ); ++i )
+      if( sheet.QuestTodo[ i ].TodoSequence == m_sequence )
+        completed |= 1u << i;
+    completed &= ~m_reported;
+  }
+  reset( questId, sequence );
+  return completed;
+}
 
 void QuestMgr::trackEnemy( uint16_t questId, const Entity::BNpcPtr& pEnemy )
 {
@@ -64,20 +84,10 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
 {
   auto& server = Common::Service< World::WorldServer >::ref();
   auto& player = event.player;
-  auto questUpdatePacket = makeZonePacket< FFXIVIpcQuest >( player.getId() );
-  auto& data = questUpdatePacket->data();
-  data.index = event.slot;
   using Kind = Notifications::ActiveQuestChanged::Kind;
   if( event.kind == Kind::Removed || event.kind == Kind::Completed )
-  {
     clearEnemies( player.getId(), event.questId );
-    data.questInfo.c.questId = 0;
-    data.questInfo.c.sequence = 0xFF;
-  }
-  else
-    data.questInfo = player.getQuestByIndex( event.slot ).getQuestData();
-
-  server.queueForPlayer( player.getCharacterId(), questUpdatePacket );
+  server.queueForPlayer( player.getCharacterId(), makeQuestUpdatePackets( event ) );
   // Completion sends the flag before refreshing tracking. Abandon has no flag.
   if( event.kind == Kind::Completed )
     return;

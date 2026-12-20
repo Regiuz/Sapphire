@@ -1,12 +1,12 @@
-#include "quest/QuestRoute.h"
+#include "quest/classquest/JobUnlockQuest.h"
 
 using namespace Sapphire;
 
 // Taking the Black
-class JobBlm300 : public ScriptAPI::QuestRoute
+class JobBlm300 : public ScriptAPI::JobUnlockQuest
 {
 public:
-  JobBlm300() : QuestRoute( 66609 )
+  JobBlm300() : JobUnlockQuest( 66609 )
   {
     step( 0, Trigger::Talk, 1002279, { prompt( 0 ), dialogue( 1 ) } );
     step( 1, Trigger::Talk, 2002533 )
@@ -19,7 +19,7 @@ public:
       .give( Counter::BH, 1 );
     step( 3, Trigger::Talk, 1002279, { dialogue( 6, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
       .give( Counter::BH, 1 );
-    step( SeqFinish, Trigger::Talk, 1006752, { rewards( 7 ) } );
+    step( SeqFinish, Trigger::Talk, 1006752, { rewards( 7 ), jobStone( 8 ) } );
   }
 };
 

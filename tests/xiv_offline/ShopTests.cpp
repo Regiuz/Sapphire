@@ -602,7 +602,7 @@ namespace Sapphire::World::Tests
       return false;
     rows.reset();
     const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone ) &&
-                        testChocoboIssuances( zone ) && testRegionalTurnIns( zone );
+                        testChocoboIssuances( zone ) && testRegionalTurnIns( zone ) && testJobUnlocks();
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     return passed;
   }

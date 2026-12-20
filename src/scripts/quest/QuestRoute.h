@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <Exd/ExdData.h>
+#include <Util/UtilMath.h>
 #include <Inventory/Item.h>
 #include <Manager/WarpMgr.h>
 #include <Territory/InstanceObjectCache.h>
@@ -22,6 +24,7 @@ namespace Sapphire::ScriptAPI
       UseItem,
       Capture,
       Emote,
+      AreaEmote,
       Say,
       Hit,
       Range,
@@ -69,8 +72,11 @@ namespace Sapphire::ScriptAPI
       uint8_t bit{ 0 };
       Counter counter{ Counter::AL };
       std::optional< Counter > pickup;
+      std::optional< Counter > consumed;
+      std::optional< uint16_t > visibleScene;
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
+      bool requiresItem{ false };
       uint32_t guardRange{ 0 };
       uint8_t firstEnemyBit{ 0 };
       struct Delivery
@@ -125,6 +131,12 @@ namespace Sapphire::ScriptAPI
         return *this;
       }
 
+      Objective& protectedUntilItemUse()
+      {
+        requiresItem = true;
+        return *this;
+      }
+
       Objective& deliver( std::initializer_list< Delivery > requirements, bool inspectOnly = false )
       {
         handIn = requirements;
@@ -171,6 +183,18 @@ namespace Sapphire::ScriptAPI
         equipment = id;
         alternateEquipment = alternate;
         refusal = scene;
+        return *this;
+      }
+
+      Objective& hidden( uint16_t warning )
+      {
+        visibleScene = warning;
+        return *this;
+      }
+
+      Objective& spend( Counter variable )
+      {
+        consumed = variable;
         return *this;
       }
 
@@ -223,13 +247,25 @@ namespace Sapphire::ScriptAPI
     {
       for( const auto& objective : m_steps )
       {
+        if( objective.requiresItem && available( quest, objective ) )
+        {
+          // EventItemAction selects the quest handler. Match the actual target
+          // to this player's ambush, including after a despawn and retry.
+          auto event = player.getEvent( getId() );
+          auto zone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
+          if( !event || !zone || !quest.getUI8BH() )
+            return;
+          auto target = zone->getActiveBNpcByEntityId( static_cast< uint32_t >( event->getActorId() ) );
+          if( target && target->isAlive() && target->getTriggerOwnerId() == player.getId() &&
+              std::find( objective.enemies.begin(), objective.enemies.end(), target->getLayoutId() ) != objective.enemies.end() )
+            target->setInvincibilityType( Common::InvincibilityNone );
+          return;
+        }
         if( objective.trigger != Trigger::Capture || !available( quest, objective ) )
           continue;
         if( !quest.getUI8BH() || !captureEnemy( player, objective.target, 50 ) )
           return;
-        const auto count = value( quest, objective.counter ) + 1;
         quest.setUI8BH( quest.getUI8BH() - 1 );
-        eventMgr().sendEventNotice( player, getId(), 0, 2, count, objective.required );
         advance( quest, player, objective );
         return;
       }
@@ -238,6 +274,23 @@ namespace Sapphire::ScriptAPI
 
     void onEmote( World::Quest& quest, uint64_t actorId, uint32_t emoteId, Entity::Player& player ) override
     {
+      // Location emotes have no target actor. Check the client quest marker
+      // against the server's copy of the player's position.
+      for( const auto& objective : m_steps )
+      {
+        if( objective.trigger != Trigger::AreaEmote || objective.condition != emoteId || !available( quest, objective ) )
+          continue;
+        auto marker = Common::Service< Data::ExdData >::ref().getRow< Excel::Level >( objective.target );
+        if( !marker || marker->data().TerritoryType != player.getTerritoryTypeId() )
+          continue;
+        const auto& location = marker->data();
+        const Common::Vector3 position{ location.TransX, location.TransY, location.TransZ };
+        if( Common::Util::distance( player.getPos(), position ) <= 5.f )
+        {
+          dispatch( quest, player, Trigger::AreaEmote, objective.target, emoteId );
+          return;
+        }
+      }
       dispatch( quest, player, Trigger::Emote, actorId, emoteId );
     }
 
@@ -354,7 +407,7 @@ namespace Sapphire::ScriptAPI
     static bool available( World::Quest& quest, const Objective& objective )
     {
       return quest.getSeq() == objective.sequence && ( !objective.bit || !quest.getBitFlag8( objective.bit ) ) &&
-             ( objective.transit || !objective.sequence || objective.sequence == SeqFinish ||
+             ( objective.transit || objective.wait || !objective.sequence || objective.sequence == SeqFinish ||
                value( quest, objective.counter ) < objective.required );
     }
 
@@ -372,6 +425,15 @@ namespace Sapphire::ScriptAPI
             ( objective.condition && objective.condition != condition ) )
           continue;
 
+        // The 3.3 quests check Hidden (614). ActionHide applies the later
+        // version (1108), which represents the same Rogue ability.
+        if( objective.visibleScene && !player.hasStatusEffect( 614 ) && !player.hasStatusEffect( 1108 ) )
+        {
+          eventMgr().playQuestScene( player, getId(), *objective.visibleScene, HIDE_HOTBAR );
+          return;
+        }
+        if( objective.consumed && !value( quest, *objective.consumed ) )
+          return;
         if( objective.guardRange && spawnRemaining( quest, player, objective ) )
           return;
 
@@ -463,7 +525,7 @@ namespace Sapphire::ScriptAPI
       {
         if( !defeated( quest, objective.firstEnemyBit + i ) )
         {
-          spawnEnemy( player, objective.enemies[ i ] );
+          spawnEnemy( player, objective.enemies[ i ], objective.requiresItem );
           remaining = true;
         }
       }
@@ -532,6 +594,31 @@ namespace Sapphire::ScriptAPI
       advance( quest, player, objective );
     }
 
+    // A counter or one of several parallel objectives can finish before
+    // the sequence changes. Use the listener's journal row, not step order.
+    void notifyProgress( Entity::Player& player, const Objective& objective, uint8_t count )
+    {
+      auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( getId() );
+      if( !row )
+        return;
+      const auto& sheet = row->data();
+      for( const auto& listener : sheet.EventListener )
+      {
+        if( listener.Sequence != objective.sequence ||
+            ( objective.trigger == Trigger::Capture ? listener.Event != 8 : listener.Listener != objective.target ) ||
+            listener.Todo >= std::size( sheet.QuestTodo ) )
+          continue;
+        const auto& todo = sheet.QuestTodo[ listener.Todo ];
+        if( todo.TodoSequence != objective.sequence )
+          continue;
+        if( objective.required > 1 && !objective.guardRange && todo.CountableNum != 1 )
+          eventMgr().sendEventNotice( player, getId(), listener.Todo, 2, count, objective.required );
+        else if( count == objective.required )
+          eventMgr().sendEventNotice( player, getId(), listener.Todo );
+        return;
+      }
+    }
+
     void advance( World::Quest& quest, Entity::Player& player, const Objective& objective )
     {
       if( objective.bit )
@@ -541,12 +628,26 @@ namespace Sapphire::ScriptAPI
       {
         const uint8_t count = value( quest, objective.counter ) + 1;
         set( quest, objective.counter, count );
+        if( objective.required > 1 )
+          notifyProgress( player, objective, count );
         if( objective.pickup )
           set( quest, *objective.pickup, count );
+        if( objective.consumed )
+        {
+          const auto remaining = value( quest, *objective.consumed );
+          if( remaining )
+            set( quest, *objective.consumed, remaining - 1 );
+        }
         for( const auto& other : m_steps )
         {
-          if( other.sequence == objective.sequence && !other.transit && value( quest, other.counter ) < other.required )
+          // Item prompts and other informational scenes never advance a counter.
+          if( other.sequence == objective.sequence && !other.transit && !other.wait &&
+              value( quest, other.counter ) < other.required )
+          {
+            if( objective.required == 1 )
+              notifyProgress( player, objective, count );
             return;
+          }
         }
       }
 

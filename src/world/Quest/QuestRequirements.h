@@ -11,6 +11,8 @@ namespace Excel
 
 namespace Sapphire::World::QuestRequirements
 {
+  constexpr uint32_t SylphManagement = 66049;
+  bool isJobUnlock( const Excel::Quest& quest );
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player );
   uint32_t storyLayerSet( Entity::Player& player, uint16_t territoryType );
 

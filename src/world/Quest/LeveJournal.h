@@ -17,6 +17,16 @@ namespace Sapphire::World
     uint16_t seed{};
     uint8_t clearClass{};
     uint8_t padding{};
+
+    // Keep active/failed states and difficulty in the original save format.
+    LeveEntry wire() const
+    {
+      auto entry = *this;
+      if( entry.sequence == Active )
+        entry.sequence = Accepted;
+      entry.flags = ( flags & 7u ) << 3;
+      return entry;
+    }
   };
   static_assert( sizeof( LeveEntry ) == 10 );
 

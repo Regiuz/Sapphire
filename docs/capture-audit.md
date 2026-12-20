@@ -78,6 +78,8 @@ The `df_guildhest_roulette.pcap` entry clip shows eight pairs of level 20 enemie
 
 ### Levequest journal
 
+The [Clearing Steer follow-up](capture-audit/clearing-steer.md) compares a 4.x retry, escort and successful warp with the 3.3 sheets, event scripts and Sapphire. It includes a [packet trace](capture-audit/clearing-steer.csv) for testing the single-slot journal update, director identity, four-argument opening notice, timer and return order. The original 3.3 samples below still lack a populated leve run.
+
 The 3.3 login captures include a 160-byte guildleve list (`0x1E4`), a 200-byte completion bitmap (`0x1E6`) and a 16-byte allowance packet (`0x15A`). The allowance packet starts with the UTC refresh boundary in seconds followed by the balance byte. New characters had zeros for both values. The server persists all three payloads per character and regenerates allowances at each half-day boundary.
 
 The sampled logins had no active levequests. Sapphire sends the full 16-slot list after changes. A client run with a populated journal is still needed to verify active entries, difficulty and refresh behavior.

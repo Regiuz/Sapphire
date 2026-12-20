@@ -76,6 +76,13 @@ namespace Sapphire::World::QuestRequirements
     return 0;
   }
 
+  bool isJobUnlock( const Excel::Quest& quest )
+  {
+    // The ten ARR introductions share this story gate and a second class.
+    return quest.ClassJob2 > 1 && quest.ClassLevel2 &&
+           std::find( std::begin( quest.PrevQuest ), std::end( quest.PrevQuest ), SylphManagement ) != std::end( quest.PrevQuest );
+  }
+
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player )
   {
     auto& exd = Common::Service< Data::ExdData >::ref();

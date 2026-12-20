@@ -1230,13 +1230,6 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutId( uint32_t layoutId, uint32_t h
   if( !pBNpc )
     return nullptr;
 
-  // Quest ambushes must carry the player's claim in the first spawn packet,
-  // even when the script delays aggro until after a scene.
-  if( triggerOwnerId && bnpcType == Common::BNpcType::Enemy )
-  {
-    if( auto player = getPlayer( triggerOwnerId ) )
-      pBNpc->setOwner( player );
-  }
   pushActor( pBNpc );
   return pBNpc;
 }
@@ -1255,6 +1248,13 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutIdNoPush( uint32_t layoutId, uint
 
   pBNpc->init();
   pBNpc->setTriggerOwnerId( triggerOwnerId );
+  // Assign the claim before pushActor can publish the spawn, including
+  // groups that position several enemies from one layout before pushing.
+  if( triggerOwnerId && bnpcType == Common::BNpcType::Enemy )
+  {
+    if( auto player = getPlayer( triggerOwnerId ) )
+      pBNpc->setOwner( player );
+  }
   return pBNpc;
 }
 

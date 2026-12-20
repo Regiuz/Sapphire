@@ -1,12 +1,12 @@
-#include "quest/QuestRoute.h"
+#include "quest/classquest/JobUnlockQuest.h"
 
 using namespace Sapphire;
 
 // Paladin's Pledge
-class JobPld300 : public ScriptAPI::QuestRoute
+class JobPld300 : public ScriptAPI::JobUnlockQuest
 {
 public:
-  JobPld300() : QuestRoute( 66591 )
+  JobPld300() : JobUnlockQuest( 66591 )
   {
     step( 0, Trigger::Talk, 1002277, { prompt( 0 ), dialogue( 1 ) } );
     step( 1, Trigger::Talk, 1006747, { dialogue( 2 ) } );
@@ -21,7 +21,7 @@ public:
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
     step( 4, Trigger::Talk, 1006747, { prompt( 10 ), dialogue( 11 ) } ).give( Counter::BH, 1 );
-    step( SeqFinish, Trigger::Talk, 1006747, { prompt( 14 ), rewards( 15 ) } );
+    step( SeqFinish, Trigger::Talk, 1006747, { prompt( 14 ), rewards( 15 ), jobStone( 16 ) } );
   }
 };
 

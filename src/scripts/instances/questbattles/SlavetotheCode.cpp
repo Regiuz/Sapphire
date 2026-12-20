@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class SlavetotheCode : public Sapphire::ScriptAPI::QuestBattleScript
+class SlavetotheCode : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1ST_BOSS_01 = 5039764;
@@ -51,11 +51,12 @@ private:
   static constexpr auto LCUT_BGM2 = 39;
 
 public:
-  SlavetotheCode() : Sapphire::ScriptAPI::QuestBattleScript( 92 )
+  SlavetotheCode() : TimelineQuestBattle( 92, "SlavetotheCode", { 581.0f, 39.0f, 316.0f }, 1, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 2807920, 5960093, 4, { -95.322441f, -25.054260f, 61.518002f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband", 2001223, 0, 4176142, 4, { 247.393997f, 1.848597f, 68.499847f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband_1", 2001223, 0, 4176146, 4, { 250.217896f, 3.351637f, 54.845421f }, 1.000000f, 0.000000f, 0); 

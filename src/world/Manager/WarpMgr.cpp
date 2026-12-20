@@ -2,6 +2,7 @@
 
 #include "TaskMgr.h"
 #include "WarpMgr.h"
+#include <Quest/BattleLeve.h>
 #include "TerritoryMgr.h"
 
 #include <WorldServer.h>
@@ -228,6 +229,8 @@ bool WarpMgr::finishWarp( Entity::Player& player )
     player.refreshEventConditions();
 
   Common::Service< WorldServer >::ref().playerEvents().warpFinished.publish( { player, warpType } );
+  if( warpType == Common::WARP_TYPE_NORMAL_POS )
+    BattleLeve::finishReturn( player );
   return true;
 }
 

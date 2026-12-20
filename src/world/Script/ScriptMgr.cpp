@@ -31,6 +31,7 @@
 #include "Quest/BattleLeve.h"
 #include "Quest/Quest.h"
 #include "Quest/QuestRequirements.h"
+#include "Manager/MapMgr.h"
 
 #include <datReader/DatCategories/bg/lgb.h>
 
@@ -200,6 +201,8 @@ void Sapphire::Scripting::ScriptMgr::onPlayerFirstEnterWorld( Entity::Player& pl
 
 bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t actorId, uint32_t eventId )
 {
+  if( eventId == World::BattleLeve::DirectorId )
+    return World::BattleLeve::onTalk( player, actorId );
   auto eventType = static_cast< uint16_t >( eventId >> 16 );
   auto& exdData = Common::Service< Data::ExdData >::ref();
   if( eventType == Event::EventHandler::EventHandlerType::Quest )
@@ -233,7 +236,17 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
     else
     {
       auto pQuest = exdData.getRow< Excel::Quest >( eventId );
-      if( !pQuest || ( pQuest->data().ClassJob2 > 1 && !World::QuestRequirements::meetsClassLevel( pQuest->data(), player ) ) )
+      if( !pQuest )
+        return false;
+      auto& row = pQuest->data();
+      // A talk packet can arrive with an old or missing map marker.
+      if( eventId == World::QuestRequirements::SylphManagement || World::QuestRequirements::isJobUnlock( row ) ||
+          ( row.ClassJobUnlock && ( row.ClassJob != 1 || row.ClassJobUnlockFlag == 4 ) ) )
+      {
+        if( !Common::Service< World::Manager::MapMgr >::ref().canAcceptQuest( player, eventId, row ) )
+          return false;
+      }
+      else if( row.ClassJob2 > 1 && !World::QuestRequirements::meetsClassLevel( row, player ) )
         return false;
 
       auto newQuest = World::Quest( questId, 0, 0 );
@@ -430,6 +443,9 @@ bool Sapphire::Scripting::ScriptMgr::onOutsideRange( Entity::Player& player, uin
 bool Sapphire::Scripting::ScriptMgr::onEmote( Entity::Player& player, uint64_t actorId, uint32_t eventId,
                                               uint8_t emoteId )
 {
+  if( eventId == World::BattleLeve::DirectorId )
+    return World::BattleLeve::onEmote( player, actorId, emoteId );
+
   const auto eventType = static_cast< uint16_t >( eventId >> 16 );
 
   auto& pEventMgr = Common::Service< World::Manager::EventMgr >::ref();

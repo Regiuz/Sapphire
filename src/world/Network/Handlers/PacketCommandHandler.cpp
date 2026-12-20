@@ -709,8 +709,11 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
         pZone->onInitDirector( player );
       break;
     }
-    case PacketCommand::SYNC_DIRECTOR: // Director init finish
+    case PacketCommand::SYNC_DIRECTOR:
     {
+      // Only DIRECTOR_INIT_RETURN unlocks staged leve spawns.
+      if( player.getDirectorId() == World::BattleLeve::DirectorId && !player.isDirectorInitialized() )
+        break;
       if( !World::BattleLeve::syncDirector( player ) )
         pZone->onDirectorSync( player );
       break;

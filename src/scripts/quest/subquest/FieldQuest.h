@@ -113,7 +113,7 @@ namespace Sapphire::ScriptAPI
       return true;
     }
 
-    void spawnEnemy( Entity::Player& player, uint32_t layoutId )
+    void spawnEnemy( Entity::Player& player, uint32_t layoutId, bool requiresItem = false )
     {
       auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
       if( !pZone )
@@ -123,6 +123,8 @@ namespace Sapphire::ScriptAPI
       if( !pEnemy )
       {
         pEnemy = pZone->createBNpcFromLayoutId( layoutId, 0, Common::BNpcType::Enemy, player.getId() );
+        if( pEnemy && requiresItem )
+          pEnemy->setInvincibilityType( Common::InvincibilityIgnoreDamage );
         Common::Service< World::Manager::QuestMgr >::ref().trackEnemy( getId(), pEnemy );
       }
       if( pEnemy && !pEnemy->hateListHasActor( player.getAsPlayer() ) )

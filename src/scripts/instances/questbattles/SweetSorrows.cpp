@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class SweetSorrows : public Sapphire::ScriptAPI::QuestBattleScript
+class SweetSorrows : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1TEAM_DOL_01 = 5047099;
@@ -47,11 +47,12 @@ private:
   static constexpr auto STATUS_PARM_HIDDEN_FOR_BNPC = 1197;
 
 public:
-  SweetSorrows() : Sapphire::ScriptAPI::QuestBattleScript( 94 )
+  SweetSorrows() : TimelineQuestBattle( 94, "SweetSorrows", { 538.0f, 15.0f, 398.0f }, 5, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 
