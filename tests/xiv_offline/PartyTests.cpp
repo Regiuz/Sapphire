@@ -7,6 +7,7 @@
 #include "Actor/CombatDamage.h"
 #include "Encounter/Encounter.h"
 #include "Territory/InstanceContent.h"
+#include "Territory/Dungeon.h"
 #include "Script/ScriptMgr.h"
 #include "Navi/NaviProvider.h"
 #include "Action/ActionResult.h"
@@ -139,7 +140,9 @@ namespace Sapphire::World
   public:
     using OfflineParty::refreshStats;
     static bool testAdventurerGear();
-    static bool testIfrit();
+    static bool testLightParty( uint32_t content );
+    static bool testTotoRak( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
+                             SimulationClock::Scope& clock );
     static bool run( const Common::Vector3& start );
   };
 }// namespace Sapphire::World
@@ -174,7 +177,130 @@ static bool loginAndCall( Entity::Player& owner, uint64_t tick )
   return owner.getPartyId() != 0;
 }
 
-bool OfflinePartyTest::testIfrit()
+// Exercise each arena at entry level. Only travel between rooms is skipped.
+// The owner attacks the boss throughout. The three companions handle adds.
+bool OfflinePartyTest::testTotoRak( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
+                                   SimulationClock::Scope& clock )
+{
+  auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+  auto& players = Common::Service< Manager::PlayerMgr >::ref();
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+  auto& actions = Common::Service< Manager::ActionMgr >::ref();
+  auto& events = Common::Service< Manager::EventMgr >::ref();
+  auto& dungeon = area.getDungeon();
+  auto use = [&]( const std::string& name ) {
+    auto object = area.getEObjByName( name );
+    if( !object || object->getPermissionInvisibility() )
+      return false;
+    owner->setPos( object->getPos(), false );
+    const auto id = area.getDirectorId();
+    events.eventStart( *owner, object->getId(), id, Event::EventHandler::Talk, 0, 0 );
+    area.onTalk( *owner, id, object->getId() );
+    events.checkEvent( *owner, id );
+    if( auto action = owner->getCurrentAction() )
+    {
+      action->execute();
+      owner->setCurrentAction( nullptr );
+    }
+    return object->getPermissionInvisibility() != 0;
+  };
+  struct Pull { const char* key; uint32_t layout; };
+  for( const auto& pull : { Pull{ "FirstCoeurl", 3642541 }, Pull{ "SecondCoeurl", 3642543 }, Pull{ "Graffias", 3446839 } } )
+  {
+    auto fight = area.getEncounter( pull.key );
+    auto boss = fight->getBNpc( pull.layout );
+    if( !boss )
+      return false;
+    owner->setPos( boss->getPos() + Common::Vector3{ -3, 0, 0 }, false );
+    fight->onEnterRange( owner );
+    bool tanked = false, poison = false, sealed = false, web = false;
+    std::set< uint32_t > killed;
+    std::map< uint32_t, Entity::BNpcPtr > adds;
+    unsigned elapsed = 0;
+    for( ; elapsed < 240000 && fight->getStatus() != Encounter::EncounterStatus::SUCCESS; elapsed += 100 )
+    {
+      clock.advance( 100 );
+      auto now = Common::Util::getTimeMs();
+      tasks.update( now );
+      if( auto nav = area.getNaviProvider() )
+        nav->update( 0.1f );
+      for( auto layout : { 3656529, 3862492, 3656506, 3877515 } )
+        if( auto add = fight->getBNpc( layout ) )
+          adds[ layout ] = add;
+      std::vector< Entity::BNpcPtr > mobs;
+      for( auto& [ id, mob ] : area.getBNpcs() )
+        if( mob->isAlive() && Common::Util::distance( mob->getPos(), owner->getPos() ) < 40.f )
+          mobs.push_back( mob );
+      for( auto& mob : mobs )
+      {
+        if( !owner->isInRangeSet( mob ) )
+        {
+          owner->addInRangeActor( mob );
+          mob->addInRangeActor( owner );
+        }
+        mob->update( now );
+      }
+      scripts.onInstanceUpdate( area, now );
+      dungeon.update( now );
+      if( fight->getStatus() == Encounter::EncounterStatus::SUCCESS )
+        break;
+      if( elapsed == 2000 )
+      {
+        boss->aggro( owner );
+        owner->setTargetId( boss->getId() );
+        owner->setStance( Common::Active );
+        owner->setAutoattack( true );
+      }
+      const auto here = owner->getPos();
+      const float distance = Common::Util::distance( here, boss->getPos() );
+      const auto reach = boss->getRadius() + 2.5f;
+      if( distance > reach )
+        owner->setPos( here + ( boss->getPos() - here ) * ( 0.6f / distance ), false );
+      owner->Chara::update( now );
+      players.onUpdate( *owner, now );
+      if( elapsed % 2500 == 2000 && distance <= reach && boss->isAlive() && owner->isAlive() )
+      {
+        owner->face( boss->getPos() );
+        actions.handleTargetedAction( *owner, 75, boss->getId(), 0 );
+      }
+      tanked |= elapsed >= 8000 && boss->hateListGetHighest() == tank;
+      poison |= tank->hasStatusEffect( 18 ) || owner->hasStatusEffect( 18 );
+      sealed |= fight->isLocked();
+      web |= area.getActiveBNpcByLayoutId( 3656521 ) != nullptr;
+      for( const auto& [ layout, enemy ] : adds )
+        if( !enemy->isAlive() )
+          killed.insert( layout );
+      if( !owner->isAlive() || fight->getBNpc( pull.layout ) != boss )
+        break;
+    }
+    const bool clear = fight->getStatus() == Encounter::EncounterStatus::SUCCESS;
+    Logger::info( "Toto-Rak {} {}ms clear={} tanked={} sealed={} poison={} web={} adds={}/{} boss HP={} owner={} tank={}",
+                  pull.key, elapsed, clear, tanked, sealed, poison, web, killed.size(), adds.size(), boss->getHp(),
+                  owner->getHp(), tank->getHp() );
+    if( !clear || !tanked || ( elapsed > 18000 && !sealed ) )
+      return false;
+    owner->setAutoattack( false );
+    owner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
+    if( pull.layout == 3642541 )
+    {
+      if( !poison || !use( "Magitekphotocell" ) || !use( "Magitekphotocell_1" ) ||
+          !use( "Magitekphotocell_2" ) || !use( "Magitekphotocell_3" ) || !use( "Magitekterminal" ) )
+        return false;
+    }
+    else if( pull.layout == 3642543 )
+    {
+      // Supply the corridor drops. Actual drop creation is tested by EncounterTests.
+      area.setVar( 1, 4 );
+      if( !poison || !killed.count( 3656529 ) || !use( "Magitekterminal_1" ) )
+        return false;
+    }
+    else if( !web || !killed.count( 3862492 ) || !killed.count( 3656506 ) || !killed.count( 3877515 ) )
+      return false;
+  }
+  return area.getState() == InstanceContentState::DutyFinished && !area.getEObjByName( "Exit" )->getPermissionInvisibility();
+}
+
+bool OfflinePartyTest::testLightParty( uint32_t content )
 {
   SimulationClock::Scope clock( Common::Util::getTimeMs() );
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
@@ -184,7 +310,7 @@ bool OfflinePartyTest::testIfrit()
   auto& actions = Common::Service< Manager::ActionMgr >::ref();
   InstanceContentPtr trial;
   for( const auto& [ id, row ] : Common::Service< Data::ExdData >::ref().getRows< Excel::ContentFinderCondition >() )
-    if( row->data().InstanceContentId == 20001 )
+    if( row->data().InstanceContentId == content )
     {
       if( auto zone = mgr.createInstanceContent( id ) )
         trial = zone->getAsInstanceContent();
@@ -192,9 +318,8 @@ bool OfflinePartyTest::testIfrit()
     }
   if( !trial )
     return false;
-  auto fight = trial->getControllerEncounter();
-  auto boss = fight->getBNpc( 4126276 );
-  auto helper = fight->getBNpc( 4126284 );
+  auto fight = content == 1 ? trial->getEncounter( "FirstCoeurl" ) : trial->getControllerEncounter();
+  auto boss = fight->getBNpc( content == 1 ? 3642541 : 4126276 );
   auto owner = Entity::make_Player();
   owner->setId( FIRST_COMPANION_ID - 2 );
   owner->m_characterId = 127;
@@ -203,7 +328,7 @@ bool OfflinePartyTest::testIfrit()
   owner->setLookAt( Common::CharaLook::Race, 1 );
   owner->setLookAt( Common::CharaLook::Tribe, 1 );
   owner->setClassJob( Common::ClassJob::Lancer );
-  owner->setLevel( 20 );
+  owner->setLevel( content == 1 ? 24 : 20 );
   owner->setTp( 1000 );
   owner->setIsLogin( false );
   owner->setConnected( true );
@@ -221,7 +346,7 @@ bool OfflinePartyTest::testIfrit()
   auto healer = find( FIRST_COMPANION_ID + 2 );
   if( !tank || !archer || !healer || !beginDuty( *owner, 7 ) || !trial->bindPlayer( owner->getId(), 4 ) )
   {
-    Logger::error( "Ifrit light party setup failed" );
+    Logger::error( "Light party setup failed for content {}", content );
     return false;
   }
   owner->setTerritoryId( trial->getGuId() );
@@ -229,6 +354,16 @@ bool OfflinePartyTest::testIfrit()
   owner->setPos( boss->getPos() + Common::Vector3{ -3, 0, 0 }, false );
   trial->pushActor( owner );
   trial->setState( InstanceContentState::DutyInProgress );
+  if( content == 1 )
+  {
+    const bool passed = testTotoRak( *trial, owner, tank, clock );
+    logout( *owner );
+    trial->removeActor( owner );
+    players.m_playerMapById.erase( owner->getId() );
+    mgr.removeTerritoryInstance( trial->getGuId() );
+    return passed;
+  }
+  auto helper = fight->getBNpc( 4126284 );
   fight->onEnterRange( owner );
   bool nail = false, hellfire = false, inside = false, outside = false, tanked = false;
   std::set< uint32_t > eruptions;
@@ -464,7 +599,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   for( unsigned seed = 200010; seed < 200015; ++seed )
   {
     Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testIfrit() )
+    if( !testLightParty( 20001 ) )
+      return false;
+  }
+  for( unsigned seed = 16901; seed <= 16903; ++seed )
+  {
+    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+    if( !testLightParty( 1 ) )
       return false;
   }
   if( !testAdventurerGear() )
@@ -812,7 +953,16 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       OfflineRoster::decide( tactics, 50, 0, true, false, false ) != OfflineRoster::Wait ||
       OfflineRoster::decide( team[ 1 ], 50, 100, true, true, true ) != OfflineRoster::Guard )
     return false;
-  rosters.at( 123 ).companions[ 6 ].cancelCast();
+  // Mounting interrupts an ongoing heal and blocks the next support decision.
+  pOwner->setMount( 1 );
+  update( *pOwner, 2100 );
+  for( const auto& companion : rosters.at( 123 ).companions )
+  {
+    const auto& rider = companion.pActor;
+    if( !rider || rider->getCurrentMount() != 1 || rider->getStatus() != Common::ActorStatus::Mounted ||
+        rider->hasAction() || rider->isAutoattackOn() )
+      return false;
+  }
   pOwner->setLevel( 1 );
   syncLevels( *pOwner );
   pOwner->m_hp = 100;
@@ -888,11 +1038,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
 
   // An unmapped area keeps the roster but must release the old crowd.
   pOwner->setTerritoryId( 0xffffffff );
-  update( *pOwner, 2100 );
+  update( *pOwner, 2200 );
   if( rosters.at( 123 ).pNavigation || rosters.at( 123 ).companions[ 0 ].visible )
     return false;
   pOwner->setTerritoryId( pZone->getGuId() );
-  update( *pOwner, 2200 );
+  update( *pOwner, 2300 );
   if( !rosters.at( 123 ).pNavigation || !rosters.at( 123 ).companions[ 0 ].visible )
     return false;
   {
@@ -907,8 +1057,9 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     if( !field.pNavigation->place( 0, slope, slope, floor ) || Common::Util::distance( floor, start ) <= 30.f )
       return false;
     member->Chara::setPos( floor, false );
-    update( *pOwner, 2300 );
+    update( *pOwner, 2400 );
     if( !field.companions[ 0 ].visible || field.companions[ 0 ].pActor != member ||
+        member->getCurrentMount() != 1 || member->getStatus() != Common::ActorStatus::Mounted ||
         !pOwner->hasSpawnedActor( member->getId() ) || pOwner->getSpawnIdForActorId( member->getId() ) != spawnId ||
         Common::Util::distance( member->getPos(), start ) > 7.f ||
         !field.pNavigation->sample( 0, floor ) || Common::Util::distance( floor, member->getPos() ) > 0.1f ||
@@ -951,10 +1102,27 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   for( int cycle = 0; cycle < 10; ++cycle )
   {
     handleCommand( *pOwner, "!vparty call all" );
-    update( *pOwner, 2400 + cycle * 300 );
+    update( *pOwner, 2500 + cycle * 300 );
     auto pParty = partyMgr.getParty( pOwner->getPartyId() );
     if( !pParty || pParty->PartyCount != 8 || !rosters.at( 123 ).companions[ 6 ].visible )
       return false;
+    if( cycle == 0 )
+    {
+      auto rider = find( FIRST_COMPANION_ID + 6 );
+      if( !rider )
+        return false;
+      PlayerSpawnPacket mountedSpawn( *rider, *pOwner );
+      if( mountedSpawn.data().Mount.Id != 1 ||
+          mountedSpawn.data().Mode != static_cast< uint8_t >( Common::ActorStatus::Mounted ) )
+        return false;
+      pOwner->setMount( 0 );
+      update( *pOwner, 2600 );
+      for( const auto& companion : rosters.at( 123 ).companions )
+        if( !companion.pActor || companion.pActor->getCurrentMount() ||
+            companion.pActor->getStatus() != Common::ActorStatus::Idle )
+          return false;
+      Logger::info( "Vparty chocobo summon, cast interruption, regroup, mounted spawn and dismount passed" );
+    }
     handleCommand( *pOwner, "!vparty dismiss all" );
     if( chatChannelMgr.isChannelValid( pParty->ChatChannel ) || pOwner->getPartyId() ||
         find( FIRST_COMPANION_ID + 6 ) )

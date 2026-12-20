@@ -5022,7 +5022,7 @@
   },
   "364": {
     "name": "Acid Mist",
-    "potency": 0,
+    "potency": 70,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -5034,7 +5034,18 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 18,
+          "duration": 12000,
+          "maxDuration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": [
+            { "modifier": "TickDamage", "value": 20 }
+          ]
+        }
+      ]
     }
   },
   "365": {
@@ -10356,7 +10367,7 @@
   },
   "730": {
     "name": "Pod Burst",
-    "potency": 0,
+    "potency": 75,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -10368,7 +10379,18 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 18,
+          "duration": 9000,
+          "maxDuration": 9000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": [
+            { "modifier": "TickDamage", "value": 18 }
+          ]
+        }
+      ]
     }
   },
   "731": {

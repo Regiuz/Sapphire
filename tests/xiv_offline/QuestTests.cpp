@@ -3749,6 +3749,159 @@ namespace Sapphire::World::Tests
       Logger::info( "First Contact padded dance, Komuxio trade, reward cancellation and retry passed" );
     }
 
+    // Little Solace through the Waking Sands. Test both sides of each solo
+    // battle here. The battle suite checks the victory transitions themselves.
+    {
+      constexpr uint32_t ko = 1146516, buscarron = 1146551, teteroon = 4250526;
+      auto emoteAt = [&]( uint32_t target, uint8_t emote, uint16_t scene ) {
+        const auto id = 0x10000 | quest.getId();
+        events.eventStart( *pPlayer, target, id, Event::EventHandler::Emote, 0, emote );
+        scripts.onEmote( *pPlayer, target, id, emote );
+        const auto event = pPlayer->getEvent( id );
+        if( !event || !event->acceptsReturn( scene ) )
+        {
+          events.checkEvent( *pPlayer, id );
+          return false;
+        }
+        events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+        return !pPlayer->getEventCount();
+      };
+      auto offerWithMovie = [&]( uint32_t id, uint32_t actor ) {
+        quest = World::Quest( static_cast< uint16_t >( id ), 0, 0 );
+        if( !interact( actor, 0, 1 ) || !pPlayer->getEvent( id ) || !pPlayer->getEvent( id )->acceptsReturn( 90 ) )
+          return false;
+        events.handleReturnEventScene( *pPlayer, id, 90, 0, 0, {} );
+        return quest.getSeq() == 1 && !pPlayer->getEventCount();
+      };
+      auto enter = [&]( uint16_t territory, uint16_t scene ) {
+        const auto id = 0x10000 | quest.getId();
+        pPlayer->setTerritoryTypeId( territory );
+        events.eventStart( *pPlayer, pPlayer->getId(), id, Event::EventHandler::EnterTerritory, 0, territory );
+        scripts.onEnterTerritory( *pPlayer, id, 0, 0 );
+        const auto event = pPlayer->getEvent( id );
+        if( !event || !event->acceptsReturn( scene ) )
+        {
+          events.checkEvent( *pPlayer, id );
+          return false;
+        }
+        events.handleReturnEventScene( *pPlayer, id, scene, 0, 0, {} );
+        return !pPlayer->getEventCount();
+      };
+
+      quest = World::Quest( 66253 - 65536, 0, 0 );
+      constexpr uint32_t sylphs[] = { 1332293, 3638263, 1146512, 1146521, 1146520, 1146523, 1146514, 2360718 };
+      if( !interact( 4250366, 0, 1 ) || !emoteAt( sylphs[ 0 ], 5, 3 ) || quest.getUI8AH() )
+        return failed( __LINE__ );
+      for( int i = 7; i >= 0; --i )
+      {
+        if( !emoteAt( sylphs[ i ], 11, 2 + i * 3 ) || emoteAt( sylphs[ i ], 11, 2 + i * 3 ) )
+          return failed( __LINE__ );
+      }
+      if( !finishTalk( 4250366, 25 ) )
+        return failed( __LINE__ );
+
+      quest = World::Quest( 66254 - 65536, 0, 0 );
+      if( !interact( 4250368, 0, 1 ) || !interact( 1146520, 1 ) || !interact( 4268626, 2, 0, 1 ) || quest.getUI8AL() )
+        return failed( __LINE__ );
+      kill( 7, 7, 5 );
+      kill( 179, 223, 5 );
+      for( uint8_t i = 0; i < 5; ++i )
+        if( !interact( 4268626 + i, 2 + i ) || interact( 4268626 + i, 2 + i ) )
+          return failed( __LINE__ );
+      if( quest.getSeq() != 2 || quest.getUI8CH() != 5 || quest.getUI8BL() )
+        return failed( __LINE__ );
+      kill( 7, 2157, 5 );
+      if( quest.getSeq() != 255 || quest.getUI8BH() != 5 || !trade( ko, 12 ) || !start( 66255, ko ) ||
+          !interact( 1146521, 2 ) || !interact( 2360718, 3 ) || !interact( 1146486, 4 ) ||
+          !interact( 2339532, 5 ) || !interact( ko, 6 ) )
+        return failed( __LINE__ );
+      scripts.onWithinRange( *pPlayer, 66255, 4289786, 0, 0, 0 );
+      for( auto layout : { 4278167, 4278153, 4278162, 4278151 } )
+        if( !interact( 4268643, 8 ) || quest.getSeq() != 3 || !defeat( *pEast, layout ) )
+          return failed( __LINE__ );
+      if( !interact( 4268643, 9 ) || quest.getUI8BH() != 1 || !trade( ko, 12 ) )
+        return failed( __LINE__ );
+
+      if( !start( 66256, 4249638 ) || !emoteAt( 4249638, 28, 3 ) || !emoteAt( 4249638, 44, 6 ) ||
+          !emoteAt( 4249638, 29, 9 ) || !start( 66257, 4249638 ) || !interact( 3721321, 3 ) )
+        return failed( __LINE__ );
+      for( auto layout : { 3721323, 3862554, 3862557, 3862558 } )
+        if( !defeat( *pEast, layout ) )
+          return failed( __LINE__ );
+      if( !finishTalk( 4249638, 7 ) || !start( 66258, 1332293 ) || !interact( 4268671, 5 ) ||
+          !defeat( *pEast, 4278251 ) || !interact( 4268670, 3 ) || !defeat( *pEast, 4278237 ) ||
+          quest.getSeq() != 1 || quest.getUI8AL() != 1 || !defeat( *pEast, 4278233 ) || !finishTalk( 1332293, 6 ) ||
+          !start( 66259, 1332293 ) || !interact( 4268683, 3 ) || !interact( 4268684, 5 ) ||
+          !interact( 4268685, 7 ) || quest.getUI8BH() != 3 || !trade( 1332293, 8 ) )
+        return failed( __LINE__ );
+
+      if( !offerWithMovie( 66260, ko ) || !interact( 3775547, 2 ) || !interact( ko, 3 ) ||
+          !interact( 3853930, 4 ) || quest.getSeq() != 3 )
+        return failed( __LINE__ );
+      quest.setSeq( 255 );
+      if( !finishTalk( ko, 11 ) || !start( 66261, ko ) || !interact( 1141151, 2 ) || !interact( 1317444, 3 ) )
+        return failed( __LINE__ );
+      moveTo( *pSouth );
+      if( !finishTalk( buscarron, 4 ) || !start( 66262, buscarron ) || !interact( 4268735, 2 ) ||
+          !interact( 4268738, 4 ) || !useItem( 2000580, 4268738, 5 ) || !interact( 4268740, 6 ) ||
+          !interact( 4268741, 7 ) || !interact( 3767183, 10 ) || !useItem( 2000581, 3767183, 11 ) ||
+          !finishTalk( buscarron, 13 ) )
+        return failed( __LINE__ );
+
+      if( !start( 66268, 1146560 ) )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 3; ++i )
+        if( !interact( objectId( 2001942 + i ), 2 + 2 * i ) ||
+            !useItem( 2000586, objectId( 2001942 + i ), 3 + 2 * i ) )
+          return failed( __LINE__ );
+      if( !finishTalk( 1146560, 8 ) || !start( 66269, buscarron ) || !interact( 4069594, 2 ) ||
+          !trade( 2073887, 3 ) || quest.getSeq() != 2 )
+        return failed( __LINE__ );
+      // The inventory-backed success case runs in testRegionalTurnIns.
+      quest.setSeq( 3 );
+      if( !interact( 4489524, 5 ) ||
+          !interact( 4147201, 6 ) || quest.getUI8BH() != 1 || !trade( teteroon, 8 ) )
+        return failed( __LINE__ );
+      quest = World::Quest( 66270 - 65536, 0, 0 );
+      if( !interact( teteroon, 0, 1 ) || !useItem( 2000588, 4268842, 2 ) )
+        return failed( __LINE__ );
+      kill( 28, 28, 5 );
+      if( quest.getSeq() != 255 || quest.getUI8BL() != 1 || quest.getUI8CH() != 5 || !trade( teteroon, 3 ) ||
+          !start( 66273, teteroon ) || !trade( buscarron, 2 ) || !start( 66274, buscarron ) )
+        return failed( __LINE__ );
+      for( uint8_t i = 0; i < 5; ++i )
+        if( !interact( objectId( 2001949 + i ), 3 + 2 * i ) )
+          return failed( __LINE__ );
+      if( !defeat( *pSouth, 4278551 ) || !defeat( *pSouth, 4278548 ) || quest.getSeq() != 1 ||
+          !defeat( *pSouth, 4278555 ) || !finishTalk( buscarron, 12 ) || !offerWithMovie( 66276, buscarron ) ||
+          !interact( 4250806, 2 ) || !interact( 4250809, 3 ) || !interact( 4250811, 12 ) ||
+          !defeat( *pSouth, 4293402 ) || !interact( 4250811, 23 ) || !interact( 4250812, 26 ) ||
+          !interact( 4250774, 29 ) || quest.getSeq() != 6 )
+        return failed( __LINE__ );
+      quest.setSeq( 255 );
+      if( !finishTalk( buscarron, 32 ) || !start( 66050, buscarron ) || !interact( 1506869, 2 ) ||
+          !interact( 1506869, 3 ) || enter( 153, 4 ) || quest.getSeq() != 2 )
+        return failed( __LINE__ );
+      quest.setSeq( 3 );
+      if( enter( 152, 4 ) || !enter( 153, 4 ) || !finishTalk( buscarron, 5 ) ||
+          !start( 66279, buscarron ) || !trade( 1146512, 2 ) )
+        return failed( __LINE__ );
+
+      moveTo( *pEast );
+      auto marker = exd.getRow< Excel::Level >( 4323294 );
+      if( !marker || !start( 66280, ko ) )
+        return failed( __LINE__ );
+      const auto pos = pPlayer->getPos();
+      const auto& location = marker->data();
+      pPlayer->setPos( { location.TransX, location.TransY, location.TransZ }, false );
+      if( !emoteAt( 0, 22, 3 ) || quest.getUI8BH() != 1 || !trade( 1141151, 7 ) ||
+          !start( 66282, 1141151 ) || !interact( 3985698, 2 ) || !enter( 212, 3 ) || !finishTalk( 4259223, 4 ) )
+        return failed( __LINE__ );
+      moveTo( *pEast );
+      pPlayer->setPos( pos, false );
+      Logger::info( "Sylph and Buscarron objectives, trades, ambushes and Toto-Rak return passed" );
+    }
+
     if( !start( 66248, 2339560 ) || !useItem( 2000572, objectId( 2000720 ), 3 ) ||
         useItem( 2000572, objectId( 2000720 ), 3 ) || !useItem( 2000572, objectId( 2000721 ), 5 ) ||
         !useItem( 2000572, objectId( 2000722 ), 7 ) || !finishTalk( 2339560, 8 ) || !start( 66252, 1146491 ) )

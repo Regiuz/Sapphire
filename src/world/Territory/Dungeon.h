@@ -96,6 +96,7 @@ namespace Sapphire::World
       std::map< uint32_t, uint64_t > nextStrike;
     } m_breach;
     void updateBattrap( uint64_t now );
+    void updateGraffias( uint64_t now );
     void updateRedbellies( uint64_t now );
     void updateGoblinBombs( const std::string& key, uint64_t now );
     void openGate( const std::string& name );
@@ -118,6 +119,10 @@ namespace Sapphire::World
     std::set< std::string > m_completed;
     std::optional< Common::Vector3 > m_partyDestination;
     Entity::AreaObjectPtr m_poisonPool;
+    Action::ActionPtr m_stickyWeb;
+    Action::ActionPtr m_deadlyThrust;
+    std::vector< Entity::BNpcPtr > m_bossPods;
+    uint32_t m_graffiasId{ 0 };
     uint64_t m_nextPool{ 0 };
     uint64_t m_nextChanterCast{ 0 };
     uint64_t m_nextBombVolley{ 0 };

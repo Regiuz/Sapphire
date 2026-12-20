@@ -2,6 +2,14 @@
 #include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Actor/Player.h>
+#include <Actor/BNpc.h>
+#include <Encounter/Encounter.h>
+#include <Manager/ActionMgr.h>
+#include <DatCategories/InstanceObject.h>
+#include <Network/Util/PacketUtil.h>
+#include <StatusEffect/StatusEffect.h>
+#include <Util/UtilMath.h>
 
 using namespace Sapphire;
 
@@ -76,8 +84,6 @@ public:
     pEObj = instance.addEObj( "unknown_14", 2000400, 3302275, 3649713, 4, { 175.723206f, -34.137970f, -140.074005f }, 0.930753f, 0.000240f, 0 ); 
     pEObj->addCollisionBox( { 175.723938, -31.066595, -140.060760 }, 0.000240, 5.119143, 5.119143, 0.930753 );
 
-    pEObj = instance.addEObj( "Magitekphotocell_4", 2000104, 0, 3656558, 4, { -130.358597f, -8.977930f, -71.240982f }, 0.991760f, 0.000048f, 0 ); 
-
     pEObj = instance.addEObj( "unknown_0", 2000404, 0, 3668230, 4, { 216.937500f, -35.568851f, -142.076797f }, 0.961304f, 0.000144f, 0 ); 
 
     pEObj = instance.addEObj( "unknown_15", 2000111, 0, 3684699, 4, { -221.057495f, -0.076355f, -113.847603f }, 0.991760f, 0.000048f, 0 ); 
@@ -89,14 +95,6 @@ public:
     pEObj = instance.addEObj( "unknown_18", 2000114, 0, 3684703, 4, { -55.111301f, -12.534730f, -140.141006f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "unknown_19", 2000115, 0, 3684704, 4, { 121.910698f, -23.325809f, -110.515297f }, 1.000000f, 0.000000f, 0 ); 
-
-    pEObj = instance.addEObj( "Magitekphotocell_5", 2000105, 0, 3842620, 4, { -130.724106f, -9.414856f, -68.131592f }, 0.991760f, 0.000048f, 0 ); 
-
-    pEObj = instance.addEObj( "Magitekphotocell_6", 2000106, 0, 3842621, 4, { -130.418900f, -9.567444f, -67.856873f }, 0.991760f, 0.000048f, 0 ); 
-
-    pEObj = instance.addEObj( "Magitekphotocell_7", 2000107, 0, 3842622, 4, { -130.101807f, -9.739193f, -67.526657f }, 0.991789f, 0.000048f, 0 ); 
-
-    pEObj = instance.addEObj( "Magitekphotocell_8", 2000107, 0, 3842623, 4, { -129.796707f, -9.914070f, -67.221481f }, 0.991789f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2000041, 3879345, 3873128, 4, { 191.261795f, -36.122822f, -143.910904f }, 1.267374f, -1.570451f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
@@ -145,12 +143,214 @@ public:
     pEObj = instance.addEObj( "sgpl_f1r1_bossplusfloor", 2001152, 4374098, 4374100, 4, { 197.405899f, -39.475101f, -147.966705f }, 0.991760f, 0.000048f, 0 ); 
     pEObj->addCollisionBox( { 197.405899, -39.475101, -147.966705 }, 0.000048, 0.991760, 0.991760, 0.991760 );
 
+    // The two field generators use baria_on/off (1/2), independently of
+    // the three temporary arena walls and the two ordinary hinged doors.
+    for( auto name : { "unknown_4", "unknown_5" } )
+      instance.getEObjByName( name )->setState( 1 );
+    for( auto name : { "Accusationchamberdoor", "Abacinationchamberdoor" } )
+    {
+      auto door = instance.getEObjByName( name );
+      door->setState( eDoorState::Closed );
+      door->setCollisionEnabled( true );
+    }
+    for( auto name : { "sgpl_f1r1_subboss1wall", "sgpl_f1r1_subboss2wall", "sgvf_w_lvd_b0118" } )
+    {
+      auto wall = instance.getEObjByName( name );
+      wall->setHidden( true );
+      wall->setCollisionEnabled( false );
+    }
+    for( const auto& web : Webs )
+    {
+      auto wall = instance.getEObjByName( web.wall );
+      wall->setState( 6 );
+      wall->setCollisionEnabled( false );
+      wall->setHidden( true );
+    }
+    instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/totorak/Maws" ),
+                                          instance.getAsInstanceContent() )->init();
     instance.getDungeon().load( "totorak" );
+  }
+
+  void onActorDeath( InstanceContent& instance, Entity::Chara& chara ) override
+  {
+    if( !chara.isBattleNpc() )
+      return;
+    auto layout = chara.getAsBNpc()->getLayoutId();
+    for( const auto& web : Webs )
+      if( layout == web.actor )
+      {
+        auto wall = instance.getEObjByName( web.wall );
+        wall->setState( 6 );
+        wall->setCollisionEnabled( false );
+        wall->setHidden( true );
+        return;
+      }
+
+    // Drop a distinct, collectible object at the defeated plant. The five
+    // clustered editor positions beyond the second field are placeholders.
+    struct Drop { uint32_t carrier, item, layout; const char* name; };
+    static constexpr Drop drops[] = {
+      { 3908842, 2000104, 3656558, "Magitekphotocell_4" },
+      { 3910755, 2000105, 3842620, "Magitekphotocell_5" },
+      { 3910801, 2000106, 3842621, "Magitekphotocell_6" },
+      { 3921258, 2000107, 3842622, "Magitekphotocell_7" },
+      { 1513285, 2000107, 3842623, "Magitekphotocell_8" }
+    };
+    for( const auto& drop : drops )
+      if( layout == drop.carrier && !instance.getEObjByName( drop.name ) && instance.getDirectorVar( Checkpoints ) < 2 )
+        instance.addEObj( drop.name, drop.item, 0, drop.layout, 4, chara.getPos(), 1.f, 0.f, 0 );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-    instance.getDungeon().interact( player, eobj );
+    const auto& name = eobj.getName();
+    const bool cell = name.find( "Magitekphotocell" ) == 0;
+    const bool terminal = name == "Magitekterminal" || name == "Magitekterminal_1";
+    const bool door = name == "Accusationchamberdoor" || name == "Abacinationchamberdoor";
+    if( !cell && !terminal && !door )
+    {
+      instance.getDungeon().interact( player, eobj );
+      return;
+    }
+
+    if( player.hasAction() || !canUse( instance, player, eobj ) )
+      return;
+    if( door )
+    {
+      eobj.setState( eDoorState::Open );
+      eobj.setCollisionEnabled( false );
+      eobj.setHidden( true );
+      return;
+    }
+    if( terminal && ( !instance.getDungeon().isCurrentObjective( name ) || instance.getDirectorVar( Cells ) < 4 ) )
+    {
+      Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage,
+        "Four magitek photocells are required to activate the terminal." );
+      return;
+    }
+    eventMgr().eventActionStart( player, eventId, 24,
+      [ area = instance.getAsInstanceContent(), name, cell ]( Entity::Player& user, uint32_t, uint64_t ) {
+        auto object = area->getEObjByName( name );
+        if( !object || !canUse( *area, user, *object ) )
+          return;
+        auto count = area->getDirectorVar( Cells );
+        if( cell )
+        {
+          if( area->getDirectorVar( Checkpoints ) >= 2 )
+            return;
+          object->setHidden( true );
+          area->setVar( Cells, count + 1 );
+          Network::Util::Packet::sendChat( user, Common::ChatType::SystemMessage,
+            "You obtain a magitek photocell. (" + std::to_string( count + 1 ) + "/4)" );
+          return;
+        }
+        if( count < 4 || !area->getDungeon().isCurrentObjective( name ) )
+          return;
+        const bool first = name == "Magitekterminal";
+        area->getEObjByName( first ? "unknown_4" : "unknown_5" )->setState( 2 );
+        area->setDirectorVar( Cells, first ? count - 4 : 0 );
+        area->getDungeon().interact( user, *object );
+        if( !first )
+        {
+          for( int i = 0; i <= 12; ++i )
+          {
+            auto cellName = i ? "Magitekphotocell_" + std::to_string( i ) : "Magitekphotocell";
+            if( auto extra = area->getEObjByName( cellName ); extra && !extra->getPermissionInvisibility() )
+              extra->setHidden( true );
+          }
+        }
+        Network::Util::Packet::sendChat( user, Common::ChatType::SystemMessage,
+          first ? "Level I magitek field deactivated." : "Level II magitek field deactivated." );
+      }, nullptr, 0 );
+  }
+
+  void onUpdate( InstanceContent& instance, uint64_t now ) override
+  {
+    if( instance.getState() != InstanceContentState::DutyInProgress )
+      return;
+    instance.getEncounter( "Maws" )->update( now );
+    updatePods( instance, now );
+    for( const auto& [ id, player ] : instance.getPlayers() )
+    {
+      if( !player->isAlive() || !player->isLoadingComplete() )
+        continue;
+      const auto pos = player->getPos();
+      for( const auto& web : Webs )
+      {
+        auto wall = instance.getEObjByName( web.wall );
+        if( instance.getCustomVar( web.actor ) || Common::Util::distance( pos, wall->getPos() ) > 3.5f )
+          continue;
+        auto enemy = instance.createBNpcFromLayoutIdNoPush( web.actor, 180, Common::Enemy );
+        if( !enemy )
+          continue;
+        instance.setCustomVar( web.actor, 1 );
+        enemy->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+        instance.pushActor( enemy );
+        wall->setHidden( false );
+        wall->setState( 5 );
+        wall->setCollisionEnabled( true );
+        enemy->aggro( player );
+      }
+      // The slime-filled descent runs from the second generator to the
+      // entrance of the arena. Short refreshes let Leaden expire on dry land.
+      if( pos.y < -10 && pos.y > -36 && pos.z < -66 && pos.x < 177 &&
+          !player->hasStatusEffect( 67 ) )
+      {
+        auto slow = StatusEffect::make_StatusEffect( 67, player, player, 2500, 1000 );
+        slow->setParam( 30 );
+        player->addStatusEffect( slow );
+      }
+    }
+  }
+
+private:
+  // Both tunnel pods and those placed by Sticky Web use the same burst.
+  // Track the fuse per entity, since several live pods can share a layout.
+  static void updatePods( InstanceContent& area, uint64_t now )
+  {
+    std::vector< Entity::BNpcPtr > exploding;
+    for( const auto& [ id, pod ] : area.getBNpcs() )
+    {
+      if( pod->getBNpcNameId() != 437 || !pod->isAlive() )
+        continue;
+      if( !pod->hasFlag( Entity::Immobile ) )
+        pod->setFlag( Entity::Immobile | Entity::NoRoam | Entity::AutoAttackDisabled );
+      if( const auto deadline = area.getCustomVar( id ) )
+      {
+        if( now >= deadline )
+          exploding.push_back( pod );
+        continue;
+      }
+      for( const auto& actor : pod->getActionTargets() )
+      {
+        if( !actor->isPlayer() || !actor->getAsPlayer()->isAlive() ||
+            Common::Util::distance( pod->getPos(), actor->getPos() ) > 3.f )
+          continue;
+        area.setCustomVar( id, now + 2500 );
+        break;
+      }
+    }
+    auto& actions = Common::Service< World::Manager::ActionMgr >::ref();
+    for( auto& pod : exploding )
+    {
+      actions.handleTargetedAction( *pod, 730, pod->getId(), 0 );
+      pod->takeDamage( pod->getHp(), false );
+    }
+  }
+
+  enum Objective : uint8_t { Checkpoints, Cells };
+  struct Web { uint32_t actor; const char* wall; };
+  static constexpr Web Webs[] = {
+    { 3911096, "unknown_6" }, { 3911098, "unknown_7" }, { 3911100, "unknown_11" },
+    { 3911103, "unknown_8" }, { 3911106, "unknown_12" }, { 3911107, "unknown_9" },
+    { 3911109, "unknown_13" }, { 3911110, "unknown_10" }, { 3911111, "unknown_14" }
+  };
+
+  static bool canUse( InstanceContent& area, Entity::Player& user, Entity::EventObject& object )
+  {
+    return area.getState() == InstanceContentState::DutyInProgress && area.isPlayerBound( user.getId() ) &&
+           user.isAlive() && user.getTerritoryId() == area.getGuId() && !object.getPermissionInvisibility() &&
+           Common::Util::distance( user.getPos(), object.getPos() ) <= 7.f;
   }
 };
 

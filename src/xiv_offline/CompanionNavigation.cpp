@@ -545,7 +545,7 @@ bool CompanionNavigation::sample( size_t slot, Position& position )
 
 bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus,
                                 float targetDistance, Position& position, int spacing, float targetRadius, bool tanking,
-                                Action::Facing facing, float rotation )
+                                Action::Facing facing, float rotation, bool mounted )
 {
   auto& agent = m_agents[ slot ];
   agent.spacing = spacing;
@@ -615,6 +615,10 @@ bool CompanionNavigation::step( size_t slot, uint64_t tickCount, const Position&
     pace = 6.7f + static_cast< float >( slot % 4 ) * 0.17f;
   else if( travel > ( combat ? tolerance : stop ) )
     pace = 4.8f;
+
+  // Keep the slow approach near the rider to avoid overshooting formation.
+  if( mounted && travel > stop + 2.f )
+    pace *= 1.5f;
 
   if( pace != agent.pace )
   {

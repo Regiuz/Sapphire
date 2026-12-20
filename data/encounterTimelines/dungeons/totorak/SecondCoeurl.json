@@ -1,6 +1,7 @@
 {
   "version": 31,
   "key": "SecondCoeurl",
+  "placeName": 522,
   "name": "SecondCoeurl",
   "arena": {
     "type": "cylinder",
@@ -17,9 +18,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 3642543,
-      "hp": 2650,
+      "hp": 3900,
       "flags": [
         "NoRoam"
       ],
@@ -52,25 +55,36 @@
         "activation": "timeline"
       },
       "layoutId": 3656529,
-      "hp": 440,
+      "hp": 510,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
       "priorityTarget": true
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgpl_f1r1_subboss2wall"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "actions": [
     {
       "nameId": 442,
-      "actionId": 448,
-      "cooldownMs": 8000,
-      "range": 8,
-      "fallbackPotency": 150,
+      "actionId": 364,
+      "initialDelayMs": 4500,
+      "cooldownMs": 10000,
+      "range": 6,
       "targetSelf": true
     }
   ],

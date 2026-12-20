@@ -99,13 +99,21 @@ The recruitment, Sylph, Laurentius, Little Ala Mhigo and boulder encounters use 
 
 | Duty | Content ID | Route | Progress |
 | --- | --- | --- | --- |
-| The Thousand Maws of Toto-Rak | 1 | totorak | Photocells, terminals, Warden's Whip, Graffias and its tail |
+| The Thousand Maws of Toto-Rak | 1 | totorak | Two fields, photocells, sticky webs, pods, Warden's Whip, Comesmites and Graffias's tail |
 | Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine, candles, handmaidens and sentry |
 | Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Tempest Biast, Hellbender, Queer Bubble and Aiatar |
 | The Navel | 20002 | navel | Landslide, Geocrush, heart deadline, Earthen Fury and gaol rescue |
 
 These are initial encounter routes. Boss health and action timing are estimates. Titan uses estimated 25 and 20 yalm server boundaries after Geocrush. The client floor animation, fall presentation and exact phase timings need verification. The heart and tail use the normal-mode BNpcParts references from 3.3 (246 to parts row 3 to base 1507, 259 to row 1 to base 266). They use separate targetable actors and do not animate as attached model parts. The gaol and bubble select a living non-primary target on the enmity list. With no eligible target the object spawns without trapping anyone. Tests force defeats, exercise objective order, reset encounters and check completion. A client run is still needed to check door collision, pacing, cutscenes and the full quest sequence.
 
+
+### Little Solace to Toto-Rak
+
+The quest tests follow Dance Dance Diplomacy and Forest Friend through Buscarron's Druthers, Teteroon, Laurentius, Into the Beast's Maw and the return to the Waking Sands in Back from the Wood. The nearby side quests remain optional. The quest battle tests cover the wins in Brotherly Love and Nouveau Riche separately. Never Forget uses the chicken egg from Druthers House Rules. Its successful exchange runs with the inventory tests.
+
+The [first terminal in the tank guide](https://www.youtube.com/watch?v=vk96OQZ9MU0&t=349s) shows a photocell still available after Coeurl dies. Each field takes four cells at activation. The [other run](https://www.youtube.com/watch?v=TO0Ov_JvBao&t=284s) shows the first field opening, and the [Graffias pull](https://www.youtube.com/watch?v=vk96OQZ9MU0&t=1084s) shows the pod ring and sealing warning. The [ARR guide](https://ffxivguild.com/ffxiv-arr-the-thousand-maws-of-toto-rak-dungeon-guide-a-realm-reborn/) describes the two Comesmites and the tail phase. The 3.3 sheets and layouts supply the actor identities, barrier states, action shapes and recasts. Carrier assignments, HP, damage, floor boundaries and trigger timings are estimates.
+
+The route test checks canceling an interaction, duplicate use, enemy drops, opening both fields, web collision, pod timing, wipe cleanup and treasure. The party test runs all three arenas at level 24 with three random seeds. It skips corridor travel and supplies the second set of cells. The Lancer focuses on the boss while the Gladiator, Archer and Conjurer handle secondary targets. For a client check, pick up the last cell after the first fight, watch the duty counter at each terminal, break a web from both sides and wipe during the tail phase. Check the shortcut and confirm that the South Shroud return scene plays only after victory.
 
 A side coffer can use `availableOnEntry` instead of an encounter key. It requires a valid territory layout, a nearby player and exactly one reward source. A `table` produces loot rolls. A `directItem` gives one item to the opener and leaves the coffer usable if inventory insertion fails. In Tam-Tara, layout 2350008 gives a potion directly. The three unopened side coffers use an estimated shared equipment pool from the [open area listing](https://www.ffxivinfo.com/dungeons/the-tam-tara-deepcroft).
 

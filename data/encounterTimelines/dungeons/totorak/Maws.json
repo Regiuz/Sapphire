@@ -1,0 +1,51 @@
+{
+  "version": 31,
+  "key": "Maws",
+  "name": "The Thousand Maws of Toto-Rak",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "combatProfiles": [
+    {"nameId": 117, "autoAttackId": null, "range": 20},
+    {"nameId": 154, "autoAttackId": null, "range": 20},
+    {"nameId": 437, "autoAttackId": null, "roamingHp": 90},
+    {"nameId": 439, "autoAttackId": null}
+  ],
+  "ambientActions": [
+    {"nameId": 117, "actionId": 968, "initialDelayMs": 0, "cooldownMs": 3400, "range": 25, "fallbackPotency": 175},
+    {"nameId": 154, "actionId": 344, "initialDelayMs": 0, "cooldownMs": 3200, "range": 20, "fallbackPotency": 105},
+    {"nameId": 154, "actionId": 345, "initialDelayMs": 4600, "cooldownMs": 10000, "range": 6, "targetSelf": true, "fallbackPotency": 130},
+    {"nameId": 155, "actionId": 606, "cooldownMs": 11000, "range": 6, "targetSelf": true, "fallbackPotency": 120},
+    {"nameId": 158, "actionId": 524, "cooldownMs": 9500, "range": 6, "targetSelf": true, "fallbackPotency": 125}
+  ],
+  "actors": [
+    {"id":1,"name":"CellMite1","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642507,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":2,"name":"CellMite2","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642508,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":3,"name":"CellMite3","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642509,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":4,"name":"WardensWhip4","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641660,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":5,"name":"WardensWhip5","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641683,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":6,"name":"WardensWhip6","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641690,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":7,"name":"WardensWhip7","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641691,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":8,"name":"WardensWhip8","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641692,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":9,"name":"WardensWhip9","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641701,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":10,"name":"WardensWhip10","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641702,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":11,"name":"WardensWhip11","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3641706,"hp":610,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":12,"name":"CellMite12","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642517,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":13,"name":"CellMite13","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642518,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":14,"name":"CellMite14","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642519,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":15,"name":"CellMite15","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":1513624,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":16,"name":"CellMite16","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":1513625,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":17,"name":"CellMite17","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":1513629,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":18,"name":"CellMite18","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":1513630,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":19,"name":"CellMite19","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":1513631,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":20,"name":"CellMite20","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642524,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":21,"name":"CellMite21","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642525,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":22,"name":"CellMite22","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3642527,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]},
+    {"id":23,"name":"CellMite23","type":"bnpc","binding":{"source":"definition","activation":"initial"},"layoutId":3908202,"hp":455,"flags":["NoRoam"],"completionRole":"supporting","triggers":[],"phases":[],"subactors":[]}
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

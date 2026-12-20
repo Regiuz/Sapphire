@@ -108,7 +108,7 @@ namespace Sapphire::World
     bool planEscape( size_t slot, const Position& position );
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
                Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false,
-               Action::Facing facing = Action::Facing::Any, float rotation = 0.f );
+               Action::Facing facing = Action::Facing::Any, float rotation = 0.f, bool mounted = false );
     bool hasLineOfSight( const Position& start, const Position& end ) const;
   };
 }// namespace Sapphire::World

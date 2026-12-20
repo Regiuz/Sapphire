@@ -1,17 +1,6 @@
 {
   "steps": [
     {
-      "objects": [
-        "Magitekphotocell_12",
-        "Magitekphotocell",
-        "Magitekphotocell_1",
-        "Magitekphotocell_2"
-      ],
-      "open": [
-        "Accusationchamberdoor"
-      ]
-    },
-    {
       "encounter": "FirstCoeurl"
     },
     {
@@ -23,14 +12,9 @@
         -112,
         -4,
         112
-      ]
-    },
-    {
-      "objects": [
-        "Magitekphotocell_3",
-        "Magitekphotocell_9",
-        "Magitekphotocell_11",
-        "Magitekphotocell_4"
+      ],
+      "open": [
+        "unknown_4"
       ]
     },
     {
@@ -47,7 +31,7 @@
         -48
       ],
       "open": [
-        "Abacinationchamberdoor"
+        "unknown_5"
       ]
     },
     {

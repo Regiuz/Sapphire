@@ -249,6 +249,8 @@ namespace Sapphire::World
         auto pEncounter = m_instance.getEncounter( key );
         updateObjectives( key, tickCount );
         pEncounter->update( tickCount );
+        if( m_instance.getInstanceContentId() == 1 && key == "Graffias" )
+          updateGraffias( tickCount );
         if( pEncounter->getStatus() != Encounter::EncounterStatus::SUCCESS )
           complete = false;
       }

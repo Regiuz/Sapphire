@@ -1,6 +1,7 @@
 {
   "version": 31,
   "key": "FirstCoeurl",
+  "placeName": 523,
   "name": "FirstCoeurl",
   "arena": {
     "type": "cylinder",
@@ -17,9 +18,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 3642541,
-      "hp": 2200,
+      "hp": 3400,
       "flags": [
         "NoRoam"
       ],
@@ -44,14 +47,25 @@
       "subactors": []
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgpl_f1r1_subboss1wall"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "actions": [
     {
       "nameId": 442,
-      "actionId": 448,
-      "cooldownMs": 9200,
-      "range": 8,
-      "fallbackPotency": 135,
+      "actionId": 364,
+      "initialDelayMs": 4500,
+      "cooldownMs": 12000,
+      "range": 6,
       "targetSelf": true
     }
   ],

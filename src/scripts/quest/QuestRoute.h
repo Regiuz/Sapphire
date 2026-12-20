@@ -77,6 +77,7 @@ namespace Sapphire::ScriptAPI
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
       bool requiresItem{ false };
+      bool countEachDefeat{ false };
       uint32_t guardRange{ 0 };
       uint8_t firstEnemyBit{ 0 };
       struct Delivery
@@ -135,6 +136,14 @@ namespace Sapphire::ScriptAPI
       {
         requiresItem = true;
         return *this;
+      }
+
+      // Some listeners count the enemies at a site, others count the site
+      // itself. In both cases the site bit is set only after the last kill.
+      Objective& countDefeats( Counter variable, uint8_t site )
+      {
+        countEachDefeat = true;
+        return count( variable, static_cast< uint8_t >( enemies.size() ), site );
       }
 
       Objective& deliver( std::initializer_list< Delivery > requirements, bool inspectOnly = false )
@@ -361,7 +370,11 @@ namespace Sapphire::ScriptAPI
         for( size_t i = 0; i < layouts.size(); ++i )
         {
           if( !defeated( quest, objective.firstEnemyBit + i ) )
+          {
+            if( objective.countEachDefeat )
+              set( quest, objective.counter, value( quest, objective.counter ) + 1 );
             return;
+          }
         }
         advance( quest, player, objective );
         return;

@@ -1590,6 +1590,32 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                                      "No navigation data here. Companions will wait until the next mapped area." );
   }
 
+  // Follow the completed summon, including when a member joins mid-ride.
+  // A new actor's first spawn already includes both Mount.Id and Mode.
+  constexpr uint8_t companyChocobo = 1;
+  const bool riding = state.travel == TravelMode::Follow && !state.inDuty && owner.isAlive() &&
+                      owner.getCurrentMount() == companyChocobo;
+  for( auto& companion : state.companions )
+  {
+    auto& member = companion.pActor;
+    if( !member )
+      continue;
+    const auto mount = riding && member->isAlive() ? companyChocobo : 0;
+    if( member->getCurrentMount() == mount )
+      continue;
+    if( mount )
+    {
+      companion.cancelCast();
+      member->setAutoattack( false );
+      member->setStatus( Common::ActorStatus::Mounted );
+    }
+    else if( member->getStatus() == Common::ActorStatus::Mounted )
+      member->setStatus( Common::ActorStatus::Idle );
+    member->m_mount = mount;
+    if( companion.visible )
+      Network::Util::Packet::sendMount( *member );
+  }
+
   if( !state.pNavigation )
     return;
 
@@ -1631,7 +1657,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     if( !pMob || !pMob->isAlive() || pMob->getTerritoryId() != owner.getTerritoryId() )
       continue;
     obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
-    if( !waiting && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
+    if( !waiting && !riding && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
       // StayAlive prevents a killing blow so a boss can retreat or change phase.
       // The party still needs to attack and hold enmity during that phase.
@@ -1659,7 +1685,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       for( const auto& subActor : pMob->getSubActors() )
         plan.considerCast( state, owner, *pMob, subActor.pAction );
     }
-    if( !waiting && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
+    if( !waiting && !riding && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
         pMob->getId() == owner.getTargetId() &&
         pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage &&
         pMob->hateListHasActor( owner.getAsChara() ) &&
@@ -1730,7 +1756,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const auto attackReach = std::min( 25.f, OfflineRoster::attackReach( member.job ) );
     // Virtual players share their owner's combat state while following. Support
     // gambits can run without an enemy target, including between pulls.
-    const bool fighting = !waiting && owner.isAlive() && owner.isInCombat() && pMember->isAlive();
+    const bool fighting = !waiting && !riding && owner.isAlive() && owner.isInCombat() && pMember->isAlive();
     if( fighting && !pMember->isInCombat() )
       pMember->setCondition( Common::PlayerCondition::InCombat );
     else if( !fighting && pMember->isInCombat() )
@@ -1801,22 +1827,23 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
           companion.raisePendingUntil = tickCount + 500;
       }
     }
-    const auto heal = selectHealTarget( state, owner, i );
+    const auto heal = riding ? HealingTarget{} : selectHealTarget( state, owner, i );
     const auto pEnemyCast = hasEnemy ? pEnemy->getCurrentAction() : nullptr;
     const OfflineRoster::CombatState combat{
       pMember->getMaxMp() ? static_cast< int >( pMember->getMp() * 100 / pMember->getMaxMp() ) : 100,
       pEnemyCast && !pEnemyCast->isInterrupted() && pEnemyCast->getCastTimeRest() > 0, engaged,
       pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::CanDispel ), hasEnemy && pEnemy == pObjective
     };
-    auto action = OfflineRoster::decide( member, getHpPercent( owner ), hasEnemy ? getHpPercent( *pEnemy ) : 100,
-                                         tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy, heal.hp, combat );
+    auto action = riding ? OfflineRoster::Wait :
+      OfflineRoster::decide( member, getHpPercent( owner ), hasEnemy ? getHpPercent( *pEnemy ) : 100,
+                             tickCount >= companion.nextGuard, pMember->isInCombat(), hasEnemy, heal.hp, combat );
     if( action == OfflineRoster::Heal || action == OfflineRoster::HealParty )
     {
       const auto pSpell = getExdData().getRow< Excel::Action >( getHealAction( job ) );
       if( !pSpell || pSpell->data().Level > pMember->getLevel() )
         action = hasEnemy ? OfflineRoster::Attack : OfflineRoster::Wait;
     }
-    auto pFallen = !evading && heal.hp >= 35 ? selectRaiseTarget( state, owner, i, tickCount ) : nullptr;
+    auto pFallen = !riding && !evading && heal.hp >= 35 ? selectRaiseTarget( state, owner, i, tickCount ) : nullptr;
     const auto cleanse = CompanionCombat::cleanseAction( job );
     Entity::PlayerPtr pCleanse;
     if( cleanse && !pFallen && !waiting && !evading && fighting && heal.hp >= 65 &&
@@ -1882,7 +1909,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     Common::Vector3 dest{};
     if( !state.pNavigation->step( i, tickCount, anchor, focus, operate ? 1.5f : range, dest, member.distance,
                                   trackEnemy ? pEnemy->getRadius() : 0.f, tanking, facing,
-                                  trackEnemy ? pEnemy->getRot() : 0.f ) )
+                                  trackEnemy ? pEnemy->getRot() : 0.f, riding ) )
     {
       if( companion.visible )
       {

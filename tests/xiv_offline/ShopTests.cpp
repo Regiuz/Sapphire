@@ -329,8 +329,19 @@ namespace Sapphire::World::Tests
              player->getEvent( id )->acceptsReturn( scene );
     };
 
-    // My First Saw must consume only the selected maple lumber, once.
     auto& quest = player->getQuestByIndex( 1 );
+    // Never Forget trades a real chicken egg while retaining the quest parcel.
+    quest = Quest( 66269 - 65536, 2, 0 );
+    quest.setUI8BH( 1 );
+    if( !player->addItem( 4772 ) || !talk( 66269, 2073887, 3 ) )
+      return false;
+    player->moveItem( Common::Bag0, 0, Common::HandIn, 0 );
+    events.handleReturnEventScene( *player, 66269, 3, 0, 1, { 1 } );
+    events.handleReturnEventScene( *player, 66269, 4, 0, 0, {} );
+    if( quest.getSeq() != 3 || quest.getUI8BH() != 1 || player->getItemAt( Common::HandIn, 0 ) )
+      return false;
+
+    // My First Saw must consume only the selected maple lumber, once.
     quest = Quest( static_cast< uint16_t >( 65741 ), 255, 0 );
     auto lumber = player->addItem( 5361 );
     if( !lumber || !talk( 65741, 1141132, 1 ) )

@@ -1035,11 +1035,11 @@ namespace Sapphire::World::Tests
       pPlayer->setPos( pObject->getPos(), false );
       auto& events = Common::Service< Manager::EventMgr >::ref();
       auto eventId = instance.getDirectorId();
-      if( name == "copperbell" )
+      if( name == "copperbell" || name == "totorak" )
       {
         const auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EObj >( pObject->getBaseId() );
         if( !row )
-          throw std::runtime_error( "Missing Copperbell interaction data" );
+          throw std::runtime_error( "Missing dungeon interaction data" );
         eventId = row->data().EventHandler;
         if( ( key == "Tinykey" && eventId != 0x000F0008 ) || ( key == "Sealedblastingdoor" && eventId != 0x000F000A ) )
           throw std::runtime_error( "Unexpected Copperbell key or door handler" );
@@ -1052,7 +1052,7 @@ namespace Sapphire::World::Tests
         if( name == "copperbell" && ( !pPlayer->getEvent( eventId ) || !pPlayer->getEvent( eventId )->isEventAction() ||
                                      pPlayer->getEvent( eventId )->getActorId() != pObject->getId() ) )
           throw std::runtime_error( "Copperbell cast lost its interaction target" );
-        if( ( name != "tamtara" && name != "copperbell" ) || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
+        if( ( name != "tamtara" && name != "copperbell" && name != "totorak" ) || cast->getId() != 24 || !cast->getCastTime() || pObject->getPermissionInvisibility() )
           throw std::runtime_error( "Invalid dungeon interaction" );
         if( cancel )
           cast->interrupt();
@@ -1074,6 +1074,21 @@ namespace Sapphire::World::Tests
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
     };
+    if( name == "totorak" )
+    {
+      if( !gateMatches( "unknown_4", true ) || !gateMatches( "unknown_5", true ) ||
+          !gateMatches( "sgpl_f1r1_subboss1wall", false ) || !gateMatches( "sgvf_w_lvd_b0118", false ) )
+        return failed( __LINE__ );
+      use( "Accusationchamberdoor" );
+      use( "Magitekphotocell_10", true );
+      if( instance.getDirectorVar( 1 ) || !gateMatches( "Accusationchamberdoor", false ) )
+        return failed( __LINE__ );
+      for( auto cell : { "Magitekphotocell_10", "Magitekphotocell_1", "Magitekphotocell", "Magitekphotocell" } )
+        use( cell );
+      use( "Magitekterminal" );
+      if( instance.getDirectorVar( 1 ) != 3 || !gateMatches( "unknown_4", true ) )
+        return failed( __LINE__ );
+    }
     if( name == "tamtara" )
     {
       if( instance.getEObjByName( "unknown_3" )->getRotUInt16() != 39808 ||
@@ -1231,6 +1246,38 @@ namespace Sapphire::World::Tests
           {
             Logger::error( "Unavailable dungeon objective {}", key );
             return failed( __LINE__ );
+          }
+          if( name == "totorak" )
+          {
+            if( key == "Magitekterminal" )
+            {
+              use( key );
+              if( !gateMatches( "unknown_4", true ) || instance.getDirectorVar( 1 ) != 3 )
+                return failed( __LINE__ );
+              use( "Magitekphotocell_3" );
+            }
+            else
+            {
+              if( !gateMatches( "unknown_4", false ) || instance.getDirectorVar( 1 ) )
+                return failed( __LINE__ );
+              instance.updateSpawnPoints();
+              for( const auto& [ layout, cell ] : std::map< uint32_t, std::string >{
+                { 3908842, "Magitekphotocell_4" }, { 3910755, "Magitekphotocell_5" }, { 3921258, "Magitekphotocell_7" } } )
+              {
+                auto plant = instance.getActiveBNpcByLayoutId( layout );
+                if( !plant || instance.getEObjByName( cell ) )
+                  return failed( __LINE__ );
+                plant->takeDamage( plant->getHp(), false );
+                auto drop = instance.getEObjByName( cell );
+                if( !drop || Common::Util::distance( drop->getPos(), plant->getPos() ) > 0.1f )
+                  return failed( __LINE__ );
+                use( cell );
+              }
+              use( "Magitekphotocell_9" );
+            }
+            use( key, true );
+            if( !dungeon.isCurrentObjective( key ) || instance.getDirectorVar( 1 ) != 4 )
+              return failed( __LINE__ );
           }
           if( name == "tamtara" && key == "Cultistorb" && instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() )
             return failed( __LINE__ );
@@ -1397,6 +1444,9 @@ namespace Sapphire::World::Tests
       for( const auto& key : keys )
       {
         Logger::info( "Testing dungeon step {}", key );
+        if( name == "totorak" && key == "Graffias" &&
+            ( instance.getDirectorVar( 1 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() ) )
+          return failed( __LINE__ );
         if( name == "tamtara" &&
             ( ( key == "RitualTwo" && !gateMatches( "sgvf_w_lvd_b0118", false ) ) ||
               ( key == "Rosary" && !gateMatches( "sgvf_w_lvd_b0118_1", false ) ) ||
@@ -1407,6 +1457,56 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( name == "totorak" && key == "Graffias" )
+        {
+          auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+          auto lastWeb = instance.getEObjByName( "unknown_14" );
+          pPlayer->setLoadingComplete( true );
+          pPlayer->setPos( lastWeb->getPos(), false );
+          instance.pushActor( pPlayer );
+          scripts.onInstanceUpdate( instance, now );
+          auto web = instance.getActiveBNpcByLayoutId( 3911111 );
+          if( !web || !gateMatches( "unknown_14", true ) || !pPlayer->hasStatusEffect( 67 ) )
+            return failed( __LINE__ );
+          web->takeDamage( web->getHp(), false );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          if( !gateMatches( "unknown_14", false ) || web->isAlive() )
+            return failed( __LINE__ );
+          auto pod = instance.getActiveBNpcByLayoutId( 3679648 );
+          if( !pod || !pod->isAlive() || !pod->hasFlag( Entity::Immobile ) )
+            return failed( __LINE__ );
+          pPlayer->setPos( pod->getPos(), false );
+          pod->addInRangeActor( pPlayer );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          scripts.onInstanceUpdate( instance, now += 2400 );
+          if( !pod->isAlive() )
+            return failed( __LINE__ );
+          scripts.onInstanceUpdate( instance, now += 100 );
+          if( pod->isAlive() )
+            return failed( __LINE__ );
+          pod->removeInRangeActor( *pPlayer );
+          pPlayer->removeSingleStatusEffectById( 67 );
+          auto boss = pFight->getBNpc( 3446839 );
+          pPlayer->setPos( boss->getPos(), false );
+          pFight->onEnterRange( pPlayer );
+          boss->aggro( pPlayer );
+          tick();
+          pFight->onLockout();
+          boss->setHp( boss->getMaxHp() / 2 );
+          tick();
+          tick();
+          if( !gateMatches( "sgvf_w_lvd_b0118", true ) || !pFight->getBNpc( 3877515 ) ||
+              !instance.getActiveBNpcByLayoutId( 3853665 ) || !pFight->getBNpc( 3656506 ) )
+            return failed( __LINE__ );
+          pFight->setStatus( EncounterStatus::FAIL );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::IDLE || pFight->getBNpc( 3446839 ) == boss ||
+              pFight->getBNpc( 3877515 ) || instance.getActiveBNpcByLayoutId( 3853665 ) ||
+              pFight->getBNpc( 3656506 ) || pFight->getBNpc( 3862492 ) || !gateMatches( "sgvf_w_lvd_b0118", false ) ||
+              !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
+            return failed( __LINE__ );
+          Logger::info( "Toto-Rak sticky web, Leaden, pod fuse, Graffias wipe cleanup and checkpoint passed" );
+        }
         if( key == "Briaxio" )
         {
           const auto checkDebuff = [ & ]( uint32_t layout, uint32_t action, uint32_t status ) {
@@ -1717,13 +1817,13 @@ namespace Sapphire::World::Tests
                 Common::Util::distance( deathPos, drop->getPos() ) > 0.01f )
               throw std::runtime_error( "Missing Kottos key at death position" );
           }
-          else if( name == "copperbell" )
+          else if( name == "copperbell" || name == "totorak" )
           {
             // Exercise the damage gate instead of bypassing immunity via setHp.
             for( int strike = 0; pNpc->isAlive() && strike < 200; ++strike )
               pNpc->takeDamage( 50, false );
             if( pNpc->isAlive() )
-              throw std::runtime_error( "Copperbell enemy ignored damage " + std::to_string( layout ) );
+              throw std::runtime_error( name + " enemy ignored damage " + std::to_string( layout ) );
           }
           else
             pNpc->setHp( 0 );
@@ -2351,7 +2451,7 @@ namespace Sapphire::World::Tests
         instance.getState() != InstanceContentState::DutyFinished ||
         ( !guildhest && ( ( contentId < 10000 && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return failed( __LINE__ );
-    if( name == "copperbell" )
+    if( name == "copperbell" || name == "totorak" )
       instance.removeActor( pPlayer );
     else
       instance.unbindPlayer( pPlayer->getId() );

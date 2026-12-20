@@ -2,6 +2,7 @@
 #include "InstanceContent.h"
 
 #include <Actor/BNpc.h>
+#include <Action/Action.h>
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
 #include <AI/Controller/Controller.h>
@@ -287,6 +288,99 @@ namespace Sapphire::World
       return true;
     }
     return false;
+  }
+
+  void Dungeon::updateGraffias( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Graffias" );
+    auto boss = fight->getBNpc( 3446839 );
+    const bool active = boss && boss->isAlive() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    auto tail = fight->getBNpc( 3877515 );
+    const bool exposed = active && tail && tail->isAlive();
+    if( m_poisonPool && ( !exposed || now >= m_nextPool || boss->getId() != m_graffiasId ) )
+    {
+      m_instance.removeActor( m_poisonPool );
+      m_poisonPool.reset();
+    }
+    if( !active || boss->getId() != m_graffiasId )
+    {
+      for( auto& pod : m_bossPods )
+        if( m_instance.getActiveBNpcByEntityId( pod->getId() ) == pod )
+          m_instance.removeActor( pod );
+      m_bossPods.clear();
+      m_stickyWeb.reset();
+      m_deadlyThrust.reset();
+      m_graffiasId = active ? boss->getId() : 0;
+      if( !active )
+        return;
+
+      // The room's perimeter pods are dormant until the pull, and return on a wipe.
+      for( auto layout : { 3853665, 3853667, 3853673, 3853675, 3853678, 3853684, 3853686,
+                           3853694, 3853697, 3853698, 3853699, 3853700, 3925378 } )
+      {
+        if( auto pod = m_instance.createBNpcFromLayoutIdNoPush( layout, 90, Common::Enemy ) )
+        {
+          pod->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+          m_instance.pushActor( pod );
+          m_bossPods.push_back( pod );
+        }
+      }
+    }
+
+    // Only completed casts produce a hazard. Retain the original Web target
+    // even if the tank has regained enmity by the time the cast resolves.
+    auto resolved = []( Action::ActionPtr& pending, const Entity::BNpcPtr& source, uint32_t id ) {
+      auto current = source->getCurrentAction();
+      auto last = pending;
+      pending = current && current->getId() == id ? current : nullptr;
+      return last && last != current && !last->isInterrupted() && !last->getCastTimeRest() ? last : nullptr;
+    };
+    if( auto web = resolved( m_stickyWeb, boss, 698 ) )
+    {
+      auto target = boss->lookupTargetById( web->getTargetId() );
+      auto pod = m_instance.createBNpcFromLayoutIdNoPush( 3656521, 90, Common::Enemy );
+      if( pod && target && target->isPlayer() )
+      {
+        pod->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+        pod->setPos( target->getPos(), false );
+        m_instance.pushActor( pod );
+        m_bossPods.push_back( pod );
+      }
+    }
+
+    if( !exposed )
+      m_deadlyThrust.reset();
+    else
+    {
+      if( Common::Util::distance( tail->getPos(), boss->getPos() ) > 1.f )
+        tail->setPos( boss->getPos() );
+      if( resolved( m_deadlyThrust, tail, 702 ) && !m_poisonPool )
+      {
+        m_poisonPool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), 703, 45, 196,
+                                                               6.f, tail, boss->getPos() );
+        m_instance.pushActor( m_poisonPool );
+        m_nextPool = now + 15000;
+      }
+    }
+    if( m_poisonPool )
+    {
+      std::set< Entity::GameObjectPtr > targets;
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+      {
+        targets.insert( player );
+        OfflineParty::addActionTargets( *player, targets, false, false );
+      }
+      for( const auto& target : targets )
+      {
+        auto player = target->getAsPlayer();
+        if( !player || !player->isAlive() || player->getTerritoryId() != m_instance.getGuId() ||
+            player->hasStatusEffect( 18 ) || !onPanel( player->getPos(), m_poisonPool->getPos(), 6.f ) )
+          continue;
+        auto poison = StatusEffect::make_StatusEffect( 18, boss, player, 6500, 3000 );
+        poison->registerTickEffect( Common::ParamModifier::TickDamage, m_poisonPool->getActionPotency() );
+        player->addStatusEffect( poison );
+      }
+    }
   }
 
   void Dungeon::updateBattrap( uint64_t now )

@@ -1,15 +1,16 @@
 {
   "version": 31,
   "key": "Graffias",
+  "placeName": 612,
   "name": "Graffias",
   "arena": {
     "type": "cylinder",
     "center": [
-      232,
+      222,
       -39,
       -144
     ],
-    "radius": 32,
+    "radius": 34,
     "height": 14
   },
   "completion": {
@@ -17,9 +18,11 @@
   },
   "linkParticipants": true,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
+    "entrances": [
+      "EntryWall"
+    ],
     "exits": []
   },
   "bgm": {},
@@ -34,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 3446839,
-      "hp": 4400,
+      "hp": 7900,
       "flags": [
         "NoRoam"
       ],
@@ -45,7 +48,7 @@
     },
     {
       "id": 2,
-      "name": "Comesmite2",
+      "name": "Comesmite1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -56,7 +59,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -71,30 +74,63 @@
         "activation": "timeline"
       },
       "layoutId": 3877515,
-      "hp": 550,
+      "hp": 775,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
       "priorityTarget": true,
       "baseId": 266,
       "nameId": 440
+    },
+    {
+      "id": 4,
+      "name": "Comesmite2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 3656506,
+      "hp": 470,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true,
+      "baseId": 260,
+      "nameId": 443
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {
+      "id": 20,
+      "name": "EntryWall",
+      "binding": {
+        "source": "instance",
+        "name": "sgvf_w_lvd_b0118"
+      },
+      "triggers": [],
+      "phases": []
+    }
+  ],
   "waves": [
     {
       "source": 3446839,
-      "hpMax": 60,
+      "hpMax": 65,
       "actors": [
-        3862492
+        3862492,
+        3656506
       ],
-      "protectors": []
+      "spawnAtSource": true
     },
     {
       "source": 3446839,
@@ -109,17 +145,36 @@
     {
       "nameId": 444,
       "actionId": 698,
-      "cooldownMs": 11500,
-      "range": 22,
-      "fallbackPotency": 120,
-      "targetSelf": false
+      "initialDelayMs": 5000,
+      "cooldownMs": 16000,
+      "range": 30,
+      "target": "randomPlayer",
+      "fallbackPotency": 55
     },
     {
       "nameId": 444,
-      "actionId": 448,
-      "cooldownMs": 8500,
-      "range": 9,
-      "fallbackPotency": 155,
+      "actionId": 701,
+      "initialDelayMs": 10500,
+      "cooldownMs": 30000,
+      "range": 15,
+      "targetSelf": true,
+      "fallbackPotency": 125
+    },
+    {
+      "nameId": 444,
+      "actionId": 697,
+      "initialDelayMs": 14500,
+      "cooldownMs": 20000,
+      "range": 6,
+      "targetSelf": true,
+      "fallbackPotency": 95
+    },
+    {
+      "nameId": 440,
+      "actionId": 702,
+      "initialDelayMs": 900,
+      "cooldownMs": 20000,
+      "range": 60,
       "targetSelf": true
     }
   ],
