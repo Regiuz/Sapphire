@@ -296,6 +296,18 @@ namespace Sapphire::ScriptAPI
       dispatch( quest, player, Trigger::UseItem, actorId );
     }
 
+    void onEventGroundItem( World::Quest& quest, Entity::Player& player, Common::Vector3 ) override
+    {
+      // The action resolved the placement against this sequence's item listeners.
+      // Use that same actor for both the scene and the objective, including retries.
+      auto event = player.getEvent( getId() );
+      if( !event || !event->getActorId() )
+        return;
+      const auto target = eventMgr().getActorBaseId( static_cast< uint32_t >( event->getActorId() ) );
+      if( target )
+        dispatch( quest, player, Trigger::UseItem, target );
+    }
+
     void onEmote( World::Quest& quest, uint64_t actorId, uint32_t emoteId, Entity::Player& player ) override
     {
       // Location emotes have no target actor. Check the client quest marker

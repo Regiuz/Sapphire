@@ -5,6 +5,9 @@
 #include <Exd/Structs.h>
 
 #include <Actor/Player.h>
+#include <Territory/InstanceObjectCache.h>
+#include <DatCategories/InstanceObjectParser.h>
+#include <Util/UtilMath.h>
 
 #include "Manager/EventMgr.h"
 #include "Manager/PlayerMgr.h"
@@ -53,10 +56,50 @@ EventItemAction::EventItemAction( Sapphire::Entity::CharaPtr source, uint32_t ev
   m_castType = castType;
 }
 
+// Ground requests carry only coordinates. Bind the scene to the closest active
+// item listener, using the same layout actor ID as a targeted item request.
+static uint64_t groundItemActor( Entity::Player& player, uint32_t eventId, Common::Vector3 pos )
+{
+  if( ( eventId >> 16 ) != Event::EventHandler::Quest )
+    return 0;
+  const auto index = player.getQuestIndex( static_cast< uint16_t >( eventId ) );
+  if( index < 0 )
+    return 0;
+  auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( eventId );
+  if( !row )
+    return 0;
+
+  const auto sequence = player.getQuestByIndex( index ).getSeq();
+  auto& objects = Common::Service< InstanceObjectCache >::ref();
+  uint64_t actor = 0;
+  // Match checkHitEobject's two-yalm effect and one-yalm quest object.
+  float nearest = 3.f;
+  for( const auto& listener : row->data().EventListener )
+  {
+    if( listener.Sequence != sequence || listener.Event != Event::EventHandler::Item )
+      continue;
+    auto object = objects.getEObjByBaseId( player.getTerritoryTypeId(), listener.Listener );
+    if( !object )
+      continue;
+    const auto& point = object->header.Transformation.Translation;
+    const auto distance = Common::Util::distance( pos, Common::Vector3{ point.x, point.y, point.z } );
+    if( distance < nearest )
+    {
+      nearest = distance;
+      actor = ( 1ULL << 32 ) | object->header.InstanceID;
+    }
+  }
+  return actor;
+}
+
 bool EventItemAction::init()
 {
+  if( !m_eventItemAction )
+    return false;
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto actionInfoPtr = exdData.getRow< Excel::Action >( m_eventItemAction->data().Action );
+  if( !actionInfoPtr )
+    return false;
 
   m_castTimeMs = static_cast< uint32_t >( m_eventItemAction->data().CastTime * 1000 );
   m_recastTimeMs = static_cast< uint32_t >( actionInfoPtr->data().RecastTime * 100 );
@@ -94,7 +137,8 @@ void EventItemAction::execute()
 
     case Common::CastType::Circle:
     {
-      eventMgr.eventStart( *pPlayer, m_targetId, m_eventItemAction->data().EventHandler, Event::EventHandler::ActionResult, 0, 0 );
+      const auto actor = groundItemActor( *pPlayer, m_eventItemAction->data().EventHandler, m_pos );
+      eventMgr.eventStart( *pPlayer, actor, m_eventItemAction->data().EventHandler, Event::EventHandler::ActionResult, 0, 0 );
       scriptMgr.onEventGroundItem( *pPlayer, m_eventItem, m_eventItemAction->data().EventHandler, m_pos );
       eventMgr.checkEvent( *pPlayer, m_eventItemAction->data().EventHandler );
       break;

@@ -8,6 +8,7 @@
 #include "Action/Action.h"
 #include "Action/ActionLut.h"
 #include "Action/CommonAction.h"
+#include "Manager/ActionMgr.h"
 #include "StatusEffect/StatusEffect.h"
 #include "Math/CalcStats.h"
 #include "Notifications/PlayerEvents.h"
@@ -3310,6 +3311,29 @@ namespace Sapphire::World::Tests
         events.checkEvent( *pPlayer, id );
       return played;
     };
+    auto placeItem = [ & ]( uint32_t item, Common::Vector3 pos, uint32_t layout = 0, uint16_t scene = 0,
+                            uint8_t error = 0 ) {
+      auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EventItem >( item );
+      if( !row || pPlayer->getEventCount() || pPlayer->getCurrentAction() )
+        return false;
+      const uint32_t id = 0x10000 | quest.getId();
+      auto& actions = Common::Service< Manager::ActionMgr >::ref();
+      actions.handlePlacedEventItemAction( *pPlayer, item, row, 1, pos );
+      if( auto action = pPlayer->getCurrentAction() )
+      {
+        action->execute();
+        pPlayer->setCurrentAction( nullptr );
+      }
+      auto event = pPlayer->getEvent( id );
+      if( layout )
+      {
+        if( !event || !event->hasPlayedScene() || event->getActorId() != ( ( 1ULL << 32 ) | layout ) )
+          return false;
+        events.handleReturnEventScene( *pPlayer, id, scene, error, 0, {} );
+      }
+      return !pPlayer->getEventCount() && !pPlayer->isOccupiedByEvent() &&
+             !pPlayer->hasCondition( Common::PlayerCondition::Casting );
+    };
     auto defeat = [ & ]( Sapphire::Territory& territory, uint32_t layout ) {
       auto pEnemy = territory.getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
       if( !pEnemy || !pEnemy->isAlive() )
@@ -3870,10 +3894,16 @@ namespace Sapphire::World::Tests
 
       if( !start( 66268, 1146560 ) )
         return failed( __LINE__ );
+      const Common::Vector3 cases[] = { { -287.321f, 24.9025f, -194.148f }, { -294.333f, 24.2689f, -207.631f },
+                                        { -294.176f, 25.022f, -194.072f } };
       for( uint8_t i = 0; i < 3; ++i )
-        if( !interact( objectId( 2001942 + i ), 2 + 2 * i ) ||
-            !useItem( 2000586, objectId( 2001942 + i ), 3 + 2 * i ) )
+      {
+        const auto layout = objectId( 2001942 + i );
+        if( !layout || !interact( layout, 2 + 2 * i ) ||
+            !placeItem( 2000586, cases[ i ], layout, 3 + 2 * i ) ||
+            !placeItem( 2000586, cases[ i ] ) || quest.getUI8CH() != 2 - i )
           return failed( __LINE__ );
+      }
       if( !finishTalk( 1146560, 8 ) || !start( 66269, buscarron ) || !interact( 4069594, 2 ) ||
           !trade( 2073887, 3 ) || quest.getSeq() != 2 )
         return failed( __LINE__ );
@@ -3953,8 +3983,11 @@ namespace Sapphire::World::Tests
           !trade( npc( 1006215 ), 10 ) || !interact( npc( 1006230 ), 13 ) || quest.getSeq() != 3 )
         return failed( __LINE__ );
       moveTo( *pNorth );
+      const Common::Vector3 hit{ -222.87529f, -66.36122f, 397.27835f };
       if( !start( 66323, npc( 1006241 ) ) || !interact( objectId( 2001983 ), 2 ) ||
-          !useItem( 2000616, objectId( 2001983 ), 3 ) || quest.getSeq() != 2 )
+          !placeItem( 2000616, { -232.f, -66.f, 397.f } ) || quest.getSeq() != 1 ||
+          !placeItem( 2000616, hit, 4273290, 3, Common::EVENT_SCENE_ERROR_BEFORE_PLAY ) || quest.getSeq() != 1 ||
+          !placeItem( 2000616, hit, 4273290, 3 ) || quest.getSeq() != 2 || !placeItem( 2000616, hit ) )
         return failed( __LINE__ );
       for( uint8_t i = 0; i < 5; ++i )
         if( !interact( objectId( 2001984 + i ), 4 + 2 * i ) )

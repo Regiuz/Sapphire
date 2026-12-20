@@ -118,7 +118,8 @@ void Sapphire::Network::GameConnection::selectGroundActionRequest( const Packets
 
       Common::Vector3 targetPos = { pos.x, pos.y, pos.z };
       auto action = exdData.getRow< Excel::EventItem >( actionId );
-      assert( action );
+      if( !action )
+        return;
       actionMgr.handlePlacedEventItemAction( player, actionId, action, requestId, targetPos );
       break;
     }

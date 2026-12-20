@@ -96,7 +96,8 @@ void ActionMgr::handleEventItemAction( Sapphire::Entity::Player& player, uint32_
                                        uint32_t sequence, uint64_t targetId )
 {
   auto action = Action::make_EventItemAction( player.getAsChara(), itemId, itemActionData, sequence, targetId );
-  action->init();
+  if( !action->init() )
+    return;
 
   if( itemActionData->data().CastTime )
   {
