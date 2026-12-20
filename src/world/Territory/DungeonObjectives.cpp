@@ -27,6 +27,10 @@ namespace Sapphire::World
     constexpr std::array< const char*, 6 > BlueFlames{
       "Blueflame", "Blueflame_1", "Blueflame_2", "HoundFire0", "HoundFire1", "HoundFire2"
     };
+    // Haukke's tiny keys are spendable. The next director byte holds
+    // permanent objective bits, independent of doors and shortcut checkpoints.
+    enum ManorVar : uint8_t { TinyKeys = 0, ManorObjectives = 1 };
+    enum ManorObjective : uint8_t { GreenKey = 1, YellowKey = 2, BloodyParchment = 4, Amandine = 8 };
     constexpr std::array< const char*, 4 > Lamps{ "Voidlamp", "Voidlamp_1", "Voidlamp_2", "Voidlamp_3" };
 
     void setLamp( Entity::EventObject& lamp, bool lit )
@@ -97,8 +101,8 @@ namespace Sapphire::World
     {
       for( auto name : Lamps )
         setLamp( *m_instance.getEObjByName( name ), false );
-      for( int i = 1; i <= 6; ++i )
-        m_instance.getEObjByName( "Tinykey_" + std::to_string( i ) )->setHidden( false );
+      for( int i = 0; i <= 6; ++i )
+        m_instance.getEObjByName( i ? "Tinykey_" + std::to_string( i ) : "Tinykey" )->setHidden( false );
       // Layout 3633144 has no interaction handler in the 3.3 EObj sheet.
       for( int i = 0; i <= 7; ++i )
       {
@@ -346,29 +350,40 @@ namespace Sapphire::World
         extinguishLamp( player, object );
         return true;
       }
+      const auto keys = m_instance.getDirectorVar( TinyKeys );
       if( name.find( "Tinykey" ) == 0 )
       {
         if( !m_completed.insert( name ).second )
           return true;
         object.setHidden( true );
-        m_instance.setVar( 1, ++m_keys );
+        m_instance.setVar( TinyKeys, keys + 1 );
         Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You obtain a tiny key." );
-        return !isCurrentObjective( name );
+        return true;
       }
       if( name.find( "Lockeddoor" ) == 0 )
       {
-        if( !m_keys )
+        if( !keys )
           Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You need a tiny key to unlock this door." );
         else if( !m_completed.count( name ) )
         {
-          m_instance.setVar( 1, --m_keys );
+          m_instance.setVar( TinyKeys, keys - 1 );
           openGate( name );
         }
         return true;
       }
-      if( name == "Sealedbarrier" && isCurrentObjective( name ) )
-        object.setAnimation( 3 );
-      if( !isCurrentObjective( name ) )
+      if( isCurrentObjective( name ) )
+      {
+        const auto flags = m_instance.getDirectorVar( ManorObjectives );
+        if( name == "Greenkey" )
+          m_instance.setVar( ManorObjectives, flags | GreenKey );
+        else if( name == "Yellowkey" )
+          m_instance.setVar( ManorObjectives, flags | YellowKey );
+        else if( name == "Bloodyparchment" )
+          m_instance.setVar( ManorObjectives, flags | BloodyParchment );
+        else if( name == "Sealedbarrier" )
+          object.setAnimation( 3 );
+      }
+      else
       {
         const char* hint = name == "IvyDoor" ? "You need the green key." :
                            name == "CarnationDoor" ? "You need the yellow key." :
@@ -463,6 +478,8 @@ namespace Sapphire::World
   void Dungeon::updateAmandine( uint64_t now )
   {
     auto fight = m_instance.getEncounter( "Amandine" );
+    if( fight->getStatus() == Encounter::EncounterStatus::SUCCESS )
+      m_instance.setVar( ManorObjectives, m_instance.getDirectorVar( ManorObjectives ) | Amandine );
     auto boss = fight->getBNpc( 3632938 );
     if( !boss || !boss->isAlive() || fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
     {

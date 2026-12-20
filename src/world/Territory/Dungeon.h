@@ -106,7 +106,6 @@ namespace Sapphire::World
     void updateGraffias( uint64_t now );
     void updateAmandine( uint64_t now );
     void updateAiatar( uint64_t now );
-    uint8_t m_keys{ 0 };
     uint8_t m_lampPhase{ 0 };
     uint64_t m_lampPulse{ 0 };
     Action::ActionPtr m_vomit;

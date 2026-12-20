@@ -1136,8 +1136,8 @@ namespace Sapphire::World::Tests
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
     };
-    auto totoProgress = [ & ]( uint8_t cells, uint8_t objectives ) {
-      return instance.getDirectorVar( 0 ) == cells && instance.getDirectorVar( 1 ) == objectives;
+    auto counterAndFlags = [ & ]( uint8_t count, uint8_t objectives ) {
+      return instance.getDirectorVar( 0 ) == count && instance.getDirectorVar( 1 ) == objectives;
     };
     if( name == "totorak" )
     {
@@ -1146,18 +1146,18 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       use( "Accusationchamberdoor" );
       use( "Magitekphotocell_10", true );
-      if( !totoProgress( 0, 0 ) || !gateMatches( "Accusationchamberdoor", false ) )
+      if( !counterAndFlags( 0, 0 ) || !gateMatches( "Accusationchamberdoor", false ) )
         return failed( __LINE__ );
       uint8_t cells = 0;
       for( auto cell : { "Magitekphotocell_10", "Magitekphotocell_1", "Magitekphotocell" } )
       {
         use( cell );
-        if( !totoProgress( ++cells, 0 ) )
+        if( !counterAndFlags( ++cells, 0 ) )
           return failed( __LINE__ );
       }
       use( "Magitekphotocell" );
       use( "Magitekterminal" );
-      if( !totoProgress( 3, 0 ) || !gateMatches( "unknown_4", true ) )
+      if( !counterAndFlags( 3, 0 ) || !gateMatches( "unknown_4", true ) )
         return failed( __LINE__ );
     }
     if( name == "tamtara" )
@@ -1263,6 +1263,7 @@ namespace Sapphire::World::Tests
       } ), rewards.end() );
     }
     unsigned firesand = 0;
+    uint8_t manorFlags = 0;
     for( const auto& step : route.at( "steps" ) )
     {
       if( contentId == 9 && step.contains( "skipIf" ) )
@@ -1289,7 +1290,7 @@ namespace Sapphire::World::Tests
             if( !instance.getEObjByName( key ) )
               return failed( __LINE__ );
             use( key, true );
-            if( !dungeon.isCurrentObjective( key ) )
+            if( !dungeon.isCurrentObjective( key ) || !counterAndFlags( 1, manorFlags ) )
               return failed( __LINE__ );
           }
           if( name == "copperbell" && key == "Firesand" )
@@ -1331,13 +1332,13 @@ namespace Sapphire::World::Tests
             if( key == "Magitekterminal" )
             {
               use( key );
-              if( !gateMatches( "unknown_4", true ) || !totoProgress( 3, 0 ) )
+              if( !gateMatches( "unknown_4", true ) || !counterAndFlags( 3, 0 ) )
                 return failed( __LINE__ );
               use( "Magitekphotocell_3" );
             }
             else
             {
-              if( !gateMatches( "unknown_4", false ) || !totoProgress( 0, 1 ) )
+              if( !gateMatches( "unknown_4", false ) || !counterAndFlags( 0, 1 ) )
                 return failed( __LINE__ );
               instance.updateSpawnPoints();
               uint8_t cells = 0;
@@ -1352,13 +1353,13 @@ namespace Sapphire::World::Tests
                 if( !drop || Common::Util::distance( drop->getPos(), plant->getPos() ) > 0.1f )
                   return failed( __LINE__ );
                 use( cell );
-                if( !totoProgress( ++cells, 1 ) )
+                if( !counterAndFlags( ++cells, 1 ) )
                   return failed( __LINE__ );
               }
               use( "Magitekphotocell_9" );
             }
             use( key, true );
-            if( !dungeon.isCurrentObjective( key ) || !totoProgress( 4, key == "Magitekterminal" ? 0 : 1 ) )
+            if( !dungeon.isCurrentObjective( key ) || !counterAndFlags( 4, key == "Magitekterminal" ? 0 : 1 ) )
               return failed( __LINE__ );
           }
           if( name == "tamtara" && key == "Cultistorb" && instance.getEObjByName( "Shortcut" )->getPermissionInvisibility() )
@@ -1385,6 +1386,26 @@ namespace Sapphire::World::Tests
               return failed( __LINE__ );
           }
           use( key );
+          if( name == "haukke" )
+          {
+            if( key == "Greenkey" )
+              manorFlags = 1;
+            else if( key == "Yellowkey" )
+              manorFlags = 3;
+            else if( key == "Bloodyparchment" )
+              manorFlags = 7;
+            if( !counterAndFlags( 1, manorFlags ) )
+              return failed( __LINE__ );
+            if( key == "IvyDoor" )
+            {
+              use( "Tinykey_3" );
+              if( !counterAndFlags( 2, 1 ) )
+                return failed( __LINE__ );
+              use( "Lockeddoor_4" );
+              if( !counterAndFlags( 1, 1 ) || !gateMatches( "Lockeddoor_4", false ) )
+                return failed( __LINE__ );
+            }
+          }
           if( name == "copperbell" && key.find( "Firesand" ) == 0 )
           {
             ++firesand;
@@ -1530,10 +1551,10 @@ namespace Sapphire::World::Tests
         Logger::info( "Testing dungeon step {}", key );
         if( name == "totorak" && key == "Graffias" )
         {
-          if( !totoProgress( 0, 3 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
+          if( !counterAndFlags( 0, 3 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
             return failed( __LINE__ );
           use( "Abacinationchamberdoor" );
-          if( !totoProgress( 0, 7 ) || !gateMatches( "Abacinationchamberdoor", false ) )
+          if( !counterAndFlags( 0, 7 ) || !gateMatches( "Abacinationchamberdoor", false ) )
             return failed( __LINE__ );
         }
         if( name == "tamtara" &&
@@ -1548,13 +1569,28 @@ namespace Sapphire::World::Tests
           return failed( __LINE__ );
         if( name == "haukke" && key == "Claviger" )
         {
+          // Use the second pickup first. Keep one spare through the route to
+          // detect checkpoints, wipes or completion overwriting the counter.
           use( "Lockeddoor" );
-          use( "Lockeddoor_1" );
-          if( !gateMatches( "Lockeddoor", false ) || !gateMatches( "Lockeddoor_1", true ) || instance.getDirectorVar( 1 ) )
+          use( "Tinykey_1", true );
+          if( !gateMatches( "Lockeddoor", true ) || !counterAndFlags( 0, 0 ) )
             return failed( __LINE__ );
           use( "Tinykey_1" );
+          use( "Tinykey_1" );
+          use( "Lockeddoor", true );
+          if( !gateMatches( "Lockeddoor", true ) || !counterAndFlags( 1, 0 ) )
+            return failed( __LINE__ );
+          use( "Lockeddoor" );
           use( "Lockeddoor_1" );
-          if( !gateMatches( "Lockeddoor_1", false ) || instance.getDirectorVar( 1 ) )
+          if( !gateMatches( "Lockeddoor", false ) || !gateMatches( "Lockeddoor_1", true ) || !counterAndFlags( 0, 0 ) )
+            return failed( __LINE__ );
+          use( "Tinykey" );
+          use( "Tinykey_2" );
+          if( !counterAndFlags( 2, 0 ) )
+            return failed( __LINE__ );
+          use( "Lockeddoor_1" );
+          use( "Lockeddoor_1" );
+          if( !gateMatches( "Lockeddoor_1", false ) || !counterAndFlags( 1, 0 ) )
             return failed( __LINE__ );
         }
         if( name == "haukke" && key == "Amandine" )
@@ -1584,7 +1620,7 @@ namespace Sapphire::World::Tests
           pFight->setStatus( EncounterStatus::FAIL );
           tick();
           if( dungeon.nearestLamp( pPlayer->getPos() ) || pFight->getStatus() != EncounterStatus::IDLE ||
-              !gateMatches( "LilyDoor", false ) )
+              !gateMatches( "LilyDoor", false ) || !counterAndFlags( 1, 7 ) )
             return failed( __LINE__ );
           Logger::info( "Haukke keys, parchment, lamp cancellation, relighting and wipe passed" );
         }
@@ -1703,7 +1739,7 @@ namespace Sapphire::World::Tests
           if( pFight->getStatus() != EncounterStatus::IDLE || pFight->getBNpc( 3446839 ) == boss ||
               pFight->getBNpc( 3877515 ) || instance.getActiveBNpcByLayoutId( 3853665 ) ||
               pFight->getBNpc( 3656506 ) || pFight->getBNpc( 3862492 ) || !gateMatches( "sgvf_w_lvd_b0118", false ) ||
-              !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() || !totoProgress( 0, 7 ) )
+              !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() || !counterAndFlags( 0, 7 ) )
             return failed( __LINE__ );
           Logger::info( "Toto-Rak sticky web, Leaden, pod fuse, Graffias wipe cleanup and checkpoint passed" );
         }
@@ -2736,7 +2772,9 @@ namespace Sapphire::World::Tests
         instance.getState() != InstanceContentState::DutyFinished ||
         ( !guildhest && ( ( contentId < 10000 && !dungeon.getCheckpoint() ) || instance.getEObjByName( "Exit" )->getPermissionInvisibility() ) ) )
       return failed( __LINE__ );
-    if( name == "totorak" && !totoProgress( 0, 15 ) )
+    if( name == "totorak" && !counterAndFlags( 0, 15 ) )
+      return failed( __LINE__ );
+    if( name == "haukke" && !counterAndFlags( 1, 15 ) )
       return failed( __LINE__ );
     if( name == "copperbell" || name == "totorak" || ( contentId == 9 && !solveScales ) )
       instance.removeActor( pPlayer );
