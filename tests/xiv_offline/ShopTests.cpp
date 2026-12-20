@@ -311,6 +311,63 @@ namespace Sapphire::World::Tests
     return player.isQuestCompleted( 67099 ) && !player.getEventCount();
   }
 
+  static bool testRegionalTurnIns( Sapphire::Territory& zone )
+  {
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000001 );
+    player->setTerritoryId( zone.getGuId() );
+    player->setTerritoryTypeId( zone.getTerritoryTypeId() );
+    player->initInventory();
+    player->setClassJob( Common::ClassJob::Carpenter );
+    player->setLevel( 1 );
+    auto talk = [&]( uint32_t id, uint32_t layout, uint16_t scene ) {
+      const auto target = 0x100000000ull + layout;
+      events.eventStart( *player, target, id, Event::EventHandler::Talk, 0, 0 );
+      return scripts.onTalk( *player, target, id ) && player->getEvent( id ) &&
+             player->getEvent( id )->acceptsReturn( scene );
+    };
+
+    // My First Saw must consume only the selected maple lumber, once.
+    auto& quest = player->getQuestByIndex( 1 );
+    quest = Quest( static_cast< uint16_t >( 65741 ), 255, 0 );
+    auto lumber = player->addItem( 5361 );
+    if( !lumber || !talk( 65741, 1141132, 1 ) )
+      return false;
+    player->moveItem( Common::Bag0, 0, Common::HandIn, 0 );
+    events.handleReturnEventScene( *player, 65741, 1, 0, 1, { 0 } );
+    if( player->getItemAt( Common::HandIn, 0 ) != lumber || player->isQuestCompleted( 65741 ) ||
+        !talk( 65741, 1141132, 1 ) )
+      return false;
+    events.handleReturnEventScene( *player, 65741, 1, 0, 1, { 1 } );
+    events.handleReturnEventScene( *player, 65741, 100, 0, 2, { 1, 0 } );
+    if( !player->isQuestCompleted( 65741 ) || player->getItemAt( Common::HandIn, 0 ) )
+      return false;
+
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 47 );
+    struct Unlock { uint32_t id, layout, content, scene; };
+    for( const auto& [ id, layout, content, scene ] : std::initializer_list< Unlock >{
+           { 66300, 4253259, 9, 2 }, { 66457, 4295447, 12, 4 },
+           { 66550, 4323577, 5, 2 }, { 66406, 4260169, 10, 2 } } )
+    {
+      quest = Quest( static_cast< uint16_t >( id ), 255, 0 );
+      auto& duties = player->getDutyProgress();
+      duties.onQuest( *player, quest );
+      if( duties.isUnlocked( content ) || !talk( id, layout, scene ) )
+        return false;
+      events.handleReturnEventScene( *player, id, scene, 0, 2, { 1, 0 } );
+      DutyProgress restored;
+      restored.restore( *player );
+      if( !player->isQuestCompleted( id ) || !duties.isUnlocked( content ) || duties.isCleared( content ) ||
+          !restored.isUnlocked( content ) || restored.isCleared( content ) )
+        return false;
+    }
+    Logger::info( "Carpenter delivery and four optional dungeon unlocks passed" );
+    return true;
+  }
+
   static bool testChocoboIssuances( Sapphire::Territory& zone )
   {
     auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -545,7 +602,7 @@ namespace Sapphire::World::Tests
       return false;
     rows.reset();
     const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone ) &&
-                        testChocoboIssuances( zone );
+                        testChocoboIssuances( zone ) && testRegionalTurnIns( zone );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     return passed;
   }

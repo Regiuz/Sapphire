@@ -39,6 +39,15 @@ bool Tests::testRegionalQuests()
   };
   const Offer offers[] = {
     { 0, {
+      65587, 65597, 65671, 65672, 65673, 65676, 65677, 65678, 65704, 65705, 65741, 65745,
+      65790, 65810, 65828, 66071, 66113, 66146
+    } },
+    { 1, {
+      65642, 65675, 66300, 66359, 66360, 66361, 66362, 66363, 66364, 66365, 66366, 66372,
+      66377, 66378, 66380, 66385, 66387, 66394, 66396, 66406, 66410, 66411, 66415, 66416,
+      66457, 66550, 66968
+    } },
+    { 0, {
       65652, 65656, 65758, 65759, 65760, 65761, 65762, 65763, 65765, 65767, 65791, 65793,
       65794, 65795, 65796, 65798, 65799, 65800, 65801, 65802, 65812, 65813, 65814, 65815,
       65816, 65830, 65831, 65832, 65833, 65834, 65840, 65844, 65848, 65849, 65852, 65854,
@@ -86,7 +95,7 @@ bool Tests::testRegionalQuests()
     {
       auto row = exd.getRow< Excel::Quest >( id );
       auto script = scripts.getScript< ScriptAPI::QuestScript >( id );
-      if( !row || !script || !row->data().ClassLevel || row->data().ClassLevel > 30 )
+      if( !row || !script || !row->data().ClassLevel || row->data().ClassLevel > 49 )
         return failed( id, __LINE__ );
 
       const auto giver = row->data().Client;
@@ -154,6 +163,72 @@ bool Tests::testRegionalQuests()
     events.handleReturnEventScene( *pPlayer, id, scene, 0, 1, { answer } );
     return true;
   };
+
+  // Survey Says permits any order, with just one answer per resident.
+  quest = Quest( static_cast< uint16_t >( 66360 ), 1, 0 );
+  if( !speak( 66360, 1006292, 4, 1 ) || !quest.getBitFlag8( 3 ) || quest.getUI8AH() != 1 )
+    return failed( 66360, __LINE__ );
+  scripts.getScript< ScriptAPI::QuestScript >( 66360 )->onTalk( quest, *pPlayer, 1006292 );
+  if( pPlayer->getEvent( 66360 ) || !speak( 66360, 1006290, 2, 1 ) || quest.getUI8AH() != 2 ||
+      !speak( 66360, 1006291, 3, 1 ) || quest.getSeq() != 255 || quest.getUI8AH() )
+    return failed( 66360, __LINE__ );
+
+  // Scent of Cinnamon transfers both sacks together and replaces them with cookies.
+  for( bool esmourFirst : { false, true } )
+  {
+    quest = Quest( static_cast< uint16_t >( 66411 ), 1, 0 );
+    if( !speak( 66411, esmourFirst ? 1003946 : 1004575, esmourFirst ? 2 : 3, 1 ) ||
+        quest.getUI8BL() != esmourFirst || quest.getUI8CH() == esmourFirst ||
+        !speak( 66411, esmourFirst ? 1004575 : 1003946, esmourFirst ? 3 : 2, 1 ) ||
+        quest.getSeq() != 2 || !speak( 66411, 1004506, 4, 0 ) ||
+        quest.getUI8BH() != 1 || quest.getUI8BL() != 1 || quest.getUI8CH() )
+      return failed( 66411, __LINE__ );
+  }
+  if( !speak( 66411, 1004506, 4, 1 ) )
+    return failed( 66411, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 66411, 5, 0, 0, {} );
+  if( quest.getSeq() != 3 || !quest.getUI8BH() || quest.getUI8BL() || quest.getUI8CH() ||
+      !speak( 66411, 1006355, 6, 1 ) )
+    return failed( 66411, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 66411, 7, 0, 0, {} );
+  if( quest.getSeq() != 255 || quest.getUI8BH() )
+    return failed( 66411, __LINE__ );
+
+  // Two distinct guards must die before the rescue interaction. The range
+  // stays active until both are credited, including after a retry.
+  auto springs = territories.getTerritoryByTypeId( 146 );
+  if( !springs )
+    return failed( 66359, __LINE__ );
+  auto rescue = scripts.getScript< ScriptAPI::QuestScript >( 66359 );
+  quest = Quest( static_cast< uint16_t >( 66359 ), 1, 0 );
+  for( uint32_t layout : { 4293202, 4293203 } )
+  {
+    auto guard = springs->createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy, pPlayer->getId() );
+    if( !guard )
+      return failed( 66359, __LINE__ );
+    rescue->onBNpcKill( quest, *guard, *pPlayer );
+    rescue->onBNpcKill( quest, *guard, *pPlayer );
+    if( quest.getSeq() != 1 || quest.getUI8AL() != layout - 4293201 )
+      return failed( 66359, __LINE__ );
+  }
+
+  // Collect five corks from the actual Wineport spawn and keep them on cancellation.
+  auto wineport = territories.getTerritoryByTypeId( 137 );
+  if( !wineport )
+    return failed( 66378, __LINE__ );
+  auto cork = wineport->createBNpcFromLayoutIdNoPush( 3967248, 0, Common::BNpcType::Enemy );
+  if( !cork )
+    return failed( 66378, __LINE__ );
+  auto gather = scripts.getScript< ScriptAPI::QuestScript >( 66378 );
+  quest = Quest( static_cast< uint16_t >( 66378 ), 1, 0 );
+  for( uint8_t count = 1; count <= 5; ++count )
+  {
+    gather->onBNpcKill( quest, *cork, *pPlayer );
+    if( quest.getUI8BH() != count || quest.getSeq() != ( count == 5 ? 255 : 1 ) )
+      return failed( 66378, __LINE__ );
+  }
+  if( !speak( 66378, 1006306, 2, 0 ) || quest.getUI8BH() != 5 || quest.getSeq() != 255 )
+    return failed( 66378, __LINE__ );
 
   // Riddle choices survive repeated clues and only the matching location
   // and emote for the original Grand Company may advance the journal.

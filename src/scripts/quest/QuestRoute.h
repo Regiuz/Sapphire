@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <Inventory/Item.h>
 #include <Manager/WarpMgr.h>
 #include <Territory/InstanceObjectCache.h>
@@ -19,6 +20,7 @@ namespace Sapphire::ScriptAPI
       Kill,
       Fate,
       UseItem,
+      Capture,
       Emote,
       Say,
       Hit,
@@ -66,6 +68,7 @@ namespace Sapphire::ScriptAPI
       uint16_t battle{ 0 };
       uint8_t bit{ 0 };
       Counter counter{ Counter::AL };
+      std::optional< Counter > pickup;
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
       uint32_t guardRange{ 0 };
@@ -133,10 +136,17 @@ namespace Sapphire::ScriptAPI
       Objective& guardedBy( uint32_t range )
       {
         guardRange = range;
+        // The client counts the guards in AL before the final rescue interaction.
+        required = static_cast< uint8_t >( enemies.size() + 1 );
         return *this;
       }
 
       Objective& waitForTrial()
+      {
+        return withoutProgress();
+      }
+
+      Objective& withoutProgress()
       {
         wait = true;
         return *this;
@@ -161,6 +171,14 @@ namespace Sapphire::ScriptAPI
         equipment = id;
         alternateEquipment = alternate;
         refusal = scene;
+        return *this;
+      }
+
+      // Some pickups have a separate event item slot while the current sequence
+      // is active. give() describes the slots after the sequence changes.
+      Objective& collect( Counter variable )
+      {
+        pickup = variable;
         return *this;
       }
 
@@ -203,6 +221,18 @@ namespace Sapphire::ScriptAPI
 
     void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
     {
+      for( const auto& objective : m_steps )
+      {
+        if( objective.trigger != Trigger::Capture || !available( quest, objective ) )
+          continue;
+        if( !quest.getUI8BH() || !captureEnemy( player, objective.target, 50 ) )
+          return;
+        const auto count = value( quest, objective.counter ) + 1;
+        quest.setUI8BH( quest.getUI8BH() - 1 );
+        eventMgr().sendEventNotice( player, getId(), 0, 2, count, objective.required );
+        advance( quest, player, objective );
+        return;
+      }
       dispatch( quest, player, Trigger::UseItem, actorId );
     }
 
@@ -271,7 +301,10 @@ namespace Sapphire::ScriptAPI
 
         markDefeated( quest, bit );
         if( objective.guardRange )
+        {
+          set( quest, objective.counter, value( quest, objective.counter ) + 1 );
           return;
+        }
         for( size_t i = 0; i < layouts.size(); ++i )
         {
           if( !defeated( quest, objective.firstEnemyBit + i ) )
@@ -508,6 +541,8 @@ namespace Sapphire::ScriptAPI
       {
         const uint8_t count = value( quest, objective.counter ) + 1;
         set( quest, objective.counter, count );
+        if( objective.pickup )
+          set( quest, *objective.pickup, count );
         for( const auto& other : m_steps )
         {
           if( other.sequence == objective.sequence && !other.transit && value( quest, other.counter ) < other.required )

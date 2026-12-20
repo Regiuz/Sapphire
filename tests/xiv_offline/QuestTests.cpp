@@ -2906,6 +2906,25 @@ namespace Sapphire::World::Tests
       pPlayer->setTerritoryTypeId( territory.getTerritoryTypeId() );
     };
     auto& territories = Common::Service< Manager::TerritoryMgr >::ref();
+    auto springs = territories.getTerritoryByTypeId( 146 );
+    if( !springs )
+      return false;
+    moveTo( *springs );
+    if( !start( 66359, 4254008 ) )
+      return failed( __LINE__ );
+    scripts.onWithinRange( *pPlayer, 66359, 4293204, 0, 0, 0 );
+    if( !defeat( *springs, 4293202 ) || interact( 4293201, 4 ) ||
+        !defeat( *springs, 4293203 ) || !interact( 4293201, 4 ) || quest.getSeq() != 255 )
+      return failed( __LINE__ );
+
+    if( !start( 66366, 4254009 ) || !interact( 4254008, 2 ) || !interact( 4297366, 3 ) ||
+        quest.getUI8BH() != 3 || !captureIn( *springs, 4132355, 2000647 ) ||
+        quest.getUI8BH() != 2 || quest.getUI8BL() != 1 || !captureIn( *springs, 4132358, 2000647 ) ||
+        !captureIn( *springs, 4132359, 2000647 ) || quest.getSeq() != 4 ||
+        quest.getUI8BH() || quest.getUI8BL() != 3 || !trade( 4297366, 5 ) || quest.getSeq() != 255 )
+      return failed( __LINE__ );
+    Logger::info( "Forgotten Springs rescue, weakened angler captures and delivery passed" );
+
     auto pEast = territories.getTerritoryByTypeId( 152 );
     auto pSouth = territories.getTerritoryByTypeId( 153 );
     if( !pEast || !pSouth )

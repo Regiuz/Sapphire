@@ -26,23 +26,8 @@ namespace Sapphire::ScriptAPI
 
     void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
     {
-      auto pEvent = player.getEvent( getId() );
-      auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
-      if( quest.getSeq() != Seq1 || !pEvent || !pZone )
+      if( quest.getSeq() != Seq1 || quest.getUI8BL() >= m_required || !captureEnemy( player, m_enemy, m_maxHpPercent ) )
         return;
-
-      auto pEnemy = pZone->getActiveBNpcByEntityId( static_cast< uint32_t >( pEvent->getActorId() ) );
-      if( !pEnemy || !pEnemy->isAlive() || pEnemy->getBNpcBaseId() != m_enemy )
-        return;
-
-      // Weaken the target first. Capture removes it without awarding kill loot.
-      if( !pEnemy->getMaxHp() || 100ULL * pEnemy->getHp() > static_cast< uint64_t >( m_maxHpPercent ) * pEnemy->getMaxHp() ||
-          !pEnemy->hateListHasActor( player.getAsPlayer() ) || quest.getUI8BL() >= m_required )
-        return;
-
-      pEnemy->hateListClear();
-      pEnemy->setHp( 0 );
-      pZone->removeActor( pEnemy );
 
       const auto count = static_cast< uint8_t >( quest.getUI8BL() + 1 );
       quest.setUI8BL( count );

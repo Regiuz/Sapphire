@@ -91,6 +91,28 @@ namespace Sapphire::ScriptAPI
         }, nullptr, 0 );
     }
 
+    // The event records the live target's entity ID. Captures consume a weakened
+    // enemy without awarding kill loot or credit for another player's spawn.
+    bool captureEnemy( Entity::Player& player, uint32_t baseId, uint8_t maxHpPercent )
+    {
+      auto pEvent = player.getEvent( getId() );
+      auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
+      if( !pEvent || !pZone )
+        return false;
+
+      auto pEnemy = pZone->getActiveBNpcByEntityId( static_cast< uint32_t >( pEvent->getActorId() ) );
+      if( !pEnemy || !pEnemy->isAlive() || pEnemy->getBNpcBaseId() != baseId ||
+          ( pEnemy->getTriggerOwnerId() && pEnemy->getTriggerOwnerId() != player.getId() ) ||
+          !pEnemy->getMaxHp() || 100ULL * pEnemy->getHp() > static_cast< uint64_t >( maxHpPercent ) * pEnemy->getMaxHp() ||
+          !pEnemy->hateListHasActor( player.getAsPlayer() ) )
+        return false;
+
+      pEnemy->hateListClear();
+      pEnemy->setHp( 0 );
+      pZone->removeActor( pEnemy );
+      return true;
+    }
+
     void spawnEnemy( Entity::Player& player, uint32_t layoutId )
     {
       auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
