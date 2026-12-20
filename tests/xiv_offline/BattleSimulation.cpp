@@ -145,7 +145,12 @@ namespace
     auto scene = [ & ]( uint16_t id ) {
       events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
     };
-    scene( 1 );
+    // Nouveau Riche goes straight into combat and returns after the victory banner.
+    const bool directBattle = scenario.battle == 13;
+    if( directBattle )
+      events.checkEvent( *pPlayer, director );
+    else
+      scene( 1 );
     const auto start = Common::Util::getTimeMs();
     pBattle->onUpdate( start );
     Tests::SimulationClock::Scope clock( start + pBattle->instanceStartDelay );
@@ -401,7 +406,8 @@ namespace
     result.cleared = pBattle->getState() == Event::Director::DutyFinished;
     if( result.cleared )
     {
-      scene( 60001 );
+      if( !directBattle )
+        scene( 60001 );
       auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
       const auto expected = scenario.completionSequence ? scenario.completionSequence : scenario.sequence + 1;
       if( !scripts.onDutyComplete( *pBattle, *pPlayer ) || quest.getSeq() != expected )
@@ -424,6 +430,8 @@ bool Tests::simulateQuestBattles()
 {
   const Tests::Equipment lanceGear{ 1821, 0, 2665, 3022, 3539, 3967, 3321, 3772, 0, 0, 4092, 4422 };
   const Scenario scenarios[] = {
+    { 66276, 13, "NouveauRiche", 6, { 4293092, 4293093, 4293095, 4293110, 4293109, 4293111, 4293099, 4293096 },
+      {}, {}, { 75, 78 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Lancer, 0, 255 },
     // At the quest level with standard gear and Spinning Edge / Gust Slash.
     { 65662, 90, "StrayintotheShadows", 6, { 5032415, 5032416, 5032417, 5032445, 5032447 },
       {}, {}, { 2240, 2242 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Rogue, 0, 7 },

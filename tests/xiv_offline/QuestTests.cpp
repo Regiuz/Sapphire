@@ -383,10 +383,27 @@ namespace Sapphire::World::Tests
         } );
         if( checked.size() != seen + allies || pBattle->getState() != Event::Director::DutyInProgress )
           return failed( __LINE__ );
+        // A scripted hate entry alone does not make an ally attackable by the player.
+        if( battleId == 13 )
+        {
+          for( auto layout : { 4293097u, 4293098u, 4293125u, 4293126u, 4293127u } )
+          {
+            if( layout >= 4293125 && wave.front() != 4293099 )
+              continue;
+            auto ally = actor( layout );
+            if( !ally || !pPlayer->isFriendly( *ally ) || ally->getBNpcType() != Common::BNpcType::Friendly ||
+                ally->hateListHasActor( pPlayer ) || std::none_of( wave.begin(), wave.end(), [&]( auto enemy ) {
+                  auto target = actor( enemy );
+                  return target && ally->hateListHasActor( target );
+                } ) )
+              return failed( __LINE__ );
+          }
+        }
         for( auto layout : wave )
         {
           auto pEnemy = actor( layout );
-          if( !pEnemy || !pEnemy->isAlive() ||
+          if( !pEnemy || !pEnemy->isAlive() || pPlayer->isFriendly( *pEnemy ) ||
+              pEnemy->getBNpcType() != Common::BNpcType::Enemy || pEnemy->hasFlag( Entity::Untargetable ) ||
               ( allies ? !pEnemy->hateListHasActor( pPlayer ) : pEnemy->hateListGetHighest() != pPlayer ) )
             return failed( __LINE__ );
           if( !wipe )
@@ -973,12 +990,12 @@ namespace Sapphire::World::Tests
       { 65993, 50, "TacticalPlanning", 4, 5, { { 4255772, 4255773, 4255774 }, { 4255781, 4255782, 4255783 }, { 4255787, 4255785, 4255786 } } },
       { 65994, 51, "OvertheRails", 4, 255, { { 4256144, 4256145, 4256146 }, { 4256162, 4256163, 4256164, 4256167, 4256170, 4256171, 4256187, 4256188 }, { 4256182, 4256183, 4256184 }, { 4256194, 4256195 }, { 4256168 } } },
       { 65995, 52, "PincerManeuver", 6, 255, { { 4256750, 4256751, 4256758, 4256759, 4256760, 4256776, 4256777 }, { 4256753, 4256754, 4256755, 4256761, 4256762, 4256763, 4256782, 4256783 }, { 4256766, 4256772 }, { 4256788, 4304848 }, { 4256789 } } },
-      { 65997, 53, "SinkingDoesmaga", 7, 8, { { 4256381, 4256382, 4256711, 4256712, 4256718 }, { 4256383 }, { 4256530, 4256531, 4256707, 4256708 }, { 4256706, 4256717 }, { 4256719 }, { 4256387, 4256540, 4256716, 4263912 } } },
+      { 65997, 53, "SinkingDoesmaga", 7, 8, { { 4256381, 4256382, 4256711, 4256712, 4256718 }, { 4256383 }, { 4256530, 4256531, 4256707, 4256708 }, { 4256706, 4256717 }, { 4256719 }, { 4256387, 4256540, 4256716 } } },
       { 66585, 66, "PrideandDutyWillTakeYoufromtheMountain", 2, 3, { { 4299990, 4299991, 4299992 }, { 4299995, 4299997, 4299999, 4300001, 4300006, 4300007 }, { 4300009, 4300010, 4300011, 4300012, 4300013 }, { 4300014, 4300015, 4300016, 4300017, 4300018, 4300121, 4300122, 4300123 } } },
       { 66597, 70, "BrotherfromAnotherMother", 3, 255, { { 4306246, 4306247, 4306248, 4306249, 4306250, 4306251 }, { 4306253 }, { 4306259, 4306260, 4306261 } } },
       { 66627, 79, "AusteritiesofFlame", 2, 3, { { 4300454, 4300455, 4300456 }, { 4300459, 4300461, 4300462 }, { 4300450 } } },
       { 66633, 83, "ForgottenbutNotGone", 2, 3, { { 4304111, 4304112, 4304113 }, { 4304114, 4304115, 4304116 }, { 4304117, 4304118, 4304119 } } },
-      { 66276, 13, "NouveauRiche", 6, 255, { { 4293092, 4293093 }, { 4293097, 4293098 }, { 4293099, 4293096 } } },
+      { 66276, 13, "NouveauRiche", 6, 255, { { 4293092, 4293093, 4293095 }, { 4293110, 4293109, 4293111 }, { 4293099, 4293096 } } },
       { 66216, 46, "TheCompanyYouKeepTwinAdder", 2, 255, { { 4103779, 4103793 }, { 4103781, 4103782 }, { 4103777, 4103775 }, { 4103788 } } },
       { 66218, 47, "TheCompanyYouKeepImmortalFlames", 2, 255, { { 4105373, 4105375 }, { 4105371, 4105372 }, { 4105370, 4105369 }, { 4105368 } } },
       { 66217, 48, "TheCompanyYouKeepMaelstrom", 2, 255, { { 4105805, 4105804 }, { 4105807, 4105806 }, { 4105803, 4105802 }, { 4105862 } } },

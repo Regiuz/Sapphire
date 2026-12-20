@@ -309,7 +309,8 @@
     },
     {
       "id": 19,
-      "name": "EnemyMamonjin",
+      "name": "GlowingGrimoire",
+      "friendly": true,
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -318,7 +319,7 @@
       },
       "layoutId": 4263912,
       "hp": 0,
-      "flags": ["NoRoam", "NoDeaggro"],
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
@@ -493,9 +494,8 @@
                       "EnemyBossB": ["Ally01", "player"],
                       "EnemyBossC": ["AllyPet", "player"],
                       "EnemyBossA": ["player"],
-                      "EnemyMamonjin": ["player"],
-                      "Ally01": ["EnemyBossB", "EnemyBossC", "EnemyBossA", "EnemyMamonjin"],
-                      "AllyPet": ["EnemyBossC", "EnemyBossA", "EnemyMamonjin", "EnemyBossB"]
+                      "Ally01": ["EnemyBossB", "EnemyBossC", "EnemyBossA"],
+                      "AllyPet": ["EnemyBossC", "EnemyBossA", "EnemyBossB"]
                     }
                   }
                 }
@@ -507,7 +507,7 @@
             "enabled": true,
             "condition": "allDefeated",
             "paramData": {
-              "actors": ["EnemyBossB", "EnemyBossC", "EnemyBossA", "EnemyMamonjin"]
+              "actors": ["EnemyBossB", "EnemyBossC", "EnemyBossA"]
             },
             "action": {
               "type": "fireTimepoint",

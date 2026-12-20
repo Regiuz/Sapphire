@@ -1,7 +1,7 @@
 {
   "version": 31,
   "key": "NouveauRiche",
-  "name": "NouveauRiche",
+  "name": "Nouveau Riche",
   "arena": {
     "type": "territory"
   },
@@ -19,7 +19,7 @@
   "actors": [
     {
       "id": 1,
-      "name": "3RdCohortBestiarius1",
+      "name": "Bestiarius1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -28,17 +28,14 @@
       },
       "layoutId": 4293092,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
       "id": 2,
-      "name": "3RdCohortBestiarius2",
+      "name": "Bestiarius2",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -47,55 +44,112 @@
       },
       "layoutId": 4293093,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
       "id": 3,
-      "name": "RedbellyGutter3",
+      "name": "Bestiarius3",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "timeline",
-        "spawnEvent": "Wave2"
+        "spawnEvent": "Wave1"
       },
-      "layoutId": 4293097,
+      "layoutId": 4293095,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
       "id": 4,
-      "name": "RedbellyStinger4",
+      "name": "RedbellyGutter",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4293097,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 5,
+      "name": "RedbellyStinger",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave1"
+      },
+      "layoutId": 4293098,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 6,
+      "name": "Imaginifer",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "timeline",
         "spawnEvent": "Wave2"
       },
-      "layoutId": 4293098,
+      "layoutId": 4293110,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
-      "id": 5,
-      "name": "3RdCohortDecurion5",
+      "id": 7,
+      "name": "Bestiarius4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4293109,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Funditor",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave2"
+      },
+      "layoutId": 4293111,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Decurion",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -104,17 +158,14 @@
       },
       "layoutId": 4293099,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
     },
     {
-      "id": 6,
-      "name": "LeglessLaurentius6",
+      "id": 10,
+      "name": "Laurentius",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -123,13 +174,61 @@
       },
       "layoutId": 4293096,
       "hp": 0,
-      "flags": [
-        "NoRoam",
-        "NoDeaggro"
-      ],
+      "flags": ["NoRoam", "NoDeaggro"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Hunter1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4293125,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 12,
+      "name": "Hunter2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4293126,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 13,
+      "name": "Hunter3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "spawnEvent": "Wave3"
+      },
+      "layoutId": 4293127,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
     }
   ],
   "eobjs": [],
@@ -142,7 +241,7 @@
     "phases": [
       {
         "id": 1,
-        "name": "NouveauRiche",
+        "name": "Nouveau Riche",
         "onEnter": [
           {
             "type": "mechanic",
@@ -153,12 +252,11 @@
               "args": {
                 "event": "Wave1",
                 "engage": {
-                  "3RdCohortBestiarius1": [
-                    "player"
-                  ],
-                  "3RdCohortBestiarius2": [
-                    "player"
-                  ]
+                  "Bestiarius1": ["player"],
+                  "Bestiarius2": ["RedbellyGutter", "player"],
+                  "Bestiarius3": ["RedbellyStinger", "player"],
+                  "RedbellyGutter": ["Bestiarius2", "Bestiarius3", "Bestiarius1"],
+                  "RedbellyStinger": ["Bestiarius3", "Bestiarius1", "Bestiarius2"]
                 }
               }
             }
@@ -172,10 +270,7 @@
             "enabled": true,
             "condition": "allDefeated",
             "paramData": {
-              "actors": [
-                "3RdCohortBestiarius1",
-                "3RdCohortBestiarius2"
-              ]
+              "actors": ["Bestiarius1", "Bestiarius2", "Bestiarius3"]
             },
             "action": {
               "type": "fireTimepoint",
@@ -188,12 +283,11 @@
                   "args": {
                     "event": "Wave2",
                     "engage": {
-                      "RedbellyGutter3": [
-                        "player"
-                      ],
-                      "RedbellyStinger4": [
-                        "player"
-                      ]
+                      "Imaginifer": ["player"],
+                      "Bestiarius4": ["RedbellyGutter", "player"],
+                      "Funditor": ["RedbellyStinger", "player"],
+                      "RedbellyGutter": ["Bestiarius4", "Funditor", "Imaginifer"],
+                      "RedbellyStinger": ["Funditor", "Imaginifer", "Bestiarius4"]
                     }
                   }
                 }
@@ -205,10 +299,7 @@
             "enabled": true,
             "condition": "allDefeated",
             "paramData": {
-              "actors": [
-                "RedbellyGutter3",
-                "RedbellyStinger4"
-              ]
+              "actors": ["Imaginifer", "Bestiarius4", "Funditor"]
             },
             "action": {
               "type": "fireTimepoint",
@@ -221,12 +312,13 @@
                   "args": {
                     "event": "Wave3",
                     "engage": {
-                      "3RdCohortDecurion5": [
-                        "player"
-                      ],
-                      "LeglessLaurentius6": [
-                        "player"
-                      ]
+                      "Decurion": ["player"],
+                      "Laurentius": ["player"],
+                      "RedbellyGutter": ["Laurentius", "Decurion"],
+                      "RedbellyStinger": ["Decurion", "Laurentius"],
+                      "Hunter1": ["Laurentius", "Decurion"],
+                      "Hunter2": ["Decurion", "Laurentius"],
+                      "Hunter3": ["Laurentius", "Decurion"]
                     }
                   }
                 }
@@ -238,10 +330,7 @@
             "enabled": true,
             "condition": "allDefeated",
             "paramData": {
-              "actors": [
-                "3RdCohortDecurion5",
-                "LeglessLaurentius6"
-              ]
+              "actors": ["Decurion", "Laurentius"]
             },
             "action": {
               "type": "fireTimepoint",
