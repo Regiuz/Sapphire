@@ -1268,8 +1268,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   auto pPreyInfo = std::make_shared< Common::BNpcCacheEntry >();
-  pPreyInfo->BaseId = 37;
-  pPreyInfo->NameId = 37;
+  pPreyInfo->BaseId = 32;
+  pPreyInfo->NameId = 32;
   pPreyInfo->Level = pHunter->getLevel();
   pPreyInfo->x = pHunter->getPos().x + 1.5f;
   pPreyInfo->y = pHunter->getPos().y;
@@ -1301,12 +1301,29 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   }
   pOwner->setTargetId( pPrey->getId() );
   LivingWorld::simulate( *pOwner, 46100, { 0, 1, false } );
-  if( pPrey->hateListHasActor( pHunter ) || pHunter->canResolveAction( *pPrey ) || pOwner->getCurrentExp() != ownerExp )
+  if( !pPrey->hateListHasActor( pHunter ) || !pHunter->canResolveAction( *pPrey ) ||
+      !pPrey->canResolveAction( *pHunter ) || pPrey->hateListHasActor( pOwner ) || pOwner->getCurrentExp() != ownerExp )
     return false;
+
+  // A single contribution counts even if the visitor claimed the monster and finishes it.
+  pOwner->initInventory();
+  auto& soil = pOwner->getQuestByIndex( 0 );
+  soil = World::Quest( 130, 1, 0 ); // Soil Despoilers, defeat microchus.
+  Entity::applyCombatDamage( *pPrey, pOwner, 1, 1, false );
+  LivingWorld::simulate( *pOwner, 46200, { 0, 1, false } );
+  if( !pPrey->hateListHasActor( pOwner ) || !pPrey->hateListHasActor( pHunter ) ||
+      pPrey->getFirstAttack().id != pHunter->getId() || !pHunter->canResolveAction( *pPrey ) )
+    return false;
+  Entity::applyCombatDamage( *pPrey, pHunter, pPrey->getHp(), 1, false );
+  LivingWorld::simulate( *pOwner, 46300, { 0, 1, false } );
+  if( pPrey->isAlive() || soil.getUI8AL() != 1 || pOwner->getCurrentExp() <= ownerExp || pHunter->canResolveAction( *pPrey ) )
+    return false;
+  soil = {};
+  pOwner->setCurrentExp( ownerExp );
   pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
   LivingWorld::logout( *pOwner );
   pZone->removeActor( pPrey );
-  Logger::info( "Visitor routes, roster rotation, combat, player priority and logout passed" );
+  Logger::info( "Visitor routes, roster rotation, shared combat, quest kill credit and logout passed" );
 
   pOwner->setLevel( 1 );
   persist( partyFolder + "123-0-1.progress", "55 999" ); // Stale progression must not affect a new summon.
@@ -1689,7 +1706,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   }
   journal.close();
   Logger::info( "Gridania rotation: {} adventurers, {} recorded quest turn-ins, {} journeys", residents.size(), completed, trips );
-  if( residents.size() <= 7 || !completed || trips != 11 + completed )
+  // Eleven saved journeys, one shared field kill and the new city turn-ins.
+  if( residents.size() <= 7 || !completed || trips != 12 + completed )
     return false;
   pOwner->setPos( plaza.x + 60.f, plaza.y, plaza.z, false );
   for( int i = 0; i < 20; ++i )

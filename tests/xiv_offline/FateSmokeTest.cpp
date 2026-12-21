@@ -1,4 +1,6 @@
 #include "FateSmokeTest.h"
+#include "LivingWorld.h"
+#include "OfflineRules.h"
 
 #include <filesystem>
 #include <fstream>
@@ -303,6 +305,49 @@ namespace Sapphire::World::Manager
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 1 );
     if( pPlayer->getFateId() || pPlayer->getLevelSync() )
       return false;
+    // A passing adventurer can join while the observer has yet to acknowledge the FATE.
+    auto sprite = boss.pEncounter->getBNpc( boss.config().trackHpLayout );
+    pPlayer->setConnected( true );
+    pPlayer->addInRangeActor( sprite );
+    VisitorRules visitors{ 0, 1, false };
+    LivingWorld::simulate( *pPlayer, 1000, visitors );
+    auto passer = LivingWorld::visitor( *pPlayer, 0 );
+    if( !passer )
+      return false;
+    // Place the encounter alongside the generated route so roster and navmesh
+    // randomness cannot determine whether the traveller is inside the event.
+    const auto center = boss.definition.position;
+    const auto spawn = sprite->getPos();
+    boss.definition.position = passer->getPos();
+    sprite->setPos( passer->getPos(), false );
+    passer->setLevel( 20 );
+    passer->calculateStats();
+    passer->resetHp();
+    LivingWorld::simulate( *pPlayer, 4000, visitors );
+    if( passer->getFateId() != 123 || passer->getEffectiveLevel() != boss.config().syncLevel ||
+        !passer->canResolveAction( *sprite ) || pPlayer->getFateId() || boss.participants.count( passer->getId() ) )
+      return false;
+    // Damage taken during the fight survives unsync. Set HP after the initial regeneration tick.
+    passer->setHp( passer->getMaxHp() * 3 / 4 );
+    // Even queued actions must stop when the event ends.
+    boss.status = Common::FateStatus::Completed;
+    if( passer->canResolveAction( *sprite ) )
+      return false;
+    LivingWorld::simulate( *pPlayer, 4100, visitors );
+    boss.status = Common::FateStatus::Active;
+    if( passer->getFateId() || passer->getLevelSync() || sprite->hateListHasActor( passer ) || passer->canResolveAction( *sprite ) ||
+        passer->getHp() * 100 < passer->getMaxHp() * 74 || passer->getHp() * 100 > passer->getMaxHp() * 76 )
+    {
+      Logger::error( "Visitor FATE cleanup failed, FATE {}, cap {}, enmity {}, HP {}/{}", passer->getFateId(),
+                     passer->getLevelSync(), sprite->hateListHasActor( passer ), passer->getHp(), passer->getMaxHp() );
+      return false;
+    }
+    LivingWorld::logout( *pPlayer );
+    boss.definition.position = center;
+    sprite->setPos( spawn, false );
+    pPlayer->setConnected( false );
+    Logger::info( "Independent visitor FATE participation, temporary level sync and cleanup passed" );
+
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_INIT_RETURN, 123, 0 );
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 1 );
     if( pPlayer->getFateId() != 123 || pPlayer->getEffectiveLevel() != boss.config().syncLevel )

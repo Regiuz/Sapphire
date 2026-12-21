@@ -418,6 +418,17 @@ namespace Sapphire::World::Manager
     Common::Service< EventMgr >::ref().resumeScene( player, Common::FATE_DIRECTOR_ID, scene, accepted ? 0 : 1, {} );
   }
 
+  const Fate* FateMgr::activeFate( uint16_t id ) const
+  {
+    auto it = m_fates.find( id );
+    if( it == m_fates.end() )
+      return nullptr;
+    const auto& fate = it->second;
+    if( fate.status != Common::FateStatus::Active || fate.deliveryDeadline || !fate.isOpen( Common::Util::getTimeMs() ) )
+      return nullptr;
+    return &fate;
+  }
+
   void FateMgr::onDeath( Entity::BNpc& npc )
   {
     if( auto it = m_fates.find( npc.getFateId() ); it != m_fates.end() )

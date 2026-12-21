@@ -14,6 +14,7 @@ namespace Sapphire::World::Manager
     void update( uint64_t time );
     void clearPlayer( Entity::Player& player );
     void leave( Entity::Player& player );
+    const Fate* activeFate( uint16_t id ) const;
     void onDeath( Entity::BNpc& npc );
     void interact( Entity::Player& player );
     void onTalk( Entity::Player& player, uint32_t actorId );

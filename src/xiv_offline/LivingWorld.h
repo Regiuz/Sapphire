@@ -6,6 +6,7 @@
 namespace Sapphire::World
 {
   struct VisitorRules;
+  namespace Manager { class FateSmokeTest; }
 
   class LivingWorld
   {
@@ -20,6 +21,7 @@ namespace Sapphire::World
 
   private:
     friend class OfflinePartyTest;
+    friend class Manager::FateSmokeTest;
 
     static void simulate( Entity::Player& owner, uint64_t tickCount, const VisitorRules& rules );
     static Entity::PlayerPtr visitor( const Entity::Player& owner, size_t slot );

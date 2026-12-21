@@ -13,6 +13,7 @@
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
 #include <Math/CalcStats.h>
+#include <Manager/FateMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/CommonActorControl.h>
 #include <Network/PacketWrappers/ChatPacket.h>
@@ -44,6 +45,7 @@ namespace
   constexpr auto maxVisitors = Common::OfflineRoster::suggestions.size();
   constexpr uint32_t firstVisitorId = 0x1ffe0000;
   constexpr uint32_t journeysPerLevel = 12;
+  constexpr uint64_t huntTimeoutMs = 65000;
 
   struct Profile {
     std::string name;
@@ -98,6 +100,8 @@ namespace
     uint64_t nextPlan = 0;
     uint64_t deadline = 0;
     uint64_t huntUntil = 0;
+    uint32_t lastEnemyHp = 0;
+    uint64_t nextFateCheck = 0;
     uint64_t departAt = 0;
     bool greeted = false;
     bool defeated = false;
@@ -107,6 +111,7 @@ namespace
     uint32_t territory = 0;
     bool town = false;
     VisitorRules rules;
+    std::weak_ptr< Sapphire::Territory > zone;
     std::weak_ptr< Entity::Player > observer;
     std::unique_ptr< CompanionNavigation > pNavigation;
     std::array< Traveller, maxVisitors > travellers{};
@@ -188,6 +193,7 @@ namespace
       else if( state.recent.size() < maxVisitors )
         state.recent.push_back( index );
     }
+    state.zone = pZone;
     state.observer = owner.getAsPlayer();
     state.area = AdventurerTasks::load( type, state.rules );
     for( const auto& stop : state.area.stops )
@@ -278,37 +284,113 @@ namespace
     return false;
   }
 
-  bool available( const Population& state, Entity::Player& owner, Entity::Player& visitor, const Entity::BNpcPtr& pMob )
+  // Check claims only when starting an ordinary hunt.
+  // Once engaged, other players can join without invalidating either side's attacks.
+  bool attackable( Entity::Player& owner, const Entity::BNpcPtr& pMob )
   {
-    if( !pMob || !pMob->isAlive() || !visitor.isAlive() || pMob->getTerritoryId() != visitor.getTerritoryId() ||
-        !owner.isInRangeSet( pMob ) || pMob->getId() == owner.getTargetId() ||
-        ( pMob->getFateId() ? pMob->getFateId() != owner.getFateId() : pMob->getBoundEncounterId() != 0 ) ||
-        pMob->getTriggerOwnerId() || pMob->getBoundInstanceId() ||
-        pMob->getRank() || pMob->getEnemyType() == Common::Friendly || pMob->getState() == Entity::BNpcState::Retreat ||
+    if( !pMob || !pMob->isAlive() || pMob->isQuestEnemy() || pMob->getTerritoryId() != owner.getTerritoryId() ||
+        !owner.isInRangeSet( pMob ) || pMob->getBoundInstanceId() || pMob->getPermissionInvisibility() ||
+        pMob->getEnemyType() == Common::Friendly || pMob->getState() == Entity::BNpcState::Retreat ||
         pMob->getInvincibilityType() != Common::InvincibilityNone ||
-        pMob->hasFlag( Entity::Untargetable | Entity::Invisible | Entity::Invincible | Entity::StayAlive ) )
+        pMob->hasFlag( Entity::Untargetable | Entity::Invisible | Entity::Invincible | Entity::StayAlive | Entity::PassiveObject ) )
       return false;
 
-    // A public event may only attract visitors while the observer participates.
-    // Leave bosses, personal objectives and the last hits on claimed enemies alone.
-    if( pMob->getFateId() && ( !state.rules.fates || pMob->getLevel() + 2 < visitor.getEffectiveLevel() ||
-                              visitor.getEffectiveLevel() + 1 < pMob->getLevel() ) )
-      return false;
+    // FATE waves may have a parent monster as their trigger owner.
+    return pMob->getFateId() || ( !pMob->getBoundEncounterId() && !pMob->getTriggerOwnerId() && !pMob->getRank() );
+  }
 
-    // Two visitors hunting together may share a claim. Never inherit a player,
-    // companion or unrelated visitor's enmity.
-    auto sharesHunt = [ & ]( uint32_t id ) {
-      if( id == visitor.getId() )
-        return true;
-      return std::any_of( state.travellers.begin(), state.travellers.end(), [ & ]( const auto& partner ) {
-        return partner.pActor && partner.pActor->getId() == id && partner.enemy.lock() == pMob;
-      } );
+  const Fate* activeFate( const Population& state, uint16_t id )
+  {
+    auto zone = state.zone.lock();
+    auto mgr = zone ? zone->getFateMgr() : nullptr;
+    return mgr && state.rules.fates ? mgr->activeFate( id ) : nullptr;
+  }
+
+  bool canFight( const Population& state, Entity::Player& owner, Entity::Player& visitor, const Entity::BNpcPtr& pMob )
+  {
+    if( !state.rules.combat || !visitor.isAlive() || !attackable( owner, pMob ) || visitor.getFateId() != pMob->getFateId() )
+      return false;
+    if( !pMob->getFateId() )
+      return true;
+    const auto* fate = activeFate( state, pMob->getFateId() );
+    return fate && fate->inRange( visitor ) && visitor.getEffectiveLevel() <= fate->config().syncLevel;
+  }
+
+  void beginHunt( Traveller& t, const Entity::BNpcPtr& enemy, uint64_t tick )
+  {
+    t.enemy = enemy;
+    t.lastEnemyHp = enemy->getHp();
+    t.huntUntil = tick + huntTimeoutMs;
+    t.nextPlan = tick;
+  }
+
+  void syncVisitor( Entity::Player& actor, uint8_t level )
+  {
+    if( actor.getLevelSync() == level )
+      return;
+
+    // Keep damage and mana spent between waves when the level cap changes.
+    const auto hp = actor.getHp();
+    const auto mp = actor.getMp();
+    const auto maxHp = actor.getMaxHp();
+    const auto maxMp = actor.getMaxMp();
+    actor.setLevelSync( level );
+    actor.calculateStats();
+    auto rescale = []( uint32_t current, uint32_t before, uint32_t after ) -> uint32_t {
+      return before ? ( static_cast< uint64_t >( current ) * after + before / 2 ) / before : 0;
     };
-    const auto& claim = pMob->getFirstAttack();
-    if( claim.type && ( claim.type != 1 || !sharesHunt( claim.id ) ) )
-      return false;
-    const auto& hate = static_cast< const Entity::BNpc& >( *pMob ).getHateList();
-    return std::all_of( hate.begin(), hate.end(), [ & ]( const auto& entry ) { return sharesHunt( entry.first ); } );
+    actor.setHp( hp ? std::max( 1u, rescale( hp, maxHp, actor.getMaxHp() ) ) : 0 );
+    actor.setMp( rescale( mp, maxMp, actor.getMaxMp() ) );
+  }
+
+  // Passing adventurers can take part independently of the observer's FATE
+  // director. They do not have a client, a reward context or a party slot.
+  void joinFate( Population& state, size_t slot, Entity::Player& owner,
+                 const std::vector< Entity::BNpcPtr >& enemies, uint64_t tick )
+  {
+    auto& t = state.travellers[ slot ];
+    auto& actor = *t.pActor;
+    if( !state.rules.combat || !state.rules.fates || state.town || tick < t.nextFateCheck ||
+        tick >= t.departAt || t.assignment.questId || actor.getHp() < actor.getMaxHp() / 2 ||
+        ( !t.assignment.steps.empty() && t.assignment.steps.front().activity != Activity::Travel ) )
+      return;
+
+    t.nextFateCheck = tick + 3000 + state.random() % 4000;
+    Entity::BNpcPtr target;
+    uint8_t sync = 0;
+    float best = 0.f;
+    for( const auto& mob : enemies )
+    {
+      if( !mob || !mob->getFateId() || !attackable( owner, mob ) )
+        continue;
+      const auto* fate = activeFate( state, mob->getFateId() );
+      if( !fate || !fate->inRange( actor ) || actor.getLevel() + 2 < fate->config().level )
+        continue;
+
+      // Spread out among nearby enemies while still allowing a shared boss.
+      const auto hunters = std::count_if( state.travellers.begin(), state.travellers.end(),
+                                         [ & ]( const auto& other ) { return other.enemy.lock() == mob; } );
+      const float distance = Common::Util::distance( actor.getPos(), mob->getPos() );
+      const float score = distance + 5.f * hunters;
+      if( distance < 46.f && ( !target || score < best ) )
+      {
+        best = score;
+        target = mob;
+        sync = fate->config().syncLevel;
+      }
+    }
+    if( !target )
+      return;
+
+    state.pNavigation->stop( slot );
+    t.deadline = 0;
+    t.step = 0;
+    t.assignment = {};
+    t.assignment.steps.push_back( { Activity::Hunt, target->getPos() } );
+    actor.setFateId( target->getFateId() );
+    if( actor.getLevel() > sync )
+      syncVisitor( actor, sync );
+    beginHunt( t, target, tick );
   }
 
   bool seekEnemy( Population& state, Traveller& traveller, Entity::Player& owner,
@@ -321,7 +403,8 @@ namespace
     Entity::BNpcPtr pTarget;
     for( const auto& pMob : enemies )
     {
-      if( !available( state, owner, *traveller.pActor, pMob ) || ( base && ( pMob->getFateId() || pMob->getBNpcBaseId() != base ) ) ||
+      if( !attackable( owner, pMob ) || pMob->getFateId() || ( base && pMob->getBNpcBaseId() != base ) ||
+          pMob->getFirstAttack().type || !static_cast< const Entity::BNpc& >( *pMob ).getHateList().empty() ||
           pMob->getLevel() > traveller.pActor->getLevel() + 1 ||
           ( !base && pMob->getLevel() + 10 < traveller.pActor->getLevel() ) ||
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 10.f ||
@@ -337,10 +420,7 @@ namespace
     if( !pTarget )
       return false;
 
-    traveller.pActor->setFateId( pTarget->getFateId() );
-    traveller.enemy = pTarget;
-    traveller.huntUntil = tick + 65000;
-    traveller.nextPlan = tick;
+    beginHunt( traveller, pTarget, tick );
 
     // Invite a nearby adventurer on difficult hunts. A visitor already
     // running an errand keeps that objective and its saved progress.
@@ -362,9 +442,7 @@ namespace
         partner.assignment = {};
         partner.step = 0;
         partner.assignment.steps.push_back( { Activity::Hunt, pTarget->getPos() } );
-        partner.pActor->setFateId( pTarget->getFateId() );
-        partner.enemy = pTarget;
-        partner.huntUntil = traveller.huntUntil;
+        beginHunt( partner, pTarget, tick );
         partner.nextPlan = tick + 400 + state.random() % 850;
         break;
       }
@@ -502,6 +580,7 @@ namespace
     if( auto pEnemy = t.enemy.lock(); pEnemy && pEnemy->hateListHasActor( t.pActor ) )
       pEnemy->deaggro( t.pActor );
     t.pActor->setFateId( 0 );
+    syncVisitor( *t.pActor, 0 );
     t.enemy.reset();
     t.huntUntil = 0;
     t.defeated = false;
@@ -627,7 +706,7 @@ bool LivingWorld::canResolveAction( Entity::Chara& source, Entity::Chara& target
       if( !t.pActor || ( t.pActor.get() != &source && t.pActor.get() != &target ) )
         continue;
       auto pEnemy = t.enemy.lock();
-      return available( state, *pOwner, *t.pActor, pEnemy ) &&
+      return canFight( state, *pOwner, *t.pActor, pEnemy ) &&
              ( &source == &target || pEnemy.get() == &target || pEnemy.get() == &source );
     }
   }
@@ -785,15 +864,25 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, const Vis
 
     const auto& profile = profiles[ t.profile ];
     pActor->update( tickCount );
+    if( !t.huntUntil && ( t.deadline || tickCount >= t.nextPlan ) )
+      joinFate( state, i, owner, enemies, tickCount );
     if( t.huntUntil )
     {
       auto pEnemy = t.enemy.lock();
-      if( !t.defeated && tickCount < t.huntUntil && available( state, owner, *pActor, pEnemy ) )
+      // Only time out stalled fights. Shared bosses can take longer than a minute.
+      if( pEnemy && pEnemy->getHp() < t.lastEnemyHp )
+      {
+        t.lastEnemyHp = pEnemy->getHp();
+        t.huntUntil = tickCount + huntTimeoutMs;
+      }
+      if( !t.defeated && tickCount < t.huntUntil && canFight( state, owner, *pActor, pEnemy ) )
       {
         fight( state, i, owner, *pEnemy, tickCount );
         continue;
       }
       const bool killed = t.defeated;
+      if( killed && pActor->getFateId() )
+        t.nextFateCheck = tickCount;
       stopHunt( owner, t );
       navigation.stop( i );
       t.nextPlan = tickCount + 1500 + state.random() % 2000;
