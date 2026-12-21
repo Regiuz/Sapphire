@@ -1,4 +1,8 @@
 #include "EnemySkills.h"
+#include "DungeonHazard.h"
+#include "Manager/TerritoryMgr.h"
+#include "Territory/InstanceContent.h"
+#include <Util/UtilMath.h>
 
 #include <algorithm>
 #include <fstream>
@@ -29,6 +33,7 @@ namespace Sapphire::World::AI
     };
     using Catalogue = std::map< Key, std::vector< Profile > >;
     Catalogue catalogue;
+    std::map< Key, DungeonHazard > hazards;
 
     uint32_t number( const nlohmann::json& j, uint32_t low, uint32_t high )
     {
@@ -70,6 +75,69 @@ namespace Sapphire::World::AI
         throw std::invalid_argument( "Missing enemy skill effect" );
       return e;
     }
+  }
+
+  DungeonHazard DungeonHazard::find( uint32_t territory, uint32_t name, uint32_t base )
+  {
+    auto it = hazards.find( { territory, name, base, 0 } );
+    return it == hazards.end() ? DungeonHazard{} : it->second;
+  }
+
+  bool DungeonHazard::ready( uint64_t now, bool inRange )
+  {
+    if( now < deadline )
+      return false;
+    if( !armed )
+    {
+      if( !inRange )
+        return false;
+      if( fuseMs )
+      {
+        armed = true;
+        deadline = now + fuseMs;
+        return false;
+      }
+    }
+    armed = false;
+    deadline = singleUse() ? UINT64_MAX : now + cooldownMs;
+    return true;
+  }
+
+  void DungeonHazard::update( Entity::BNpc& actor, uint64_t now )
+  {
+    if( now < deadline || !actor.isAlive() || actor.getCurrentAction() )
+      return;
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( actor.getTerritoryId() );
+    auto instance = zone ? zone->getAsInstanceContent() : nullptr;
+    if( !instance || instance->getState() != InstanceContentState::DutyInProgress )
+      return;
+
+    // Once triggered, let the party move clear before the damage snapshot.
+    bool nearby = false;
+    if( !armed )
+    {
+      for( const auto& target : actor.getActionTargets() )
+      {
+        if( target->isPlayer() && target->getAsChara()->isAlive() &&
+            target->getBoundEncounterId() == actor.getBoundEncounterId() &&
+            Common::Util::distance( actor.getPos(), target->getPos() ) <= triggerRange )
+        {
+          nearby = true;
+          break;
+        }
+      }
+    }
+    if( !ready( now, nearby ) )
+      return;
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    if( !actions.handleTargetedAction( actor, actionId, actor.getId(), 0, potency ) )
+    {
+      deadline = now + 1000;
+      armed = singleUse();
+      return;
+    }
+    if( singleUse() )
+      actor.takeDamage( actor.getHp(), false );
   }
 
   void EnemySkills::load()
@@ -117,6 +185,25 @@ namespace Sapphire::World::AI
         throw std::invalid_argument( "Empty enemy skill profile" );
       profiles.push_back( std::move( profile ) );
     }
+    decltype( hazards ) checkedHazards;
+    for( const auto& row : json.at( "hazards" ) )
+    {
+      const Key key{ number( row.at( "territory" ), 1, UINT16_MAX ), number( row.at( "nameId" ), 1, UINT32_MAX ),
+                     number( row.at( "baseId" ), 1, UINT32_MAX ), 0 };
+      DungeonHazard rule{};
+      rule.actionId = static_cast< uint16_t >( number( row.at( "actionId" ), 1, UINT16_MAX ) );
+      rule.triggerRange = static_cast< uint16_t >( number( row.at( "triggerRange" ), 1, 50 ) );
+      rule.potency = static_cast< uint16_t >( number( row.at( "potency" ), 1, 1000 ) );
+      rule.fuseMs = number( row.value( "fuseMs", 0 ), 0, 30000 );
+      rule.cooldownMs = number( row.at( "cooldownMs" ), 0, 600000 );
+      auto action = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( rule.actionId );
+      if( !action || !action->data().SelectMyself || !action->data().EffectRange ||
+          ( rule.singleUse() ? action->data().CastTime != 0 :
+            rule.cooldownMs < std::max( 1000u, action->data().RecastTime * 100u ) ) ||
+          checked.count( key ) || !checkedHazards.emplace( key, rule ).second )
+        throw std::invalid_argument( "Invalid or duplicate dungeon hazard " + row.dump() );
+    }
+    hazards.swap( checkedHazards );
     catalogue.swap( checked );
     Logger::info( "Loaded {} ordinary enemy skill profiles", catalogue.size() );
   }

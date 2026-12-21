@@ -296,6 +296,24 @@ void ActionResult::execute()
     case CalcResultType::TypeSetStatus:
     case CalcResultType::TypeSetStatusMe:
     {
+      // Several Seedlings can strike before the first integrity task runs.
+      // Resolve Burrs against the live stack, including hits from other casters.
+      if( m_result.Value == 303 && m_source->isBattleNpc() )
+      {
+        if( !m_target->isAlive() )
+          break;
+        auto old = m_target->getStatusEffectById( 303 );
+        const auto stacks = std::min< uint16_t >( 9, old ? old->getParam() + 1 : 1 );
+        m_pStatus->setParam( stacks );
+        if( old )
+          m_target->replaceSingleStatusEffect( old->getSlot(), m_pStatus );
+        else
+          m_target->addStatusEffectById( m_pStatus );
+        const auto tick = m_pStatus->getTickEffect();
+        if( tick.first == Common::ParamModifier::TickDamage )
+          m_pStatus->registerTickEffect( tick.first, tick.second * stacks );
+        break;
+      }
       if( m_bShouldOverride )
       {
         for( auto const& entry : m_target->getStatusEffectMap() )

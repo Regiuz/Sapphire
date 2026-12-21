@@ -546,7 +546,8 @@ namespace Sapphire::World::OfflinePartyDetail
       return false;
     if( actor.isBattleNpc() )
       return owner.isInRangeSet( actor.getAsBNpc() ) &&
-             ( engagedWithParty( state, owner, *actor.getAsBNpc() ) || isDutyObjective( state, *actor.getAsBNpc() ) ||
+             ( actor.getAsBNpc()->isDungeonHazard() || engagedWithParty( state, owner, *actor.getAsBNpc() ) ||
+               isDutyObjective( state, *actor.getAsBNpc() ) ||
                ( owner.getBoundEncounterId() && actor.getAsBNpc()->getSubActorCount() ) );
     if( !OfflineParty::isCompanion( actor.getId() ) )
       return &actor == &owner;

@@ -5,7 +5,6 @@
 #include <Actor/Player.h>
 #include <Actor/BNpc.h>
 #include <Encounter/Encounter.h>
-#include <Manager/ActionMgr.h>
 #include <DatCategories/InstanceObject.h>
 #include <Network/Util/PacketUtil.h>
 #include <StatusEffect/StatusEffect.h>
@@ -284,7 +283,6 @@ public:
     if( instance.getState() != InstanceContentState::DutyInProgress )
       return;
     instance.getEncounter( "Maws" )->update( now );
-    updatePods( instance, now );
     for( const auto& [ id, player ] : instance.getPlayers() )
     {
       if( !player->isAlive() )
@@ -337,40 +335,6 @@ private:
     auto slow = player.getStatusEffectById( Leaden );
     if( slow && slow->getSrcActorId() == player.getId() && !slow->getDuration() && slow->getParam() == FloorSlow )
       player.removeStatusEffect( slow->getSlot() );
-  }
-
-  // Both tunnel pods and those placed by Sticky Web use the same burst.
-  // Track the fuse per entity, since several live pods can share a layout.
-  static void updatePods( InstanceContent& area, uint64_t now )
-  {
-    std::vector< Entity::BNpcPtr > exploding;
-    for( const auto& [ id, pod ] : area.getBNpcs() )
-    {
-      if( pod->getBNpcNameId() != 437 || !pod->isAlive() )
-        continue;
-      if( !pod->hasFlag( Entity::Immobile ) )
-        pod->setFlag( Entity::Immobile | Entity::NoRoam | Entity::AutoAttackDisabled );
-      if( const auto deadline = area.getCustomVar( id ) )
-      {
-        if( now >= deadline )
-          exploding.push_back( pod );
-        continue;
-      }
-      for( const auto& actor : pod->getActionTargets() )
-      {
-        if( !actor->isPlayer() || !actor->getAsPlayer()->isAlive() ||
-            Common::Util::distance( pod->getPos(), actor->getPos() ) > 3.f )
-          continue;
-        area.setCustomVar( id, now + 2500 );
-        break;
-      }
-    }
-    auto& actions = Common::Service< World::Manager::ActionMgr >::ref();
-    for( auto& pod : exploding )
-    {
-      actions.handleTargetedAction( *pod, 730, pod->getId(), 0 );
-      pod->takeDamage( pod->getHp(), false );
-    }
   }
 
   // Byte 1 is a cumulative objective mask. A cell count there toggles terminal checkmarks.

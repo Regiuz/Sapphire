@@ -55,6 +55,51 @@ def ambient():
     return result
 
 
+def dungeon_behaviors(catalogue, groups, enabled, existing, actions):
+    """Report hazards and explicit auto-only profiles separately from combat rotations."""
+    result = {}
+    reserved = {}
+    for territory, directory in DUTIES.items():
+        auto = {}
+        for file in (DATA / "encounterTimelines/dungeons" / directory).glob("*.json"):
+            definition = read(file)
+            if definition.get("completion", {}).get("type") == "ambient":
+                for rule in definition.get("combatProfiles", []):
+                    auto[rule["nameId"], rule.get("baseId", 0)] = rule["autoAttackId"]
+            for actor in definition.get("actors", []):
+                if "layoutId" in actor:
+                    reserved[territory, actor["layoutId"]] = definition
+        for key in groups:
+            zone, name, base = key
+            if zone != territory or enabled.get(key) or existing.get(key[:2]):
+                continue
+            aid = auto.get((name, base), auto.get((name, 0)))
+            if aid:
+                if aid not in actions:
+                    raise ValueError(f"Unknown auto-attack {aid} for {key}")
+                result[key] = ("auto-attack", aid)
+
+    for rule in catalogue["hazards"]:
+        key = rule["territory"], rule["nameId"], rule["baseId"]
+        aid = rule["actionId"]
+        if (key not in groups or key in result or key in enabled or existing.get(key[:2])
+                or aid not in actions or not 1 <= rule["triggerRange"] <= 50
+                or not 1 <= rule["potency"] <= 1000 or not 0 <= rule.get("fuseMs", 0) <= 30000
+                or rule["cooldownMs"] and not 1000 <= rule["cooldownMs"] <= 600000):
+            raise ValueError(f"Invalid or duplicate dungeon hazard {key}")
+        if any((key[0], layout) in reserved for layout, _ in groups[key]):
+            raise ValueError(f"Dungeon hazard {key} reserved as an encounter participant")
+        result[key] = ("hazard", aid)
+
+    for key in enabled:
+        for layout, _ in groups[key]:
+            timeline = reserved.get((key[0], layout))
+            if (timeline and not timeline.get("useEnemySkills") and
+                    not any(rule["nameId"] == key[1] for rule in timeline.get("actions", []))):
+                raise ValueError(f"Encounter suppresses mapped skills for {key} layout {layout}")
+    return result
+
+
 def validate(catalogue, groups, existing, actions):
     enabled = defaultdict(set)
     covered = set()
@@ -221,7 +266,12 @@ def main():
     by_name = defaultdict(list)
     for aid, name in actions.items():
         by_name[name.casefold()].append(aid)
-    enabled, count = validate(read(DATA / "enemySkills.json"), groups, existing, actions)
+    catalogue = read(DATA / "enemySkills.json")
+    enabled, count = validate(catalogue, groups, existing, actions)
+    special = dungeon_behaviors(catalogue, groups, enabled, existing, actions)
+    for mode in ("auto-attack", "hazard"):
+        total = sum(len(groups[k]) for k, (kind, _) in special.items() if kind == mode)
+        print(f"{total} {mode} placements", file=sys.stderr)
     print(f"{len(enabled)} profiles, {sum(map(len, enabled.values()))} assignments, "
           f"{count} default placements, {len(groups)} groups scanned", file=sys.stderr)
     if args.check:
@@ -274,9 +324,12 @@ def main():
         writer.writerow(["territory", "name", "base", "enemy", "placements", "action", "skill", "evidence", "state"])
         for key in sorted(groups):
             assigned = existing[key[:2]] | enabled[key]
+            mode, special_id = special.get(key, ("scheduled", 0))
+            if special_id:
+                assigned.add(special_id)
             ids = {aid for k, aid in leads if k == key and actions.get(aid, "").casefold() != "attack"} | assigned
             for aid in sorted(ids) or [0]:
-                state = ("scheduled" if aid in assigned else "unresearched" if not aid else
+                state = (mode if aid in assigned else "unresearched" if not aid else
                          "unknown ID" if aid not in actions and aid not in sheet_names else
                          "missing LUT" if aid not in actions else "review")
                 writer.writerow([*key, names.get(key[1], ""), len(groups[key]), aid or "", actions.get(aid, sheet_names.get(aid, "")),

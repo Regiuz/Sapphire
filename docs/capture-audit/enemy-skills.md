@@ -1,31 +1,39 @@
 # Ordinary enemy skills
 
-The [catalogue](../../data/enemySkills.json) contains **498 profiles for 426 different enemy names**, with 703 assignments of 147 distinct actions. The [spawn inventory](enemy-skill-review.csv) covers 17 ARR fields and 14 normal dungeons. The catalogue matches 5,836 default placements. Existing encounter rules cover another 91. These counts measure scheduled skills by layout and exclude summoned adds. Actual casts depend on range, combat duration and encounter ownership.
+The [catalogue](../../data/enemySkills.json) contains **501 profiles for 427 different enemy names**, with 706 assignments of 150 distinct actions. The [spawn inventory](enemy-skill-review.csv) covers 17 ARR fields and 14 normal dungeons. The table counts matching default layouts. It excludes summoned adds and dormant groups. Actual casts depend on range, combat duration and encounter ownership.
 
-| Area | Default placements | Existing ambient matches | Catalogue matches |
-| --- | ---: | ---: | ---: |
-| 17 ARR fields | 5,868 | 0 | 5,284 |
-| Sastasha | 59 | 42 | 12 |
-| Tam-Tara | 43 | 31 | 12 |
-| Copperbell Mines | 42 | 4 | 38 |
-| Halatali | 47 | 0 | 47 |
-| Toto-Rak | 59 | 14 | 23 |
-| Haukke Manor | 54 | 0 | 54 |
-| Brayflox's Longstop | 51 | 0 | 51 |
-| Sunken Temple of Qarn | 38 | 0 | 38 |
-| Cutter's Cry | 76 | 0 | 49 |
-| Stone Vigil | 50 | 0 | 50 |
-| Dzemael Darkhold | 52 | 0 | 52 |
-| Aurum Vale | 53 | 0 | 44 |
-| Wanderer's Palace | 36 | 0 | 36 |
-| Amdapor Keep | 51 | 0 | 46 |
-| **Dungeons** | **711** | **91** | **552** |
+| Area | Default placements | Ambient skills | Catalogue matches | Auto-attack only | Hazards |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 17 ARR fields | 5,868 | 0 | 5,284 | 0 | 0 |
+| Sastasha | 59 | 42 | 12 | 5 | 0 |
+| Tam-Tara | 43 | 31 | 12 | 0 | 0 |
+| Copperbell Mines | 42 | 4 | 38 | 0 | 0 |
+| Halatali | 47 | 0 | 47 | 0 | 0 |
+| Toto-Rak | 59 | 14 | 23 | 0 | 22 |
+| Haukke Manor | 54 | 0 | 54 | 0 | 0 |
+| Brayflox's Longstop | 51 | 0 | 51 | 0 | 0 |
+| Sunken Temple of Qarn | 38 | 0 | 38 | 0 | 0 |
+| Cutter's Cry | 76 | 0 | 49 | 0 | 27 |
+| Stone Vigil | 50 | 0 | 50 | 0 | 0 |
+| Dzemael Darkhold | 52 | 0 | 52 | 0 | 0 |
+| Aurum Vale | 53 | 0 | 44 | 9 | 0 |
+| Wanderer's Palace | 36 | 0 | 36 | 0 | 0 |
+| Amdapor Keep | 51 | 0 | 51 | 0 | 0 |
+| **Dungeons** | **711** | **91** | **557** | **14** | **49** |
 
-Of the 68 unmatched dungeon placements, 49 are hazards (22 Fleshy Pods, 22 Tunnel Worms and five Ceruleum Springs). The other 19 are five Shallowclaw Reavers, nine Morbol Seedlings and five Lunatic Followers. Check special auto-attacks and summoning scripts before scheduling additional actions for these groups. The 584 remaining field placements include guards and training dummies.
+The 584 remaining field placements include guards and training dummies. The dungeon audit covers all 711 surveyed layouts. The nine unsealed packs that opt in with `useEnemySkills` own 50 of the catalogue matches. Their encounter definitions still control spawning and completion. Named timeline rules take priority, so four Dragon Aevis in Stone Vigil's Strongroom keep their encounter attack and the other 46 actors can use the catalogue.
+
+### Dungeon attacks and environmental hazards
+
+* [Sastasha](https://ffxivguide.akurosia.org/arr/sastasha.html) lists Attack 872 for Shallowclaw Reaver. Both bases already use this auto-attack in [Reef](../../data/encounterTimelines/dungeons/sastasha/Reef.json).
+* The [Aurum Vale guide](https://ffxivguide.akurosia.org/arr/the-aurum-vale.html) identifies the infected swing as 1041 and Burrs as status 303. [Seedlings add stacks on each attack](https://ffxiv.consolegameswiki.com/wiki/The_Aurum_Vale). Seedlings share a single stack on each victim, capped at nine. Each hit refreshes the 60-second duration. The estimated periodic potency is 15 per stack.
+* [Amdapor Keep](https://ffxivguide.akurosia.org/arr/amdapor-keep.html) groups several weapons under Lunatic Follower. The installed BNpcBase, NpcEquip and Item rows identify axe 401, fists 301 and spear 501. Bases 1493, 1494 and 1495 use Overpower, Triple Threat and True Thrust respectively. The three active packs each have a linked dormant staff user (1496). The instance activates those mages to attempt Void Call 1082 once per pull, then use Thunder. A [period run report](https://na.finalfantasyxiv.com/lodestone/character/1849108/blog/202461/) describes the interruptible summon. The add uses a Soul Collector template without its original links. These extra spawned actors are outside the table.
+* Toto-Rak's targetable Fleshy Pods arm within three yalms. The 2.5-second fuse persists if the party moves away. Killing the pod disarms it. Pod Burst 730 resolves at the pod and consumes it. The 3.3 client uses cost type 2 with zero cost for both Pod Burst and Sand Pillar 959.
+* [Cutter's Cry](https://ffxivguide.akurosia.org/arr/cutters-cry.html) lists Sand Pillar 956, 957 and 959 and Ceruleum Pillar 953. The assignment of the three variants to worm bases 1565, 1629 and 1630 is an estimate, as are trigger distances, cooldowns and potency. The client supplies cast times and area shapes. These traps stay in place, cannot be targeted, and never count as required kills. Moving out of a telegraphed pillar avoids the hit. Instant pillars check position on activation.
 
 ### Checking variants against the client
 
-The [action tests](../../tests/xiv_offline/ActionTests.cpp) resolve each action's timeline. For paths that specify a monster or demihuman skeleton, the test checks that skeleton against the spawn's BNpcBase and ModelChara rows. This covers 598 of the 703 assignments. It catches mistakes such as swapped Blood Drain variants on bats (378) and chigoes (391). A matching skeleton alone cannot establish that an enemy uses the action.
+The [action tests](../../tests/xiv_offline/ActionTests.cpp) resolve each action's timeline. For paths that specify a monster or demihuman skeleton, the test checks that skeleton against the spawn's BNpcBase and ModelChara rows. This covers 598 of the 706 assignments. It catches mistakes such as swapped Blood Drain variants on bats (378) and chigoes (391). A matching skeleton alone cannot establish that an enemy uses the action.
 
 Later dungeon guides supply possible action IDs. For example, [Haukke Manor](https://ffxivguide.akurosia.org/arr/haukke-manor.html) lists Fire 966 for Servitor's Lantern, [Brayflox's Longstop](https://ffxivguide.akurosia.org/arr/brayfloxs-longstop.html) lists Foreburst 920 for Comet Chaser and [Toto-Rak](https://ffxivguide.akurosia.org/arr/the-thousand-maws-of-toto-rak.html) lists Proboscis 390 for Tainted Louse. These IDs exist in the local 3.3 sheets. Historical usage and timing still need capture evidence.
 
@@ -58,7 +66,7 @@ python -B tests/xiv_offline/mapEnemySkills.py --xml $captures --collect spells.j
 python -B tests/xiv_offline/mapEnemySkills.py --act network.log --output act-review.csv
 ```
 
-The existing actor export and research names are always considered. The mapper rechecks current BNpc placements, level and base/name identity in the surveyed territories. Use `review` to investigate candidates. `scheduled` means a matching ambient rule or catalogue assignment exists in that group. `missing LUT` identifies a known sheet ID absent from the action JSON. `unknown ID` requires a client sheet check. Blank evidence is normal for manually reviewed rules. The mapper does not apply or download changes to the game.
+The existing actor export and research names are always considered. The mapper rechecks current BNpc placements, level and base/name identity in the surveyed territories. Use `review` to investigate candidates. `scheduled` means a matching ambient rule or catalogue assignment exists in that group. The mapper also reports `hazard` and `auto-attack` separately. It checks for required trap kills and route definitions suppressing mapped skills. `missing LUT` identifies a known sheet ID absent from the action JSON. `unknown ID` requires a client sheet check. Blank evidence is normal for manually reviewed rules. The mapper does not apply or download changes to the game.
 
 ### What the captures establish
 
@@ -86,7 +94,7 @@ The other five pairs already had Tam-Tara ambient rules. The 3.3 decoder joins z
 
 The [initial research below](#research-baseline) identifies some of the source records. Additional dungeon leads came from individual entries such as [Errant Soul](https://ffxiv.gamerescape.com/wiki/Errant_Soul), [Copperbell Coblyn](https://ffxiv.gamerescape.com/wiki/Copperbell_Coblyn), [Prison Pteroc](https://ffxiv.gamerescape.com/wiki/Prison_Pteroc), [Attack Hound](https://ffxiv.gamerescape.com/wiki/Attack_Hound), [Divan Mold](https://ffxiv.gamerescape.com/wiki/Divan_Mold), [Swamp Pugil](https://ffxiv.gamerescape.com/wiki/Swamp_Pugil) and [Temple Bat](https://ffxiv.gamerescape.com/wiki/Temple_Bat). [Wind Sprite](https://ffxiv.gamerescape.com/wiki/Wind_Sprite) and [Water Sprite](https://ffxiv.gamerescape.com/wiki/Water_Sprite) support the elemental spell choices. Some profiles reuse abilities across explicitly selected related enemies and zones. There is no automatic model-wide inheritance.
 
-Assigned skills beyond the capture evidence, action variants, potency, first-use timing, cooldowns and status durations are gameplay estimates. In particular, Temple Bee uses a delayed Final Sting, bombs have a low-HP Self-destruct, and Huge Hornet only uses Sharp Sting. Bad Breath applies a subset of ailments. Blood Drain uses bounded recovery. The new rules leave many ordinary groups unchanged, including special actors such as environmental traps. Test additional profiles before expanding coverage.
+Assigned skills beyond the capture evidence, action variants, potency, first-use timing, cooldowns and status durations are gameplay estimates. In particular, Temple Bee uses a delayed Final Sting, bombs have a low-HP Self-destruct, and Huge Hornet only uses Sharp Sting. Bad Breath applies a subset of ailments. Blood Drain uses bounded recovery. Test proc frequency, damage and avoidance in the client before using the estimates as a reference.
 
 ## Research baseline
 

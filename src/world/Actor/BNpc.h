@@ -3,6 +3,7 @@
 #include <Common.h>
 
 #include "Chara.h"
+#include "AI/DungeonHazard.h"
 #include <ForwardsCommon.h>
 #include "ForwardsZone.h"
 #include "Npc.h"
@@ -160,6 +161,7 @@ namespace Sapphire::Entity
     void onDeath() override;
 
     void setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs = 2500 );
+    bool isDungeonHazard() const { return m_hazard.actionId != 0; }
     uint32_t getAutoAttackId() const { return m_autoAttackId; }
     float getCombatRange() const { return m_combatRange; }
     void autoAttack( CharaPtr pTarget ) override;
@@ -232,6 +234,7 @@ namespace Sapphire::Entity
   private:
     uint32_t m_bNpcBaseId;
     uint32_t m_bNpcNameId;
+    World::AI::DungeonHazard m_hazard{};
     uint32_t m_autoAttackId{ 7 };
     uint32_t m_autoAttackIntervalMs{ 2500 };
     uint32_t m_channelingTarget{ Common::INVALID_GAME_OBJECT_ID };

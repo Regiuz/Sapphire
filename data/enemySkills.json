@@ -1,4 +1,11 @@
 {
+  "hazards": [
+    {"territory": 169, "nameId": 437, "baseId": 261, "enemy": "fleshy pod", "actionId": 730, "potency": 75, "triggerRange": 3, "fuseMs": 2500, "cooldownMs": 0},
+    {"territory": 170, "nameId": 1805, "baseId": 1565, "enemy": "tunnel worm", "actionId": 956, "potency": 95, "triggerRange": 6, "cooldownMs": 8000},
+    {"territory": 170, "nameId": 1805, "baseId": 1629, "enemy": "tunnel worm", "actionId": 957, "potency": 70, "triggerRange": 2, "cooldownMs": 7000},
+    {"territory": 170, "nameId": 1805, "baseId": 1630, "enemy": "tunnel worm", "actionId": 959, "potency": 85, "triggerRange": 4, "cooldownMs": 9000},
+    {"territory": 170, "nameId": 1806, "baseId": 1628, "enemy": "ceruleum spring", "actionId": 953, "potency": 125, "triggerRange": 3, "cooldownMs": 8000}
+  ],
   "effects": {
     "311": {"name": "Blaze Spikes", "potency": 0, "statuses": [{"id": 197, "duration": 15000, "caster": true}]},
     "312": {"name": "Ice Spikes", "potency": 0, "statuses": [{"id": 198, "duration": 15000, "caster": true}]},
@@ -55,6 +62,7 @@
     "444": {"name": "Boulder Clap", "potency": 120},
     "445": {"name": "True Grit", "potency": 120},
     "448": {"name": "Stagnant Spray", "potency": 105},
+    "475": {"name": "Triple Threat", "potency": 135},
     "482": {"name": "Plaincracker", "potency": 130},
     "483": {"name": "Rockslide", "potency": 110},
     "490": {"name": "Devastate", "potency": 110},
@@ -99,6 +107,8 @@
     "632": {"name": "Smoldering Scales", "potency": 0, "statuses": [{"id": 197, "duration": 15000, "caster": true}]},
     "701": {"name": "Silkscreen", "potency": 105},
     "705": {"name": "Dark Mist", "potency": 85, "statuses": [{"id": 66, "duration": 3000, "lock": true}]},
+    "720": {"name": "Overpower", "potency": 120},
+    "722": {"name": "True Thrust", "potency": 140},
     "724": {"name": "Digest", "potency": 90, "drain": true},
     "725": {"name": "Fluid Spread", "potency": 65, "statuses": [{"id": 18, "duration": 9000, "dispel": true, "modifiers": [{"modifier": "TickDamage", "value": 16}]}]},
     "737": {"name": "Lunge", "potency": 100},
@@ -582,6 +592,9 @@
     {"territory": 166, "nameId": 625, "baseId": 1368, "enemy": "servitor's lantern", "minLevel": 28, "maxLevel": 28, "skills": [{"actionId": 966, "range": 25, "initialDelayMs": 1500, "cooldownMs": 8000}]},
     {"territory": 166, "nameId": 633, "baseId": 276, "enemy": "manor maidservant", "minLevel": 28, "maxLevel": 28, "skills": [{"actionId": 705, "range": 8, "initialDelayMs": 1000, "cooldownMs": 40000}]},
     {"territory": 167, "nameId": 29, "baseId": 1503, "enemy": "dullahan", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 357, "range": 10, "initialDelayMs": 2000, "cooldownMs": 30000, "once": true}, {"actionId": 356, "range": 8, "initialDelayMs": 6000, "cooldownMs": 14000}]},
+    {"territory": 167, "nameId": 1681, "baseId": 1493, "enemy": "lunatic follower", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 720, "range": 6, "initialDelayMs": 3000, "cooldownMs": 9500}]},
+    {"territory": 167, "nameId": 1681, "baseId": 1494, "enemy": "lunatic follower", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 475, "range": 3, "initialDelayMs": 3000, "cooldownMs": 9500}]},
+    {"territory": 167, "nameId": 1681, "baseId": 1495, "enemy": "lunatic follower", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 722, "range": 3, "initialDelayMs": 3000, "cooldownMs": 9500}]},
     {"territory": 167, "nameId": 1682, "baseId": 1497, "enemy": "brontotaur", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 931, "range": 6, "initialDelayMs": 5000, "cooldownMs": 14000}]},
     {"territory": 167, "nameId": 1683, "baseId": 1498, "enemy": "hound light", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 968, "range": 25, "initialDelayMs": 1500, "cooldownMs": 8000}]},
     {"territory": 167, "nameId": 1685, "baseId": 1500, "enemy": "soul collector", "minLevel": 50, "maxLevel": 50, "skills": [{"actionId": 911, "range": 25, "initialDelayMs": 2000, "cooldownMs": 12000}, {"actionId": 912, "range": 6, "initialDelayMs": 6000, "cooldownMs": 17000}]},

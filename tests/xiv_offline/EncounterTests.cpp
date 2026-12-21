@@ -1700,11 +1700,13 @@ namespace Sapphire::World::Tests
             return failed( __LINE__ );
           pPlayer->setPos( pod->getPos(), false );
           pod->addInRangeActor( pPlayer );
-          scripts.onInstanceUpdate( instance, now += 100 );
-          scripts.onInstanceUpdate( instance, now += 2400 );
+          pod->update( now += 100 );
+          // Moving away after triggering the fuse still consumes the pod.
+          pPlayer->setPos( pod->getPos() + Common::Vector3{ 10.f, 0.f, 0.f }, false );
+          pod->update( now += 2400 );
           if( !pod->isAlive() )
             return failed( __LINE__ );
-          scripts.onInstanceUpdate( instance, now += 100 );
+          pod->update( now += 100 );
           if( pod->isAlive() )
             return failed( __LINE__ );
           pod->removeInRangeActor( *pPlayer );
@@ -2869,11 +2871,122 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testDungeonEnemies( InstanceContent& instance, uint32_t contentId )
+  {
+    auto fail = [&]( int line ) {
+      Logger::error( "Dungeon enemy test failed for {} at line {}", contentId, line );
+      return false;
+    };
+    instance.setState( InstanceContentState::DutyInProgress );
+    instance.updateSpawnPoints();
+    const auto now = Common::Util::getTimeMs();
+    if( contentId == 12 )
+    {
+      size_t count = 0;
+      for( const auto& [ id, actor ] : instance.getBNpcs() )
+      {
+        if( !actor->isDungeonHazard() )
+          continue;
+        ++count;
+        if( !actor->hasFlag( Entity::Immobile ) || !actor->hasFlag( Entity::Untargetable ) ||
+            actor->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+          return fail( __LINE__ );
+      }
+      if( count != 27 )
+        return fail( __LINE__ );
+      auto worm = instance.getActiveBNpcByLayoutId( 4317182 );
+      auto spring = instance.getActiveBNpcByLayoutId( 4271546 );
+      if( !worm || !spring )
+        return fail( __LINE__ );
+      auto target = makeCombatTarget( worm );
+      target->setLevel( 50 );
+      target->calculateStats();
+      target->resetHp();
+      target->setPos( worm->getPos(), false );
+      worm->addInRangeActor( target );
+      worm->update( now );
+      auto pillar = worm->getCurrentAction();
+      if( !pillar || pillar->getId() != 959 || !pillar->isAreaAttack() ||
+          !pillar->coversPosition( target->getPos() ) || worm->hateListGetHighest() )
+        return fail( __LINE__ );
+      target->setPos( spring->getPos(), false );
+      if( pillar->coversPosition( target->getPos() ) )
+        return fail( __LINE__ );
+      const auto hp = target->getHp();
+      pillar->execute();
+      resolveActionResults( 959 );
+      if( pillar->isInterrupted() || target->getHp() != hp )
+        return fail( __LINE__ );
+      spring->addInRangeActor( target );
+      spring->update( now );
+      resolveActionResults( 953 );
+      const auto after = target->getHp();
+      spring->update( now + 1000 );
+      resolveActionResults( 953 );
+      if( after >= hp || target->getHp() != after || spring->hateListGetHighest() )
+        return fail( __LINE__ );
+      Logger::info( "Cutter's Cry 27 hazards, pillar dodge, spring damage and cooldown passed" );
+    }
+    else if( contentId == 5 )
+    {
+      auto a = instance.getActiveBNpcByLayoutId( 4331322 );
+      auto b = instance.getActiveBNpcByLayoutId( 4331323 );
+      if( !a || !b || a->getAutoAttackId() != 1041 || b->getAutoAttackId() != 1041 )
+        return fail( __LINE__ );
+      auto target = makeCombatTarget( a );
+      target->setLevel( 50 );
+      target->calculateStats();
+      target->resetHp();
+      target->setPos( a->getPos(), false );
+      b->setPos( a->getPos(), false );
+      a->addInRangeActor( target );
+      b->addInRangeActor( target );
+      for( auto& seedling : { a, b } )
+      {
+        seedling->setLastAttack( 0 );
+        seedling->autoAttack( target );
+      }
+      resolveActionResults( 1041 );
+      const auto burrs = target->getStatusEffectById( 303 );
+      if( !burrs || burrs->getParam() != 2 || burrs->getTickEffect().second != 30 || burrs->getDuration() != 60000 )
+      {
+        Logger::error( "Burrs HP {}, stacks {}, potency {}, duration {}", target->getHp(), burrs ? burrs->getParam() : 0,
+                       burrs ? burrs->getTickEffect().second : 0, burrs ? burrs->getDuration() : 0 );
+        return fail( __LINE__ );
+      }
+      Logger::info( "Aurum Vale concurrent Seedling attacks shared one Burrs stack" );
+    }
+    else if( contentId == 14 )
+    {
+      auto mage = instance.getActiveBNpcByLayoutId( 3995253 );
+      auto melee = instance.getActiveBNpcByLayoutId( 3995255 );
+      if( !mage || !melee || mage->getAutoAttackId() )
+        return fail( __LINE__ );
+      auto target = makeCombatTarget( mage );
+      target->setPos( mage->getPos(), false );
+      mage->addInRangeActor( target );
+      melee->aggro( target );
+      Common::Service< Scripting::ScriptMgr >::ref().onInstanceUpdate( instance, now );
+      auto cast = mage->getCurrentAction();
+      if( !cast || cast->getId() != 1082 || !cast->getCastTime() )
+        return fail( __LINE__ );
+      const auto layout = 0x80000000u | mage->getLayoutId();
+      if( instance.getActiveBNpcByLayoutId( layout ) )
+        return fail( __LINE__ );
+      cast->execute();
+      auto add = instance.getActiveBNpcByLayoutId( layout );
+      if( !add || add->getBNpcNameId() != 1685 || add->hateListGetHighest() != target )
+        return fail( __LINE__ );
+      Logger::info( "Amdapor Keep linked caster and completed Void Call passed" );
+    }
+    return true;
+  }
+
   bool testEncounterInstances()
   {
     using namespace Sapphire::World::Encounter;
     auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
-    for( const auto contentId : { 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 10007u, 10008u, 20001u, 20002u,
+    for( const auto contentId : { 5u, 14u, 1u, 2u, 3u, 4u, 6u, 8u, 10001u, 10002u, 10003u, 10005u, 10006u, 10007u, 10008u, 20001u, 20002u,
                              10011u, 10012u, 10013u, 10014u, 12u, 11u, 13u, 20003u,
                              9u, 27u, 32u, 34u, 37u, 39u, 10004u, 10009u, 10010u, 20004u, 20005u, 20006u, 20011u, 20017u, 20022u, 20024u, 20028u, 20029u, 20031u, 20033u } )
     {
@@ -2884,6 +2997,12 @@ namespace Sapphire::World::Tests
           continue;
         if( auto pZone = mgr.createInstanceContent( id ) )
           pInstance = pZone->getAsInstanceContent();
+        if( contentId == 12 )
+        {
+          auto traps = mgr.createInstanceContent( id );
+          if( !traps || !testDungeonEnemies( *traps->getAsInstanceContent(), contentId ) )
+            return false;
+        }
         if( contentId == 3 && !testCopperbellBossStarts( id ) )
         {
           Logger::error( "Copperbell boss start test failed" );
@@ -2893,6 +3012,13 @@ namespace Sapphire::World::Tests
       }
       if( !pInstance )
         return false;
+
+      if( contentId == 5 || contentId == 14 )
+      {
+        if( !testDungeonEnemies( *pInstance, contentId ) )
+          return false;
+        continue;
+      }
 
       const std::map< uint32_t, std::string > routes = {
         { 1, "totorak" }, { 2, "tamtara" }, { 3, "copperbell" },

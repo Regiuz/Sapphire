@@ -1,6 +1,7 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Encounter/Encounter.h>
 
 using namespace Sapphire;
 
@@ -12,6 +13,8 @@ public:
 
   void onInit( InstanceContent& instance ) override
   {
+    instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/theAurumVale/Vale" ),
+                                          instance.getAsInstanceContent() )->init();
     Entity::EventObjectPtr pEObj;
 
     pEObj = instance.addEObj( "Shortcut", 2000700, 0, 4237107, 4, { 151.384796f, -1.596331f, 86.655884f }, 0.991760f, 0.000048f, 0 ); 

@@ -16,6 +16,7 @@
     "type": "allRequiredDefeated"
   },
   "linkParticipants": false,
+  "useEnemySkills": true,
   "lockout": {
     "enabled": false,
     "delayMs": 15000,
@@ -70,24 +71,6 @@
         "activation": "initial"
       },
       "layoutId": 4271535,
-      "hp": 1380,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 4,
-      "name": "Npc4271546",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 4271546,
       "hp": 1380,
       "flags": [
         "NoRoam"

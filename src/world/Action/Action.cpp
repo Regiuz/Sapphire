@@ -819,6 +819,13 @@ void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEn
     }
   }
 
+  if( status.id == 303 && m_pSource->isBattleNpc() )
+  {
+    const auto stacks = std::min< uint8_t >( 9, pExisting ? pExisting->getParam() + 1 : 1 );
+    m_actionResultBuilder->applyStatusEffect( target, status.id, status.duration, stacks, status.modifiers, status.flag );
+    return;
+  }
+
   const auto policy = getStatusRefreshPolicy( status.statusRefreshPolicy, toSource );
   auto duration = status.duration;
   bool replace = false;
@@ -957,6 +964,11 @@ bool Action::Action::isComboAction() const
 
 bool Action::Action::primaryCostCheck( bool subtractCosts )
 {
+  // 3.3 marks Pod Burst and Sand Pillar (959) as type 2 with zero
+  // cost. Rejecting that combination cancels the hit after the telegraph.
+  if( m_pSource->isBattleNpc() && static_cast< uint8_t >( m_primaryCostType ) == 2 && !m_primaryCost )
+    return true;
+
   switch( m_primaryCostType )
   {
     case Common::ActionPrimaryCostType::TacticsPoints:

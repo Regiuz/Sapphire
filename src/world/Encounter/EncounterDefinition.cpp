@@ -608,6 +608,9 @@ namespace Sapphire::World::Encounter
     }
     const auto& lockout = data.at( "lockout" );
     def.hasLockout = lockout.at( "enabled" ).get< bool >();
+    def.useEnemySkills = data.value( "useEnemySkills", false );
+    require( !def.useEnemySkills || ( !def.hasLockout && !def.ambient && !def.fate.id &&
+             completion.at( "type" ) == "allRequiredDefeated" ), "Only unsealed packs can inherit enemy skills" );
     require( !( def.ambient || def.fate.id ) || !def.hasLockout, "Ambient timelines cannot seal the territory" );
     require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
     def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();

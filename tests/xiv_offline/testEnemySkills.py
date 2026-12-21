@@ -7,6 +7,27 @@ import mapEnemySkills as mapper
 
 
 class EnemySkillTests(unittest.TestCase):
+    def test_dungeon_behaviors(self):
+        _, _, groups, _ = mapper.inventory()
+        catalogue = mapper.read(mapper.DATA / "enemySkills.json")
+        actions = {int(i): a["name"] for path in (mapper.DATA / "actions").glob("*.json")
+                   for i, a in mapper.read(path).items()}
+        ambient = mapper.ambient()
+        enabled, _ = mapper.validate(catalogue, groups, ambient, actions)
+        special = mapper.dungeon_behaviors(catalogue, groups, enabled, ambient, actions)
+        self.assertEqual(special[157, 344, 982], ("auto-attack", 872))
+        self.assertEqual(special[172, 1535, 1473], ("auto-attack", 1041))
+        self.assertEqual(special[169, 437, 261], ("hazard", 730))
+        self.assertEqual(special[170, 1806, 1628], ("hazard", 953))
+        for base, action in [(1493, 720), (1494, 475), (1495, 722)]:
+            self.assertEqual(enabled[167, 1681, base], {action})
+        gaps = [k for k in groups if k[0] in mapper.DUTIES and k[:2] not in ambient
+                and k not in special and k not in enabled]
+        self.assertEqual(gaps, [])
+        catalogue["hazards"].append(catalogue["hazards"][0])
+        with self.assertRaises(ValueError):
+            mapper.dungeon_behaviors(catalogue, groups, enabled, ambient, actions)
+
     def test_packet_lifetimes_and_timestamps(self):
         def packet(op, unix, fields, size=64, direction="S"):
             buf = bytearray(size)

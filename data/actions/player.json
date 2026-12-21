@@ -14967,7 +14967,7 @@
   },
   "1041": {
     "name": "ベビーモルボル専用：AA/モルボル菌つき",
-    "potency": 0,
+    "potency": 105,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -14979,7 +14979,7 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [{"id": 303, "duration": 60000, "maxDuration": 60000, "statusRefreshPolicy": 17, "flag": 32770, "modifiers": [{"modifier": "TickDamage", "value": 15}]}]
     }
   },
   "1042": {

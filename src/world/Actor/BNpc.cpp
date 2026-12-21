@@ -943,7 +943,9 @@ void BNpc::update( uint64_t tickCount )
   for( auto& actor : m_subActors )
     actor.update();
 
-  if( m_pController )
+  if( isDungeonHazard() )
+    m_hazard.update( *this, tickCount );
+  else if( m_pController )
     m_pController->update( tickCount );
   // removed check for now, replaced by position check to last position
   //if( m_dirtyFlag & DirtyFlag::Position )
@@ -967,7 +969,7 @@ void BNpc::restHp()
 
 void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 {
-  if( !isAlive() )
+  if( !isAlive() || ( isDungeonHazard() && hasFlag( Untargetable ) ) )
     return;
 
   if( !OfflineParty::canResolveAction( *pSource, *this ) )
@@ -1524,6 +1526,17 @@ uint32_t BNpc::getLayoutId() const
 
 void BNpc::init()
 {
+  m_hazard = AI::DungeonHazard::find( getTerritoryTypeId(), getBNpcNameId(), getBNpcBaseId() );
+  if( isDungeonHazard() )
+  {
+    setFlag( Immobile | NoRoam | AutoAttackDisabled );
+    if( !m_hazard.singleUse() )
+    {
+      setFlag( Untargetable );
+      setInvincibilityType( InvincibilityIgnoreDamage );
+    }
+  }
+
   // Timeline weaponskills can run before the first combat controller tick.
   setTp( 1000 );
   m_maxHp = Math::CalcStats::calculateMaxHp( *getAsChara() );

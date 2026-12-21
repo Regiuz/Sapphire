@@ -250,6 +250,7 @@ namespace Sapphire::World::Encounter
     bool ambient{ false };
     FateDefinition fate;
     bool linkParticipants{ false };
+    bool useEnemySkills{ false };
     bool instanceOwned{ false };
     uint32_t waveSpawnFlags{ 0 };
     // (BNpcName, BNpcBase). A zero base is the default for this name.

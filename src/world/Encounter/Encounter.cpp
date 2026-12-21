@@ -1586,8 +1586,11 @@ namespace Sapphire::World::Encounter
 
   bool Encounter::controlsSkills( const Entity::BNpc& actor ) const
   {
-    return getBNpc( actor.getLayoutId() ).get() == &actor ||
-           ( m_definition.ambient && !m_definition.fate.id && m_definition.actions.count( actor.getBNpcNameId() ) );
+    // Route packs can own spawning and completion while leaving unlisted
+    // rotations to the ordinary scheduler. Named encounter rules always win.
+    if( getBNpc( actor.getLayoutId() ).get() == &actor )
+      return !m_definition.useEnemySkills || m_definition.actions.count( actor.getBNpcNameId() );
+    return m_definition.ambient && !m_definition.fate.id && m_definition.actions.count( actor.getBNpcNameId() );
   }
 
   void Encounter::applyCombatProfile( Entity::BNpc& actor ) const

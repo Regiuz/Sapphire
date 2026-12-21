@@ -1,6 +1,9 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Actor/BNpc.h>
+#include <Manager/ActionMgr.h>
+#include <Util/UtilMath.h>
 
 using namespace Sapphire;
 
@@ -247,11 +250,50 @@ public:
     pEObj = instance.addEObj( "Exit_1", 2000139, 0, 5665465, 4, { -7.766907f, -0.015320f, 0.015198f }, 0.991760f, 0.000048f, 0 ); 
 
 
+    // Three dormant staff users belong to the three active packs. Leave the
+    // fourth, entirely inactive pack alone. Preserve the layout's link group.
+    for( auto layout : CasterLayouts )
+    {
+      if( auto caster = instance.createBNpcFromLayoutId( layout, 0, Common::BNpcType::Enemy ) )
+        caster->setCombatProfile( 0, 20.f );
+    }
   }
+
+  static constexpr uint32_t CasterLayouts[] = { 3995253, 4248636, 4248644 };
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
   {
+    if( instance.getState() != InstanceContentState::DutyInProgress )
+      return;
 
+    auto& actions = Common::Service< World::Manager::ActionMgr >::ref();
+    for( auto layout : CasterLayouts )
+    {
+      auto caster = instance.getActiveBNpcByLayoutId( layout );
+      if( !caster || !caster->isAlive() )
+        continue;
+      auto target = caster->hateListGetHighest();
+      auto due = instance.getCustomVar( layout );
+      if( !target )
+      {
+        if( due )
+          instance.setCustomVar( layout, 0 );
+        continue;
+      }
+
+      if( tickCount < due || caster->getCurrentAction() || !target->isAlive() ||
+          caster->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+          !caster->canResolveAction( *target ) ||
+          Common::Util::distance( caster->getPos(), target->getPos() ) > 25.f )
+        continue;
+
+      // One attempt per pull. Interrupting the seven-second cast prevents the add.
+      const bool summon = !due;
+      caster->face( target->getPos() );
+      if( actions.handleTargetedAction( *caster, summon ? 1082 : 968,
+                                        summon ? caster->getId() : target->getId(), 0, summon ? 0 : 125 ) )
+        instance.setCustomVar( layout, tickCount + ( summon ? 9000 : 4000 ) );
+    }
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
