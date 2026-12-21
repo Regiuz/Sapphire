@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include "SimulationClock.h"
+#include "AI/Fsm/StateCombat.h"
 #include <Network/PacketWrappers/RecastGroupPacket.h>
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
@@ -2146,6 +2147,46 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !testActionRules( *pOwner, *pHostile ) )
     return false;
   pHostile->hateListClear();
+
+  // Go through the same StateCombat path as a field spawn. Keep the sprite outside
+  // melee reach to catch a regression to the old inReach-only decision point.
+  {
+    auto info = std::make_shared< Common::BNpcCacheEntry >();
+    info->instanceId = 1411042;
+    info->NameId = 56;
+    info->BaseId = 59;
+    info->Level = 5;
+    info->x = pOwner->getPos().x + 7.f;
+    info->y = pOwner->getPos().y;
+    info->z = pOwner->getPos().z;
+    auto sprite = std::make_shared< Entity::BNpc >( 0x4ffffff7, info, *pZone, 500, Common::Enemy );
+    pZone->pushActor( sprite );
+    sprite->addInRangeActor( pOwner );
+    pOwner->addInRangeActor( sprite );
+    Entity::GameObjectPtr actor = sprite;
+    AI::Fsm::StateCombat state;
+    sprite->hateListAdd( pOwner, 1 );
+    state.onEnter( actor );
+    sprite->setTriggerOwnerId( pOwner->getId() );
+    state.onUpdate( actor, 1000 );
+    state.onUpdate( actor, 3000 );
+    if( sprite->hasAction() )
+      return false;
+    sprite->setTriggerOwnerId( 0 );
+    state.onUpdate( actor, 3500 );
+    auto cast = sprite->getCurrentAction();
+    if( !cast || cast->getId() != 971 || cast->getTargetId() != pOwner->getId() )
+    {
+      Logger::error( "Ordinary water sprite did not begin its ranged cast in territory {}", pZone->getTerritoryTypeId() );
+      return false;
+    }
+    state.onExit( actor );
+    if( !cast->isInterrupted() )
+      return false;
+    sprite->setCurrentAction( nullptr );
+    pZone->removeActor( sprite );
+    Logger::info( "Ranged field cast, quest ownership exclusion and disengage cancellation passed" );
+  }
 
   // Two tanks should make separate decisions even when the owner targets a different enemy.
   pOwner->m_characterId = 126;

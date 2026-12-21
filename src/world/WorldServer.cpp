@@ -54,6 +54,7 @@
 #include "Manager/FreeCompanyMgr.h"
 #include "Manager/MapMgr.h"
 #include "Action/ActionLutData.h"
+#include "AI/EnemySkills.h"
 #include "Action/ActionShapeLutData.h"
 
 #include "ContentFinder/ContentFinder.h"
@@ -417,6 +418,15 @@ void WorldServer::init( int32_t argc, char *argv[ ] )
   if( !Action::ActionShapeLutData::reloadShapes() )
   {
     Logger::fatal( "Unable to cache action shapes!" );
+    return;
+  }
+  try
+  {
+    AI::EnemySkills::load();
+  }
+  catch( const std::exception& e )
+  {
+    Logger::fatal( "Cannot load data/enemySkills.json: {}", e.what() );
     return;
   }
   Common::Service< Manager::ActionMgr >::set( pActionMgr );

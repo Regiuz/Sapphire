@@ -263,7 +263,10 @@ void ActionResult::execute()
         }
       }
       int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *m_source, m_result.Value, m_aggroModifier );
+      const auto hp = m_target->getHp();
       Entity::applyCombatDamage( *m_target, m_source, damage, aggro, false );
+      if( m_target->getHp() < hp && m_target->hasStatusEffect( 3 ) )
+        m_target->removeSingleStatusEffectById( 3 );
       break;
     }
 

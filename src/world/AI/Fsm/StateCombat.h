@@ -2,6 +2,7 @@
 #include "ForwardsZone.h"
 #include "Actor/BNpc.h"
 #include "State.h"
+#include "AI/EnemySkills.h"
 
 #pragma once
 
@@ -10,6 +11,7 @@ namespace Sapphire::World::AI::Fsm
   class StateCombat : public State
   {
   private:
+    EnemySkills m_skills;
     uint64_t m_lastTick{ 0 };
     uint64_t m_lastMoveTime{ 0 };
     uint64_t m_lastRotTime{ 0 };

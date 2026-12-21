@@ -7,6 +7,7 @@
 #include "Action/ActionResult.h"
 #include "Action/ActionResultBuilder.h"
 #include "Action/NpcTiming.h"
+#include "AI/EnemySkills.h"
 #include "Task/ActionIntegrityTask.h"
 #include "Action/CommonAction.h"
 #include "Script/ScriptMgr.h"
@@ -73,6 +74,67 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
       return false;
     player.setHp( hp );
     Logger::info( "NPC impact deadline and cancelled encounter hit passed" );
+  }
+  {
+    AI::EnemySkills first, second;
+    const auto boar = []( auto& plan ) { plan.begin( 152, 16, 15, 1136178, 20 ); };
+    boar( first );
+    boar( second );
+    if( first.ready( 100, 100, 2 ) || second.ready( 100, 100, 2 ) )
+      return false;
+    auto buff = first.ready( 2100, 100, 2 );
+    if( !buff || buff->id != 335 || !buff->self || buff->effects.statuses.caster.size() != 1 )
+      return false;
+    first.recordCast( *buff, 2100 );
+    if( first.ready( 2100, 100, 2 ) || second.ready( 2100, 100, 2 ) != buff ||
+        first.ready( 4100, 100, 8 ) )
+      return false;
+    auto charge = first.ready( 4400, 100, 2 );
+    if( !charge || charge->id != 334 || charge->castMs != 2500 )
+      return false;
+    first.recordCast( *charge, 4400 );
+    if( first.ready( 9000, 100, 2 ) )
+      return false;
+    auto grunt = first.ready( 9250, 40, 2 );
+    if( !grunt || grunt->id != 336 || grunt->effects.statuses.target.front().id != 2 )
+      return false;
+    first.begin( 152, 16, 15, 1136178, 19 );
+    if( first.ready( 10000, 50, 1 ) || first.ready( 20000, 50, 1 ) )
+      return false;
+    boar( first );
+    if( first.ready( 20000, 100, 2 ) || first.ready( 22000, 100, 2 ) != buff )
+      return false;
+
+    // Apply the ordinary-enemy override through the real action and integrity paths.
+    AI::EnemySkills maiden;
+    maiden.begin( 166, 633, 276, 4090802, 28 );
+    if( maiden.ready( 100, 100, 1 ) )
+      return false;
+    auto mist = maiden.ready( 1100, 100, 1 );
+    if( !mist || mist->id != 705 || !mist->self )
+      return false;
+    auto previous = target.getPos();
+    target.setPos( player.getPos() + Common::Vector3{ 1.f, 0.f, 0.f }, false );
+    const auto hp = player.getHp();
+    TestAction cast( target.getAsChara(), mist->id, 0 );
+    cast.setTargetId( target.getId() );
+    if( !cast.init( 0, &mist->effects ) )
+      return false;
+    cast.buildActionResults();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    auto now = Common::Util::getTimeMs();
+    tasks.update( now );
+    tasks.update( now + 301 );
+    target.setPos( previous, false );
+    if( !player.hasStatusEffect( 66 ) || !player.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+        player.getHp() >= hp )
+    {
+      Logger::error( "Dark Mist failed: hp {} -> {}, Terror {}", hp, player.getHp(), player.hasStatusEffect( 66 ) );
+      return false;
+    }
+    player.removeSingleStatusEffectById( 66 );
+    player.setHp( hp );
+    Logger::info( "Ordinary enemy skill timers, profile matching, damage and Terror passed" );
   }
   const auto original = player.getClass();
   const auto level = player.getLevel();

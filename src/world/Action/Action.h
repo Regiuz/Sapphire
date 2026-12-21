@@ -28,7 +28,7 @@ namespace Sapphire::World::Action
 
     uint32_t getResultId() const;
 
-    bool init( uint16_t fallbackPotency = 0 );
+    bool init( uint16_t fallbackPotency = 0, const ActionEntry* enemySkill = nullptr );
 
     void setPos( const Common::Vector3& pos );
     void setCastOrigin( const Common::Vector3& origin, uint32_t actorId = 0 )

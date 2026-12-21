@@ -88,7 +88,7 @@ std::shared_ptr< Excel::ExcelStruct< Excel::Action > > Action::Action::getAction
   return m_actionData;
 }
 
-bool Action::Action::init( uint16_t fallbackPotency )
+bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySkill )
 {
   if( !m_actionData )
   {
@@ -145,7 +145,10 @@ bool Action::Action::init( uint16_t fallbackPotency )
   }
 
   m_lutEntry = {};
-  if( ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
+  // A roaming enemy and a scripted encounter can use different versions of the same skill.
+  if( enemySkill && m_pSource->isBattleNpc() )
+    m_lutEntry = *enemySkill;
+  else if( ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
     m_lutEntry = ActionLut::getEntry( static_cast< uint16_t >( getId() ) );
   else
     m_lutEntry.aggroModifier = 1.f;
@@ -500,6 +503,13 @@ void Action::Action::execute()
   else if( auto player = m_pSource->getAsPlayer() )
     server().playerEvents().eventObjectHit.publish( { *player, m_targetId, getId() } );
 
+  // Resolve only after a completed cast has emitted its results, even if everyone dodged.
+  if( m_lutEntry.selfDestruct && !isInterrupted() && m_pSource->isAlive() )
+  {
+    m_pSource->takeDamage( m_pSource->getHp(), false );
+    return;
+  }
+
   // A subactor has no combo or consumable status of its own.
   if( m_castOrigin )
     return;
@@ -665,12 +675,13 @@ void Action::Action::buildActionResults()
       }
       const auto damage = calcDamage( hitPotency, surge );
       m_actionResultBuilder->damage( m_pSource, pTarget, damage.first, damage.second );
-      if( surge && pTarget == m_hitActors.front() )
+      if( ( surge || m_lutEntry.drain ) && pTarget == m_hitActors.front() )
       {
         const auto drain = std::min( { damage.first, pTarget->getHp(), m_pSource->getMaxHp() / 10 } );
         if( drain && pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
           m_actionResultBuilder->heal( pTarget, m_pSource, drain, Common::TypeRecoverHp, ActionResultFlag::EffectOnSource );
-        m_pSource->removeSingleStatusEffectById( LifeSurge );
+        if( surge )
+          m_pSource->removeSingleStatusEffectById( LifeSurge );
       }
       if( m_lutEntry.knockback && damage.first && pTarget->isPlayer() )
         m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
@@ -824,7 +835,8 @@ void Action::Action::handleStatusEffects()
 
 bool Action::Action::checkCast() const
 {
-  if( m_pSource->isPlayer() && ( ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
+  if( m_pSource->isPlayer() && ( m_pSource->hasStatusEffectByFlag( StatusEffectFlag::LockActions ) ||
+                                ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
                                 ( isWeaponskill() && m_pSource->hasStatusEffect( 6 ) ) ) )
     return false;
   if( m_canTargetDead && !m_pTarget )

@@ -17,6 +17,11 @@ namespace Sapphire::Data
   using ItemActionPtr = std::shared_ptr< ItemAction >;
 }
 
+namespace Sapphire::World::Action
+{
+  struct ActionEntry;
+}
+
 namespace Sapphire::World::Manager
 {
   class ActionMgr
@@ -30,7 +35,7 @@ namespace Sapphire::World::Manager
 
     void handleItemManipulationAction( Entity::Player& player, uint32_t actionId, uint16_t requestId );
     bool handleTargetedAction( Entity::Chara& chara, uint32_t actionId, uint64_t targetId, uint16_t requestId,
-                               uint16_t fallbackPotency = 0 );
+                               uint16_t fallbackPotency = 0, const Action::ActionEntry* enemySkill = nullptr );
     void handlePlacedAction( Entity::Chara& chara, uint32_t actionId, Common::Vector3 pos, uint16_t requestId, uint64_t targetId = Common::INVALID_GAME_OBJECT_ID64 );
 
     void handleItemAction( Entity::Player& player, uint32_t itemKey, uint16_t itemSourceSlot,

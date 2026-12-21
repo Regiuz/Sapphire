@@ -1,0 +1,234 @@
+#include "EnemySkills.h"
+
+#include <algorithm>
+#include <fstream>
+#include <map>
+#include <tuple>
+#include <stdexcept>
+#include <nlohmann/json.hpp>
+#include <Exd/ExdData.h>
+#include <Logging/Logger.h>
+#include "Actor/BNpc.h"
+#include "Actor/Chara.h"
+#include "Action/ActionLutData.h"
+#include "Action/Action.h"
+#include "Encounter/Encounter.h"
+#include "Manager/ActionMgr.h"
+#include "Navi/NaviProvider.h"
+#include "Territory/Territory.h"
+
+namespace Sapphire::World::AI
+{
+  namespace
+  {
+    using Key = std::tuple< uint32_t, uint32_t, uint32_t, uint32_t >;
+    struct Profile
+    {
+      uint32_t low, high;
+      std::vector< EnemySkill > skills;
+    };
+    using Catalogue = std::map< Key, std::vector< Profile > >;
+    Catalogue catalogue;
+
+    uint32_t number( const nlohmann::json& j, uint32_t low, uint32_t high )
+    {
+      if( !j.is_number_integer() || j < low || j > high )
+        throw std::invalid_argument( "Enemy skill value out of range: " + j.dump() );
+      return j.get< uint32_t >();
+    }
+
+    Action::ActionEntry effects( const nlohmann::json& data )
+    {
+      Action::ActionEntry e{};
+      e.aggroModifier = 1.f;
+      e.targetFilter = Common::TargetFilter::All;
+      e.potency = static_cast< uint16_t >( number( data.at( "potency" ), 0, 1000 ) );
+      e.drain = data.value( "drain", false );
+      e.selfDestruct = data.value( "selfDestruct", false );
+      for( const auto& status : data.value( "statuses", nlohmann::json::array() ) )
+      {
+        const auto id = number( status.at( "id" ), 1, UINT16_MAX );
+        number( status.at( "duration" ), 1, 120000 );
+        if( !Common::Service< Data::ExdData >::ref().getRow< Excel::Status >( id ) )
+          throw std::invalid_argument( "Unknown enemy status " + std::to_string( id ) );
+        Action::StatusEntry entry{};
+        Action::from_json( status, entry );
+        entry.statusRefreshPolicy = 0x11;
+        using Flag = Common::StatusEffectFlag;
+        const bool buff = status.value( "caster", false );
+        entry.flag = static_cast< uint32_t >( buff ? Flag::BuffCategory : Flag::DebuffCategory ) |
+                     static_cast< uint32_t >( Flag::RemoveOnDeath );
+        if( status.value( "dispel", false ) )
+          entry.flag |= static_cast< uint32_t >( Flag::CanDispel );
+        if( status.value( "lock", false ) )
+          entry.flag |= static_cast< uint32_t >( Flag::LockActions ) | static_cast< uint32_t >( Flag::LockControl ) |
+                        static_cast< uint32_t >( Flag::LockMovement );
+        ( buff ? e.statuses.caster : e.statuses.target ).push_back( entry );
+      }
+      if( !e.isValid() || ( e.drain && !e.potency ) )
+        throw std::invalid_argument( "Missing enemy skill effect" );
+      return e;
+    }
+  }
+
+  void EnemySkills::load()
+  {
+    std::ifstream input( "data/enemySkills.json" );
+    const auto json = nlohmann::json::parse( input );
+    Catalogue checked;
+    for( const auto& row : json.at( "profiles" ) )
+    {
+      const auto territory = number( row.at( "territory" ), 1, UINT16_MAX );
+      const auto name = number( row.at( "nameId" ), 1, UINT32_MAX );
+      const auto base = number( row.at( "baseId" ), 1, UINT32_MAX );
+      const auto layout = row.contains( "layoutId" ) ? number( row.at( "layoutId" ), 1, UINT32_MAX ) : 0u;
+      auto& profiles = checked[ { territory, name, base, layout } ];
+      Profile profile{ number( row.at( "minLevel" ), 1, 255 ), number( row.at( "maxLevel" ), 1, 255 ), {} };
+      if( profile.low > profile.high || std::any_of( profiles.begin(), profiles.end(), [&]( const auto& p ) {
+            return p.low <= profile.high && p.high >= profile.low;
+          } ) )
+        throw std::invalid_argument( "Invalid or overlapping level bands for " + row.dump() );
+      for( const auto& rule : row.at( "skills" ) )
+      {
+        EnemySkill s;
+        s.id = number( rule.at( "actionId" ), 1, UINT16_MAX );
+        auto sheet = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( s.id );
+        if( !sheet || std::any_of( profile.skills.begin(), profile.skills.end(), [&]( const auto& v ) { return v.id == s.id; } ) )
+          throw std::invalid_argument( "Unknown or duplicate enemy action " + std::to_string( s.id ) );
+        const auto& action = sheet->data();
+        s.castMs = action.CastTime * 100u;
+        s.cooldownMs = std::max( number( rule.at( "cooldownMs" ), 1000, 600000 ), action.RecastTime * 100u );
+        s.delayMs = number( rule.at( "initialDelayMs" ), 0, 600000 );
+        s.minHp = static_cast< uint8_t >( number( rule.value( "hpMin", 0 ), 0, 100 ) );
+        s.maxHp = static_cast< uint8_t >( number( rule.value( "hpMax", 100 ), s.minHp, 100 ) );
+        s.range = static_cast< float >( number( rule.at( "range" ), 1, 50 ) );
+        s.effects = effects( json.at( "effects" ).at( std::to_string( s.id ) ) );
+        s.once = rule.value( "once", false );
+        s.self = action.SelectMyself && !action.SelectEnemy && !action.SelectGround;
+        if( ( !s.self && !action.SelectEnemy && !action.SelectGround ) ||
+            ( s.effects.selfDestruct && ( !s.once || !s.castMs ) ) )
+          throw std::invalid_argument( "Invalid enemy targeting or suicide rule " + rule.dump() );
+        profile.skills.push_back( std::move( s ) );
+      }
+      if( profile.skills.empty() )
+        throw std::invalid_argument( "Empty enemy skill profile" );
+      profiles.push_back( std::move( profile ) );
+    }
+    catalogue.swap( checked );
+    Logger::info( "Loaded {} ordinary enemy skill profiles", catalogue.size() );
+  }
+
+  void EnemySkills::disengage()
+  {
+    if( auto cast = m_cast.lock(); cast && !cast->isInterrupted() &&
+        cast->getSourceChara()->getCurrentAction() == cast )
+      cast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
+    *this = {};
+  }
+
+  void EnemySkills::begin( uint32_t territory, uint32_t name, uint32_t base, uint32_t layout, uint8_t level )
+  {
+    disengage();
+    for( auto id : { layout, 0u } )
+    {
+      auto it = catalogue.find( { territory, name, base, id } );
+      if( it == catalogue.end() )
+        continue;
+      for( const auto& profile : it->second )
+        if( level >= profile.low && level <= profile.high )
+        {
+          m_rules = &profile.skills;
+          return;
+        }
+    }
+  }
+
+  const EnemySkill* EnemySkills::ready( uint64_t now, float hp, float distance )
+  {
+    if( !m_rules || now < m_nextCheck )
+      return nullptr;
+    if( m_due.empty() )
+      for( const auto& rule : *m_rules )
+        m_due.push_back( now + rule.delayMs );
+
+    m_nextCheck = now + 250;
+    for( size_t i = 0; i < m_rules->size(); ++i )
+    {
+      const auto& s = ( *m_rules )[ i ];
+      if( now >= m_due[ i ] && hp >= s.minHp && hp <= s.maxHp && distance <= s.range )
+        return &s;
+    }
+    return nullptr;
+  }
+
+  void EnemySkills::recordCast( const EnemySkill& skill, uint64_t now )
+  {
+    if( !m_rules || m_due.empty() )
+      return;
+    auto it = std::find_if( m_rules->begin(), m_rules->end(), [&]( const auto& rule ) { return &rule == &skill; } );
+    if( it == m_rules->end() )
+      return;
+    m_due[ it - m_rules->begin() ] = skill.once ? UINT64_MAX : now + skill.cooldownMs;
+    m_nextCheck = now + skill.castMs + 2000;
+  }
+
+  bool EnemySkills::update( Entity::BNpc& actor, Entity::Chara& target, Sapphire::Territory& zone,
+                            uint64_t now, float distance )
+  {
+    if( !m_rules || now < m_nextCheck )
+      return false;
+    const auto* skill = ready( now, actor.getHpPercent(), std::max( 0.f, distance - target.getRadius() - actor.getRadius() ) );
+    if( !skill )
+      return false;
+
+    auto blocked = [&]( const char* reason ) {
+      if( reason != m_lastBlock )
+        Logger::debug( "Enemy {} layout {} skipped action {}: {}", actor.getId(), actor.getLayoutId(), skill->id, reason );
+      m_lastBlock = reason;
+      return false;
+    };
+    const auto info = actor.getInstanceObjectInfo();
+    if( !actor.getLayoutId() || !info || info->Nonpop == 1 || info->FateLayoutLabelId || actor.getFateId() || actor.getDirectorId() ||
+        actor.getTriggerOwnerId() || actor.getBoundEncounterId() || !actor.getEnemyType() ||
+        actor.getBNpcType() != Common::BNpcType::Enemy )
+      return blocked( "special spawn" );
+    if( !actor.isAlive() || !actor.isHostile( target ) || !actor.canResolveAction( target ) ||
+        target.getBoundEncounterId() != actor.getBoundEncounterId() ||
+        !actor.lookupTargetById( target.getId() ) ||
+        actor.hasFlag( Entity::Untargetable | Entity::Invisible | Entity::AutoAttackDisabled | Entity::TurningDisabled ) ||
+        actor.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+        ( !actor.getCanSwapTarget() && actor.getTargetId() != target.getId() ) )
+      return blocked( "actor or target unavailable" );
+    for( const auto& [ id, fight ] : zone.getEncounters() )
+      if( fight && fight->controlsSkills( actor ) )
+        return blocked( "encounter" );
+    if( auto instance = zone.getAsInstanceContent() )
+      if( auto controller = instance->getControllerEncounter(); controller && controller->controlsSkills( actor ) )
+        return blocked( "controller" );
+
+    auto nav = zone.getNaviProvider();
+    if( nav && !nav->visible( actor.getPos(), target.getPos(), target.getId() ) )
+      return blocked( "line of sight" );
+
+    actor.face( target.getPos() );
+    actor.sendPositionUpdate( now );
+    // Action::init snapshots the selected victim's ground position for NPC ground spells.
+    const auto targetId = skill->self ? actor.getId() : target.getId();
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    if( !actions.handleTargetedAction( actor, skill->id, targetId, 0, 0, &skill->effects ) )
+    {
+      m_nextCheck = now + 1000;
+      return blocked( "action rejected" );
+    }
+    if( skill->castMs && nav && actor.getAgentId() != -1 && actor.getNaviIsPathing() )
+    {
+      nav->resetMoveTarget( actor.getAgentId() );
+      actor.setNaviIsPathing( false );
+    }
+    m_cast = actor.getCurrentAction();
+    m_lastBlock = nullptr;
+    recordCast( *skill, now );
+    Logger::debug( "Enemy {} layout {} used action {} on {}", actor.getId(), actor.getLayoutId(), skill->id, targetId );
+    return true;
+  }
+}

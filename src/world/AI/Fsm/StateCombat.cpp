@@ -114,6 +114,10 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
       }
     }
 
+    // Ranged casts must get a turn before we try to close to auto-attack range.
+    if( m_skills.update( bnpc, *pHatedActor, *pZone, tickCount, distance ) )
+      return;
+
     bool isPathing = bnpc.getNaviIsPathing();
 
     // movement
@@ -197,6 +201,8 @@ void AI::Fsm::StateCombat::onEnter( Entity::GameObjectPtr& pEntity )
   auto npc = pEntity->getAsBNpc();
   if( !npc || !npc->isAlive() )
     return;
+  m_skills.begin( npc->getTerritoryTypeId(), npc->getBNpcNameId(), npc->getBNpcBaseId(),
+                  npc->getLayoutId(), npc->getLevel() );
   npc->setState( Entity::BNpcState::Combat );
   npc->setNaviIsPathing( false );
   // Updating the agent parameters resubmits its route. Set the run speed once.
@@ -211,6 +217,7 @@ void AI::Fsm::StateCombat::onExit( Entity::GameObjectPtr& pEntity )
   {
     auto& bnpc = *pBNpc;
 
+    m_skills.disengage();
     bnpc.hateListClear();
     bnpc.changeTarget( Common::INVALID_GAME_OBJECT_ID64 );
     bnpc.setStance( Common::Stance::Passive );

@@ -1584,6 +1584,12 @@ namespace Sapphire::World::Encounter
       bindActor( pBNpc );
   }
 
+  bool Encounter::controlsSkills( const Entity::BNpc& actor ) const
+  {
+    return getBNpc( actor.getLayoutId() ).get() == &actor ||
+           ( m_definition.ambient && !m_definition.fate.id && m_definition.actions.count( actor.getBNpcNameId() ) );
+  }
+
   void Encounter::applyCombatProfile( Entity::BNpc& actor ) const
   {
     if( actor.getFateId() || m_definition.combatProfiles.empty() ||

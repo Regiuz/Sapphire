@@ -435,6 +435,9 @@ uint32_t CalcStats::actionTimeMs( const Entity::Chara& chara, Common::ActionCate
   if( !level || level >= std::size( levelTable ) )
     return baseMs;
 
+  // Slow affects both the displayed cast and the recast sent by Action::start.
+  if( chara.getStatusEffectById( 9 ) )
+    baseMs += baseMs / 5;
   const auto param = category == Common::ActionCategory::Spell ? Common::BaseParam::SpellSpeed : Common::BaseParam::SkillSpeed;
   const auto rating = static_cast< int32_t >( chara.getStatValue( param ) );
   const auto divisor = levelTable[ level ][ Common::LevelTableEntry::DIV ];

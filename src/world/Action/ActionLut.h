@@ -60,6 +60,8 @@ namespace Sapphire::World::Action
     bool cleanse{};
     bool interruptCast{};
     uint16_t knockback{};
+    bool selfDestruct{};
+    bool drain{};
 
     bool isValid() const;
   };

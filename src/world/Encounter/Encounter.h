@@ -349,6 +349,7 @@ namespace Sapphire::World::Encounter
     void addBNpc( Entity::BNpcPtr pBNpc, bool bind = false );
 
     void applyCombatProfile( Entity::BNpc& actor ) const;
+    bool controlsSkills( const Entity::BNpc& actor ) const;
     Entity::BNpcPtr getBNpc( uint32_t layoutId ) const;
     bool isPriorityTarget( const Entity::BNpc& actor ) const;
     bool isCaptive( const Entity::Chara& actor ) const;
