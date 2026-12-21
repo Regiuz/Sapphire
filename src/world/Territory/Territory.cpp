@@ -29,6 +29,7 @@
 #include "AI/EnemySkills.h"
 #include "Actor/Player.h"
 #include "Actor/EventObject.h"
+#include "Event/EventHandler.h"
 
 #include "Action/ActionResult.h"
 
@@ -1257,7 +1258,23 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutIdNoPush( uint32_t layoutId, uint
   if( triggerOwnerId && bnpcType == Common::BNpcType::Enemy )
   {
     if( auto player = getPlayer( triggerOwnerId ) )
-      pBNpc->setOwner( player );
+    {
+      pBNpc->setQuestOwner( *player );
+      // Legacy scripts spawn directly inside a range or interaction callback.
+      for( const auto& [ id, event ] : player->getEventListRef() )
+      {
+        if( !event || ( id >> 16 ) != Event::EventHandler::Quest )
+          continue;
+        const auto trigger = event->getEventType() == Event::EventHandler::WithinRange ?
+          event->getEventParam() : static_cast< uint32_t >( event->getActorId() );
+        if( trigger && trigger != triggerOwnerId )
+        {
+          pBNpc->setDirectorId( id );
+          pBNpc->setQuestTriggerId( trigger );
+          break;
+        }
+      }
+    }
   }
   return pBNpc;
 }

@@ -15,6 +15,12 @@ The numbered findings below describe the code **before** the changes. The regres
 | Party | Positions refresh every five seconds in party order for the same instance. Rankings include existing zero-enmity entries. Rankings and attacker percentages refresh independently, including clears. | Verify map markers on moving floors and enmity display during target changes. |
 | Merchants | Opening records are oldest first. Sale and buyback updates are newest first. The server interprets the requested index using the last list sent. Tests use bat fangs and distilled water from different merchants. | The buyback index interpretation needs a live repurchase. Word 38 remains unassigned. |
 
+### Field quest claims
+
+Across 42 triggered monster spawns in the 3.3 captures, Create (0x0190) carries the quest event ID at 0x10, the triggering player's entity ID at 0x14 and the range or object layout ID at 0x18. All have a zero parent ID and active type 2. The initial target can differ from the owner. The 22 solo claims use type 1 at 0x7f and the player entity ID at 0x80. The other 20 use type 2 and a 64-bit party ID. No subsequent FirstAttack (0x01a2) was observed for those spawns.
+
+For example, `full_cap_00001_20160703152231.xml` shows quest 67216 spawning layouts 5854715 and 5854716 from range 5854728. In `quest_battle.xml`, quest 67161 spawns layouts 5864455 and 5864456 from range 5858517 with a party claim. The personal quest owner stays the same when party membership or enmity changes.
+
 ### Follow-up checks on 21 December
 
 - **Transfers and directors.** A warp acknowledgement can finish only at its expected destination. Instance updates wait for director initialization. Stinging Back starts at sequence 1 with objective byte 0 set to 1, matching the first `0x226` after `0x321` in the guildhest roulette recording. Route steps cannot also set the sequence when a script owns the objective bytes.

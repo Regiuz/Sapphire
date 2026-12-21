@@ -532,7 +532,7 @@ namespace Sapphire::World::BattleLeve
           { location.TransX, location.TransY, location.TransZ } );
         if( !wanted )
           return false;
-        wanted->setTriggerOwnerId( player.getId() );
+        wanted->setQuestOwner( player );
         wanted->setDirectorId( DirectorId );
         wanted->setFlag( Entity::NoRoam );
         guide.wanted = wanted;
@@ -586,7 +586,7 @@ namespace Sapphire::World::BattleLeve
         auto pEnemy = zone.createEncounterBNpc( actor, trial.marker, trial.level + difficulty, point );
         if( !pEnemy )
           return false;
-        pEnemy->setTriggerOwnerId( player.getId() );
+        pEnemy->setQuestOwner( player );
         pEnemy->setDirectorId( attempt.director.getDirectorId() );
         if( trial.id == BentbranchTrial )
           pEnemy->setFlag( Entity::NoRoam );
@@ -1383,7 +1383,7 @@ namespace Sapphire::World::BattleLeve
         auto enemy = zone.createEncounterBNpc( actor, attempt.trial->route[ step ], actor.level, pos );
         if( !enemy )
           continue;
-        enemy->setTriggerOwnerId( player.getId() );
+        enemy->setQuestOwner( player );
         enemy->setDirectorId( DirectorId );
         zone.pushActor( enemy );
         attempt.enemies.emplace_back( enemy );

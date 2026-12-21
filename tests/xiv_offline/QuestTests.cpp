@@ -3395,27 +3395,42 @@ namespace Sapphire::World::Tests
 
     // Black Squawk Down and Taint Misbehaving share North Shroud but have independent ambushes.
     pNorth->pushActor( pPlayer );
-    auto claimedOnSpawn = [ & ]( uint32_t layout ) {
+    using Spawn = Network::Packets::WorldPackets::Server::FFXIVIpcPlayerSpawn;
+    static_assert( offsetof( Spawn, OwnerId ) == 0x14 && offsetof( Spawn, TriggerId ) == 0x18 );
+    auto claimedOnSpawn = [ & ]( uint32_t layout, uint32_t trigger ) {
       auto enemy = pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
       if( !enemy )
         return false;
       Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *enemy, *pPlayer );
-      return packet.data().FirstAttackType == 1 && packet.data().FirstAttackId == pPlayer->getId() &&
-             packet.data().TriggerId == pPlayer->getId();
+      const auto party = pPlayer->getPartyId();
+      return packet.data().ContentId == ( 0x10000u | quest.getId() ) && packet.data().OwnerId == pPlayer->getId() &&
+             packet.data().ParentId == 0 && packet.data().MainTarget == pPlayer->getId() &&
+             packet.data().TriggerId == trigger &&
+             packet.data().FirstAttackType == ( party ? 2 : 1 ) &&
+             packet.data().FirstAttackId == ( party ? party : pPlayer->getId() );
     };
     quest = World::Quest( 67217 - 65536, 1, 0 );
     scripts.onWithinRange( *pPlayer, 67217, 5854746, 0, 0, 0 );
-    if( !claimedOnSpawn( 5854741 ) || !claimedOnSpawn( 5854742 ) || !claimedOnSpawn( 5854743 ) )
+    if( !claimedOnSpawn( 5854741, 5854746 ) || !claimedOnSpawn( 5854742, 5854746 ) || !claimedOnSpawn( 5854743, 5854746 ) )
       return failed( __LINE__ );
     if( !defeat( *pNorth, 5854741 ) || !defeat( *pNorth, 5854743 ) || quest.getSeq() != 1 ||
         !defeat( *pNorth, 5854742 ) || quest.getSeq() != 2 || !interact( 5854737, 14 ) ||
         quest.getSeq() != 255 || !interact( 4323301, 16 ) )
       return failed( __LINE__ );
-    pPlayer->setPartyId( 42 );
+    pPlayer->setPartyId( 0x005000000000b821ULL );
     quest = World::Quest( 67255 - 65536, 3, 0 );
     scripts.onWithinRange( *pPlayer, 67255, 5889880, 0, 0, 0 );
-    if( !claimedOnSpawn( 5889882 ) || !claimedOnSpawn( 5889881 ) )
+    if( !claimedOnSpawn( 5889882, 5889880 ) || !claimedOnSpawn( 5889881, 5889880 ) )
       return failed( __LINE__ );
+    // Neither a change in combat ownership nor disbanding the party loses the quest claim.
+    auto ambusher = pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( 5889882, pPlayer->getId() );
+    ambusher->setOwner( nullptr );
+    if( !claimedOnSpawn( 5889882, 5889880 ) )
+      return failed( __LINE__ );
+    pPlayer->setPartyId( 0 );
+    if( !claimedOnSpawn( 5889882, 5889880 ) )
+      return failed( __LINE__ );
+    pPlayer->setPartyId( 42 );
     if( !defeat( *pNorth, 5889882 ) || quest.getSeq() != 3 || !defeat( *pNorth, 5889881 ) ||
         quest.getSeq() != 4 || !interact( 5889858, 25 ) || quest.getSeq() != 4 ||
         !trade( 5889858, 25 ) || quest.getSeq() != 5 )
@@ -3739,8 +3754,10 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       const auto& bat = remaining.front();
       Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *bat, *pPlayer );
-      if( packet.data().FirstAttackType != 1 || packet.data().FirstAttackId != pPlayer->getId() ||
-          packet.data().TriggerId != pPlayer->getId() || !bat->hateListHasActor( pPlayer ) )
+      if( packet.data().FirstAttackType != 2 || packet.data().FirstAttackId != pPlayer->getPartyId() ||
+          packet.data().ContentId != 65974 || packet.data().OwnerId != pPlayer->getId() ||
+          packet.data().TriggerId != 3783340 ||
+          !bat->hateListHasActor( pPlayer ) )
         return failed( __LINE__ );
       bat->setHp( 0 );
       scripts.onBNpcKill( { *pPlayer, *bat } );
@@ -3777,7 +3794,7 @@ namespace Sapphire::World::Tests
     kill( 17, 17, 3 );
     if( quest.getSeq() != 9 || quest.getUI8B() != 6 || quest.getUI8C() || !interact( 3781816, 25 ) ||
         pNorth->getActiveBNpcByLayoutIdAndTriggerOwner( 3781827, pPlayer->getId() ) ||
-        !trade( 3781816, 25 ) || !claimedOnSpawn( 3781827 ) || !defeat( *pNorth, 3781827 ) ||
+        !trade( 3781816, 25 ) || !claimedOnSpawn( 3781827, 3781816 ) || !defeat( *pNorth, 3781827 ) ||
         quest.getUI8B() || !interact( 3656581, 29 ) || !finishTalk( 1141274, 33 ) )
       return failed( __LINE__ );
     pNorth->removeActor( pPlayer );
@@ -4045,7 +4062,7 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       pNorth->pushActor( pPlayer );
       scripts.onWithinRange( *pPlayer, 66335, 4299594, 0, 0, 0 );
-      if( !claimedOnSpawn( 4299601 ) || !defeat( *pNorth, 4299601 ) || !interact( npc( 1007541 ), 4 ) ||
+      if( !claimedOnSpawn( 4299601, 4299594 ) || !defeat( *pNorth, 4299601 ) || !interact( npc( 1007541 ), 4 ) ||
           quest.getUI8BH() != 1 || !trade( npc( 1002780 ), 7 ) )
         return failed( __LINE__ );
       pNorth->removeActor( pPlayer );

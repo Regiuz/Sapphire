@@ -186,7 +186,12 @@ namespace Sapphire::Entity
     };
 
     void setOwner( const CharaPtr& pChara );
-    const FirstAttack& getFirstAttack() const;
+    FirstAttack getFirstAttack() const;
+    void setQuestOwner( Player& player );
+    bool isQuestEnemy() const;
+    void setQuestTriggerId( uint32_t id ) { m_questTriggerId = id; }
+    uint32_t getQuestTriggerId() const { return m_questTriggerId; }
+    void sendQuestClaim();
 
     void setLevelId( uint32_t levelId );
     uint32_t getLevelId() const;
@@ -257,6 +262,8 @@ namespace Sapphire::Entity
     uint32_t m_boundInstanceId;
     uint32_t m_layoutId;
     uint32_t m_triggerOwnerId{ 0 };
+    std::weak_ptr< Player > m_questOwner;
+    uint32_t m_questTriggerId{ 0 };
 
     uint32_t m_flags;
 

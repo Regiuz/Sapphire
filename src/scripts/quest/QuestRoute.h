@@ -571,7 +571,8 @@ namespace Sapphire::ScriptAPI
           break;
         if( !defeated( quest, objective.firstEnemyBit + i ) )
         {
-          spawnEnemy( player, objective.enemies[ i ], objective.requiresItem );
+          spawnEnemy( player, objective.enemies[ i ], objective.requiresItem,
+                      objective.guardRange ? objective.guardRange : objective.target );
           remaining = true;
         }
       }

@@ -113,7 +113,7 @@ namespace Sapphire::ScriptAPI
       return true;
     }
 
-    void spawnEnemy( Entity::Player& player, uint32_t layoutId, bool requiresItem = false )
+    void spawnEnemy( Entity::Player& player, uint32_t layoutId, bool requiresItem = false, uint32_t trigger = 0 )
     {
       auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
       if( !pZone )
@@ -122,8 +122,16 @@ namespace Sapphire::ScriptAPI
       auto pEnemy = pZone->getActiveBNpcByLayoutIdAndTriggerOwner( layoutId, player.getId() );
       if( !pEnemy )
       {
-        pEnemy = pZone->createBNpcFromLayoutId( layoutId, 0, Common::BNpcType::Enemy, player.getId() );
-        if( pEnemy && requiresItem )
+        pEnemy = pZone->createBNpcFromLayoutIdNoPush( layoutId, 0, Common::BNpcType::Enemy, player.getId() );
+        if( !pEnemy )
+          return;
+        pEnemy->setDirectorId( getId() );
+        // Range callbacks can run without an event handler. For object interactions
+        // the live event has the layout ID, while the route can hold the base ID.
+        if( trigger && !pEnemy->getQuestTriggerId() )
+          pEnemy->setQuestTriggerId( trigger );
+        pZone->pushActor( pEnemy );
+        if( requiresItem )
           pEnemy->setInvincibilityType( Common::InvincibilityIgnoreDamage );
         Common::Service< World::Manager::QuestMgr >::ref().trackEnemy( getId(), pEnemy );
       }

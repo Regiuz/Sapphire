@@ -72,15 +72,24 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       m_data.ClassJob = 0;
 
-      m_data.ContentId = bnpc.getDirectorId();
       m_data.MainTarget = bnpc.getTargetObjectId();
-      // no idea ... m_data.spawnerId = Common::INVALID_GAME_OBJECT_ID64;
       m_data.ParentId = Common::INVALID_GAME_OBJECT_ID;
-      m_data.TriggerId = bnpc.getTriggerOwnerId();
+      // Quest Create packets carry the player entity at 0x14 and the initiating
+      // range or object at 0x18. A party claim never replaces the personal owner.
+      const bool questEnemy = !pSubActor && bnpc.isQuestEnemy();
+      m_data.OwnerId = questEnemy ? bnpc.getTriggerOwnerId() : Common::INVALID_GAME_OBJECT_ID;
+      m_data.TriggerId = questEnemy ? bnpc.getQuestTriggerId() : bnpc.getTriggerOwnerId();
+      if( questEnemy && ( m_data.ContentId >> 16 ) == 1 )
+      {
+        m_data.ParentId = 0;
+        m_data.ActiveType = 2;
+        // The script may add enmity only after pushActor has sent Create.
+        if( !m_data.MainTarget || bnpc.getTargetId() == Common::INVALID_GAME_OBJECT_ID )
+          m_data.MainTarget = m_data.OwnerId;
+      }
       m_data.ChannelingTarget = bnpc.getChannelingTarget();
       m_data.Channeling = m_data.ChannelingTarget != Common::INVALID_GAME_OBJECT_ID ? 1 : 0;
       m_data.Flag = bnpc.getDisplayFlags();
-      m_data.OwnerId = Common::INVALID_GAME_OBJECT_ID;
 
       //m_data.u23 = 0x04;
       //m_data.u24 = 256;
@@ -145,8 +154,6 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       //m_data.currentMount = bnpc.getCurrentMount();
       //m_data.persistentEmote = bnpc.getPersistentEmote();
-
-      m_data.MainTarget = bnpc.getTargetObjectId();
 
       uint64_t currentTimeMs = Common::Util::getTimeMs();
 

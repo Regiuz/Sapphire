@@ -1805,9 +1805,13 @@ uint64_t Player::getPartyId() const
 
 void Player::setPartyId( uint64_t partyId )
 {
-  if( m_partyId != partyId )
-    clearTargetMarks();
+  if( m_partyId == partyId )
+    return;
+  clearTargetMarks();
   m_partyId = partyId;
+  for( const auto& enemy : m_inRangeBNpc )
+    if( enemy && enemy->getTriggerOwnerId() == getId() )
+      enemy->sendQuestClaim();
 }
 
 void Player::applyTargetMark( uint32_t sender, uint32_t index, uint32_t target )

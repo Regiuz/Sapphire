@@ -86,8 +86,9 @@ namespace
   auto makeClaimPacket( const BNpc& enemy )
   {
     auto packet = makeZonePacket< FFXIVIpcFirstAttack >( enemy.getId() );
-    packet->data().Type = enemy.getFirstAttack().type;
-    packet->data().Id = enemy.getFirstAttack().id;
+    const auto claim = enemy.getFirstAttack();
+    packet->data().Type = claim.type;
+    packet->data().Id = claim.id;
     return packet;
   }
 
@@ -474,10 +475,6 @@ void BNpc::spawn( PlayerPtr pTarget )
 
   auto& server = Common::Service< World::WorldServer >::ref();
   server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget ) );
-  // The initial setOwner runs before there are observers. Send the private
-  // claim after Create as well, including when a player comes back in range.
-  if( m_triggerOwnerId && m_firstAttack.type == 1 && m_firstAttack.id == m_triggerOwnerId )
-    server.queueForPlayer( pTarget->getCharacterId(), makeClaimPacket( *this ) );
   for( const auto& actor : m_subActors )
     server.queueForPlayer( pTarget->getCharacterId(), std::make_shared< NpcSpawnPacket >( *this, *pTarget, &actor ) );
 }
@@ -1368,9 +1365,7 @@ void BNpc::setOwner( const CharaPtr& pChara )
   {
     // The client compares type 1 with the local entity and type 2 with the party ID.
     auto pPlayer = pChara->getAsPlayer();
-    // A personal quest spawn belongs to the triggering player even in a
-    // virtual party. Shared overworld enemies still use the party claim.
-    if( pPlayer && pPlayer->getPartyId() && pPlayer->getId() != m_triggerOwnerId )
+    if( pPlayer && pPlayer->getPartyId() )
       m_firstAttack = { 2, pPlayer->getPartyId() };
     else
       m_firstAttack = { 1, pChara->getId() };
@@ -1379,9 +1374,32 @@ void BNpc::setOwner( const CharaPtr& pChara )
   server().queueForPlayers( getInRangePlayerIds(), makeClaimPacket( *this ) );
 }
 
-const BNpc::FirstAttack& BNpc::getFirstAttack() const
+void BNpc::setQuestOwner( Player& player )
 {
+  m_triggerOwnerId = player.getId();
+  m_questOwner = player.getAsPlayer();
+  setOwner( player.getAsChara() );
+}
+
+bool BNpc::isQuestEnemy() const
+{
+  auto player = m_questOwner.lock();
+  return player && m_triggerOwnerId == player->getId();
+}
+
+BNpc::FirstAttack BNpc::getFirstAttack() const
+{
+  // Enmity can change independently of the player's personal quest spawn.
+  // Read the current party here so Create and FirstAttack agree after regrouping.
+  if( auto player = m_questOwner.lock(); player && isAlive() && m_triggerOwnerId == player->getId() )
+    return player->getPartyId() ? FirstAttack{ 2, player->getPartyId() } : FirstAttack{ 1, player->getId() };
   return m_firstAttack;
+}
+
+void BNpc::sendQuestClaim()
+{
+  if( isAlive() && isQuestEnemy() )
+    server().queueForPlayers( getInRangePlayerIds(), makeClaimPacket( *this ) );
 }
 
 void BNpc::setLevelId( uint32_t levelId )
