@@ -49,7 +49,7 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     "EquippedMannequin = ?, ConfigFlags = ?, QuestCompleteFlags = ?, OpeningSequence = ?, "
                     "QuestTracking = ?, GrandCompany = ?, GrandCompanyRank = ?, Discovery = ?, GMRank = ?, EquipDisplayFlags = ?, Unlocks = ?, "
                     "CFPenaltyUntil = ?, Pose = ?, DutyUnlocks = ?, DutyClears = ?, ChocoboTaxiStands = ?, "
-                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ?, BuddyName = ? WHERE CharacterId = ?;",
+                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ?, BuddyName = ?, UPDATE_DATE = CURRENT_TIMESTAMP WHERE CharacterId = ?;",
                     CONNECTION_ASYNC );
 
 

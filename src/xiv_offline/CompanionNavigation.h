@@ -110,6 +110,11 @@ namespace Sapphire::World
     void setActorId( size_t slot, uint64_t id ) { m_actorIds.at( slot ) = id; }
     void setRegions( std::vector< Region > regions ) { m_regions = std::move( regions ); }
     bool planEscape( size_t slot, const Position& position );
+    bool evade( size_t slot, const Position& position )
+    {
+      Position destination;
+      return planEscape( slot, position ) && walkTo( slot, m_agents[ slot ].escape, 6.f, destination );
+    }
     bool step( size_t slot, uint64_t tickCount, const Position& owner, const Position& focus, float targetDistance,
                Position& position, int spacing = 0, float targetRadius = 0.f, bool tanking = false,
                Action::Facing facing = Action::Facing::Any, float rotation = 0.f, bool mounted = false, uint32_t focusId = 0 );

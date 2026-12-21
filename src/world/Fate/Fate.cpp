@@ -167,7 +167,7 @@ namespace Sapphire::World
       return OfflineRules::scale( OfflineRules::scale( amount, percentages[ rank ] ), rate );
     };
     const auto exp = scale( config().exp, rules.fateExp );
-    const auto gained = Manager::playerMgr().onGainExp( player, exp );
+    const auto gained = Manager::playerMgr().onGainExp( player, exp, Manager::PlayerMgr::ExpSource::Fate );
     auto award = [ & ]( Common::CurrencyType type, uint32_t amount ) -> uint32_t {
       if( !amount )
         return 0;

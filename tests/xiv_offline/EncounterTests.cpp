@@ -6,6 +6,7 @@
 #include "Action/NpcTiming.h"
 
 #include <Actor/Player.h>
+#include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Database/DatabaseDef.h>
 #include <Inventory/Item.h>
 #include <Actor/BNpc.h>
@@ -940,6 +941,98 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testExperienceBonuses()
+  {
+    using Job = Common::ClassJob;
+    using Source = Manager::PlayerMgr::ExpSource;
+    static_assert( offsetof( FFXIVIpcPlayerStatus, RestPoint ) == 0x14 );
+    static_assert( offsetof( FFXIVIpcPlayerStatusUpdate, RestPoint ) == 0x0C );
+    auto& cache = Common::Service< InstanceObjectCache >::ref();
+    if( !cache.inRestRange( 132, { 85.f, 7.f, 56.f } ) || !cache.inRestRange( 148, { 28.f, 10.f, 47.f } ) ||
+        cache.inRestRange( 148, { 150.f, 18.f, -78.f } ) || cache.inRestRange( 157, {} ) )
+    {
+      Logger::error( "Sanctuary map ranges failed in Gridania, Central Shroud or Sastasha" );
+      return false;
+    }
+    auto& mgr = Common::Service< Manager::PlayerMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000004 );
+    player->setClassJob( Job::Miner );
+    player->setLevel( 60 );
+    player->setClassJob( Job::Lancer );
+    player->setLevel( 26 );
+    auto& rest = player->restedExp();
+    rest.restore( 30, 100, 110, false );
+    if( rest.seconds != 30 || rest.update( 120, false ) || rest.update( 129, true ) ||
+        !rest.update( 130, true ) || rest.seconds != 40 )
+      return false;
+    rest.restore( 400, 100, 1000000, true );
+    if( rest.seconds != 604800 || !rest.update( 1000010, true ) || rest.seconds != 604800 )
+      return false;
+    rest.restore( 0, 0, 1000000, true );
+    if( rest.seconds || mgr.onGainExp( *player, 100, Source::Monster, 123 ) != 100 )
+      return false;
+
+    // An equal-level combat class and a higher gatherer do not qualify.
+    player->setClassJob( Job::Conjurer );
+    player->setLevel( 26 );
+    if( mgr.onGainExp( *player, 100, Source::Monster, 123 ) != 100 )
+      return false;
+    player->setClassJob( Job::Lancer );
+    player->setLevel( 55 );
+    player->setClassJob( Job::Conjurer );
+    player->setLevelSync( 19 );
+    rest.restore( 63113, 100, 110, true );
+    player->setCurrentExp( 53839 );
+    PlayerSetupPacket setup( *player );
+    if( setup.data().RestPoint != 63123 )
+      return false;
+    // Tam-Tara's 3.35 capture spends 1,063 seconds at actual Lv26, synced to 19.
+    // The recorded player also had another 20% modifier.
+    if( mgr.onGainExp( *player, 386, Source::Monster, 123 ) != 965 || rest.seconds != 62060 ||
+        mgr.onGainExp( *player, 100, Source::Fate ) != 200 || rest.seconds != 62060 ||
+        mgr.onGainExp( *player, 100 ) != 100 || rest.seconds != 62060 )
+    {
+      Logger::error( "Unexpected synced EXP award {} or rested time {}", player->getCurrentExp(), rest.seconds );
+      return false;
+    }
+    player->setCurrentExp( 0 );
+    player->setLevel( 50 );
+    if( mgr.onGainExp( *player, 100, Source::Monster, 123 ) != 200 ||
+        mgr.onGainExp( *player, 100, Source::Fate ) != 150 )
+      return false;
+    player->setLevelSync( 0 );
+    player->setLevel( 33 );
+    rest.seconds = 180;
+    // quest_instanced_battle_full6.xml drops from +170 to +129 to +120.
+    if( mgr.onGainExp( *player, 90, Source::Monster, 123 ) != 225 || rest.seconds != 47 ||
+        mgr.onGainExp( *player, 156, Source::Monster, 123 ) != 326 || rest.seconds != 0 ||
+        mgr.onGainExp( *player, 90, Source::Monster, 123 ) != 180 )
+    {
+      Logger::error( "Partial rested award failed, EXP {} remainder {}", player->getCurrentExp(), rest.seconds );
+      return false;
+    }
+    // The July 3 capture has a highest-level Black Mage and no Armoury
+    // bonus. Myath spends 7,534 seconds on 46,640 base EXP.
+    player->setClassJob( Job::Lancer );
+    player->setLevel( 35 );
+    player->setClassJob( Job::Blackmage );
+    player->setLevel( 54 );
+    player->setCurrentExp( 0 );
+    rest.seconds = 604800;
+    if( mgr.onGainExp( *player, 46640, Source::Monster, 123 ) != 69960 || rest.seconds != 597266 )
+      return false;
+    rest.seconds = 10000;
+    player->setClassJob( Job::Miner );
+    if( mgr.onGainExp( *player, 100, Source::Trade ) || rest.seconds != 10000 )
+      return false;
+    player->setLevel( 26 );
+    if( mgr.onGainExp( *player, 100, Source::Trade ) != 150 || rest.seconds >= 10000 )
+      return false;
+    Logger::info( "Armoury, rested EXP, partial awards, sanctuary time and class changes passed" );
+    return true;
+  }
+
   static bool testMapDiscovery( InstanceContent& instance )
   {
     using namespace Network::Packets;
@@ -1263,7 +1356,7 @@ namespace Sapphire::World::Tests
     }
     else if( name == "copperbell" )
     {
-      if( !testMapDiscovery( instance ) || !testCopperbellGrates( instance ) )
+      if( !testExperienceBonuses() || !testMapDiscovery( instance ) || !testCopperbellGrates( instance ) )
         return failed( __LINE__ );
       // Crossing the fifteen-minute mark offline must not emit a vote result.
       instance.updateState( now + 900001 );

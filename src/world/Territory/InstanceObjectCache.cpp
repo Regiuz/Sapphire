@@ -328,6 +328,43 @@ Sapphire::InstanceObjectCache::SharedGroupPtr Sapphire::InstanceObjectCache::get
   return m_sharedGroupCache.get( zoneId, instanceId );
 }
 
+bool Sapphire::InstanceObjectCache::inRestRange( uint16_t zoneId, const Common::Vector3& pos )
+{
+  const auto ranges = m_mapRangeCache.getAll( zoneId );
+  if( !ranges )
+    return false;
+
+  // The 3.3 layouts use MapRange flags, including explicit exclusions
+  // inside larger sanctuaries. Only volumes overriding rest participate.
+  const MapRangeData* best = nullptr;
+  for( const auto& [ id, range ] : *ranges )
+  {
+    const auto& h = range->header;
+    if( !h.restBonusEnabled || !h.triggerBoxType.enabled ||
+        ( best && h.triggerBoxType.priority < best->triggerBoxType.priority ) )
+      continue;
+
+    const auto& tr = h.Transformation;
+    const auto& scale = tr.Scale;
+    const float x = pos.x - tr.Translation.x, y = pos.y - tr.Translation.y, z = pos.z - tr.Translation.z;
+    if( std::abs( y ) > scale.y )
+      continue;
+
+    if( h.triggerBoxType.triggerBoxShape == TriggerBoxShapeBox )
+    {
+      const float c = std::cos( tr.Rotation.y ), s = std::sin( tr.Rotation.y );
+      if( std::abs( c * x - s * z ) > scale.x || std::abs( s * x + c * z ) > scale.z )
+        continue;
+    }
+    else if( h.triggerBoxType.triggerBoxShape != TriggerBoxShapeCylinder || x * x + z * z > scale.x * scale.x )
+      continue;
+
+    if( !best || h.triggerBoxType.priority > best->triggerBoxType.priority || !h.restBonusEffective )
+      best = &h;
+  }
+  return best && best->restBonusEffective;
+}
+
 std::set< Sapphire::InstanceObjectCache::MapRangePtr > Sapphire::InstanceObjectCache::getMapRangesAtPos( uint16_t zoneId, const Common::Vector3& pos )
 {
   std::set< Sapphire::InstanceObjectCache::MapRangePtr > ret;

@@ -1071,7 +1071,7 @@ void BNpc::onDeath()
       server().playerEvents().npcKillCredited.publish( { *pPlayer, *this } );
       const auto& rules = OfflineRules::get();
       const auto exp = OfflineRules::scale( baseExp, rules.monsterExp );
-      playerMgr.onGainExp( *pPlayer, exp, getId() );
+      playerMgr.onGainExp( *pPlayer, exp, World::Manager::PlayerMgr::ExpSource::Monster, getId() );
       if( rules.monsterGil )
         pPlayer->addCurrency( CurrencyType::Gil, rules.monsterGil );
     }

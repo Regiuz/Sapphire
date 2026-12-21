@@ -94,6 +94,7 @@ bool Player::loadFromDb( uint64_t characterId )
   m_voice = res->getUInt8( "Voice" );
   m_startTown = res->getUInt8( "StartTown" );
   m_playTime = res->getUInt( "TotalPlayTime" );
+  m_restedExp.restore( res->getUInt( "RestPoint" ), 0, 0, false );
 
   m_bNewGame = res->getBoolean( "IsNewGame" );
   m_bNewAdventurer = res->getBoolean( "IsNewAdventurer" );
@@ -488,7 +489,7 @@ void Player::updateDbChara() const
   stmt->setInt( 33, m_homePoint );
 
   stmt->setBinary( 34, { 0, 0, 0 } ); // FavoritePoint
-  stmt->setInt( 35, 0 ); // RestPoint
+  stmt->setUInt( 35, getRestPoint() );
   stmt->setInt( 36, m_activeTitle ); // ActiveTitle
 
   std::vector< uint8_t > titleListVec( sizeof( m_titleList ) );

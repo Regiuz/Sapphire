@@ -53,6 +53,7 @@
 #include "CompanionNavigation.h"
 #include "CompanionWarp.h"
 #include "LivingWorld.h"
+#include "AdventurerLife.h"
 #include "AdventurerTasks.h"
 #include "Event/EventDefs.h"
 #include "Inventory/Item.h"
@@ -1218,6 +1219,98 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   LivingWorld::logout( *pOwner );
+  {
+    using namespace AdventurerLife;
+    Journal legacy;
+    std::ostringstream data;
+    for( size_t i = 0; i < originalSize; ++i )
+      data << i << '\n';
+    data << "63 66003\n3 0\n";
+    std::istringstream input( data.str() );
+    legacy.read( input );
+    legacy.memory[ 255 ] = { 132, 64, 4, 0, 1000, 0 };
+    legacy.advance( 255, 1001, false );
+    if( legacy.memory[ 255 ].zone != 133 || legacy.journeys[ 255 ] )
+      return false;
+    legacy.advance( 255, 5000, true );
+    Journal restored;
+    std::istringstream saved( legacy.write() );
+    restored.read( saved );
+    if( !restored.completed[ 63 ].count( 66003 ) || restored.journeys[ 63 ] != 63 ||
+        !restored.journeys[ 255 ] || restored.memory[ 255 ].goodwill != 4 ||
+        restored.memory[ 255 ].friendSlot != 64 || restored.recent != legacy.recent ||
+        jobFor( 4, 29 ) != 4 || jobFor( 4, 30 ) != 22 )
+      return false;
+    std::set< std::string > names;
+    for( size_t i = originalSize; i < rosterSize; ++i )
+    {
+      auto identity = extraProfile( i );
+      personalize( identity, i );
+      if( !OfflineRoster::validName( identity.name ) || !names.insert( identity.name ).second ||
+          !isCombat( identity.job ) || !identity.awake( identity.shift ) || identity.awake( ( identity.shift + 18 ) % 24 ) )
+        return false;
+    }
+    std::set< uint32_t > story;
+    VisitorRules storyRules;
+    storyRules.quests = false;
+    if( AdventurerTasks::advanceStory( 0, 50, storyRules, story ) )
+      return false;
+    storyRules.quests = true;
+    for( size_t step = 0; step < 400 && AdventurerTasks::advanceStory( 0, 50, storyRules, story ); ++step )
+      if( story.size() != step + 1 )
+        return false;
+    Logger::info( "Visitor journal migration, roster, schedules and background travel passed, {} story quests", story.size() );
+    if( !story.count( 66060 ) || !story.count( 66049 ) || !story.count( 66213 ) )
+      return false;
+  }
+  // Exercise an actual visitor cast, including the action target lookup and delayed effect.
+  {
+    VisitorRules helperRules{ 0, 1, false };
+    const auto origin = pOwner->getPos();
+    LivingWorld::simulate( *pOwner, 900, helperRules );
+    auto medic = LivingWorld::visitor( *pOwner, 0 );
+    if( !medic )
+      return false;
+    medic->setClassJob( Common::ClassJob::Whitemage );
+    medic->setLevel( 35 );
+    CompanionGear gear;
+    refreshStats( *medic, gear );
+    pOwner->Chara::setPos( medic->getPos(), false );
+    pOwner->setHp( 5 );
+    LivingWorld::simulate( *pOwner, 1000, helperRules );
+    auto cure = medic->getCurrentAction();
+    if( !cure || cure->getId() != 120 || cure->getTargetId() != pOwner->getId() )
+    {
+      Logger::error( "Visitor failed to start Cure on a wounded player" );
+      return false;
+    }
+    cure->execute();
+    medic->setCurrentAction( nullptr );
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    tasks.update( Common::Util::getTimeMs() );
+    tasks.update( Common::Util::getTimeMs() + 501 );
+    if( pOwner->getHp() <= 5 )
+    {
+      Logger::error( "Visitor Cure did not resolve" );
+      return false;
+    }
+    pOwner->resetHp();
+    medic->setHp( 0 );
+    medic->setStatus( Common::ActorStatus::Dead );
+    LivingWorld::simulate( *pOwner, 1100, helperRules );
+    pOwner->setTargetId( medic->getId() );
+    if( pOwner->lookupTargetById( medic->getId(), true ) != medic )
+      return false;
+    medic->addStatusEffectById( Sapphire::StatusEffect::make_StatusEffect(
+        Action::Resurrection::PendingRaise, pOwner, medic, 60000, 3000 ) );
+    LivingWorld::simulate( *pOwner, 1200, helperRules );
+    if( !medic->isAlive() || !medic->hasStatusEffect( Action::Resurrection::Weakness ) )
+      return false;
+    pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
+    pOwner->Chara::setPos( origin, false );
+    LivingWorld::logout( *pOwner );
+    Logger::info( "Visitor Cure, player targeting and resurrection acceptance passed" );
+  }
   persist( partyFolder + "123.journeys", "11" );
   LivingWorld::simulate( *pOwner, 1000, { 0, 3, true } );
   auto pScout = LivingWorld::visitor( *pOwner, 0 );
@@ -1668,6 +1761,28 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto plaza = roster.waitingPoint;
   pOwner->setPos( plaza, false );
   LivingWorld::logout( *pOwner );
+  {
+    const VisitorRules cityRules{ 1, 0, false };
+    LivingWorld::simulate( *pOwner, 1000, cityRules );
+    auto resident = LivingWorld::visitor( *pOwner, 0 );
+    if( !resident )
+      return false;
+    resident->setHp( 0 );
+    resident->setStatus( Common::ActorStatus::Dead );
+    LivingWorld::simulate( *pOwner, 1100, cityRules );
+    LivingWorld::simulate( *pOwner, 25000, cityRules );
+    if( resident->isAlive() )
+      return false;
+    LivingWorld::simulate( *pOwner, 25200, cityRules );
+    if( !resident->isAlive() || resident->getHp() != resident->getMaxHp() ||
+        LivingWorld::visitor( *pOwner, 0 ) != resident || Common::Util::distance( resident->getPos(), plaza ) > 95.f )
+    {
+      Logger::error( "Visitor failed to return at the Gridania plaza after waiting for a raise" );
+      return false;
+    }
+    LivingWorld::logout( *pOwner );
+    Logger::info( "Visitor return after waiting for a raise passed" );
+  }
   LivingWorld::simulate( *pOwner, 900, { 0, 7, false } );
   if( LivingWorld::visitor( *pOwner, 0 ) )
     return false;
@@ -1688,21 +1803,14 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   }
   LivingWorld::logout( *pOwner );
   std::ifstream journal( partyFolder + "123.journeys" );
+  AdventurerLife::Journal history;
+  history.read( journal );
   uint32_t trips = 0;
-  for( size_t i = 0; i < 64; ++i )
-  {
-    uint32_t progress;
-    if( !( journal >> progress ) )
-      return false;
-    trips += progress;
-  }
-  size_t profile;
-  uint32_t questId;
   size_t completed = 0;
-  while( journal >> profile >> questId )
+  for( size_t i = 0; i < AdventurerLife::rosterSize; ++i )
   {
-    if( questId )
-      ++completed;
+    trips += history.journeys[ i ];
+    completed += history.completed[ i ].size();
   }
   journal.close();
   Logger::info( "Gridania rotation: {} adventurers, {} recorded quest turn-ins, {} journeys", residents.size(), completed, trips );
@@ -2739,13 +2847,18 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->initInventory();
   pOwner->setCurrentExp( 0 );
   const auto base = exd.getRow< Excel::ParamGrow >( left->getLevel() )->data().BaseExp;
+  // Action tests trained Conjurer above the owner's Lv15 Gladiator.
+  // Both direct and periodic kills should grant the +100% Armoury bonus once.
+  if( pOwner->getLevel() != 15 || pOwner->getLevelForClass( Common::ClassJob::Conjurer ) <= 15 )
+    return false;
+  const auto killExp = 2 * OfflineRules::scale( base, OfflineRules::get().monsterExp );
   const auto lethal = left->getHp();
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
-  if( left->isAlive() || mainTank->getCurrentExp() || pOwner->getCurrentExp() != OfflineRules::scale( base, OfflineRules::get().monsterExp ) ||
+  if( left->isAlive() || mainTank->getCurrentExp() || pOwner->getCurrentExp() != killExp ||
       pOwner->getCurrency( Common::CurrencyType::Gil ) != OfflineRules::get().monsterGil )
     return false;
-  Logger::info( "One-hit kill awarded level-based field EXP and gil exactly once" );
+  Logger::info( "One-hit kill awarded field EXP with Armoury and gil exactly once" );
   right->hateListClear();
   right->resetHp();
   right->setInvincibilityType( Common::InvincibilityStayAlive );
@@ -2756,7 +2869,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   right->setInvincibilityType( Common::InvincibilityNone );
   Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
   Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
-  if( right->isAlive() || pOwner->getCurrentExp() != beforeTick + OfflineRules::scale( base, OfflineRules::get().monsterExp ) )
+  if( right->isAlive() || pOwner->getCurrentExp() != beforeTick + killExp )
     return false;
   Logger::info( "Periodic kill respected stay-alive and awarded EXP once" );
   for( const auto& add : { left, right } )

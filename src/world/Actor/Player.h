@@ -12,6 +12,7 @@
 #include "Quest/Quest.h"
 #include "Quest/QuestNotices.h"
 #include "Quest/LeveJournal.h"
+#include "RestedExp.h"
 #include "Quest/QuestTracker.h"
 #include "Event/EventHandler.h"
 
@@ -234,6 +235,9 @@ namespace Sapphire::Entity
 
     /*! returns if the classjob is unlocked */
     bool isClassJobUnlocked( Common::ClassJob classJob ) const;
+
+    World::RestedExp& restedExp() { return m_restedExp; }
+    uint32_t getRestPoint() const { return m_restedExp.seconds; }
 
     /*! returns the exp of the currently active class / job */
     uint32_t getCurrentExp() const;
@@ -864,7 +868,7 @@ namespace Sapphire::Entity
 
     void applyConditions( const Condition& next );
 
-    uint64_t m_lastDBWrite;
+    uint64_t m_lastDBWrite = 0;
 
     bool m_bIsLogin;
 
@@ -939,6 +943,7 @@ namespace Sapphire::Entity
     OrchestrionList m_orchestrion{};
     ClassList m_classArray{};
     ExpList m_expArray{};
+    World::RestedExp m_restedExp{};
     Condition m_condition{};
 
     Common::ClassJob m_firstClass{};

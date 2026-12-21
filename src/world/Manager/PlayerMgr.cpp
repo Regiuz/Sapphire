@@ -13,6 +13,7 @@
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
 #include <Territory/Land.h>
+#include <Territory/InstanceObjectCache.h>
 #include <Territory/InstanceContent.h>
 #include <Territory/QuestBattle.h>
 
@@ -44,6 +45,50 @@ using namespace Sapphire::Network::Packets;
 using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 
+
+namespace
+{
+  bool inSanctuary( const Entity::Player& player )
+  {
+    const auto zone = player.getTerritoryTypeId();
+    auto territory = Common::Service< Data::ExdData >::ref().getRow< Excel::TerritoryType >( zone );
+    if( !territory )
+      return false;
+    switch( territory->data().IntendedUse )
+    {
+      case TerritoryMgr::Town:
+      case TerritoryMgr::Inn:
+      case TerritoryMgr::HousingArea:
+      case TerritoryMgr::HousingPrivateArea:
+      case TerritoryMgr::GoldSaucer:
+      case TerritoryMgr::ChocoboSquare:
+      case TerritoryMgr::OpenWorld:
+        return Common::Service< InstanceObjectCache >::ref().inRestRange( zone, player.getPos() );
+      default:
+        return false;
+    }
+  }
+
+  bool combatJob( Common::ClassJob job )
+  {
+    using Job = Common::ClassJob;
+    return ( job >= Job::Gladiator && job <= Job::Thaumaturge ) || ( job >= Job::Paladin && job <= Job::Astrologian );
+  }
+
+  uint32_t armouryPercent( const Entity::Player& player )
+  {
+    const auto level = player.getLevel();
+    if( !combatJob( player.getClass() ) )
+      return 0;
+    for( uint8_t id = 1; id <= static_cast< uint8_t >( Common::ClassJob::Astrologian ); ++id )
+    {
+      const auto job = static_cast< Common::ClassJob >( id );
+      if( combatJob( job ) && player.getLevelForClass( job ) > level )
+        return level < 50 ? 100 : 50;
+    }
+    return 0;
+  }
+}
 
 Sapphire::Entity::PlayerPtr PlayerMgr::findPlayer( uint32_t entityId ) const
 {
@@ -233,6 +278,10 @@ Sapphire::Entity::PlayerPtr PlayerMgr::syncPlayer( uint64_t characterId )
     if( !pPlayer->loadFromDb( characterId ) )
       return nullptr;
 
+    // Use the saved location before login recovery can move the character.
+    pPlayer->restedExp().restore( pPlayer->getRestPoint(), pPlayer->getLastDBWrite(),
+                                 Common::Util::getTimeSeconds(), inSanctuary( *pPlayer ) );
+
     m_playerMapById[ pPlayer->getId() ] = pPlayer;
     m_playerMapByCharacterId[ pPlayer->getCharacterId() ] = pPlayer;
     m_playerMapByName[ pPlayer->getName() ] = pPlayer;
@@ -371,6 +420,11 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
     player.die();
   }
 
+  auto& rested = player.restedExp();
+  const auto now = Common::Util::getTimeSeconds();
+  if( now > rested.checkedAt && rested.update( now, inSanctuary( player ) ) )
+    Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateRestedExp, rested.seconds );
+
   BattleLeve::update( player, tickCount );
   Workshop::update( player, tickCount );
   OfflineParty::update( player, tickCount );
@@ -407,27 +461,35 @@ void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) co
     player.autoAttack( pTarget->getAsChara() );
 }
 
-uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, uint32_t sourceId )
+uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, ExpSource source, uint32_t sourceId )
 {
-  const auto bonus = sourceId == Common::INVALID_GAME_OBJECT_ID ? 0u : monsterBonusPercent( player );
-  exp = withMonsterBonus( exp, bonus );
-  uint32_t currentExp = player.getCurrentExp();
-  exp = std::min( exp, UINT32_MAX - currentExp );
   if( !exp )
     return 0;
+  const auto currentExp = player.getCurrentExp();
   uint16_t level = player.getLevel();
+  // The job stays in PlayerStatusUpdate. Both EXP controls use its base
+  // class (e.g. the 3.3 Black Mage capture sends Thaumaturge, 7).
+  auto& exdData = Common::Service< Data::ExdData >::ref();
   auto currentClass = static_cast< uint8_t >( player.getClass() );
+  if( auto job = exdData.getRow< Excel::ClassJob >( currentClass ); job && job->data().MainClass )
+    currentClass = job->data().MainClass;
 
   if( level >= Common::MAX_PLAYER_LEVEL )
   {
     player.setCurrentExp( 0 );
     if( currentExp != 0 )
-      Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, 0 );
+      Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, 0, player.getRestPoint() );
 
     return 0;
   }
-  auto& exdData = Common::Service< Data::ExdData >::ref();
   uint32_t neededExpToLevel = exdData.getRow< Excel::ParamGrow >( level )->data().NextExp;
+  uint32_t bonus = source == ExpSource::Monster ? monsterBonusPercent( player ) : 0;
+  if( source == ExpSource::Monster || source == ExpSource::Fate )
+    bonus += armouryPercent( player );
+  if( source == ExpSource::Monster || source == ExpSource::Trade )
+    bonus += player.restedExp().consume( exp, neededExpToLevel );
+
+  exp = std::min( withMonsterBonus( exp, bonus ), UINT32_MAX - currentExp );
   uint32_t gainedExp = exp;
   exp += currentExp;
 
@@ -449,7 +511,7 @@ uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, uint32_t so
   player.setCurrentExp( exp );
 
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), GainExpMsg, currentClass, gainedExp, bonus, sourceId );
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, player.getCurrentExp() );
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateUiExp, currentClass, player.getCurrentExp(), player.getRestPoint() );
   return gainedExp;
 }
 

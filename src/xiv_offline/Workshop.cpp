@@ -215,7 +215,7 @@ namespace Sapphire::World::Workshop
         }
         state.ready = now + 2500;
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
-          OfflineRules::scale( level * 20, OfflineRules::get().gatheringExp ) );
+          OfflineRules::scale( level * 20, OfflineRules::get().gatheringExp ), Manager::PlayerMgr::ExpSource::Trade );
         return;
       }
       reply( player, options );
@@ -352,7 +352,7 @@ namespace Sapphire::World::Workshop
         recordRecipe( player, state, id );
         state.ready = now + 3000;
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
-          OfflineRules::scale( level * 45, OfflineRules::get().craftingExp ) );
+          OfflineRules::scale( level * 45, OfflineRules::get().craftingExp ), Manager::PlayerMgr::ExpSource::Trade );
         return;
       }
       if( id || recipes.empty() )

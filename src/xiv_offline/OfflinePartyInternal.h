@@ -51,7 +51,18 @@ namespace Sapphire::World::OfflinePartyDetail
     void clearEffects();
   };
 
+  struct GuestParty {
+    OfflineRoster::Lineup members{};
+    std::array< uint16_t, OfflineRoster::suggestions.size() > identities{};
+    std::array< std::string, OfflineRoster::suggestions.size() > tags{};
+  };
+  bool matchGuests( Entity::Player& owner, GuestParty& guests, unsigned tanks, unsigned healers, unsigned damage, unsigned level );
+  void rememberGuests( Entity::Player& owner, const GuestParty& guests );
+
   struct Roster {
+    bool matchRequested = false;
+    bool guestsActive = false;
+    GuestParty guests;
     std::weak_ptr< Entity::Player > pOwner;
     std::array< Companion, OfflineRoster::suggestions.size() > companions{};
     OfflineRoster::Lineup lineup{};

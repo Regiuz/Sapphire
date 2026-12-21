@@ -99,6 +99,20 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
       return "Only companions can join an offline duty.";
   }
 
+  // Solo opt-in. Registration and revalidation only pick identities. No actors
+  // are created and no party is joined until the player accepts the invitation.
+  if( !undersized && !freeRole && !player.getPartyId() && it != rosters.end() && it->second.matchRequested &&
+      type.PartyMemberCount > 1 && type.TankCount + type.HealerCount + type.AttackerCount + type.RangeCount == type.PartyMemberCount )
+  {
+    auto& roster = it->second;
+    if( !matchGuests( player, roster.guests, type.TankCount - party.tanks, type.HealerCount - party.healers,
+                      type.AttackerCount + type.RangeCount - party.damage, condition.LevelMin ) )
+      return "No eligible adventurers are available for this duty.";
+    party.tanks = type.TankCount;
+    party.healers = type.HealerCount;
+    party.damage = type.AttackerCount + type.RangeCount;
+    party.slots = ( 1u << ( type.PartyMemberCount - 1 ) ) - 1;
+  }
   if( !undersized && party.size() != type.PartyMemberCount )
   {
     if( freeRole )

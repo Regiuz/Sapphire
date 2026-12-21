@@ -1156,7 +1156,9 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
   }
   auto& companion = state.companions[ slotIndex ];
   auto path = partyFolder + std::to_string( owner.getCharacterId() ) + "-" + std::to_string( slotIndex ) + ".gear";
-  if( !companion.gear.load( path, owner.getCharacterId(), slotIndex ) )
+  if( state.guestsActive )
+    companion.gear = {};
+  else if( !companion.gear.load( path, owner.getCharacterId(), slotIndex ) )
   {
     Logger::error( "Cannot read companion inventory {}", path );
     Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, "Cannot load gear for " + member.name + "." );
@@ -1202,7 +1204,15 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
     companion.shield = 0;
     pMember->setClassJob( job );
   }
-  setAppearance( *pMember, member.name, member.race, slotIndex );
+  if( state.guestsActive )
+  {
+    const auto id = 0x1ffe0000u + state.guests.identities[ slotIndex ] - 1;
+    setAppearance( *pMember, member.name, member.race, id % 8 );
+    pMember->m_customize[ Common::CharaLook::Height ] = 20 + id * 17 % 65;
+    pMember->m_customize[ Common::CharaLook::HairStyle ] = 1 + ( id / 3 ) % 4;
+  }
+  else
+    setAppearance( *pMember, member.name, member.race, slotIndex );
 
   pMember->setLevel( owner.getEffectiveLevel() );
   refreshStats( *pMember, companion.gear );
@@ -1242,7 +1252,7 @@ std::vector< Entity::PlayerPtr > OfflineParty::getLootCandidates( Entity::Player
 {
   std::vector< Entity::PlayerPtr > candidates;
   auto it = rosters.find( owner.getCharacterId() );
-  if( it == rosters.end() || !it->second.inDuty )
+  if( it == rosters.end() || !it->second.inDuty || it->second.guestsActive )
     return candidates;
   for( const auto& companion : it->second.companions )
   {
@@ -1257,7 +1267,7 @@ std::vector< Entity::PlayerPtr > OfflineParty::getLootCandidates( Entity::Player
 bool OfflineParty::grantLoot( Entity::Player& owner, uint32_t memberId, uint32_t itemId )
 {
   auto it = rosters.find( owner.getCharacterId() );
-  if( it == rosters.end() || !it->second.inDuty )
+  if( it == rosters.end() || !it->second.inDuty || it->second.guestsActive )
     return false;
   auto& companions = it->second.companions;
   for( size_t i = 0; i < companions.size(); ++i )
@@ -1353,6 +1363,25 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       reply( "No resurrection offer is available." );
     return true;
   }
+  if( state.guestsActive )
+  {
+    reply( "Duty guests leave when the duty ends. Your saved party is unchanged." );
+    return true;
+  }
+  if( verb == "match" )
+  {
+    if( state.inDuty || owner.getPartyId() || owner.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) )
+      reply( "Leave your party and the queue before changing visitor matching." );
+    else if( !target.empty() && target != "on" && target != "off" )
+      reply( "Use !vparty match on or !vparty match off." );
+    else
+    {
+      state.matchRequested = target != "off";
+      reply( state.matchRequested ? "Queue solo for a regular duty to meet adventurers. Use !vparty match off to cancel." :
+                                   "Visitor matching disabled." );
+    }
+    return true;
+  }
   if( verb == "gear" || verb == "bag" || verb == "equip" )
   {
     std::istringstream options( target );
@@ -1405,6 +1434,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( verb.empty() || verb == "list" || verb == "help" )
   {
     reply( "Use !vparty call or !vparty dismiss. Add a slot or full name for one companion." );
+    reply( "Use !vparty match to find adventurers for your next regular solo queue." );
     reply( "Use !vparty switch to toggle saved parties, or !vparty switch light or !vparty switch full to choose one." );
     reply( "Save your current lineup with !vparty save light or !vparty save full." );
     reply( "Gear commands are !vparty gear <slot>, !vparty bag <slot> [page] and !vparty equip <slot> <number or auto>." );
@@ -1711,7 +1741,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( initial && state.loaded )
         Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, loginMessage( state.lineup ) );
     }
-    if( !owner.isInCombat() )
+    if( !state.guestsActive && !owner.isInCombat() )
     {
       for( size_t i = 0; i < state.companions.size(); ++i )
       {
@@ -2104,6 +2134,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pMember, owner );
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
         continue;
+      if( state.guestsActive )
+        std::strcpy( reinterpret_cast< char* >( pSpawn->data().FreeCompanyTag ), state.guests.tags[ i ].c_str() );
       if( companion.teleportOnSpawn )
       {
         getWorldServer().queueForPlayer( owner.getCharacterId(), teleportSpawn( pSpawn ) );
@@ -2274,6 +2306,20 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   }
 }
 
+namespace
+{
+  void releaseGuests( Entity::Player& owner, Roster& state )
+  {
+    if( state.party && state.party == owner.getPartyId() && getPartyMgr().getParty( state.party ) )
+      getPartyMgr().onDisband( owner );
+    pruneDeparted( owner, state );
+    std::swap( state.lineup, state.guests.members );
+    state.guests = {};
+    state.guestsActive = false;
+    state.nextRosterCheck = 0;
+  }
+}
+
 bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
 {
   if( !enabled )
@@ -2283,6 +2329,21 @@ bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
   if( state.inDuty || state.party != owner.getPartyId() )
     return false;
 
+  if( slots && state.matchRequested && !owner.getPartyId() )
+  {
+    LivingWorld::logout( owner );
+    std::swap( state.lineup, state.guests.members );
+    state.guestsActive = true;
+    for( size_t i = 0; i < state.companions.size(); ++i )
+    {
+      if( ( slots & ( 1u << i ) ) && !summon( owner, i ) )
+      {
+        releaseGuests( owner, state );
+        return false;
+      }
+    }
+    state.matchRequested = false;
+  }
   uint8_t called = 0;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
@@ -2363,6 +2424,11 @@ void OfflineParty::endDuty( Entity::Player& owner )
       summon( owner, i );
   }
   state.reservedSlots = 0;
+  if( state.guestsActive )
+  {
+    rememberGuests( owner, state.guests );
+    releaseGuests( owner, state );
+  }
   state.nextRosterCheck = 0;
 }
 

@@ -16,6 +16,55 @@
 
 namespace Sapphire::World::AdventurerTasks
 {
+  uint32_t advanceStory( size_t profile, uint8_t level, const VisitorRules& rules, std::set< uint32_t >& completed )
+  {
+    // Abstract one off-screen chapter at a time. Follow the actual ARR prerequisite
+    // graph back from The Ultimate Weapon. Never invoke a player's quest scripts.
+    if( !rules.quests )
+      return 0;
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    std::set< uint32_t > visiting;
+    const auto done = [ & ]( uint32_t id ) { return completed.count( id ) != 0; };
+    auto next = [ & ]( auto&& self, uint32_t id ) -> uint32_t {
+      if( !id || done( id ) || !visiting.insert( id ).second )
+        return 0;
+      auto row = exd.getRow< Excel::Quest >( id );
+      if( !row )
+        return 0;
+      const auto& q = row->data();
+      if( q.Expansion || q.Festival || q.Repeatable ||
+          QuestRequirements::matches( q.ExcludeQuest, q.ExcludeQuestOperator, done, false ) )
+        return 0;
+      if( !QuestRequirements::matches( q.PrevQuest, q.PrevQuestOperator, done ) )
+      {
+        // Keep each traveller on a consistent starting-city and company branch.
+        const auto count = std::size( q.PrevQuest );
+        for( size_t i = 0; i < count; ++i )
+        {
+          const auto prior = q.PrevQuest[ ( profile + i ) % count ];
+          if( !prior || done( prior ) )
+            continue;
+          if( auto step = self( self, prior ) )
+            return step;
+          if( q.PrevQuestOperator == 2 )
+            break;
+        }
+        return 0;
+      }
+      if( q.ClassLevel > level || ( q.InstanceContent[ 0 ] && ( !rules.duties || !rules.combat ) ) )
+        return 0;
+      if( !rules.combat )
+        for( const auto& event : q.EventListener )
+          if( event.Event == Event::EventHandler::BattleReward )
+            return 0;
+      return id;
+    };
+    const auto step = next( next, 66060 );
+    if( step )
+      completed.insert( step );
+    return step;
+  }
+
   bool Area::canAccept( uint32_t questId, const Entity::Player& player, const std::set< uint32_t >& completed ) const
   {
     if( completed.count( questId ) )
@@ -77,6 +126,59 @@ namespace Sapphire::World::AdventurerTasks
         }
       }
     }
+
+    for( const auto& [ id, crystal ] : exd.getRows< Excel::Aetheryte >() )
+    {
+      if( crystal->data().TerritoryType != territoryType )
+        continue;
+      for( auto range : crystal->data().PopRange )
+      {
+        auto arrival = range ? cache.getPopRangeInfo( range ) : nullptr;
+        if( !arrival || ( arrival->m_territoryTypeId && arrival->m_territoryTypeId != territoryType ) )
+          continue;
+        area.stops.push_back( { Activity::Plaza, arrival->m_pos } );
+        break;
+      }
+    }
+    if( auto objects = cache.getAllEObj( territoryType ) )
+    {
+      for( const auto& [ id, object ] : *objects )
+      {
+        // Market boards and summoning bells from the 3.3 EObj sheet.
+        switch( object->header.BaseId )
+        {
+          case 2000072: case 2000073: case 2000401: case 2000402: case 2000403:
+          case 2000439: case 2000440: case 2000441: case 2000442: case 2000661:
+          {
+            const auto& p = object->header.Transformation.Translation;
+            area.stops.push_back( { Activity::Market, { p.x, p.y, p.z } } );
+            break;
+          }
+        }
+      }
+    }
+    static const auto nodes = [] {
+      std::map< uint16_t, std::vector< Common::Vector3 > > points;
+      std::ifstream input( "data/xiv_offline/gathering.json" );
+      if( input )
+      {
+        try
+        {
+          for( const auto& row : nlohmann::json::parse( input ) )
+          {
+            const auto& pos = row.at( "position" );
+            points[ row.at( "territory" ).get< uint16_t >() ].push_back( { pos.at( 0 ), pos.at( 1 ), pos.at( 2 ) } );
+          }
+        } catch( const nlohmann::json::exception& e )
+        {
+          Logger::warn( "Skipping invalid visitor gathering locations: {}", e.what() );
+        }
+      }
+      return points;
+    }();
+    if( auto it = nodes.find( territoryType ); it != nodes.end() )
+      for( const auto& point : it->second )
+        area.stops.push_back( { Activity::Gather, point } );
 
     auto pNpcs = cache.getAllENpc( territoryType );
     if( !pNpcs )

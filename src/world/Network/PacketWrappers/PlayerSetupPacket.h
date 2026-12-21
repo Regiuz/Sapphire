@@ -26,9 +26,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     {
       m_data.CharaId = player.getCharacterId();
 
-      // TODO: Support rested experience.
-      //m_data.restedExp = 0;
-      //m_data.padding = 0x100;
+      m_data.RestPoint = player.getRestPoint();
       m_data.EntityId = player.getId();
       m_data.Race = player.getLookAt( Common::CharaLook::Race );
       m_data.Tribe = player.getLookAt( Common::CharaLook::Tribe );

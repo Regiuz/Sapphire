@@ -15,6 +15,28 @@ The [19 December project-wide follow-up](capture-audit/project-followup.md) reco
 3. **Continue the guildhest chain.** Validate the level 25 fights and capture their rewards. More than a Feeler and Annoy the Void are the next level 30 duties. Check the existing quest unlock for More than a Feeler before extending the chain.
 4. **Fill the remaining service gaps.** The wishlist recording covers a complete add, fetch, remove and empty fetch. Retainers and delivery require separate persistence and transaction work. Both are lower priority for offline progression.
 
+## Armoury and rested EXP
+
+The [3.0 patch notes](https://na.finalfantasyxiv.com/lodestone/topics/detail/8fe819184fa9f441fe018c134584e3bd75a7a4d1) set the Armoury bonus to 100% below level 50 and 50% from level 50. Compare the active combat class's actual level with the highest combat level. A tie gives no bonus. Kills and FATE completion qualify. [Players testing FATEs in 2015](https://forum.square-enix.com/ffxiv/threads/239991-FATE-s-giving-less-exp-or-not-updated-completely-yet/page3) observed rested EXP on kills and only Armoury on completion. [Contemporary reports](https://forum.square-enix.com/ffxiv/threads/284815) also identify synthesis and gathering as rested sources. Quest, exploration, leve completion, log and first-clear rewards stay separate.
+
+The 215 supplied 3.3-era XML files contain the following fields. Offsets are relative to the IPC payload. All RestPoint values use seconds and are shared across class changes.
+
+| Packet | Field | Observations |
+| --- | --- | --- |
+| PlayerStatus 0x01A0 | RestPoint at +0x14 | New characters start at zero. Returning characters show up to 604800. |
+| PlayerStatusUpdate 0x019F | RestPoint at +0x0C | Repeats the balance after class changes, sync and EXP changes. ClassJob remains the active job. |
+| OrderMySelf 0x0143, control 0x18 | Param1 | 1554 updates. In action_sprint.xml the values progress from 61783 to 61793 to 61803 at ten-second intervals. Updates continue at the cap. |
+| OrderMySelf 0x0143, control 0x07 | Params 1 through 4 | Base class, total earned EXP, combined bonus percent and source actor. |
+| OrderMySelf 0x0143, control 0x2B | Params 1 through 3 | Base class, current EXP and remaining RestPoint. White Mage uses 6, Black Mage uses 7. |
+
+In `df_sastasha_ttd_register_ttd_full_cap.xml`, a level 26 Conjurer synced to 19 earns 1041 at +170%. The first kill moves EXP from 53839 to 54880 and rested time from 63123 to 62060. Fifty awards in that capture spend 1063 seconds each. In `full_cap_00001_20160703152231.xml`, a level 53 Black Mage earns 540, 612 and 630 at different bonuses. Each spends 70 seconds.
+
+The inferred full cost in seconds is the base award times 302400 divided by the unsynced level's NextExp, truncated to whole seconds and charged at least one second. A week's rest covers one level of bonus EXP at +50%. Other bonuses add to the percentage without increasing the cost. In `quest_instanced_battle_full6.xml`, the level 33 character has 180 seconds, spends 133 and then the remaining 47. The combined bonus falls from +170% to +129% to +120%. Fractional base rewards and rounding for very small awards remain estimates.
+
+Sanctuaries come from the installed MapRange volumes. RestBonusEnabled selects the ranges that override rest and RestBonusEffective gives the value. Overlaps use the highest priority, including exclusions. Duty territories can share the same layout as fields and are excluded. The initial offline interval uses the character's last save timestamp and saved position.
+
+For a client check, idle near a field aetheryte, leave the sanctuary, then change classes and defeat an enemy. Compare the shaded bar before and after each step and after logging back in. Check that quest rewards leave the balance alone.
+
 ## Map discovery
 
 The July 3 capture `full_cap_00001_20160703152231.xml` contains 21 discovery replies (0x028C). Each of the eight field replies on maps 212 and 214 is immediately followed by GainExpMsg for 2,810 EXP and UpdateUiExp. The player crossed the 1,555,200 EXP threshold from level 53 to 54 between the two sets. The 13 dungeon replies on maps 227, 228 and 229 have no corresponding EXP award, including the final section. The server applies this behavior to other duties, including Copperbell.

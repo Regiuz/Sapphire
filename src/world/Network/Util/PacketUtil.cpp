@@ -90,6 +90,7 @@ void Util::Packet::sendStatusUpdate( Entity::Player& player )
   playerStatusUpdate->data().Lv1 = player.getLevel();
   playerStatusUpdate->data().LvSync = player.getLevelSync();
   playerStatusUpdate->data().Exp = player.getCurrentExp();
+  playerStatusUpdate->data().RestPoint = player.getRestPoint();
 
   server().queueForPlayer( player.getCharacterId(), playerStatusUpdate );
 }

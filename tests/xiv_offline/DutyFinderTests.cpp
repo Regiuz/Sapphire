@@ -223,6 +223,32 @@ bool Tests::testDutyFinder( Entity::Player& player )
   if( finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
     return false;
 
+  // Guests are selected for solo matchmaking, but never summoned by queueing or cancelling.
+  OfflineParty::update( player, Common::Util::getTimeMs() );
+  if( !OfflineParty::handleCommand( player, "!vparty match" ) )
+    return false;
+  auto& matching = rosters.at( player.getCharacterId() );
+  const auto original = OfflineRoster::write( matching.lineup );
+  finder.registerContentRequest( player, 157, 0 );
+  finder.update();
+  if( !finder.isQueued( player ) || player.getPartyId() )
+    return false;
+  finder.withdraw( player );
+  if( player.getPartyId() || matching.guestsActive || original != OfflineRoster::write( matching.lineup ) )
+    return false;
+  DutyParty visitors;
+  if( !OfflineDuty::selectParty( player, 4, false, visitors ).empty() || visitors.size() != 4 ||
+      visitors.slots != 7 || !OfflineParty::beginDuty( player, visitors.slots ) || !matching.guestsActive || !player.getPartyId() )
+    return false;
+  OfflineParty::resetDuty( player );
+  for( size_t i = 0; i < 3; ++i )
+    if( !matching.companions[ i ].pActor || matching.companions[ i ].pActor->getName() != matching.lineup[ i ].name )
+      return false;
+  OfflineParty::endDuty( player );
+  if( player.getPartyId() || matching.guestsActive || matching.matchRequested || original != OfflineRoster::write( matching.lineup ) )
+    return false;
+  Logger::info( "Visitor matching, withdrawal, guest party, wipe and saved lineup restoration passed" );
+
   // A repeat clear should advance a reaccepted quest without granting another first-clear bonus.
   progress.unlock( player, 2 );
   if( !progress.complete( player, 2 ) )

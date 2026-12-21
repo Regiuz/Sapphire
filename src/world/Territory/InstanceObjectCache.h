@@ -158,6 +158,8 @@ namespace Sapphire
 
     SharedGroupPtr getSharedGroup( uint16_t zoneId, uint32_t instanceId );
 
+    bool inRestRange( uint16_t zoneId, const Common::Vector3& pos );
+
     std::set< MapRangePtr > getMapRangesAtPos( uint16_t zoneId, const Common::Vector3& pos );
 
     std::set< EventRangePtr > getEventRangesAtPos( uint16_t zoneId, const Common::Vector3& pos );
