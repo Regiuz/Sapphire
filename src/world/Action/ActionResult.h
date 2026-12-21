@@ -48,6 +48,7 @@ namespace Sapphire::World::Action
 
     Common::CalcResultParam m_result;
     float m_aggroModifier;
+    float m_knockbackAngle{ 0.f };
     bool m_applyStatusAggro { false };
     bool m_bShouldOverride { false };
 

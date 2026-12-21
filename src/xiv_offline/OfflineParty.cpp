@@ -426,6 +426,7 @@ namespace Sapphire::World::OfflinePartyDetail
   // leaves the group for a device, and a player can still use it first.
   struct EncounterPlan
   {
+    bool onPlatform{ false };
     using Region = CompanionNavigation::Region;
     std::vector< Region > regions;
     std::vector< Encounter::EncounterPtr > encounters;
@@ -447,14 +448,19 @@ namespace Sapphire::World::OfflinePartyDetail
           return;
 
         encounters.push_back( pEncounter );
+        onPlatform |= pEncounter->hasPlatform();
         if( const auto radius = pEncounter->getSafeRadius(); radius > 0.f )
-          regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), radius } );
-      else if( pEncounter->isLocked() && pEncounter->hasPolygonArena() )
-        regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), 0.f, 0,
-          [ arena = std::weak_ptr< Encounter::Encounter >( pEncounter ) ]( const Common::Vector3& p ) {
-            auto encounter = arena.lock();
-            return !encounter || encounter->isPositionInside( p );
-          } } );
+        {
+          // Leave room for steering overshoot and for a sideways dodge.
+          const auto margin = pEncounter->hasPlatform() ? 2.f : 0.f;
+          regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), std::max( 1.f, radius - margin ) } );
+        }
+        else if( pEncounter->isLocked() && pEncounter->hasPolygonArena() )
+          regions.push_back( { Region::Rule::StayInside, pEncounter->getArenaCenter(), 0.f, 0,
+            [ arena = std::weak_ptr< Encounter::Encounter >( pEncounter ) ]( const Common::Vector3& p ) {
+              auto encounter = arena.lock();
+              return !encounter || encounter->isPositionInside( p );
+            } } );
 
         auto pObject = pEncounter->getAvailableDevice();
         if( !pDevice && pObject && Common::Util::distance( owner.getPos(), pObject->getPos() ) <= 30.f )
@@ -912,6 +918,16 @@ void OfflineParty::displace( Entity::Player& player, const Common::Vector3& dest
       auto& companion = state.companions[ slot ];
       if( companion.pActor.get() != &player || !companion.visible )
         continue;
+      // Resolve the unprojected endpoint first. Detour can snap a fall back
+      // onto the rim, and the next follow tick can otherwise undo the hit.
+      if( player.isAlive() && Encounter::Encounter::outsideActivePlatform( player, destination ) )
+      {
+        companion.cancelCast();
+        state.pNavigation->remove( slot );
+        player.Chara::setPos( destination, false );
+        player.die();
+        return;
+      }
       Common::Vector3 grounded{};
       const auto from = player.getPos();
       if( state.pNavigation->place( slot, from, destination, grounded ) )
@@ -1871,7 +1887,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     // Let the assigned runner reach it without warping back mid-interaction.
     const bool runningLamp = plan.lampRoom && plan.pDevice && !pObjective &&
                              OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
-    if( !runningLamp && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
+    if( !runningLamp && !plan.onPlatform && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
         Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance )
     {
       Common::Vector3 landing{};

@@ -212,7 +212,10 @@ bool CompanionNavigation::planEscape( size_t slot, const Position& position )
 
   if( agent.evading )
   {
-    if( hasHazards() && !clear( position ) && clear( agent.escape ) &&
+    // Detour may stop just short of the escape point. Once safely inside
+    // the boundary, the extra planning margin must not block casting forever.
+    const bool arrived = Common::Util::distance( position, agent.escape ) < 0.5f && !unsafe( position, slot );
+    if( !arrived && hasHazards() && !clear( position ) && clear( agent.escape ) &&
         !blocked( position, agent.escape ) && !entersHazard( position, agent.escape, slot ) &&
         hasClearPath( position, agent.escape ) )
       return true;

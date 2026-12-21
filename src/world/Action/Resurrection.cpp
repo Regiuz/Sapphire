@@ -7,6 +7,7 @@
 #include <Util/UtilMath.h>
 
 #include "Actor/Player.h"
+#include "Encounter/Encounter.h"
 #include "Network/Util/PacketUtil.h"
 #include "StatusEffect/StatusEffect.h"
 #include "xiv_offline/OfflineParty.h"
@@ -52,6 +53,10 @@ bool Resurrection::canTarget( Entity::Chara& source, Entity::Chara& target )
       target.getStatus() != ActorStatus::Dead || target.hasStatusEffect( PendingRaise ) ||
       target.getAsPlayer()->hasCondition( PlayerCondition::BetweenAreas ) ||
       source.getTerritoryId() != target.getTerritoryId() || source.getBoundEncounterId() != target.getBoundEncounterId() )
+    return false;
+
+  // In ARR a fall leaves the body below the platform until the pull ends.
+  if( Encounter::Encounter::outsideActivePlatform( target, target.getPos() ) )
     return false;
 
   const auto spell = getSpell( *source.getAsPlayer() );

@@ -110,6 +110,7 @@ namespace Sapphire::World::Encounter
     bool once{ false };
     bool selfDestruct{ false };
     uint32_t afterWave{ 0 };
+    uint32_t untilWave{ 0 };
     uint32_t afterConsume{ 0 };
     float arenaRadius{ 0.f };
     uint32_t takeoffAction{ 0 };
@@ -212,10 +213,13 @@ namespace Sapphire::World::Encounter
     bool tetherProtectors{ false };
     bool holdSource{ false };
     uint32_t staggerMs{ 0 };
+    uint32_t takeoffAction{ 0 };
+    uint32_t landingAction{ 0 };
     std::vector< std::string > switches;
     uint32_t deadlineMs{ 0 };
     uint32_t captiveStatus{ 0 };
     bool spawnAtSource{ false };
+    bool exposePart{ false };
     uint32_t fuseMs{ 0 };
     uint32_t detonationAction{ 0 };
     uint16_t detonationPotency{ 0 };
@@ -355,6 +359,9 @@ namespace Sapphire::World::Encounter
     bool isPriorityTarget( const Entity::BNpc& actor ) const;
     bool isCaptive( const Entity::Chara& actor ) const;
     float getSafeRadius() const;
+    bool hasPlatform() const { return m_arenaRadius > 0.f || m_landingAt != 0; }
+    bool outsidePlatform( const Common::Vector3& pos ) const;
+    static bool outsideActivePlatform( const Entity::Chara& actor, const Common::Vector3& pos );
     bool hasPolygonArena() const { return m_definition.shape == EncounterShape::POLYGON; }
     const Common::Vector3& getArenaCenter() const;
     PartyInstruction getPartyInstruction( const Entity::BNpc& actor, uint32_t actionId ) const;
@@ -437,12 +444,16 @@ namespace Sapphire::World::Encounter
     size_t m_completedWaves{ 0 };
     float m_arenaRadius{ 0.f };
     float m_pendingRadius{ 0.f };
-    uint64_t m_shrinkAt{ 0 };
+    uint64_t m_landingAt{ 0 };
     uint32_t m_jumpingActor{ 0 };
     uint32_t m_landingAction{ 0 };
     uint32_t m_jumpFlags{ 0 };
+    uint32_t m_partFlags{ 0 };
     uint32_t m_prisonLayout{ 0 };
     void restrain( const Entity::CharaPtr& target, const Entity::BNpcPtr& prison, uint16_t status );
+    Common::InvincibilityType m_landingInvincibility{ Common::InvincibilityNone };
+    void jump( Entity::BNpc& boss, uint64_t time, uint32_t duration, uint32_t takeoff, uint32_t landing,
+               const EncounterAction* collapse = nullptr );
     void updateBoundary( uint64_t time );
     std::weak_ptr< Entity::Chara > m_pCaptive;
     std::weak_ptr< StatusEffect::StatusEffect > m_pRestraint;

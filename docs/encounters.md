@@ -23,7 +23,11 @@ A version 31 wave can specify a positive deadlineMs. The encounter fails if the 
 
 A single-actor wave can specify captiveStatus to restrain an eligible player other than the main enmity target. The wave spawns at the player's position and removes only its own effect on defeat or reset. A solo player can still defeat the object.
 
-Actions accept inclusive hpMin and hpMax limits. Set once for a single cast per spawn or afterWave for a one-based wave completion requirement. On a cylindrical arena, arenaRadius on a one-time action sets the lethal outer boundary after the cast time. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
+Actions accept inclusive `hpMin` and `hpMax` limits. Set `once` for one cast per spawn. Wave numbers start at one. Use `afterWave` to enable a rule when that wave ends and `untilWave` to retire it at that point. Separate rules give each phase its own initial delay and cooldown.
+
+On a cylindrical arena, `arenaRadius` on a one-time action sets the lethal outer boundary when the cast finishes. Companions plan against the new radius while the old floor is still safe. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
+
+A wave with `spawnAtSource`, `protectors` and `exposePart` keeps the boss stationary and untargetable while it continues attacking. The party targets the exposed part. Setting both `takeoffAction` and `landingAction` on a shield wave makes the boss jump for `staggerMs` when the shield breaks, then land at the center without shrinking the arena. Without the jump actions the boss remains vulnerable during the stagger.
 
 ## Navigation and cover
 

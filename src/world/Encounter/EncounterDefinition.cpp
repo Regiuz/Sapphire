@@ -216,6 +216,12 @@ namespace Sapphire::World::Encounter
           rule.afterWave = positive( action.at( "afterWave" ) );
           require( data.contains( "waves" ) && rule.afterWave <= data.at( "waves" ).size(), "Invalid action wave" );
         }
+        if( action.contains( "untilWave" ) )
+        {
+          rule.untilWave = positive( action.at( "untilWave" ) );
+          require( data.contains( "waves" ) && rule.untilWave <= data.at( "waves" ).size() &&
+                   rule.afterWave < rule.untilWave, "Invalid action end wave" );
+        }
         if( action.contains( "arenaRadius" ) )
         {
           rule.arenaRadius = action.at( "arenaRadius" ).get< float >();
@@ -462,6 +468,13 @@ namespace Sapphire::World::Encounter
           wave.staggerMs = positive( entry.at( "staggerMs" ) );
           require( !wave.protectors.empty(), "Stagger requires a shield phase" );
         }
+        if( entry.contains( "takeoffAction" ) || entry.contains( "landingAction" ) )
+        {
+          require( wave.staggerMs && wave.source && !def.actions.empty() && def.shape == EncounterShape::CYLINDER,
+                   "A jump on shield break needs a boss, downtime and a circular arena" );
+          wave.takeoffAction = positive( entry.at( "takeoffAction" ) );
+          wave.landingAction = positive( entry.at( "landingAction" ) );
+        }
         wave.device = entry.value( "device", std::string{} );
         wave.switches = entry.value( "switches", std::vector< std::string >{} );
         require( wave.switches.empty() || wave.holdSource, "Switches require a mandatory phase" );
@@ -469,6 +482,9 @@ namespace Sapphire::World::Encounter
                  "A mandatory phase needs a boss and protectors" );
         require( !wave.tetherProtectors || !wave.protectors.empty(), "Tethers require wave protectors" );
         wave.spawnAtSource = entry.value( "spawnAtSource", false );
+        wave.exposePart = entry.value( "exposePart", false );
+        require( !wave.exposePart || ( wave.source && wave.spawnAtSource && !wave.protectors.empty() ),
+                 "An exposed part needs a protector at the boss position" );
         if( entry.contains( "deadlineMs" ) )
           wave.deadlineMs = positive( entry.at( "deadlineMs" ) );
         if( entry.contains( "captiveStatus" ) )

@@ -144,7 +144,7 @@ namespace Sapphire::World
   public:
     using OfflineParty::refreshStats;
     static bool testAdventurerGear();
-    static bool testLightParty( uint32_t content );
+    static bool testLightParty( uint32_t content, bool testFall = false );
     static bool testDungeonParty( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
                              SimulationClock::Scope& clock );
     static bool run( const Common::Vector3& start );
@@ -338,7 +338,21 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       // The tank can interrupt Mortal Ray, or the owner can already be on the lit tile.
       doom |= owner->hasStatusEffect( 210 ) ||
               ( boss->getCurrentAction() && boss->getCurrentAction()->getId() == 934 );
-      if( content == 9 && dungeon.partyDestination() )
+      // Simulate the client's steps out of Landslide. Standing still in a
+      // server-only test would let the leader ignore client-side knockback.
+      auto line = boss->getCurrentAction();
+      if( content == 20002 && !captive && line && line->getId() == 650 )
+      {
+        if( line->coversPosition( here ) )
+        {
+          const Common::Vector3 side{ std::cos( line->getRot() ), 0.f, -std::sin( line->getRot() ) };
+          const auto offset = here - boss->getPos();
+          const float sign = offset.x * side.x + offset.z * side.z < 0.f ? -1.f : 1.f;
+          const auto step = here + side * ( sign * 0.6f );
+          owner->setPos( fight->outsidePlatform( step ) ? here - side * ( sign * 0.6f ) : step, false );
+        }
+      }
+      else if( content == 9 && dungeon.partyDestination() )
       {
         const auto delta = *dungeon.partyDestination() - here;
         const auto length = Common::Util::distance( *dungeon.partyDestination(), here );
@@ -481,7 +495,72 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
   return area.getState() == InstanceContentState::DutyFinished && !area.getEObjByName( "Exit" )->getPermissionInvisibility();
 }
 
-bool OfflinePartyTest::testLightParty( uint32_t content )
+// Hold two companions in the same line on purpose. The ordinary party test
+// should dodge, so a clear alone cannot verify the knockback or the fall.
+static bool testLandslide( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
+                           const Entity::PlayerPtr& archer, const Entity::PlayerPtr& healer, SimulationClock::Scope& clock )
+{
+  auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+  auto& players = Common::Service< Manager::PlayerMgr >::ref();
+  auto& actions = Common::Service< Manager::ActionMgr >::ref();
+  auto fight = area.getEncounter( "Titan" );
+  auto boss = fight->getBNpc( 4039257 );
+  owner->setPos( { 5, 0, 0 }, false );
+  fight->onEnterRange( owner );
+  owner->addInRangeActor( boss );
+  boss->addInRangeActor( owner );
+  for( int i = 0; i < 20; ++i )
+  {
+    clock.advance( 100 );
+    players.onUpdate( *owner, Common::Util::getTimeMs() );
+  }
+  boss->aggro( owner );
+  boss->setHp( boss->getMaxHp() * 3 / 4 );
+  fight->update( Common::Util::getTimeMs() );
+  if( fight->outsidePlatform( { 0, 0, 26 } ) || fight->getSafeRadius() != 25.f )
+    return false;
+  auto advance = [&]( int ticks ) {
+    while( ticks-- )
+    {
+      clock.advance( 100 );
+      const auto now = Common::Util::getTimeMs();
+      boss->Chara::update( now );
+      tasks.update( now );
+    }
+  };
+  advance( 40 );
+  fight->update( Common::Util::getTimeMs() );
+  if( !fight->outsidePlatform( { 0, 0, 26 } ) || fight->outsidePlatform( { 0, 0, 25 } ) )
+    return false;
+
+  boss->setPos( { 0, 0, 0 } );
+  owner->setPos( { 0, 0, 4 }, false );
+  tank->Chara::setPos( { 0, 0, 3 }, false );
+  archer->Chara::setPos( { 0, 0, 5.2f }, false );
+  healer->Chara::setPos( { 6, 0, 12 }, false );
+  boss->face( archer->getPos() );
+  const auto hp = owner->getHp();
+  if( !actions.handleTargetedAction( *boss, 650, archer->getId(), 0 ) )
+    return false;
+  advance( 40 );
+  // No encounter AI or navigation tick between impact and this assertion.
+  Logger::info( "Titan platform Landslide check, tank z={} archer z={} alive={} owner z={} hp={}/{}",
+                tank->getPos().z, archer->getPos().z, archer->isAlive(), owner->getPos().z, owner->getHp(), hp );
+  if( !tank->isAlive() || std::abs( tank->getPos().z - 23.f ) > 0.3f ||
+      archer->isAlive() || std::abs( archer->getPos().z - 25.2f ) > 0.1f ||
+      Action::Resurrection::canTarget( *healer, *archer ) || healer->getPos().x != 6.f ||
+      owner->getHp() >= hp || owner->getPos().z != 4.f )
+    return false;
+  // The client reports its own movement. Simulate a step off the edge.
+  owner->setPos( { 0, 0, 25.2f }, false );
+  fight->update( Common::Util::getTimeMs() );
+  if( owner->isAlive() )
+    return false;
+  fight->reset();
+  return !fight->outsidePlatform( archer->getPos() );
+}
+
+bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall )
 {
   SimulationClock::Scope clock( Common::Util::getTimeMs() );
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
@@ -538,7 +617,8 @@ bool OfflinePartyTest::testLightParty( uint32_t content )
   trial->setState( InstanceContentState::DutyInProgress );
   if( content != 20001 )
   {
-    const bool passed = testDungeonParty( *trial, owner, tank, clock );
+    const bool passed = testFall ? testLandslide( *trial, owner, tank, archer, healer, clock ) :
+                                   testDungeonParty( *trial, owner, tank, clock );
     logout( *owner );
     trial->removeActor( owner );
     players.m_playerMapById.erase( owner->getId() );
@@ -990,6 +1070,18 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto original = partyFolder;
   partyFolder = "../../../build/party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
   fs::create_directories( partyFolder );
+  if( !testLightParty( 20002, true ) )
+    return false;
+  // Recheck the gaol releases and healer positioning that previously caused losses.
+  for( const auto seed : { 16956u, 16963u, 17015u } )
+  {
+    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+    if( !testLightParty( 20002 ) )
+    {
+      Logger::error( "Titan party regression failed for seed {}", seed );
+      return false;
+    }
+  }
   for( unsigned seed = 200010; seed < 200015; ++seed )
   {
     Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );

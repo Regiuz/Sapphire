@@ -100,9 +100,12 @@
         4145900
       ],
       "spawnAtSource": true,
+      "exposePart": true,
       "deadlineMs": 60000,
-      "staggerMs": 3000,
-      "holdSource": true
+      "staggerMs": 7500,
+      "holdSource": true,
+      "takeoffAction": 654,
+      "landingAction": 655
     }
   ],
   "actions": [
@@ -153,31 +156,35 @@
     },
     {
       "nameId": 1801,
+      "actionId": 650,
+      "cooldownMs": 15500,
+      "range": 32,
+      "target": "randomPlayer",
+      "hpMax": 80,
+      "initialDelayMs": 3300,
+      "hpMin": 51
+    },
+    {
+      "nameId": 1801,
       "actionId": 645,
-      "cooldownMs": 26000,
-      "initialDelayMs": 3200,
+      "cooldownMs": 41000,
+      "initialDelayMs": 5500,
       "range": 32,
       "target": "randomPlayer",
       "hpMax": 50,
       "prisonLayout": 4249552,
-      "captiveStatus": 292
+      "captiveStatus": 292,
+      "untilWave": 1
     },
     {
       "nameId": 1801,
       "actionId": 650,
-      "cooldownMs": 12300,
+      "cooldownMs": 41000,
       "range": 32,
       "target": "randomPlayer",
-      "hpMax": 80,
-      "initialDelayMs": 3300
-    },
-    {
-      "nameId": 1801,
-      "actionId": 642,
-      "cooldownMs": 17000,
-      "range": 25,
-      "fallbackPotency": 100,
-      "targetSelf": true
+      "hpMax": 50,
+      "initialDelayMs": 18500,
+      "untilWave": 1
     },
     {
       "nameId": 1801,
@@ -186,19 +193,72 @@
       "range": 25,
       "fallbackPotency": 100,
       "targetSelf": true,
-      "afterWave": 1,
-      "initialDelayMs": 9700
+      "untilWave": 1,
+      "hpMin": 51
+    },
+    {
+      "nameId": 1801,
+      "actionId": 642,
+      "cooldownMs": 41000,
+      "range": 25,
+      "fallbackPotency": 100,
+      "targetSelf": true,
+      "untilWave": 1,
+      "hpMax": 50,
+      "initialDelayMs": 24500
+    },
+    {
+      "nameId": 1801,
+      "actionId": 650,
+      "cooldownMs": 42000,
+      "range": 32,
+      "target": "randomPlayer",
+      "hpMax": 80,
+      "initialDelayMs": 7000,
+      "afterWave": 1
     },
     {
       "nameId": 1801,
       "actionId": 973,
-      "cooldownMs": 14500,
+      "cooldownMs": 42000,
       "range": 32,
       "fallbackPotency": 165,
       "target": "randomPlayer",
       "hpMax": 50,
       "afterWave": 1,
-      "initialDelayMs": 4100
+      "initialDelayMs": 17000
+    },
+    {
+      "nameId": 1801,
+      "actionId": 642,
+      "cooldownMs": 42000,
+      "range": 25,
+      "fallbackPotency": 100,
+      "targetSelf": true,
+      "afterWave": 1,
+      "initialDelayMs": 26500
+    },
+    {
+      "nameId": 1801,
+      "actionId": 642,
+      "cooldownMs": 42000,
+      "range": 25,
+      "fallbackPotency": 100,
+      "targetSelf": true,
+      "afterWave": 1,
+      "initialDelayMs": 28000
+    },
+    {
+      "nameId": 1801,
+      "actionId": 645,
+      "cooldownMs": 42000,
+      "initialDelayMs": 33500,
+      "range": 32,
+      "target": "randomPlayer",
+      "hpMax": 50,
+      "prisonLayout": 4249552,
+      "captiveStatus": 292,
+      "afterWave": 1
     },
     {
       "nameId": 1804,

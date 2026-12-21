@@ -164,6 +164,20 @@ namespace Sapphire::World::Tests
         return false;
     }
 
+    // Wave gates are one-based. A rule cannot start and end at the same break.
+    for( const auto& patch : { R"({"untilWave":0})", R"({"untilWave":2})", R"({"afterWave":1,"untilWave":1})" } )
+    {
+      auto invalid = trial;
+      invalid.at( "actions" ).back().update( nlohmann::json::parse( patch ) );
+      try
+      {
+        EncounterDefinition::parse( invalid, "invalid wave gate" );
+        return false;
+      } catch( const std::invalid_argument& )
+      {
+      }
+    }
+
     auto& party = trial.at( "actions" ).back()[ "party" ];
     for( const auto& [ name, response ] : { std::pair{ "stack", PartyResponse::Stack },
                                             std::pair{ "spread", PartyResponse::Spread },
@@ -2630,6 +2644,8 @@ namespace Sapphire::World::Tests
                     return failed( __LINE__ );
                 }
               }
+            if( wave.exposePart && ( !pBoss->hasFlag( Entity::Untargetable ) || !pBoss->hasFlag( Entity::Immobile ) ) )
+              return failed( __LINE__ );
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
               return failed( __LINE__ );
           }
@@ -2741,15 +2757,20 @@ namespace Sapphire::World::Tests
           if( wave.staggerMs )
           {
             auto boss = pFight->getBNpc( wave.source );
-            if( !boss->hasFlag( Entity::AutoAttackDisabled ) || !boss->hasStatusEffect( 2 ) )
+            // The guardian is vulnerable while staggered. Titan leaves the platform instead.
+            const bool airborne = wave.takeoffAction != 0;
+            if( !boss->hasFlag( Entity::AutoAttackDisabled ) ||
+                ( airborne ? !boss->hasFlag( Entity::Untargetable ) : !boss->hasStatusEffect( 2 ) ) )
               return failed( __LINE__ );
             const auto hp = boss->getHp();
             boss->takeDamage( 1, false );
-            if( boss->getHp() != hp - 1 )
+            if( boss->getHp() != ( airborne ? hp : hp - 1 ) )
               return failed( __LINE__ );
             now += wave.staggerMs;
             tick();
-            if( boss->hasFlag( Entity::AutoAttackDisabled ) || boss->hasStatusEffect( 2 ) )
+            if( boss->hasFlag( Entity::AutoAttackDisabled ) || boss->hasStatusEffect( 2 ) ||
+                ( airborne && ( boss->hasFlag( Entity::Untargetable ) || pFight->getSafeRadius() != 20.f ||
+                                boss->getInvincibilityType() != Common::InvincibilityNone ) ) )
               return failed( __LINE__ );
           }
           if( wave.captiveStatus && ( pFight->isCaptive( *pAlly ) || pAlly->hasStatusEffect( wave.captiveStatus ) ) )

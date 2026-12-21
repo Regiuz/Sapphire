@@ -82,6 +82,14 @@ void ActionResult::knockback( uint32_t kbExdKey, float offset )
   m_result.Arg0 = offset;
   m_result.Value = kbExdKey;
   m_result.Type = CalcResultType::TypeKnockBack;
+  // Resolve the direction with the damage snapshot. The caster can move
+  // before the delayed impact task, particularly when Titan jumps.
+  if( m_source && m_target )
+  {
+    const auto delta = m_target->getPos() - m_source->getPos();
+    m_knockbackAngle = std::hypot( delta.x, delta.z ) > 0.001f ?
+                       std::atan2( delta.x, delta.z ) : m_source->getRot();
+  }
 }
 
 void ActionResult::comboSucceed()
@@ -213,13 +221,11 @@ void ActionResult::execute()
           return static_cast< float >( value );
         return 0.f;
       }, it->second.front() ) - m_result.Arg0;
-      auto pos = m_target->getPos();
-      const auto offset = pos - m_source->getPos();
-      const auto length = std::hypot( offset.x, offset.z );
-      if( length > 0.001f && distance > 0.f )
+      if( distance > 0.f )
       {
-        pos.x += offset.x * distance / length;
-        pos.z += offset.z * distance / length;
+        auto pos = m_target->getPos();
+        pos.x += std::sin( m_knockbackAngle ) * distance;
+        pos.z += std::cos( m_knockbackAngle ) * distance;
         OfflineParty::displace( *m_target->getAsPlayer(), pos );
       }
       break;

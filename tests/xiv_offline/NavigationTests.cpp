@@ -52,6 +52,12 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
       crowd.entersHazard( {}, { 3, 0, 0 }, 1 ) ||
       !crowd.entersHazard( {}, { 6, 0, 0 }, 1 ) )
     return false;
+  // Inside the safe ring and within stopping distance, but the outer
+  // clearance sample still overlaps it. A healer must resume casting.
+  crowd.m_agents[ 0 ].evading = true;
+  crowd.m_agents[ 0 ].escape = { 4.5f, 0, 0 };
+  if( crowd.planEscape( 0, { 4.7f, 0, 0 } ) || crowd.m_agents[ 0 ].evading )
+    return false;
   crowd.setRegions( { { Region::Rule::StayOutside, {}, 2.f }, { Region::Rule::StayOutside, { 3, 0, 0 }, 1.f } } );
   if( !crowd.entersHazard( {}, { 5, 0, 0 }, 0 ) || crowd.entersHazard( {}, { -5, 0, 0 }, 0 ) )
     return false;
