@@ -19,6 +19,7 @@ namespace Sapphire::World
   public:
     explicit Dungeon( InstanceContent& instance );
     void load( const std::string& name );
+    void meetPathfinder( Entity::Player& player );
     void update( uint64_t tickCount );
     void interact( Entity::Player& player, Entity::EventObject& object );
     std::string startBossTest( Entity::Player& player, const std::string& choice );
@@ -106,6 +107,18 @@ namespace Sapphire::World
     void updateGraffias( uint64_t now );
     void updateAmandine( uint64_t now );
     void updateAiatar( uint64_t now );
+    void updateBrayflox( const std::string& key, uint64_t now );
+    void updatePathfinders();
+    struct Rescue
+    {
+      Entity::BNpcPtr pathfinder;
+      std::vector< Entity::BNpcPtr > attackers;
+      bool warned{ false };
+    };
+    std::map< uint32_t, Rescue > m_rescues;
+    uint64_t m_nextWhistle{ 0 };
+    uint64_t m_nextBangToss{ 0 };
+    uint64_t m_bangTossEnd{ 0 };
     uint8_t m_lampPhase{ 0 };
     uint64_t m_lampPulse{ 0 };
     Action::ActionPtr m_vomit;

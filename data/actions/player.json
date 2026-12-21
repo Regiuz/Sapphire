@@ -6986,7 +6986,7 @@
   },
   "506": {
     "name": "Numbing Breath",
-    "potency": 0,
+    "potency": 130,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -6998,7 +6998,16 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 17,
+          "duration": 9000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 17,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "507": {

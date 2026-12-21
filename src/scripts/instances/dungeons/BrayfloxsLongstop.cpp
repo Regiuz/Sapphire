@@ -36,29 +36,30 @@ public:
 
     pEObj = instance.addEObj( "Shortcut", 2000700, 0, 4086914, 4, { 113.256897f, -1.172536f, 59.115589f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2001584, 4086949, 4086950, 4, { 106.822800f, -1.629326f, 2.541263f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 106.822800, 0.870674, 2.541263 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    // The seal controller is offset from the wall. Keep its layout coordinates and
+    // define the box in the bound shared group's local space, including its X scale.
+    auto configureWall = []( const Entity::EventObjectPtr& wall ) {
+      wall->setSpawnFlag( 1 );
+      wall->setHideMask( 7 );
+      wall->addCollisionBox( { 0.f, 2.5f, 0.f }, Common::Vector3{}, 7.5f, 4.f, 0.75f );
+    };
 
-    pEObj = instance.addEObj( "unknown_2", 2001585, 0, 4086952, 4, { 110.429604f, -1.663330f, 3.311157f }, 0.991760f, 0.214809f, 0 ); 
+    // The visible boundary lines are independent EObjs with their own layout yaw.
+    configureWall( instance.addEObj( "sgvf_w_lvd_b0118", 2001584, 4086949, 4086950, 4, { 106.822800f, -1.629326f, 2.541263f }, 1.000000f, 0.000000f, 0 ) );
+    pEObj = instance.addEObj( "unknown_2", 2001585, 0, 4086952, 4, { 110.429604f, -1.663330f, 3.311157f }, 0.991760f, -0.214809f, 0 );
+    pEObj->setSpawnFlag( 1 );
 
-    pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2001586, 4088979, 4088982, 4, { 8.021301f, 5.921407f, -69.090309f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 8.021301, 8.421408, -69.090309 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    configureWall( instance.addEObj( "sgvf_w_lvd_b0118_1", 2001586, 4088979, 4088982, 4, { 8.021301f, 5.921407f, -69.090309f }, 1.000000f, 0.000000f, 0 ) );
+    pEObj = instance.addEObj( "unknown_3", 2001587, 0, 4088984, 4, { 6.458210f, 5.902269f, -67.560417f }, 1.000000f, 0.788830f, 0 );
+    pEObj->setSpawnFlag( 1 );
 
-    pEObj = instance.addEObj( "unknown_3", 2001587, 0, 4088984, 4, { 6.458210f, 5.902269f, -67.560417f }, 1.000000f, -0.788830f, 0 ); 
+    configureWall( instance.addEObj( "sgvf_w_lvd_b0118_2", 2001588, 4088985, 4088987, 4, { -106.298798f, -2.123102f, -10.585170f }, 1.000000f, 0.000000f, 0 ) );
+    pEObj = instance.addEObj( "unknown_4", 2001589, 0, 4088988, 4, { -105.172897f, -2.123102f, -10.865350f }, 1.000000f, 0.043989f, 0 );
+    pEObj->setSpawnFlag( 1 );
 
-    pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2001588, 4088985, 4088987, 4, { -106.298798f, -2.123102f, -10.585170f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -106.298798, 0.376898, -10.585170 }, -0.000000, 7.500000, 4.000000, 0.750000 );
-
-    pEObj = instance.addEObj( "unknown_4", 2001589, 0, 4088988, 4, { -105.172897f, -2.123102f, -10.865350f }, 1.000000f, -0.043989f, 0 ); 
-
-    pEObj = instance.addEObj( "sgvf_w_lvd_b0118_3", 2001590, 4088991, 4088993, 4, { -68.039551f, 33.716820f, -232.938904f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -68.039551, 36.216820, -232.938904 }, -0.000000, 7.500000, 4.000000, 0.750000 );
-
-    pEObj = instance.addEObj( "unknown_5", 2001591, 0, 4088994, 4, { -68.693542f, 33.682091f, -234.070496f }, 1.000000f, -1.318638f, 0 ); 
+    configureWall( instance.addEObj( "sgvf_w_lvd_b0118_3", 2001590, 4088991, 4088993, 4, { -68.039551f, 33.716820f, -232.938904f }, 1.000000f, 0.000000f, 0 ) );
+    pEObj = instance.addEObj( "unknown_5", 2001591, 0, 4088994, 4, { -68.693542f, 33.682091f, -234.070496f }, 1.000000f, 1.822955f, 0 );
+    pEObj->setSpawnFlag( 1 );
 
     pEObj = instance.addEObj( "Entrance", 2000182, 4097104, 4097108, 5, { 122.445702f, -1.119082f, 68.403687f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -74,6 +75,13 @@ public:
     pEObj = instance.addEObj( "unknown_0", 2001694, 0, 4107923, 4, { -36.384769f, 34.915119f, -234.568405f }, 1.000000f, 0.000000f, 0 );
 
     instance.getDungeon().load( "brayflox" );
+  }
+
+  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
+  {
+    // Goblin Pathfinder is a client layout NPC using ContentNpc 1.
+    if( eventId == 0x00190001 && static_cast< uint32_t >( actorId ) == 4000399 )
+      instance.getDungeon().meetPathfinder( player );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override

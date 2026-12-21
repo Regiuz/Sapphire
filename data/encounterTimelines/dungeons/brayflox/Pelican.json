@@ -59,7 +59,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -78,7 +78,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -97,7 +97,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -118,7 +118,7 @@
   "actions": [
     {
       "nameId": 1280,
-      "actionId": 507,
+      "actionId": 506,
       "initialDelayMs": 5400,
       "cooldownMs": 16500,
       "range": 7,
@@ -160,6 +160,15 @@
       "range": 5,
       "fallbackPotency": 65,
       "targetSelf": false
+    },
+    {
+      "nameId": 1282,
+      "actionId": 507,
+      "initialDelayMs": 5200,
+      "cooldownMs": 14000,
+      "range": 7,
+      "fallbackPotency": 65,
+      "targetSelf": true
     }
   ],
   "selectors": [],

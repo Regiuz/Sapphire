@@ -15,7 +15,7 @@
   "completion": {
     "type": "allRequiredDefeated"
   },
-  "linkParticipants": true,
+  "linkParticipants": false,
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
@@ -63,6 +63,27 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
+    },
+    {
+      "id": 3,
+      "name": "BrayfloxAlltalks",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 4102292,
+      "hp": 3000,
+      "friendly": true,
+      "flags": [
+        "NoRoam",
+        "Invincible",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
     }
   ],
   "eobjs": [
@@ -111,7 +132,7 @@
   "waves": [
     {
       "source": 4102301,
-      "hpMax": 65,
+      "hpMax": 75,
       "actors": [
         4102303
       ]

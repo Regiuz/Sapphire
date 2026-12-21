@@ -226,6 +226,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
   }
   else if( content == 8 )
   {
+    owner->setPos( { 20.643f, 7.106f, 27.791f }, false );
+    area.onTalk( *owner, 0x00190001, 4000399 );
     if( !use( "RunstopHeadgate" ) )
       return false;
     pulls = { { "Pelican", 3992765 }, { "InfernoDrake", 4102301 }, { "Hellbender", 3997806 }, { "Aiatar", 3977791 } };
@@ -247,6 +249,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     bool heartGaol = false, laterGaol = false, sepulchre = false, weight = false, doom = false;
     std::set< uint32_t > killed;
     std::map< uint32_t, Entity::BNpcPtr > adds;
+    const auto firstBird = fight->getBNpc( 4102260 );
+    bool whistled = false, bangToss = false;
     unsigned elapsed = 0;
     for( ; elapsed < 240000 && fight->getStatus() != Encounter::EncounterStatus::SUCCESS; elapsed += 100 )
     {
@@ -275,13 +279,23 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       }
       scripts.onInstanceUpdate( area, now );
       dungeon.update( now );
+      if( pull.layout == 3992765 )
+      {
+        auto bird = fight->getBNpc( 4102260 );
+        whistled |= bird && bird != firstBird;
+      }
+      if( pull.layout == 4102301 )
+      {
+        auto helper = fight->getBNpc( 4102292 );
+        bangToss |= helper && boss->hasStatusEffect( 197 ) && boss->hateListHasActor( helper );
+      }
       lamps |= dungeon.nearestLamp( owner->getPos() ) != nullptr;
       pools |= !dungeon.toxicPools().empty();
       if( fight->getStatus() == Encounter::EncounterStatus::SUCCESS )
         break;
-      if( pull.layout == 3633631 && !boss->isAlive() )
+      if( ( pull.layout == 3633631 || pull.layout == 3997806 ) && !boss->isAlive() )
       {
-        boss = fight->getBNpc( 3633633 );
+        boss = fight->getBNpc( pull.layout == 3997806 ? 3977798 : 3633633 );
         if( !boss )
           return false;
         owner->setTargetId( boss->getId() );
@@ -418,11 +432,32 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     }
     else if( content == 8 )
     {
+      if( ( pull.layout == 3992765 && !whistled ) || ( pull.layout == 4102301 && !bangToss ) ||
+          ( pull.layout == 3997806 && ( !killed.count( 4107077 ) || !boss->isAlive() ||
+                                      boss->getLayoutId() != 3977798 || boss->getHpPercent() > 75 ) ) )
+        return false;
       if( ( pull.layout == 3992765 && !use( "RunstopGutgate" ) ) ||
           ( pull.layout == 4102301 && !use( "RunstopBackgate" ) ) ||
           ( pull.layout == 3997806 && ( !use( "LongstopHeadgate" ) || !use( "LongstopGutgate" ) ) ) ||
           ( pull.layout == 3977791 && ( !pools || !dungeon.toxicPools().empty() ) ) )
         return false;
+      if( pull.layout == 3992765 )
+      {
+        const auto count = dungeon.getCoffers( *owner ).size();
+        owner->setPos( { 63.f, 3.f, -60.f }, false );
+        dungeon.update( Common::Util::getTimeMs() );
+        auto ally = area.getActiveBNpcByLayoutId( 4000410 );
+        if( !ally )
+          return false;
+        ally->takeDamage( ally->getHp(), false );
+        dungeon.update( Common::Util::getTimeMs() );
+        for( auto layout : { 3977704u, 3977705u } )
+          if( auto enemy = area.getActiveBNpcByLayoutId( layout ) )
+            enemy->takeDamage( enemy->getHp(), false );
+        dungeon.update( Common::Util::getTimeMs() );
+        if( dungeon.getCoffers( *owner ).size() != count || area.getDirectorVar( 0 ) != 3 )
+          return false;
+      }
     }
     else if( pull.layout == 3642541 )
     {

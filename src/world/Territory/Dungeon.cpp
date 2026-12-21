@@ -238,6 +238,8 @@ namespace Sapphire::World
   {
     updateLoot( tickCount );
     updateLifts( tickCount );
+    if( m_instance.getInstanceContentId() == 8 && m_completed.count( "RunstopGutgate" ) )
+      updatePathfinders();
     if( m_instance.getInstanceContentId() == 13 )
       updateTerminals( tickCount );
     for( auto it = m_optional.begin(); it != m_optional.end(); )
@@ -262,8 +264,8 @@ namespace Sapphire::World
           updateGraffias( tickCount );
         if( m_instance.getInstanceContentId() == 6 && key == "Amandine" )
           updateAmandine( tickCount );
-        if( m_instance.getInstanceContentId() == 8 && key == "Aiatar" )
-          updateAiatar( tickCount );
+        if( m_instance.getInstanceContentId() == 8 )
+          updateBrayflox( key, tickCount );
         if( pEncounter->getStatus() != Encounter::EncounterStatus::SUCCESS )
           complete = false;
       }

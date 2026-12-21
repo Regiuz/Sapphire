@@ -2,7 +2,12 @@
 #include "InstanceContent.h"
 
 #include <Actor/BNpc.h>
+#include <DatCategories/InstanceObject.h>
+#include <Manager/MgrUtil.h>
+#include <Network/PacketDef/Zone/ServerZoneDef.h>
+#include <WorldServer.h>
 #include <Action/Action.h>
+#include <Action/ActionResultBuilder.h>
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
 #include <AI/Controller/Controller.h>
@@ -22,6 +27,31 @@ namespace Sapphire::World
 {
   namespace
   {
+    // Brayflox has five permanent checkmarks. The key is shared and consumed
+    // by opening the headgate, while the meeting stays checked for the run.
+    enum LongstopObjective : uint8_t { Ally = 1, Runstop = 2, Mudstop = 4, Heart = 8, Aiatar = 16 };
+    // Whistle, Bang Toss and takeoff have scripted effects. Emit the action
+    // packet directly so the combat handler doesn't reject a zero-potency cast.
+    void playLongstopAction( InstanceContent& area, const Entity::BNpcPtr& source,
+                             uint32_t action, const Entity::BNpcPtr& target )
+    {
+      Action::ActionResultBuilder result( source, action, 1.f, area.getNextActionResultId(), 0 );
+      result.setMainTarget( target->getId() );
+      result.sendActionResults( { target } );
+    }
+
+    void goblinYell( InstanceContent& area, Entity::BNpc& speaker, uint32_t row )
+    {
+      for( const auto& [ id, player ] : area.getPlayers() )
+      {
+        auto packet = Network::Packets::makeZonePacket< Network::Packets::WorldPackets::Server::FFXIVIpcNpcYell >( player->getId() );
+        packet->data().ActorId = speaker.getId();
+        packet->data().UnknownId = speaker.getBNpcNameId();
+        packet->data().NpcYellRowId = row;
+        Manager::server().queueForPlayer( player->getCharacterId(), packet );
+      }
+    }
+
     constexpr uint32_t Doom = 210;
     constexpr uint32_t DamageUp = 61;
     constexpr std::array< const char*, 6 > BlueFlames{
@@ -95,8 +125,31 @@ namespace Sapphire::World
     m_completed.insert( name );
   }
 
+  void Dungeon::meetPathfinder( Entity::Player& player )
+  {
+    if( m_instance.getInstanceContentId() != 8 || m_instance.getState() != InstanceContentState::DutyInProgress ||
+        !m_instance.isPlayerBound( player.getId() ) || player.getTerritoryId() != m_instance.getGuId() ||
+        !player.isAlive() || !isCurrentObjective( "RunstopHeadgate" ) ||
+        Common::Util::distance( player.getPos(), { 20.643f, 7.106f, 27.791f } ) > 7.f )
+      return;
+
+    if( m_instance.getDirectorVar( 0 ) & Ally )
+      return;
+    m_instance.setVar( 0, Ally );
+    Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You obtain a Runstop Headgate key." );
+  }
+
   void Dungeon::initObjectives()
   {
+    if( m_instance.getInstanceContentId() == 8 )
+    {
+      for( const auto* name : { "RunstopHeadgate", "RunstopGutgate", "RunstopBackgate", "LongstopHeadgate", "LongstopGutgate" } )
+      {
+        auto gate = m_instance.getEObjByName( name );
+        gate->setHideMask( 7 );
+        gate->setBarrier( true );
+      }
+    }
     if( m_instance.getInstanceContentId() == 6 )
     {
       for( auto name : Lamps )
@@ -337,6 +390,18 @@ namespace Sapphire::World
   {
     const auto& name = object.getName();
     const auto content = m_instance.getInstanceContentId();
+    if( content == 8 )
+    {
+      if( !isCurrentObjective( name ) )
+        return true;
+      if( name == "RunstopHeadgate" && !( m_instance.getDirectorVar( 0 ) & Ally ) )
+      {
+        Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You need the Runstop Headgate key from the Goblin Pathfinder." );
+        return true;
+      }
+      object.setState( eDoorState::Open );
+      return false;
+    }
     if( content == 10010 && std::find( BlueFlames.begin(), BlueFlames.end(), name ) != BlueFlames.end() )
     {
       object.setHidden( true );
@@ -507,6 +572,212 @@ namespace Sapphire::World
       for( const auto& target : dungeonParty( m_instance ) )
         if( auto member = target->getAsPlayer(); member && member->isAlive() && onPanel( member->getPos(), { -2, 17, 4 }, 35.f ) )
           member->takeDamage( static_cast< uint32_t >( lit * 30 ) );
+  }
+
+  void Dungeon::updatePathfinders()
+  {
+    // The village ambushes use dormant layouts. The first pair of Comet
+    // Chasers already patrols the path and must never be spawned twice.
+    struct Ambush
+    {
+      uint32_t coffer;
+      uint32_t goblin;
+      std::array< uint32_t, 3 > attackers;
+    };
+    static constexpr Ambush camps[] = {
+      { 4002563, 4155136, { 3992769, 3977691, 3977692 } },
+      { 4002566, 4000410, { 3977704, 3977705 } },
+      { 4002572, 4000412, { 3977696, 3977697, 3977698 } },
+      { 4002576, 4000414, { 3977699, 3977700, 3977701 } }
+    };
+    for( const auto& camp : camps )
+    {
+      auto coffer = std::find_if( m_treasure.begin(), m_treasure.end(),
+        [&]( const auto& chest ) { return chest.layoutId == camp.coffer; } );
+      if( coffer == m_treasure.end() || coffer->id )
+        continue;
+
+      auto it = m_rescues.find( camp.coffer );
+      if( it == m_rescues.end() )
+      {
+        const auto& players = m_instance.getPlayers();
+        if( std::none_of( players.begin(), players.end(), [&]( const auto& entry ) {
+              return entry.second->isAlive() && Common::Util::distance( entry.second->getPos(), coffer->position ) < 19.f;
+            } ) )
+          continue;
+
+        it = m_rescues.try_emplace( camp.coffer ).first;
+        auto& rescue = it->second;
+        auto goblin = m_instance.createBNpcFromLayoutIdNoPush( camp.goblin, 1750, Common::BNpcType::Friendly );
+        if( !goblin )
+          continue;
+        goblin->setFlag( Entity::NoRoam | Entity::AutoAttackDisabled );
+        m_instance.pushActor( goblin );
+        rescue.pathfinder = goblin;
+        goblinYell( m_instance, *goblin, 143 );
+        for( auto layout : camp.attackers )
+        {
+          if( !layout )
+            continue;
+          auto mob = m_instance.getActiveBNpcByLayoutId( layout );
+          if( !mob && layout != 3977691 && layout != 3977692 )
+            mob = m_instance.createBNpcFromLayoutId( layout, 1250, Common::BNpcType::Enemy );
+          if( !mob || !mob->isAlive() )
+            continue;
+          rescue.attackers.push_back( mob );
+          if( !mob->hateListGetHighest() )
+            mob->aggro( goblin );
+        }
+      }
+
+      auto& rescue = it->second;
+      auto goblin = rescue.pathfinder;
+      if( !goblin )
+        continue;
+      if( !goblin->isAlive() )
+      {
+        // A failed rescue costs only its coffer and cannot be farmed by re-entry.
+        rescue = {};
+        continue;
+      }
+      if( !rescue.warned && goblin->getHpPercent() <= 25 )
+      {
+        goblinYell( m_instance, *goblin, 144 );
+        rescue.warned = true;
+      }
+      if( std::any_of( rescue.attackers.begin(), rescue.attackers.end(),
+                       []( const auto& mob ) { return mob->isAlive(); } ) )
+        continue;
+      goblinYell( m_instance, *goblin, 147 );
+      m_completed.insert( coffer->objective );
+      rescue = {};
+    }
+  }
+
+  void Dungeon::updateBrayflox( const std::string& key, uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( key );
+    const bool active = fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    const bool cleared = fight->getStatus() == Encounter::EncounterStatus::SUCCESS;
+    const auto mark = [&]( uint8_t bits ) {
+      const auto flags = m_instance.getDirectorVar( 0 );
+      if( ( flags & bits ) != bits )
+        m_instance.setVar( 0, flags | bits );
+    };
+
+    if( key == "Pelican" )
+    {
+      if( cleared )
+        mark( Runstop );
+      if( !active )
+      {
+        m_nextWhistle = 0;
+        return;
+      }
+
+      auto boss = fight->getBNpc( 3992765 );
+      if( !m_nextWhistle )
+        m_nextWhistle = now + 30000;
+      if( !boss || !boss->isAlive() || now < m_nextWhistle || boss->getCurrentAction() )
+        return;
+      auto target = boss->hateListGetHighest();
+      if( !target )
+        return;
+      playLongstopAction( m_instance, boss, 983, boss );
+      m_nextWhistle = now + 35000;
+      for( auto layout : { 4102260u, 4102269u, 4102276u } )
+      {
+        auto bird = fight->getBNpc( layout );
+        if( !bird || !bird->isAlive() )
+          fight->spawnParticipant( layout, 0, 0, 0, nullptr, 0.f, target );
+      }
+    }
+    else if( key == "InfernoDrake" )
+    {
+      if( cleared )
+        mark( Mudstop );
+      if( !active )
+      {
+        m_nextBangToss = m_bangTossEnd = 0;
+        return;
+      }
+
+      auto boss = fight->getBNpc( 4102301 );
+      if( !boss || !boss->isAlive() || !fight->getBNpc( 4102303 ) )
+        return;
+      auto helper = fight->getBNpc( 4102292 );
+      if( !helper )
+      {
+        helper = fight->spawnParticipant( 4102292 );
+        if( !helper )
+          return;
+        goblinYell( m_instance, *helper, 151 );
+        m_nextBangToss = now + 3000;
+      }
+      if( m_bangTossEnd && now >= m_bangTossEnd )
+      {
+        boss->hateListRemove( helper );
+        m_bangTossEnd = 0;
+      }
+      if( now < m_nextBangToss || boss->getCurrentAction() )
+        return;
+      const auto tank = boss->hateListGetHighest();
+      if( !tank )
+        return;
+      helper->face( boss->getPos() );
+      helper->sendPositionUpdate( now );
+      playLongstopAction( m_instance, helper, 990, boss );
+      if( !boss->hasStatusEffect( 197 ) )
+        boss->addStatusEffect( StatusEffect::make_StatusEffect( 197, boss, boss, 15000, 3000 ) );
+      goblinYell( m_instance, *helper, 156 );
+      boss->hateListAdd( helper, boss->hateListGetHighestValue() + 1 );
+      m_bangTossEnd = now + 5000;
+      m_nextBangToss = now + 21000;
+      for( const auto& member : dungeonParty( m_instance ) )
+      {
+        auto player = member->getAsPlayer();
+        if( !player || !player->isAlive() || player == tank ||
+            Common::Util::distance( boss->getPos(), player->getPos() ) > 20.f )
+          continue;
+        if( auto controller = helper->getController() )
+          controller->pathTo( player->getPos(), 1.f, AI::Controller::Controller::PathFlags::PreserveCombat );
+        break;
+      }
+    }
+    else if( key == "Hellbender" )
+    {
+      // The first dragon is part of this encounter. Touchdown finishes the
+      // eft, then the party drives off Aiatar before the exit can unlock.
+      auto dragon = fight->getBNpc( 3977798 );
+      auto eft = fight->getBNpc( 3997806 );
+      if( active && dragon && eft && eft->isAlive() )
+        eft->takeDamage( eft->getHp(), false );
+      if( cleared && dragon && dragon->isAlive() )
+      {
+        playLongstopAction( m_instance, dragon, 565, dragon );
+        fight->removeBNpcs( true );
+      }
+    }
+    else if( key == "Aiatar" )
+    {
+      // Event range 4105944 spans the entrance to Dragonsleep. Also handle
+      // a player who crosses the thin trigger between two territory ticks.
+      if( !( m_instance.getDirectorVar( 0 ) & Heart ) )
+      {
+        if( active || cleared )
+          mark( Heart );
+        else
+          for( const auto& [ id, player ] : m_instance.getPlayers() )
+            if( Common::Util::distance( player->getPos(), fight->getArenaCenter() ) <= 31.f )
+            {
+              mark( Heart );
+              break;
+            }
+      }
+      if( cleared )
+        mark( Aiatar );
+      updateAiatar( now );
+    }
   }
 
   void Dungeon::updateAiatar( uint64_t now )

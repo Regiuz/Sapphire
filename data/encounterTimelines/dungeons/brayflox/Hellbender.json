@@ -13,7 +13,8 @@
     "height": 14
   },
   "completion": {
-    "type": "allRequiredDefeated"
+    "type": "retreatBelowPercent",
+    "percent": 76
   },
   "linkParticipants": true,
   "lockout": {
@@ -58,9 +59,10 @@
       "flags": [
         "NoRoam",
         "Immobile",
-        "AutoAttackDisabled"
+        "AutoAttackDisabled",
+        "PassiveObject"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -75,11 +77,11 @@
         "activation": "timeline"
       },
       "layoutId": 3977798,
-      "hp": 2500,
+      "hp": 11300,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "supporting",
+      "completionRole": "required",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -100,24 +102,28 @@
   "waves": [
     {
       "source": 3997806,
-      "hpMax": 70,
-      "actors": [
-        4107077
-      ],
-      "captiveStatus": 292
-    },
-    {
-      "source": 3997806,
       "hpMax": 25,
       "actors": [
         3977798
-      ]
+      ],
+      "spawnAtSource": true
     }
   ],
   "actions": [
     {
       "nameId": 1286,
-      "actionId": 556,
+      "actionId": 980,
+      "initialDelayMs": 9000,
+      "cooldownMs": 19500,
+      "range": 25,
+      "fallbackPotency": 80,
+      "target": "randomPlayer",
+      "prisonLayout": 4107077,
+      "captiveStatus": 292
+    },
+    {
+      "nameId": 1286,
+      "actionId": 450,
       "initialDelayMs": 2600,
       "cooldownMs": 12500,
       "range": 7,

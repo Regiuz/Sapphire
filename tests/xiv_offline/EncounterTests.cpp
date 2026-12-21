@@ -21,6 +21,7 @@
 #include <Encounter/TimelineActor.h>
 #include <Encounter/Timepoint.h>
 #include <Territory/InstanceObjectCache.h>
+#include <DatCategories/InstanceObjectParser.h>
 #include <Exd/ExdData.h>
 #include <Manager/ActionMgr.h>
 #include <Manager/EventMgr.h>
@@ -1144,6 +1145,56 @@ namespace Sapphire::World::Tests
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
     };
+    if( name == "brayflox" )
+    {
+      use( "RunstopHeadgate" );
+      if( !gateMatches( "RunstopHeadgate", true ) || instance.getDirectorVar( 0 ) )
+        return failed( __LINE__ );
+      const auto talk = [&] {
+        auto& events = Common::Service< Manager::EventMgr >::ref();
+        events.eventStart( *pPlayer, 4000399, 0x00190001, Event::EventHandler::Talk, 0, 0 );
+        instance.onTalk( *pPlayer, 0x00190001, 4000399 );
+        events.checkEvent( *pPlayer, 0x00190001 );
+      };
+      talk();
+      if( instance.getDirectorVar( 0 ) )
+        return failed( __LINE__ );
+      pPlayer->setPos( { 20.643f, 7.106f, 27.791f }, false );
+      talk();
+      talk();
+      if( instance.getDirectorVar( 0 ) != 1 || !gateMatches( "RunstopHeadgate", true ) )
+        return failed( __LINE__ );
+      // A ray across each end of the visible line should hit the seal only while closed.
+      auto nav = instance.getNaviProvider();
+      for( int i = 0; i < 4; ++i )
+      {
+        const auto key = i ? "sgvf_w_lvd_b0118_" + std::to_string( i ) : "sgvf_w_lvd_b0118";
+        const auto wall = instance.getEObjByName( key );
+        const auto line = instance.getEObjByName( "unknown_" + std::to_string( i + 2 ) );
+        if( !nav || !wall || !line )
+          return failed( __LINE__ );
+        const float yaw = line->getRot();
+        const auto placement = Common::Service< InstanceObjectCache >::ref().getEObj( line->getInstanceId() );
+        if( !placement )
+          return failed( __LINE__ );
+        const auto& rot = placement->header.Transformation.Rotation;
+        if( std::abs( yaw - Common::Util::eulerToDirection( { rot.x, rot.y, rot.z } ) ) > 0.001f )
+          return failed( __LINE__ );
+        const float reach = i == 0 ? 8.5f : 7.f;
+        const Common::Vector3 along{ reach * std::cos( yaw ), 0.f, -reach * std::sin( yaw ) };
+        const Common::Vector3 across{ std::sin( yaw ), 0.f, std::cos( yaw ) };
+        const auto center = line->getPos() + Common::Vector3{ 0.f, 1.f, 0.f };
+        const auto blocked = [&]( const Common::Vector3& point ) {
+          return nav->blocksSight( point - across, point + across );
+        };
+        wall->setBarrier( true );
+        if( !gateMatches( key, true ) || !blocked( center - along ) || !blocked( center + along ) )
+          return failed( __LINE__ );
+        wall->setBarrier( false );
+        if( !gateMatches( key, false ) || blocked( center - along ) || blocked( center + along ) )
+          return failed( __LINE__ );
+      }
+    }
     if( name == "stingingBack" && ( instance.getSequence() != 1 || instance.getDirectorVar( 0 ) != 1 ) )
       return false;
     auto counterAndFlags = [ & ]( uint8_t count, uint8_t objectives ) {
@@ -1396,6 +1447,46 @@ namespace Sapphire::World::Tests
               return failed( __LINE__ );
           }
           use( key );
+          if( name == "brayflox" )
+          {
+            const auto flags = key == "RunstopHeadgate" ? 1 : key == "RunstopGutgate" ? 3 : 7;
+            if( instance.getDirectorVar( 0 ) != flags || !gateMatches( key, false ) ||
+                instance.getEObjByName( key )->getState() != eDoorState::Open )
+              return failed( __LINE__ );
+            if( key == "RunstopGutgate" )
+            {
+              instance.pushActor( pPlayer );
+              struct Camp { uint32_t ally; Common::Vector3 pos; std::array< uint32_t, 3 > attackers; };
+              const Camp camps[] = {
+                { 4155136, { 81, 5, -79 }, { 3992769 } }, { 4000410, { 63, 3, -60 }, { 3977704, 3977705 } },
+                { 4000412, { 40, 9, -144 }, { 3977696, 3977697, 3977698 } },
+                { 4000414, { 17, 16, -64 }, { 3977699, 3977700, 3977701 } }
+              };
+              size_t expected = 1; // Pelican
+              for( const auto& camp : camps )
+              {
+                pPlayer->setPos( camp.pos, false );
+                tick();
+                auto goblin = instance.getActiveBNpcByLayoutId( camp.ally );
+                if( !goblin || goblin->getBNpcType() != Common::BNpcType::Friendly ||
+                    dungeon.getCoffers( *pPlayer ).size() != expected )
+                  return failed( __LINE__ );
+                for( auto layout : camp.attackers )
+                  if( layout )
+                  {
+                    auto mob = instance.getActiveBNpcByLayoutId( layout );
+                    if( !mob || mob->hateListGetHighest() != goblin )
+                      return failed( __LINE__ );
+                    mob->takeDamage( mob->getHp(), false );
+                  }
+                tick();
+                tick();
+                ++expected;
+                if( dungeon.getCoffers( *pPlayer ).size() != expected || instance.getDirectorVar( 0 ) != 3 )
+                  return failed( __LINE__ );
+              }
+            }
+          }
           if( name == "haukke" )
           {
             if( key == "Greenkey" )
@@ -1559,6 +1650,16 @@ namespace Sapphire::World::Tests
       for( const auto& key : keys )
       {
         Logger::info( "Testing dungeon step {}", key );
+        if( name == "brayflox" && key == "Aiatar" )
+        {
+          tick();
+          if( instance.getDirectorVar( 0 ) != 7 )
+            return failed( __LINE__ );
+          pPlayer->setPos( { -66.f, 35.f, -235.f }, false );
+          tick();
+          if( instance.getDirectorVar( 0 ) != 15 )
+            return failed( __LINE__ );
+        }
         if( name == "totorak" && key == "Graffias" )
         {
           if( !counterAndFlags( 0, 3 ) || !gateMatches( "unknown_5", false ) || !dungeon.getCheckpoint() )
@@ -2475,6 +2576,12 @@ namespace Sapphire::World::Tests
               if( !pFight->isLocked() )
                 pFight->onLockout();
             }
+            if( key == "Hellbender" )
+            {
+              pFight->onEnterRange( pPlayer );
+              if( !pFight->isLocked() )
+                pFight->onLockout();
+            }
             pBoss->setHp( pBoss->getMaxHp() * wave.hpMax / 100 );
             tick();
             if( key == "Titan" && name == "navel" )
@@ -2588,6 +2695,21 @@ namespace Sapphire::World::Tests
             defeat( 4098739 );
             continue;
           }
+          if( key == "Hellbender" && wave.source == 3997806 )
+          {
+            auto dragon = pFight->getBNpc( 3977798 );
+            if( !dragon || pFight->getBNpc( wave.source )->isAlive() || !pFight->isLocked() )
+              return failed( __LINE__ );
+            dragon->setHp( dragon->getMaxHp() * 76 / 100 );
+            tick();
+            if( pFight->getStatus() != EncounterStatus::ACTIVE )
+              return failed( __LINE__ );
+            dragon->setHp( dragon->getMaxHp() * 75 / 100 );
+            tick();
+            if( pFight->getStatus() != EncounterStatus::SUCCESS || pFight->getBNpc( 3977798 ) )
+              return failed( __LINE__ );
+            continue;
+          }
           if( !exploded )
             for( auto layout : wave.layouts )
               defeat( layout );
@@ -2663,6 +2785,8 @@ namespace Sapphire::World::Tests
       }
     }
     tick();
+    if( name == "brayflox" && instance.getDirectorVar( 0 ) != 31 )
+      return failed( __LINE__ );
     const auto firstOpened = now + 60000;
     if( name == "tamtara" || name == "copperbell" )
     {
@@ -2803,7 +2927,7 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     if( name == "haukke" && !counterAndFlags( 1, 15 ) )
       return failed( __LINE__ );
-    if( name == "copperbell" || name == "totorak" || ( contentId == 9 && !solveScales ) )
+    if( name == "copperbell" || name == "totorak" || name == "brayflox" || ( contentId == 9 && !solveScales ) )
       instance.removeActor( pPlayer );
     else
       instance.unbindPlayer( pPlayer->getId() );

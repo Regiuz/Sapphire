@@ -1,4 +1,6 @@
 {
+  "scriptedDirector": true,
+  "visibleObjectives": true,
   "steps": [
     {
       "objects": [
@@ -10,7 +12,6 @@
     },
     {
       "encounter": "Pelican",
-      "sequence": 1,
       "checkpoint": [
         114,
         -3,
@@ -27,7 +28,6 @@
     },
     {
       "encounter": "InfernoDrake",
-      "sequence": 2,
       "checkpoint": [
         -9,
         6,
@@ -44,7 +44,6 @@
     },
     {
       "encounter": "Hellbender",
-      "sequence": 3,
       "checkpoint": [
         -110,
         -2,
@@ -91,6 +90,30 @@
       "encounter": "Aiatar",
       "layoutId": 4002613,
       "table": "brayflox_aiatar"
+    },
+    {
+      "availableOnEntry": true,
+      "objective": "Rescue4002563",
+      "layoutId": 4002563,
+      "table": "brayflox_pathfinder"
+    },
+    {
+      "availableOnEntry": true,
+      "objective": "Rescue4002566",
+      "layoutId": 4002566,
+      "table": "brayflox_hellbender"
+    },
+    {
+      "availableOnEntry": true,
+      "objective": "Rescue4002572",
+      "layoutId": 4002572,
+      "table": "brayflox_aiatar"
+    },
+    {
+      "availableOnEntry": true,
+      "objective": "Rescue4002576",
+      "layoutId": 4002576,
+      "table": "brayflox_rings"
     }
   ]
 }
