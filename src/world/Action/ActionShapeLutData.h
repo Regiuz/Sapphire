@@ -16,5 +16,6 @@ namespace Sapphire::World::Action
   {
     j.at( "start" ).get_to( coneEntry.startAngle );
     j.at( "end" ).get_to( coneEntry.endAngle );
+    coneEntry.gaze = j.value( "gaze", false );
   }
 }

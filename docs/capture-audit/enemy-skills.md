@@ -1,28 +1,46 @@
 # Ordinary enemy skills
 
-The [catalogue](../../data/enemySkills.json) adds **204 profiles for 159 different enemy names**, with 284 assignments of 82 distinct actions. The placement counts below refer to the current [spawn inventory](enemy-skill-review.csv) and do not include summoned boss adds. They are static matches, not a count of successful casts.
+The [catalogue](../../data/enemySkills.json) contains **498 profiles for 426 different enemy names**, with 703 assignments of 147 distinct actions. The [spawn inventory](enemy-skill-review.csv) covers 17 ARR fields and 14 normal dungeons. The catalogue matches 5,836 default placements. Existing encounter rules cover another 91. These counts measure scheduled skills by layout and exclude summoned adds. Actual casts depend on range, combat duration and encounter ownership.
 
 | Area | Default placements | Existing ambient matches | Catalogue matches |
 | --- | ---: | ---: | ---: |
-| 17 ARR fields | 5,868 | 0 | 3,276 |
+| 17 ARR fields | 5,868 | 0 | 5,284 |
 | Sastasha | 59 | 42 | 12 |
-| Tam-Tara | 43 | 31 | 6 |
+| Tam-Tara | 43 | 31 | 12 |
 | Copperbell Mines | 42 | 4 | 38 |
+| Halatali | 47 | 0 | 47 |
 | Toto-Rak | 59 | 14 | 23 |
-| Haukke Manor | 54 | 0 | 44 |
-| Brayflox's Longstop | 51 | 0 | 41 |
-| Sunken Temple of Qarn | 38 | 0 | 34 |
-| **Dungeons** | **346** | **91** | **198** |
+| Haukke Manor | 54 | 0 | 54 |
+| Brayflox's Longstop | 51 | 0 | 51 |
+| Sunken Temple of Qarn | 38 | 0 | 38 |
+| Cutter's Cry | 76 | 0 | 49 |
+| Stone Vigil | 50 | 0 | 50 |
+| Dzemael Darkhold | 52 | 0 | 52 |
+| Aurum Vale | 53 | 0 | 44 |
+| Wanderer's Palace | 36 | 0 | 36 |
+| Amdapor Keep | 51 | 0 | 46 |
+| **Dungeons** | **711** | **91** | **552** |
+
+Of the 68 unmatched dungeon placements, 49 are hazards (22 Fleshy Pods, 22 Tunnel Worms and five Ceruleum Springs). The other 19 are five Shallowclaw Reavers, nine Morbol Seedlings and five Lunatic Followers. Check special auto-attacks and summoning scripts before scheduling additional actions for these groups. The 584 remaining field placements include guards and training dummies.
+
+### Checking variants against the client
+
+The [action tests](../../tests/xiv_offline/ActionTests.cpp) resolve each action's timeline. For paths that specify a monster or demihuman skeleton, the test checks that skeleton against the spawn's BNpcBase and ModelChara rows. This covers 598 of the 703 assignments. It catches mistakes such as swapped Blood Drain variants on bats (378) and chigoes (391). A matching skeleton alone cannot establish that an enemy uses the action.
+
+Later dungeon guides supply possible action IDs. For example, [Haukke Manor](https://ffxivguide.akurosia.org/arr/haukke-manor.html) lists Fire 966 for Servitor's Lantern, [Brayflox's Longstop](https://ffxivguide.akurosia.org/arr/brayfloxs-longstop.html) lists Foreburst 920 for Comet Chaser and [Toto-Rak](https://ffxivguide.akurosia.org/arr/the-thousand-maws-of-toto-rak.html) lists Proboscis 390 for Tainted Louse. These IDs exist in the local 3.3 sheets. Historical usage and timing still need capture evidence.
+
+### Direction and weapon effects
+
+* [Temple Croc](https://ffxiv.gamerescape.com/wiki/Temple_Croc) uses Caudal Swipe 935 in a rear cone. Cold Gaze 498, Stone Gaze 499 and Dread Gaze 513 require a target inside the cone facing the caster at resolution. See [Basilisk](https://ffxiv.gamerescape.com/wiki/Basilisk) and [Ahriman](https://ffxiv.gamerescape.com/wiki/Ahriman). The tests check front, side and rear positions and turning away from Stone Gaze.
+* [Natalan Boldwing](https://ffxiv.gamerescape.com/wiki/Natalan_Boldwing) uses Enaero and [Zahar'ak Lancer](https://ffxiv.gamerescape.com/wiki/Zahar%27ak_Lancer) uses Enfire. Either buff adds a single magic hit to auto-attacks against players. Estimated damage before mitigation is three plus one third of the enemy's level, rounded down. Scripted Enthunder retains its existing value of 25.
 
 ### Draw-in, spikes and shared damage
 
-* [Toxic Toad](https://ffxiv.gamerescape.com/wiki/Toxic_Toad) and [Nix](https://ffxiv.gamerescape.com/wiki/Nix) list a 25-yalm draw-in, Lap and a four-second Labored Leap. The catalogue uses 347, 976 and 1006 for seven groups. The optional `minRange` is an inclusive hitbox gap in yalms. Sticky Tongue is ready immediately at 5 to 25 yalms and has an 18-second cooldown. It uses a same-zone position update for players and moves the navigation agent for companions. With navigation loaded, the pull requires visibility and a clear straight path to the landing. The client animation still needs visual verification.
+* [Toxic Toad](https://ffxiv.gamerescape.com/wiki/Toxic_Toad) and [Nix](https://ffxiv.gamerescape.com/wiki/Nix) list a 25-yalm draw-in, Lap and a four-second Labored Leap. Seven field groups and [Aurum Vale's Nether Nix](https://ffxivguide.akurosia.org/arr/the-aurum-vale.html) use 347, 976 and 1006. [Dzemael Darkhold's Bone Nix](https://ffxivguide.akurosia.org/arr/dzemael-darkhold.html) uses the three-second leap 1130 instead of 1006. The optional `minRange` is an inclusive hitbox gap in yalms. Sticky Tongue is ready immediately at 5 to 25 yalms and has an 18-second cooldown. It uses a same-zone position update for players and moves the navigation agent for companions. With navigation loaded, the pull requires visibility and a clear straight path to the landing. The client animation still needs visual verification.
 * [Trickster Imp](https://ffxiv.gamerescape.com/wiki/Trickster_Imp) and [Vandalous Imp](https://ffxiv.gamerescape.com/wiki/Vandalous_Imp) use Blizzard 967 and Ice Spikes 312. The 1.5-second cast grants status 198. [Ashdrake](https://ffxiv.gamerescape.com/wiki/Ashdrake) uses Smoldering Scales 632 with Blaze Spikes 197. Both buffs last 15 seconds here. A direct melee hit triggers a single magical return hit. Its base damage is three plus half the defender's level, rounded down, before magic mitigation. The result bypasses the weapon attack builder to prevent recursion.
-* [Cactuar](https://ffxiv.gamerescape.com/wiki/Cactuar) uses 100 Needles 502. The fixed 100 damage is divided by the number of targets in the area when the cast resolves, rounded down per target. The nine-second first use gives a low-level party time to move.
+* [Cactuar](https://ffxiv.gamerescape.com/wiki/Cactuar) uses 100 Needles 502. The nine-second first use gives a low-level party time to move. [Cutter's Cry](https://ffxivguide.akurosia.org/arr/cutters-cry.html) lists 1000 Needles 503 for Sabotender Desertor. Both attacks divide the fixed total among targets hit at resolution, rounding down per target.
 
 Other examples include [Pit Hippocerf](https://ffxiv.gamerescape.com/wiki/Pit_Hippocerf), [Carpet Stain](https://ffxiv.gamerescape.com/wiki/Carpet_Stain), [Surf Eft](https://ffxiv.gamerescape.com/wiki/Surf_Eft) and [Death Claw](https://ffxiv.gamerescape.com/wiki/Death_Claw). Some assignments use related enemies as evidence, including Living Fossil from [Scaphite](https://ffxiv.gamerescape.com/wiki/Scaphite), Prisoner's Delight from [Toadstool](https://ffxiv.gamerescape.com/wiki/Toadstool) and Spriggan Copper Carrier from [Spriggan Copper Copper](https://ffxiv.gamerescape.com/wiki/Spriggan_Copper_Copper). Verify these against matching 3.3 casts when available.
-
-The 57 dungeon placements outside the catalogue and ambient rules include 22 Fleshy Pod hazards. The other groups are Shallowclaw Reaver, Fleshfly Swarm, Corpsefly, Servitor's Lantern, Comet Chaser and Temple Croc. [Temple Croc](https://ffxiv.gamerescape.com/wiki/Temple_Croc) needs a rear cone for Caudal Swipe. A standard forward cone would hit the wrong targets.
 
 ## Running the mapper
 

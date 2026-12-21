@@ -1,5 +1,9 @@
 #include "TestSuites.h"
 
+#include <algorithm>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <Exd/ExdData.h>
 #include <Logging/Logger.h>
 #include <Service.h>
 #include <Util/Util.h>
@@ -38,6 +42,95 @@ namespace
       return true;
     }
   };
+
+  // A shared action name can hide different animations (e.g. Blood Drain).
+  // Only test timelines that actually specify a monster or demihuman skeleton.
+  bool testEnemyTimelines()
+  {
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    std::ifstream input( "data/enemySkills.json" );
+    const auto catalogue = nlohmann::json::parse( input );
+    size_t checked = 0;
+    for( const auto& row : catalogue.at( "profiles" ) )
+    {
+      const auto base = exd.getRow< Excel::BNpcBase >( row.at( "baseId" ).get< uint32_t >() );
+      if( !base )
+        return false;
+      for( const auto& rule : row.at( "skills" ) )
+      {
+        const auto id = rule.at( "actionId" ).get< uint32_t >();
+        const auto action = exd.getRow< Excel::Action >( id );
+        if( !action )
+          return false;
+        if( action->data().Timeline <= 0 )
+          continue;
+        const auto timeline = exd.getRow< Excel::ActionTimeline >( action->data().Timeline );
+        if( !timeline )
+          return false;
+        const auto& path = timeline->getString( timeline->data().Filename );
+        if( path.size() < 13 || path.compare( 0, 7, "mon_sp/" ) || path[ 12 ] != '/' ||
+            ( path[ 7 ] != 'm' && path[ 7 ] != 'd' ) )
+          continue;
+        const auto model = exd.getRow< Excel::ModelChara >( base->data().Model );
+        if( !model || model->data().ModelType != ( path[ 7 ] == 'm' ? 3 : 2 ) ||
+            model->data().SkeletonId != std::stoi( path.substr( 8, 4 ) ) )
+        {
+          Logger::error( "Incompatible enemy animation {} on {} action {}", path, row.at( "enemy" ).get< std::string >(), id );
+          return false;
+        }
+        ++checked;
+      }
+    }
+    Logger::info( "Matched {} enemy actions to model-specific timelines", checked );
+    return checked != 0;
+  }
+
+  bool testEnemyCones( Entity::Player& player, Entity::BNpc& enemy )
+  {
+    const auto oldPos = enemy.getPos();
+    const auto oldRot = enemy.getRot();
+    const auto oldFacing = player.getRot();
+    const auto front = player.getPos();
+    const auto origin = front - Common::Vector3{ 0.f, 0.f, 2.f };
+    enemy.setPos( origin, false );
+    enemy.setRot( 0.f );
+    AI::EnemySkills croc;
+    croc.begin( 163, 1579, 1767, 0, 35 );
+    croc.ready( 100, 100, 2 );
+    const auto swipe = croc.ready( 10100, 100, 2 );
+    if( !swipe || swipe->id != 935 )
+      return false;
+    TestAction tail( enemy.getAsChara(), swipe->id, 0 );
+    tail.setTargetId( enemy.getId() );
+    if( !tail.init( 0, &swipe->effects ) || tail.coversPosition( front ) ||
+        !tail.coversPosition( origin - Common::Vector3{ 0.f, 0.f, 2.f } ) ||
+        tail.coversPosition( origin + Common::Vector3{ 2.f, 0.f, 0.f } ) )
+      return false;
+
+    AI::EnemySkills basilisk;
+    basilisk.begin( 170, 1593, 1617, 4270110, 38 );
+    basilisk.ready( 100, 100, 2 );
+    const auto gaze = basilisk.ready( 10100, 100, 2 );
+    if( !gaze || gaze->id != 499 )
+      return false;
+    TestAction stone( enemy.getAsChara(), gaze->id, 0 );
+    stone.setTargetId( enemy.getId() );
+    if( !stone.init( 0, &gaze->effects ) || !stone.coversPosition( front ) )
+      return false;
+    auto affected = [&] {
+      std::vector< Entity::CharaPtr > targets;
+      stone.snapshotAffectedActors( targets );
+      return std::find( targets.begin(), targets.end(), player.getAsChara() ) != targets.end();
+    };
+    player.face( origin );
+    const bool facing = affected();
+    player.setRot( 0.f );
+    const bool turnedAway = affected();
+    player.setRot( oldFacing );
+    enemy.setPos( oldPos, false );
+    enemy.setRot( oldRot );
+    return facing && !turnedAway;
+  }
 }// namespace
 
 bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
@@ -136,6 +229,12 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     player.setHp( hp );
     Logger::info( "Ordinary enemy skill timers, profile matching, damage and Terror passed" );
   }
+  if( !testEnemyTimelines() || !testEnemyCones( player, target ) )
+  {
+    Logger::error( "Enemy timeline or directed cone checks failed" );
+    return false;
+  }
+  Logger::info( "Rear Caudal Swipe and turning away from Stone Gaze passed" );
   const auto original = player.getClass();
   const auto level = player.getLevel();
   const auto changeJob = [ & ]( Common::ClassJob job ) {

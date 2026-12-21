@@ -7,8 +7,27 @@
     "start": -45,
     "end":  45
   },
+  "498": {
+    "start": -45,
+    "end": 45,
+    "gaze": true
+  },
+  "499": {
+    "start": -45,
+    "end": 45,
+    "gaze": true
+  },
+  "513": {
+    "start": -45,
+    "end": 45,
+    "gaze": true
+  },
   "556": {
     "start": -45,
     "end": 45
+  },
+  "935": {
+    "start": 135,
+    "end": -135
   }
 }

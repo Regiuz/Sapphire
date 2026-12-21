@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 AUDIT = ROOT / "docs/capture-audit"
 DATA = ROOT / "data"
 DUTIES = {157: "sastasha", 164: "tamtara", 161: "copperbell", 169: "totorak",
-          166: "haukke", 158: "brayflox", 163: "theSunkenTempleofQarn"}
+          162: "halatali", 166: "haukke", 158: "brayflox", 163: "theSunkenTempleofQarn",
+          170: "cuttersCry", 168: "stoneVigil", 171: "dzemaelDarkhold", 172: "theAurumVale",
+          159: "theWanderersPalace", 167: "amdaporKeep"}
 
 
 def read(path):

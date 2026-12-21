@@ -154,16 +154,20 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     heal( damagingTarget, m_sourceChara, std::min( amount, damagingTarget->getHp() ) / 4,
           Common::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
 
-  // Enthunder is a separate lightning hit. A block on the weapon swing
-  // does not block the magic component.
+  // Elemental weapon buffs add one separate magic hit. A block on the
+  // weapon swing does not block the bonus. Preserve the encounter value
+  // for Enthunder and scale ordinary enemies' buffs with their level.
+  constexpr uint16_t Enfire = 204, Enaero = 206, Enthunder = 208;
   auto npc = m_sourceChara->getAsBNpc();
-  if( npc && m_actionId == npc->getAutoAttackId() && npc->hasStatusEffect( 208 ) && damagingTarget->isPlayer() )
+  if( npc && m_actionId == npc->getAutoAttackId() && damagingTarget->isPlayer() &&
+      ( npc->hasStatusEffect( Enthunder ) || npc->hasStatusEffect( Enfire ) || npc->hasStatusEffect( Enaero ) ) )
   {
     const auto magic = static_cast< uint8_t >( Common::ActionType::Magical );
-    const auto bonus = Math::CalcStats::calcBNpcDamageTaken( *npc, *damagingTarget->getAsPlayer(), 25, magic );
-    auto lightning = make_ActionResult( m_sourceChara, damagingTarget );
-    lightning->damage( bonus, Common::TypeDamageHp, magic, flag, m_aggroModifier );
-    addResultToActor( damagingTarget, lightning );
+    const auto raw = npc->hasStatusEffect( Enthunder ) ? 25u : 3u + npc->getEffectiveLevel() / 3;
+    const auto bonus = Math::CalcStats::calcBNpcDamageTaken( *npc, *damagingTarget->getAsPlayer(), raw, magic );
+    auto elemental = make_ActionResult( m_sourceChara, damagingTarget );
+    elemental->damage( bonus, Common::TypeDamageHp, magic, flag, m_aggroModifier );
+    addResultToActor( damagingTarget, elemental );
   }
 }
 

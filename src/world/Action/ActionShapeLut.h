@@ -12,6 +12,7 @@ namespace Sapphire::World::Action
   {
     float startAngle;
     float endAngle;
+    bool gaze{};
   };
 
   class ActionShapeLut

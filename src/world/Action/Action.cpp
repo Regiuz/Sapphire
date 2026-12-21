@@ -704,7 +704,8 @@ void Action::Action::buildActionResults()
   {
     if( m_lutEntry.potency )
     {
-      if( getId() == 502 && m_pSource->isBattleNpc() ) // 100 Needles shares a fixed total among actual hits.
+      // 100 Needles and 1000 Needles share a fixed total among actual hits.
+      if( ( getId() == 502 || getId() == 503 ) && m_pSource->isBattleNpc() )
       {
         m_actionResultBuilder->fixedDamage( pTarget, potency / static_cast< uint32_t >( m_hitActors.size() ) );
         continue;
@@ -1034,10 +1035,15 @@ bool Action::Action::consumeResources()
 
 bool Action::Action::snapshotAffectedActors( std::vector< Entity::CharaPtr >& actors )
 {
+  // Gaze attacks keep their normal telegraph. Check the victim's facing
+  // when the hit resolves so turning away during the cast still works.
+  const auto id = static_cast< uint16_t >( getId() );
+  const bool gaze = m_castType == Common::CastType::Cone && ActionShapeLut::validConeEntryExists( id ) &&
+                    ActionShapeLut::getConeEntry( id ).gaze;
   for( const auto& actor : m_pSource->getActionTargets( true, m_canTargetDead ) )
   {
     // check for initial target validity based on flags in action exd (pc/enemy/etc.)
-    if( !preFilterActor( *actor ) )
+    if( !preFilterActor( *actor ) || ( gaze && !actor->getAsChara()->isFacingTarget( *m_pSource, 0.f ) ) )
       continue;
 
     bool snapshotActor = true;
