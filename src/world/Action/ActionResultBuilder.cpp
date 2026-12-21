@@ -181,6 +181,9 @@ void ActionResultBuilder::startCombo( Entity::CharaPtr& target, uint16_t actionI
 
 void ActionResultBuilder::knockback( Entity::CharaPtr& target, uint32_t kbExdKey, float offset )
 {
+  if( auto npc = target->getAsBNpc(); npc && npc->hasFlag( Entity::PassiveObject ) )
+    return;
+
   ActionResultPtr nextResult = make_ActionResult( m_sourceChara, target );
   nextResult->knockback( kbExdKey, offset );
   addResultToActor( target, nextResult );

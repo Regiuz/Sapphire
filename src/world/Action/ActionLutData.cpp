@@ -85,6 +85,7 @@ std::unordered_map< std::string, Common::ParamModifier > ActionLutData::m_modifi
   { "Control", Common::ParamModifier::Control },
   { "Gathering", Common::ParamModifier::Gathering },
   { "Perception", Common::ParamModifier::Perception },
+  { "DamageBarrier", Common::ParamModifier::DamageBarrier },
   { "MagicBarrier", Common::ParamModifier::MagicBarrier },
   { "TickHeal", Common::ParamModifier::TickHeal },
   { "TickDamage", Common::ParamModifier::TickDamage },

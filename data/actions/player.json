@@ -1195,11 +1195,21 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 102,
+          "duration": 15000,
+          "statusRefreshPolicy": 17,
+          "flag": 32769,
+          "modifiers": [
+            { "modifier": "HealingMagicRecoveryPercent", "value": 5 }
+          ]
+        }
+      ]
     }
   },
   "66": {
@@ -2473,7 +2483,17 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 151,
+          "duration": 1800000,
+          "statusRefreshPolicy": 17,
+          "flag": 33793,
+          "modifiers": [
+            { "modifier": "DamageBarrier", "value": 10 }
+          ]
+        }
+      ]
     }
   },
   "130": {
@@ -3645,11 +3665,21 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 151,
+          "duration": 1800000,
+          "statusRefreshPolicy": 17,
+          "flag": 33793,
+          "modifiers": [
+            { "modifier": "DamageBarrier", "value": 10 }
+          ]
+        }
+      ]
     }
   },
   "197": {
@@ -51280,11 +51310,21 @@
     "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 786,
+          "duration": 20000,
+          "statusRefreshPolicy": 17,
+          "flag": 32769,
+          "modifiers": [
+            { "modifier": "CriticalHit", "value": 15 }
+          ]
+        }
+      ]
     }
   },
   "3558": {

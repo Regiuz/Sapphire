@@ -10,6 +10,7 @@
 
 #include <ForwardsCommon.h>
 #include "Action/Action.h"
+#include "Action/NpcTiming.h"
 
 #include "Territory/Territory.h"
 
@@ -590,6 +591,22 @@ float mapSpeedToRange( float speed, float minSpeed = 0.0f, float maxSpeed = 18.0
 }
 
 
+bool BNpc::isFacingLocked() const
+{
+  if( m_facingLockedUntil > Common::Util::getTimeMs() )
+    return true;
+  auto cast = getCurrentAction();
+  return cast && !cast->isInterrupted() && cast->getActionData() &&
+         World::Action::isDirectional( static_cast< Common::CastType >( cast->getActionData()->data().EffectType ) );
+}
+
+void BNpc::finishDirectionalCast( uint32_t actionId )
+{
+  // The result packet advertises a 0.6 s animation lock. Some hits land later.
+  const auto duration = std::max( 600u, World::Action::integrityDelayMs( true, actionId ) );
+  m_facingLockedUntil = Common::Util::getTimeMs() + duration;
+}
+
 void BNpc::sendPositionUpdate( uint64_t tickCount )
 {
   if( ( tickCount - m_lastPosUpdate ) <= 333 )
@@ -631,6 +648,7 @@ const Sapphire::Entity::HateList& BNpc::getHateList() const
 
 void BNpc::hateListClear()
 {
+  m_facingLockedUntil = 0;
   Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), ToggleWeapon, 0, 1, 1 );
   Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetBattle );
 
@@ -724,7 +742,7 @@ void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
 
     addEntry( *this, hateAmount );
     if( m_hateList.size() != 1 || !m_pInfo || !m_pInfo->LinkGroup || !m_pInfo->LinkRange ||
-        !getEnemyType() || hasFlag( Untargetable | Invisible ) )
+        !getEnemyType() || hasFlag( Untargetable | Invisible | PassiveObject ) )
       return;
 
     std::vector< std::pair< float, BNpcPtr > > links;
@@ -734,7 +752,7 @@ void BNpc::hateListAdd( const CharaPtr& pChara, int32_t hateAmount )
           other->getTerritoryId() != getTerritoryId() || other->getBoundEncounterId() != getBoundEncounterId() ||
           other->getFateId() != getFateId() || !other->getEnemyType() || !other->isAlive() ||
           ( other->getState() != BNpcState::Idle && other->getState() != BNpcState::Roaming ) ||
-          !other->m_hateList.empty() || other->hasFlag( Untargetable | Invisible ) ||
+          !other->m_hateList.empty() || other->hasFlag( Untargetable | Invisible | PassiveObject ) ||
           other->getPermissionInvisibility() || !other->canInteractWithFate( *pChara ) )
         continue;
       const auto distance = Common::Util::distance( getPos(), other->getPos() );
@@ -857,6 +875,11 @@ void BNpc::aggro( const Sapphire::Entity::CharaPtr& pChara )
   if( !isAlive() || !pChara || !canInteractWithFate( *pChara ) )
     return;
 
+  // Damage can still establish ownership and kill credit without selecting
+  // a target, entering battle stance or starting a combat timeline.
+  if( hasFlag( PassiveObject ) )
+    return;
+
   if( !hateListHasActor( pChara ) )
   {
     // Seeing an offline player should cost the tank one hit to overcome, as for linked pulls.
@@ -945,7 +968,7 @@ void BNpc::update( uint64_t tickCount )
 
   if( isDungeonHazard() )
     m_hazard.update( *this, tickCount );
-  else if( m_pController )
+  else if( m_pController && !hasFlag( PassiveObject ) )
     m_pController->update( tickCount );
   // removed check for now, replaced by position check to last position
   //if( m_dirtyFlag & DirtyFlag::Position )
@@ -986,6 +1009,7 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 
 void BNpc::onDeath()
 {
+  m_facingLockedUntil = 0;
   if( getFateId() )
   {
     auto pZone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
@@ -1071,7 +1095,7 @@ void BNpc::setTimeOfDeath( uint32_t timeOfDeath )
 
 void BNpc::checkAggro()
 {
-  if( !isAlive() || m_state == BNpcState::Retreat || hasFlag( Untargetable ) )
+  if( !isAlive() || m_state == BNpcState::Retreat || hasFlag( Untargetable | PassiveObject ) )
     return;
 
   // passive mobs should ignore players unless aggro'd
@@ -1382,6 +1406,9 @@ bool BNpc::hasFlag( uint32_t flag ) const
 
 void BNpc::resetFlags( uint32_t flags )
 {
+  if( flags & PassiveObject )
+    flags |= Immobile | NoRoam | TurningDisabled | AutoAttackDisabled;
+
   const auto changed = m_flags ^ flags;
   m_flags = flags;
   if( changed & BNpcFlag::Untargetable )
@@ -1441,7 +1468,7 @@ void BNpc::autoAttack( CharaPtr pTarget )
   // Aggro can schedule the opening attack in the future. Subtracting that
   // timestamp from an unsigned clock would make the first swing immediate.
   const auto now = Common::Util::getTimeMs();
-  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() )
+  if( !m_autoAttackId || hasFlag( AutoAttackDisabled ) || !pTarget || !pTarget->isAlive() )
     return;
   const auto haste = std::clamp( getModifier( Common::ParamModifier::AttackSpeed ), 0.f, 50.f );
   const auto interval = static_cast< uint32_t >( m_autoAttackIntervalMs * ( 1.f - haste / 100.f ) );
@@ -1533,7 +1560,7 @@ void BNpc::init()
   m_hazard = AI::DungeonHazard::find( getTerritoryTypeId(), getBNpcNameId(), getBNpcBaseId() );
   if( isDungeonHazard() )
   {
-    setFlag( Immobile | NoRoam | AutoAttackDisabled );
+    setFlag( PassiveObject );
     if( !m_hazard.singleUse() )
     {
       setFlag( Untargetable );

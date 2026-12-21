@@ -79,7 +79,8 @@ namespace Sapphire::World::AI
       for( const auto& status : data.value( "statuses", nlohmann::json::array() ) )
       {
         const auto id = number( status.at( "id" ), 1, UINT16_MAX );
-        number( status.at( "duration" ), 1, 120000 );
+        // Stoneskin lasts for up to 30 minutes unless its barrier breaks first.
+        number( status.at( "duration" ), 1, id == 151 ? 1800000 : 120000 );
         if( !Common::Service< Data::ExdData >::ref().getRow< Excel::Status >( id ) )
           throw std::invalid_argument( "Unknown enemy status " + std::to_string( id ) );
         Action::StatusEntry entry{};

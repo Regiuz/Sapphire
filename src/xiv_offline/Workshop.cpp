@@ -31,6 +31,7 @@ namespace Sapphire::World::Workshop
       uint16_t territory;
       uint32_t base;
       Common::Vector3 position;
+      uint8_t attempts = 4;
     };
 
     struct Activity
@@ -129,11 +130,30 @@ namespace Sapphire::World::Workshop
         std::ifstream input( "data/xiv_offline/gathering.json" );
         if( !input )
           return result;
+        // The offline locations identify a base, not an individual handler.
+        // Prefer territory-specific rows and only use an unambiguous count.
+        using Key = std::pair< int32_t, int32_t >;
+        std::map< Key, uint8_t > counts;
+        for( const auto& [ id, node ] : exd().getRows< Excel::GatheringPoint >() )
+        {
+          const auto& point = node->data();
+          if( !point.Count )
+            continue;
+          auto [ it, added ] = counts.emplace( Key{ point.AreaId, point.BaseId }, point.Count );
+          if( !added && it->second != point.Count )
+            it->second = 0;
+        }
         const auto data = nlohmann::json::parse( input );
         for( const auto& row : data )
         {
           const auto& pos = row.at( "position" );
           result.push_back( { row.at( "territory" ), row.at( "base" ), { pos.at( 0 ), pos.at( 1 ), pos.at( 2 ) } } );
+          auto& node = result.back();
+          auto found = counts.find( { node.territory, node.base } );
+          if( found == counts.end() )
+            found = counts.find( { 1, node.base } );
+          if( found != counts.end() && found->second )
+            node.attempts = found->second;
         }
         return result;
       }();
@@ -188,7 +208,7 @@ namespace Sapphire::World::Workshop
           return reply( player, "Your gathering level is too low." );
         if( !player.addItem( id, 1 ) )
           return reply( player, "No room for this item." );
-        if( ++state.strikes[ nearest ] >= 4 )
+        if( ++state.strikes[ nearest ] >= nearest->attempts )
         {
           state.strikes[ nearest ] = 0;
           state.depleted[ nearest ] = now + 60000;

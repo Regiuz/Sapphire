@@ -1,5 +1,7 @@
 """Regression fixtures for the 3.3 skill importer. Run with python -B."""
+import csv
 import io
+import re
 import struct
 import unittest
 
@@ -7,6 +9,23 @@ import mapEnemySkills as mapper
 
 
 class EnemySkillTests(unittest.TestCase):
+    def test_impact_delays_match_capture_medians(self):
+        root = mapper.DATA.parent
+        header = (root / "src/world/Action/NpcTiming.h").read_text()
+        delays = {int(i): int(ms) for i, ms in re.findall(r"case (\d+): return (\d+);", header)}
+        with (root / "docs/capture-audit/npc-timing.csv").open(newline="") as stream:
+            rows = {int(r["action_id"]): r for r in csv.DictReader(stream)
+                    if r["interval"] == "result_to_first_integrity"}
+        for action, row in rows.items():
+            if int(row["pairs"]) >= 30:
+                self.assertIn(action, delays)
+        for action, delay in delays.items():
+            row = rows[action]
+            self.assertEqual(delay, int(float(row["median_ms"]) + 0.5), action)
+            if int(row["pairs"]) < 30:
+                self.assertGreaterEqual(int(row["pairs"]), 10)
+                self.assertLessEqual(int(row["p90_ms"]) - int(row["p10_ms"]), 250)
+
     def test_dungeon_behaviors(self):
         _, _, groups, _ = mapper.inventory()
         catalogue = mapper.read(mapper.DATA / "enemySkills.json")

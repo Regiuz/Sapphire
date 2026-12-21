@@ -35,6 +35,8 @@ namespace Sapphire::World::OfflinePartyDetail
     uint64_t raisePendingUntil = 0;
     std::weak_ptr< Entity::Chara > pCastTarget;
     bool combatCast = false;
+    uint16_t buffStatus = 0;
+    uint64_t buffPendingUntil = 0;
     uint64_t nextGuard = 0;
     uint64_t shieldUntil = 0;
     uint32_t shield = 0;

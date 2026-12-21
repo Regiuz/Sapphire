@@ -4,7 +4,7 @@
 #include <Actor/Player.h>
 #include <Encounter/Encounter.h>
 #include <Exd/ExdData.h>
-#include <Manager/ItemMgr.h>
+#include <Inventory/UniqueItem.h>
 #include <Manager/LootTableMgr.h>
 #include <Network/PacketWrappers/LootPacket.h>
 #include <Network/Util/PacketUtil.h>
@@ -43,13 +43,8 @@ namespace Sapphire::World
       if( !pItem )
         return LootPermission::Pass;
 
-      if( pItem->data().OnlyOne )
-      {
-        Inventory::InventoryContainerPair location;
-        const auto armory = static_cast< Common::InventoryType >( Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( pItem->data().Slot ) );
-        if( player.findFirstItemWithId( itemId, location, { Common::Bag0, Common::Bag1, Common::Bag2, Common::Bag3, Common::GearSet0, armory } ) )
-          return LootPermission::Pass;
-      }
+      if( Inventory::uniqueItemConflict( player, itemId, pItem->data() ) )
+        return LootPermission::Pass;
 
       auto pJobs = exd.getRow< Excel::ClassJobCategory >( pItem->data().CondClassJob );
       const auto job = static_cast< size_t >( player.getClass() );
@@ -222,7 +217,8 @@ namespace Sapphire::World
     if( it->directItem )
     {
       // Tam-Tara 2350008 opens without creating loot rights. Leave it usable if the bag is full.
-      if( !player.addItem( it->directItem ) )
+      auto item = Common::Service< Data::ExdData >::ref().getRow< Excel::Item >( it->directItem );
+      if( !item || Inventory::uniqueItemConflict( player, it->directItem, item->data() ) || !player.addItem( it->directItem ) )
         return false;
     }
     else

@@ -778,7 +778,7 @@ namespace Sapphire::World::Encounter
           }
         }
 
-        if( pAction )
+        if( pAction || pBNpc->isFacingLocked() )
           return false;
         // A self-targeted cleave needs its facing locked before the cast
         // packet and the action filters snapshot the caster's rotation.

@@ -224,6 +224,7 @@ namespace Sapphire::World::BattleLeve
     {
       const Trial* trial;
       uint64_t expires;
+      uint64_t readyDeadline;
       uint32_t startEpoch = Common::Util::getTimeSeconds();
       std::vector< Entity::BNpcPtr > staged;
       Guide guide;
@@ -241,7 +242,7 @@ namespace Sapphire::World::BattleLeve
       std::array< uint64_t, 8 > nextBreath{};
 
       Attempt( const Trial& row, uint64_t tick, const std::shared_ptr< Sapphire::Territory >& territory, uint8_t offset )
-        : trial( &row ), expires( tick + row.seconds * 1000ULL ), zone( territory ),
+        : trial( &row ), expires( tick + row.seconds * 1000ULL ), readyDeadline( tick + 30000 ), zone( territory ),
           director( Event::Director::BattleLeve, static_cast< uint16_t >( DirectorId ) ), difficulty( offset )
       {
       }
@@ -647,7 +648,30 @@ namespace Sapphire::World::BattleLeve
     auto it = attempts.find( player.getId() );
     if( it == attempts.end() || player.getDirectorId() != it->second.director.getDirectorId() )
       return false;
-    sync( player, it->second );
+    auto& attempt = it->second;
+    const auto zone = attempt.zone.lock();
+    if( !zone || zone->getGuId() != player.getTerritoryId() || !player.isAlive() )
+    {
+      leave( player );
+      return true;
+    }
+    // A delayed ready packet can race the update tick. Do not release staged
+    // actors after the initialization deadline or restart an expired timer.
+    if( !attempt.complete )
+    {
+      const auto now = Common::Util::getTimeMs();
+      if( now >= attempt.expires )
+      {
+        stop( player, *attempt.trial, "Time is up. The leve has ended.", FailedTimer );
+        return true;
+      }
+      if( !player.isDirectorInitialized() && now >= attempt.readyDeadline )
+      {
+        stop( player, *attempt.trial, "The leve could not be initialized." );
+        return true;
+      }
+    }
+    sync( player, attempt );
     return true;
   }
 
@@ -817,7 +841,8 @@ namespace Sapphire::World::BattleLeve
         lower( attempt.guide.actor.lock() );
         for( auto& weak : attempt.enemies )
           lower( weak.lock() );
-        Network::Util::Packet::sendActorControlSelf( player, player.getId(), 0x68, difficulty );
+        if( player.isDirectorInitialized() )
+          Network::Util::Packet::sendActorControlSelf( player, player.getId(), 0x68, difficulty );
         updateObjectives( player, attempt );
         break;
       }
@@ -1577,7 +1602,7 @@ namespace Sapphire::World::BattleLeve
       stop( player, trial, "Time is up. The leve has ended.", FailedTimer );
     else if( !player.isDirectorInitialized() )
     {
-      if( tick >= attempt.expires - trial.seconds * 1000ULL + 30000 )
+      if( tick >= attempt.readyDeadline )
         stop( player, trial, "The leve could not be initialized." );
     }
     else if( !trial.route.empty() )

@@ -218,6 +218,8 @@ namespace Sapphire::Network
 
     DECLARE_HANDLER( gearSetEquip );
 
+    DECLARE_HANDLER( getRetainerList );
+
     DECLARE_HANDLER( marketBoardRequestItemInfo );
 
     DECLARE_HANDLER( marketBoardRequestItemListings );

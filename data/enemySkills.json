@@ -20,7 +20,7 @@
     "311": {"name": "Blaze Spikes", "potency": 0, "statuses": [{"id": 197, "duration": 15000, "caster": true}]},
     "312": {"name": "Ice Spikes", "potency": 0, "statuses": [{"id": 198, "duration": 15000, "caster": true}]},
     "313": {"name": "Shock Spikes", "potency": 0, "statuses": [{"id": 199, "duration": 15000, "caster": true}]},
-    "316": {"name": "Stoneskin", "potency": 0, "statuses": [{"id": 151, "duration": 12000, "caster": true, "modifiers": [{"modifier": "DamageTakenPercent", "value": -15}]}]},
+    "316": {"name": "Stoneskin", "potency": 0, "statuses": [{"id": 151, "duration": 1800000, "caster": true, "modifiers": [{"modifier": "DamageBarrier", "value": 10}]}]},
     "317": {"name": "Foul Breath", "potency": 75, "statuses": [{"id": 18, "duration": 9000, "dispel": true, "modifiers": [{"modifier": "TickDamage", "value": 16}]}]},
     "318": {"name": "Frost Breath", "potency": 95},
     "320": {"name": "Stampede", "potency": 80},

@@ -109,7 +109,7 @@ void Sapphire::InstanceContent::onPlayerZoneIn( Entity::Player& player )
   }
 
   player.setCondition( PlayerCondition::BoundByDuty );
-
+  player.setDirectorInitialized( false );
   sendDirectorInit( player );
 }
 
@@ -459,7 +459,8 @@ void Sapphire::InstanceContent::setVar( uint8_t index, uint8_t value )
 
   for( const auto& playerIt : m_playerMap )
   {
-    sendDirectorVars( *playerIt.second );
+    if( playerIt.second->isDirectorInitialized() )
+      sendDirectorVars( *playerIt.second );
   }
 
   Common::Service< World::WorldServer >::ref().instanceEvents().directorVarUpdated.publish( { *this, index, value } );
@@ -471,7 +472,8 @@ void Sapphire::InstanceContent::setSequence( uint8_t value )
 
   for( const auto& playerIt : m_playerMap )
   {
-    sendDirectorVars( *playerIt.second );
+    if( playerIt.second->isDirectorInitialized() )
+      sendDirectorVars( *playerIt.second );
   }
 
   Common::Service< World::WorldServer >::ref().instanceEvents().directorSequenceUpdated.publish( { *this, value } );
@@ -483,7 +485,8 @@ void Sapphire::InstanceContent::setFlags( uint8_t value )
 
   for( const auto& playerIt : m_playerMap )
   {
-    sendDirectorVars( *playerIt.second );
+    if( playerIt.second->isDirectorInitialized() )
+      sendDirectorVars( *playerIt.second );
   }
 
   Common::Service< World::WorldServer >::ref().instanceEvents().directorFlagsUpdated.publish( { *this, value } );

@@ -589,7 +589,7 @@ namespace Sapphire::World
       {
         if( auto pod = m_instance.createBNpcFromLayoutIdNoPush( layout, 90, Common::Enemy ) )
         {
-          pod->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+          pod->resetFlags( Entity::PassiveObject );
           m_instance.pushActor( pod );
           m_bossPods.push_back( pod );
         }
@@ -610,7 +610,7 @@ namespace Sapphire::World
       auto pod = m_instance.createBNpcFromLayoutIdNoPush( 3656521, 90, Common::Enemy );
       if( pod && target && target->isPlayer() )
       {
-        pod->resetFlags( Entity::NoRoam | Entity::Immobile | Entity::AutoAttackDisabled );
+        pod->resetFlags( Entity::PassiveObject );
         pod->setPos( target->getPos(), false );
         m_instance.pushActor( pod );
         m_bossPods.push_back( pod );

@@ -8,6 +8,7 @@
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
+#include "NpcTiming.h"
 #include "Common.h"
 #include "Script/ScriptMgr.h"
 
@@ -24,7 +25,6 @@
 #include "Manager/PlayerMgr.h"
 #include "Manager/MgrUtil.h"
 #include "Manager/TerritoryMgr.h"
-#include "Manager/PartyMgr.h"
 
 #include "Session.h"
 #include "Network/GameConnection.h"
@@ -156,6 +156,13 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   else
     m_lutEntry.aggroModifier = 1.f;
 
+  // Enhanced Mantra (PGL trait 33) upgrades the base healing bonus at level 48.
+  if( getId() == 65 && m_pSource->isPlayer() && m_pSource->getAsPlayer()->getEffectiveLevel() >= 48 )
+    for( auto& status : m_lutEntry.statuses.target )
+      for( auto& modifier : status.modifiers )
+        if( modifier.modifier == Common::ParamModifier::HealingMagicRecoveryPercent )
+          modifier.value = 20;
+
   // Self-centred area effects can debuff enemies without selecting one or dealing damage.
   if( m_pSource->isBattleNpc() && m_castType != CastType::SingleTarget && !m_canTargetHostile )
   {
@@ -180,8 +187,13 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   {
     // Keep the cast origin and heading through the hit, even if enmity changes mid-cast.
     m_rot = m_pSource->getRot();
+    const bool directional = isDirectional( m_castType );
+    const auto offset = m_pos - m_pSource->getPos();
+    if( directional && std::hypot( offset.x, offset.z ) > 0.001f )
+      m_rot = std::atan2( offset.x, offset.z );
     m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
-    if( m_targetId == m_pSource->getId() )
+    // The first actor hit may be off-axis. Never turn a cleave toward that actor.
+    if( directional || m_targetId == m_pSource->getId() )
       m_actionResultBuilder->setMainTarget( m_pSource->getId() );
   }
   addDefaultActorFilters();
@@ -367,6 +379,14 @@ void Action::Action::start()
   
   if( hasCastTime() )
   {
+    if( !m_castOrigin && isDirectional( m_castType ) )
+    {
+      if( auto npc = m_pSource->getAsBNpc() )
+      {
+        npc->setRot( m_rot );
+        npc->sendPositionUpdate( m_startTime );
+      }
+    }
     auto castPacket = std::make_shared< ActorCastPacket >( *this );
     server().queueForPlayers( m_pSource->getInRangePlayerIds( m_pSource->isPlayer() ), castPacket );
 
@@ -506,6 +526,12 @@ void Action::Action::execute()
     buildActionResults();
   else if( auto player = m_pSource->getAsPlayer() )
     server().playerEvents().eventObjectHit.publish( { *player, m_targetId, getId() } );
+
+  // The action slot clears on this tick. Preserve the omen heading independently
+  // of hit targets, including a complete miss, without holding the parent of a subactor.
+  if( !m_castOrigin && hasCastTime() && !isInterrupted() && isDirectional( m_castType ) )
+    if( auto npc = m_pSource->getAsBNpc() )
+      npc->finishDirectionalCast( getId() );
 
   // Resolve only after a completed cast has emitted its results, even if everyone dodged.
   if( m_lutEntry.selfDestruct && !isInterrupted() && m_pSource->isAlive() )
@@ -902,6 +928,8 @@ void Action::Action::handleStatusEffects()
 
 bool Action::Action::checkCast() const
 {
+  if( getId() == 191 && m_pSource->isPlayer() && m_pSource->getAsPlayer()->isInCombat() ) // Stoneskin II
+    return false;
   if( m_pSource->isPlayer() && ( m_pSource->hasStatusEffectByFlag( StatusEffectFlag::LockActions ) ||
                                 ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
                                 ( isWeaponskill() && m_pSource->hasStatusEffect( 6 ) ) ) )
@@ -1313,23 +1341,16 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
     }
     case Common::TargetFilter::Party:
     {
-      auto pPlayer = m_pSource->getAsPlayer();
-      if( pPlayer && pPlayer->getPartyId() != 0 )
-      {
-        auto& partyMgr = Common::Service< World::Manager::PartyMgr >::ref();
-        // Get party members
-        auto pParty = partyMgr.getParty( pPlayer->getPartyId() );
-        assert( pParty );
-
-        for( const auto& id : pParty->MemberId )
-        {
-          if( id == actor.getId() )
-          {
-            actorApplicable = true;
-            break;
-          }
-        }
-      }
+      auto caster = m_pSource->getAsPlayer();
+      auto member = pChara->getAsPlayer();
+      if( !caster || !member || !member->isAlive() ||
+          ( member != caster && ( !caster->getPartyId() || caster->getPartyId() != member->getPartyId() ) ) ||
+          !caster->canResolveAction( *member ) )
+        return false;
+      // Area buffs select the caster in the client. The party filter determines recipients.
+      if( !m_lutEntry.statuses.target.empty() )
+        return getId() != 191 || !member->isInCombat();
+      actorApplicable = true;
       break;
     }
     case Common::TargetFilter::Enemies:

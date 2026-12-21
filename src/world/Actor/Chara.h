@@ -59,6 +59,7 @@ namespace Sapphire::Entity
     uint32_t m_maxMp{};
     /*! Current HP of the actor */
     uint32_t m_hp{};
+    uint32_t m_deathCount{};
     /*! Current MP of the actor */
     uint32_t m_mp{};
     /*! Current TP of the actor */
@@ -219,6 +220,7 @@ namespace Sapphire::Entity
     virtual float getMagicalWeaponDamage();
 
     uint32_t getHp() const;
+    uint32_t getDeathCount() const { return m_deathCount; }
 
     uint32_t getHpPercent() const;
 

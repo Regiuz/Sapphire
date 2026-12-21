@@ -117,7 +117,13 @@ namespace Sapphire::World
       if( data.contains( "checkpoint" ) )
         step.checkpoint = point( data.at( "checkpoint" ) );
       if( data.contains( "sequence" ) )
+      {
+        // Generic routes write progression into byte zero, which can instead
+        // hold a script's inventory count or objective bitmask.
+        if( m_scriptedDirector )
+          throw std::invalid_argument( name + " mixes route progression with scripted director variables" );
         step.sequence = data.at( "sequence" ).get< uint8_t >();
+      }
       m_steps.push_back( std::move( step ) );
     }
     // The 3.3 client reserves forty independent treasure object slots.

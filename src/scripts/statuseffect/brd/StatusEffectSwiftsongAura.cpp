@@ -1,18 +1,9 @@
 #include <Script/NativeScriptApi.h>
 #include <ScriptObject.h>
 #include <Actor/Player.h>
-#include <Actor/BNpc.h>
 #include <Action/CommonAction.h>
-#include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
-
-#include <Network/Util/PacketUtil.h>
-
-#include "Manager/PartyMgr.h"
-
-#include "Util/UtilMath.h"
-#include <algorithm>
-
+#include <Util/UtilMath.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World::Action;
@@ -24,8 +15,7 @@ public:
   {
   }
 
-  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory ) |
-                                    static_cast< uint32_t >( Common::StatusEffectFlag::Permanent );
+  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory );
 
   void onTick( Entity::Chara& actor, Sapphire::StatusEffect::StatusEffect& effect ) override
   {
@@ -48,39 +38,18 @@ public:
     if( pPlayer->getPartyId() == 0 )
       return;
 
-    auto& partyMgr = Common::Service< World::Manager::PartyMgr >::ref();
-    auto pParty = partyMgr.getParty( pPlayer->getPartyId() );
-    auto membersIds = pParty->MemberId;
-    for( auto& target : actor.getInRangeActors( false ) )
+    for( const auto& target : actor.getActionTargets( false ) )
     {
-      if( std::find( membersIds.begin(), membersIds.end(), target->getId() ) != membersIds.end() )
-      {
-        if ( ( target->isPlayer() && target->getAsPlayer()->isInCombat() ) ||
-          ( target->isBattleNpc() && target->getAsBNpc()->getState() == Sapphire::Entity::BNpcState::Combat ) )
-        {
-          continue;
-        }
+      auto ally = target->getAsPlayer();
+      if( !ally || !ally->isAlive() || ally->isInCombat() || ally->getPartyId() != pPlayer->getPartyId() ||
+          !actor.canResolveAction( *ally ) || Common::Util::distance( actor.getPos(), ally->getPos() ) > 20.f )
+        continue;
 
-
-        auto distance = Sapphire::Common::Util::distance( actor.getPos(), target->getPos() );
-        if( distance <= 20.0f )
-        {
-          auto targetChara = target->getAsChara();
-          if( targetChara->hasStatusEffect( SwiftsongStatus ) )
-          {
-            auto effect = targetChara->getStatusEffectById( SwiftsongStatus );
-            effect->refresh( 5000 );
-          }
-          else
-          {
-            statusEffectMgr().applyStatusEffect( actor.getAsChara(), targetChara->getAsChara(), SwiftsongStatus, 5000, 20, { }, Flags, true );
-          }
-        }
-      }
+      if( auto song = ally->getStatusEffectById( SwiftsongStatus ) )
+        song->refresh( 5000 );
+      else
+        statusEffectMgr().applyStatusEffect( actor.getAsChara(), ally->getAsChara(), SwiftsongStatus, 5000, 20, {}, Flags, true );
     }
-
-
-    
   }
 };
 

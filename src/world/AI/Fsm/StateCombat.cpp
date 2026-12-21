@@ -39,7 +39,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
       return;
     }
 
-    bool hasQueuedAction = bnpc.hasAction();
+    const bool hasQueuedAction = bnpc.hasAction() || bnpc.isFacingLocked();
 
     if( hasQueuedAction )
       return;

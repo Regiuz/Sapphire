@@ -20,9 +20,52 @@ namespace Sapphire::World
     return OfflineRules::scale( amount, 100 + bonusPercent );
   }
 
+  // Rounded median of source-linked GainExpMsg amounts with the recorded
+  // percentage removed. Restrict matches to the battle and both BNpc IDs.
+  constexpr uint32_t questBattleBaseExp( uint32_t territory, uint32_t base, uint32_t name )
+  {
+    switch( territory )
+    {
+      case 234: // Trial by Water
+        if( base == 142 && name == 298 ) return 83;
+        if( base == 56 && name == 1681 ) return 69;
+        break;
+      case 235: // In Nature's Embrace
+        if( base == 1930 && name == 1709 ) return 110;
+        if( base == 596 && name == 301 ) return 156;
+        break;
+      case 285: // Tactical Planning
+        if( base == 1950 && name == 2047 ) return 90;
+        if( base == 1949 && name == 2046 ) return 95;
+        break;
+      case 289: // Wind Trial
+        if( base == 115 && name == 1659 ) return 8;
+        break;
+      case 291: // Like Mother, Like Daughter
+        if( base == 1919 && name == 1683 ) return 118;
+        break;
+      case 319: // Seer Folly
+        if( base == 201 && name == 1680 ) return 90;
+        if( base == 130 && name == 1678 ) return 156;
+        if( base == 56 && name == 1679 ) return 156;
+        if( base == 40 && name == 1677 ) return 133;
+        if( base == 11 && name == 1674 ) return 200;
+        break;
+      case 320: // Heart of the Forest
+        if( base == 1927 && name == 1701 ) return 300;
+        if( base == 1929 && name == 1705 ) return 285;
+        if( base == 213 && name == 1703 ) return 301;
+        if( base == 1451 && name == 1704 ) return 301;
+        break;
+    }
+    return 0;
+  }
+
   inline uint32_t monsterBaseExp( const Entity::BNpc& npc )
   {
     auto& data = Common::Service< Data::ExdData >::ref();
+    if( const auto exp = questBattleBaseExp( npc.getTerritoryTypeId(), npc.getBNpcBaseId(), npc.getBNpcNameId() ) )
+      return exp;
     // Keep the sheet-based estimate for unidentified kills. Repeatable
     // shade seekers keep their level-based reward.
     if( npc.getTerritoryTypeId() == 157 && npc.getBNpcNameId() != 1209 )

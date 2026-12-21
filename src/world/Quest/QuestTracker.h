@@ -3,15 +3,45 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace Sapphire::World
 {
   struct QuestTracker
   {
-    // Only the visible slot indexes are part of the existing save format.
+    // The first ten bytes retain the legacy five visible slot indexes.
     std::array< int16_t, 5 > visible{ -1, -1, -1, -1, -1 };
     std::vector< int16_t > displaced;
+
+    std::vector< uint8_t > save() const
+    {
+      std::vector< uint8_t > bytes( sizeof( visible ) + displaced.size() );
+      std::memcpy( bytes.data(), visible.data(), sizeof( visible ) );
+      std::transform( displaced.begin(), displaced.end(), bytes.begin() + sizeof( visible ),
+                      []( int16_t slot ) { return static_cast< uint8_t >( slot ); } );
+      return bytes;
+    }
+
+    // Rebuild oldest first. Filtering before add also refills gaps left by stale slots.
+    template< typename IsActive >
+    void restore( const void* data, size_t size, IsActive isActive )
+    {
+      *this = {};
+      if( !data || size < sizeof( visible ) || size > sizeof( visible ) + 30 - visible.size() )
+        return;
+      const auto bytes = static_cast< const uint8_t* >( data );
+      auto append = [&]( int16_t slot ) {
+        if( slot >= 0 && slot < 30 && isActive( slot ) )
+          add( slot );
+      };
+      for( size_t i = sizeof( visible ); i < size; ++i )
+        append( bytes[ i ] );
+      decltype( visible ) tracked;
+      std::memcpy( tracked.data(), bytes, sizeof( tracked ) );
+      for( auto slot : tracked )
+        append( slot );
+    }
 
     void add( int16_t slot )
     {

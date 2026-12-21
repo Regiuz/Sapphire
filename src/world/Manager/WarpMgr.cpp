@@ -176,7 +176,8 @@ bool WarpMgr::finishWarp( Entity::Player& player )
   auto it = m_pending.find( player.getId() );
   if( it != m_pending.end() && it->second.player.lock().get() == &player )
   {
-    if( it->second.queued )
+    const auto expected = it->second.destination ? it->second.destination : it->second.origin;
+    if( it->second.queued || player.getTerritoryId() != expected )
       return false;
     warpType = it->second.type;
     // Entering a landing cell can itself trigger a new transfer.

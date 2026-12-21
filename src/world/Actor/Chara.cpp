@@ -316,6 +316,7 @@ void Chara::die( uint32_t killerId, bool periodic )
   if( m_status == ActorStatus::Dead )
     return;
 
+  ++m_deathCount;
   m_status = ActorStatus::Dead;
   m_hp = 0;
   m_mp = 0;
@@ -363,6 +364,14 @@ position
 */
 bool Chara::face( const Vector3& p )
 {
+  if( auto npc = getAsBNpc() )
+  {
+    if( npc->hasFlag( PassiveObject ) )
+      return true;
+    if( npc->isFacingLocked() )
+      return false;
+  }
+
   float oldRot = getRot();
 
   float dx = p.x - getPos().x;
@@ -1205,6 +1214,9 @@ void Chara::onTick()
 
 void Chara::knockback( const Vector3& origin, float distance, bool ignoreNav )
 {
+  if( auto npc = getAsBNpc(); npc && npc->hasFlag( PassiveObject ) )
+    return;
+
   auto kbPos = Common::Util::getKnockbackPosition( origin, m_pos, distance );
   auto& teriMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pTeri = teriMgr.getTerritoryByGuId( getTerritoryId() );

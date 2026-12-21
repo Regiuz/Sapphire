@@ -33,6 +33,9 @@ void WarpTask::execute()
   if( !pPlayer )
     return;
 
+  // A local warp retains the territory and actor IDs. End the old impact lifetime
+  // only when the winning task actually moves the player.
+  pPlayer->invalidatePendingImpacts();
   auto inRangePlayerIds = pPlayer->getInRangePlayerIds();
   if( !inRangePlayerIds.empty() )
     server.queueForPlayers( inRangePlayerIds, makeWarp( pPlayer->getId(), m_warpInfo.m_warpType,

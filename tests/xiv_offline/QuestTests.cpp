@@ -17,6 +17,7 @@
 #include <xiv_offline/OfflinePartyInternal.h>
 #include <Navi/NaviProvider.h>
 #include <Actor/BNpc.h>
+#include <Actor/CombatDamage.h>
 #include <Logging/Logger.h>
 #include <Service.h>
 #include <Util/Util.h>
@@ -404,8 +405,33 @@ namespace Sapphire::World::Tests
         {
           auto pEnemy = actor( layout );
           if( !pEnemy || !pEnemy->isAlive() || pPlayer->isFriendly( *pEnemy ) ||
-              pEnemy->getBNpcType() != Common::BNpcType::Enemy || pEnemy->hasFlag( Entity::Untargetable ) ||
-              ( allies ? !pEnemy->hateListHasActor( pPlayer ) : pEnemy->hateListGetHighest() != pPlayer ) )
+              pEnemy->getBNpcType() != Common::BNpcType::Enemy || pEnemy->hasFlag( Entity::Untargetable ) )
+            return failed( __LINE__ );
+          if( battleId == 59 && ( layout == 4295472 || layout == 4295470 ) )
+          {
+            if( !pEnemy->getHateList().empty() || pEnemy->getAgentId() != -1 )
+              return failed( __LINE__ );
+            const auto position = pEnemy->getPos();
+            const auto facing = pEnemy->getRot();
+            const auto hp = pEnemy->getHp();
+            const auto playerHp = pPlayer->getHp();
+            Entity::applyCombatDamage( *pEnemy, pPlayer, 1, 1, false );
+            const auto origin = position + Common::Vector3{ 1.f, 0.f, 0.f };
+            pEnemy->face( origin );
+            pEnemy->knockback( origin, 5.f, true );
+            pEnemy->autoAttack( pPlayer );
+            for( auto elapsed : { 100, 1500, 4000 } )
+              pEnemy->update( now + elapsed );
+            if( pEnemy->getHp() + 1 != hp || !pEnemy->hateListHasActor( pPlayer ) ||
+                pEnemy->getTargetId() != Common::INVALID_GAME_OBJECT_ID || pEnemy->getCurrentAction() ||
+                pEnemy->getState() == Entity::BNpcState::Combat || pPlayer->getHp() != playerHp ||
+                pEnemy->getRot() != facing || Common::Util::distance( position, pEnemy->getPos() ) > 0.f )
+              return failed( __LINE__ );
+            if( !wipe )
+              Entity::applyCombatDamage( *pEnemy, pPlayer, pEnemy->getHp(), 1, false );
+            continue;
+          }
+          if( allies ? !pEnemy->hateListHasActor( pPlayer ) : pEnemy->hateListGetHighest() != pPlayer )
             return failed( __LINE__ );
           if( !wipe )
             pEnemy->setHp( 0 );
@@ -1517,6 +1543,15 @@ namespace Sapphire::World::Tests
     if( !enemies().empty() )
       return false;
     BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 0 );
+    // The reply can arrive after a transfer and before the next update.
+    const auto trialZone = pPlayer->getTerritoryId();
+    pPlayer->setTerritoryId( trialZone + 1 );
+    const bool handled = BattleLeve::syncDirector( *pPlayer );
+    pPlayer->setTerritoryId( trialZone );
+    if( !handled || !enemies().empty() || pPlayer->getDirectorId() ||
+        !state( 546, LeveEntry::Accepted ) || journal.allowances != 1 )
+      return false;
+    BattleLeve::handleJournal( *pPlayer, START_GUILDLEVE, 546, 0 );
     // Cancel during the initial Lua load. A late reply cannot start this attempt.
     if( !enemies().empty() || !BattleLeve::handleCommand( *pPlayer, "!leve cancel" ) ||
         pPlayer->getDirectorId() || BattleLeve::syncDirector( *pPlayer ) )
@@ -2234,6 +2269,7 @@ namespace Sapphire::World::Tests
       return false;
     }
 
+    const auto generation = pPlayer->getImpactGeneration();
     // Superseded tasks and early reports must not move or release the player.
     pPlayer->setCondition( Flag::BetweenAreas );
     const auto landing = position + Common::Vector3{ 1.f, 0.f, 2.f };
@@ -2244,7 +2280,8 @@ namespace Sapphire::World::Tests
     auto& tasks = Common::Service< Manager::TaskMgr >::ref();
     tasks.update( Common::Util::getTimeMs() );
     tasks.update( Common::Util::getTimeMs() + 1100 );
-    if( Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || pPlayer->getRot() != 1.5f ||
+    if( pPlayer->getImpactGeneration() != generation + 1 ||
+        Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || pPlayer->getRot() != 1.5f ||
         !warps.acknowledgeWarp( *pPlayer ) || warps.acknowledgeWarp( *pPlayer ) ||
         !pPlayer->hasCondition( Flag::BetweenAreas ) || !warps.finishWarp( *pPlayer ) ||
         pPlayer->hasCondition( Flag::BetweenAreas ) || warps.finishWarp( *pPlayer ) )
@@ -2253,7 +2290,8 @@ namespace Sapphire::World::Tests
     warps.cancelWarp( *pPlayer );
     tasks.update( Common::Util::getTimeMs() );
     tasks.update( Common::Util::getTimeMs() + 1100 );
-    if( Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || warps.finishWarp( *pPlayer ) )
+    if( pPlayer->getImpactGeneration() != generation + 1 ||
+        Common::Util::distance( pPlayer->getPos(), landing ) > 0.01f || warps.finishWarp( *pPlayer ) )
       return false;
     Logger::info( "Local warp acknowledgement, rotation, cancellation and repeated loading reports passed" );
     pZone->removeActor( pPlayer );
@@ -2796,10 +2834,21 @@ namespace Sapphire::World::Tests
       tracking.add( index );
     if( tracking.visible != std::array< int16_t, 5 >{ 0, 6, 8, 9, 10 } )
       return false;
+    auto saved = tracking.save();
+    QuestTracker legacy;
+    legacy.restore( saved.data(), 10, []( auto ) { return true; } );
+    if( legacy.visible != tracking.visible || !legacy.displaced.empty() )
+      return false;
+    tracking.restore( saved.data(), saved.size(), []( auto ) { return true; } );
     tracking.remove( 10 );
     if( tracking.visible != std::array< int16_t, 5 >{ 2, 0, 6, 8, 9 } )
       return false;
     tracking.add( 10 );
+    tracking.add( 11 );
+    saved = tracking.save();
+    tracking.restore( saved.data(), saved.size(), []( auto slot ) { return slot != 11; } );
+    if( tracking.displaced != std::vector< int16_t >{ 2 } )
+      return false;
     tracking.remove( 2 );
     tracking.remove( 6 );
     if( tracking.visible != std::array< int16_t, 5 >{ 0, 8, 9, 10, -1 } )

@@ -280,7 +280,7 @@ void Sapphire::StatusEffect::StatusEffect::applyStatus()
     {
       if( mod.modifier == Common::ParamModifier::TickDamage || mod.modifier == Common::ParamModifier::TickHeal )
         registerTickEffect( mod.modifier, mod.value );
-      else if( mod.modifier == Common::ParamModifier::MagicBarrier )
+      else if( mod.modifier == Common::ParamModifier::MagicBarrier || mod.modifier == Common::ParamModifier::DamageBarrier )
         setModifier( mod.modifier, static_cast< int32_t >( m_targetActor->getMaxHp() * ( mod.value / 100.f ) ) );
       else
         setModifier( mod.modifier, mod.value );

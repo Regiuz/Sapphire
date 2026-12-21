@@ -35,6 +35,7 @@ namespace Sapphire::Entity
     uint8_t m_permissionInvisibility{ 0 };
     /*! Bound Encounter ID, 0 for none */
     uint32_t m_boundEncounterId{ 0 };
+    uint32_t m_impactGeneration{};
     /*! Obstacle ref used by NaviProvider */
     uint32_t m_obstacleRef{ 0 };
     /*! list of various actors in range */
@@ -150,6 +151,8 @@ namespace Sapphire::Entity
     virtual void setPermissionInvisibility( uint8_t permissionInvisibility );
 
     uint32_t getBoundEncounterId() const;
+    uint32_t getImpactGeneration() const { return m_impactGeneration; }
+    void invalidatePendingImpacts() { ++m_impactGeneration; }
     void setBoundEncounterId( uint32_t id );
 
     uint32_t& getObstacleRef();

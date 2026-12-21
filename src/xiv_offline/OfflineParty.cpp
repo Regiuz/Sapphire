@@ -28,6 +28,7 @@
 #include "Action/Action.h"
 #include "Action/AdditionalActions.h"
 #include "Action/CommonAction.h"
+#include "StatusEffect/StatusEffect.h"
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
@@ -73,6 +74,13 @@ namespace Sapphire::World::OfflinePartyDetail
       return;
     if( auto pAction = pActor->getCurrentAction() )
     {
+      // A pull or dodge can cancel preparation before any resources are spent.
+      if( buffStatus )
+      {
+        recasts.erase( pAction->getActionData()->data().RecastGroup );
+        buffStatus = 0;
+        buffPendingUntil = 0;
+      }
       pAction->interrupt();
       pActor->setCurrentAction( nullptr );
     }
@@ -184,8 +192,7 @@ namespace Sapphire::World::OfflinePartyDetail
 
   constexpr uint16_t stoneskin = 129;
 
-  // Sapphire has no Stoneskin script or effect in the action table. Keep the
-  // companion barrier, but use the actual cast, resource cost and result packet.
+  // The configurable Guard tactic uses the Stoneskin animation with its own short shield.
   class GuardAction : public Action::Action
   {
   public:
@@ -256,6 +263,107 @@ namespace Sapphire::World::OfflinePartyDetail
            Common::Util::distance( member.getPos(), target.getPos() ) <=
                    reach + ( target.isBattleNpc() ? target.getRadius() : 0.f ) &&
            ( &member == &target || navigation.hasLineOfSight( member.getPos(), target.getPos(), target.getId() ) );
+  }
+
+  struct PartyBuff {
+    uint16_t action = 0;
+    uint16_t status = 0;
+    Entity::PlayerPtr target;
+  };
+
+  PartyBuff selectPartyBuff( const Roster& state, Entity::Player& owner, size_t index, uint64_t tick, bool fighting )
+  {
+    using Common::ClassJob;
+    const auto& companion = state.companions[ index ];
+    const auto& caster = companion.pActor;
+    const auto job = caster->getClass();
+    const auto ready = [&]( uint16_t id ) {
+      return CompanionCombat::ready( *caster, id, companion.recasts, tick );
+    };
+    const auto pending = [&]( uint16_t status, uint16_t action ) {
+      if( auto cast = owner.getCurrentAction(); cast && cast->getId() == action )
+        return true;
+      // Reserve the effect through the delay between cast completion and impact.
+      for( const auto& other : state.companions )
+        if( other.visible && other.buffStatus == status && other.pActor && other.pActor->isAlive() &&
+            ( other.pActor->hasAction() || tick < other.buffPendingUntil ) )
+          return true;
+      return false;
+    };
+    const auto nearby = [&]( const Entity::PlayerPtr& ally, float radius ) {
+      return ally && ally->getPartyId() == state.party &&
+             inActionRange( *caster, *ally, radius, *state.pNavigation ) && caster->canResolveAction( *ally );
+    };
+    const auto leader = owner.getAsPlayer();
+    const auto anyAlly = [&]( float radius, auto matches ) {
+      if( nearby( leader, radius ) && matches( leader ) )
+        return true;
+      for( const auto& other : state.companions )
+        if( other.visible && nearby( other.pActor, radius ) && matches( other.pActor ) )
+          return true;
+      return false;
+    };
+
+    if( fighting )
+    {
+      if( job == ClassJob::Dragoon && ready( 3557 ) && !pending( 786, 3557 ) &&
+          nearby( leader, 15.f ) && !owner.hasStatusEffect( 786 ) && !caster->hasStatusEffect( 786 ) )
+        return { 3557, 786, caster }; // Battle Litany
+      if( ( job == ClassJob::Pugilist || job == ClassJob::Monk ) && ready( 65 ) && !pending( 102, 65 ) &&
+          !caster->hasStatusEffect( 102 ) && anyAlly( 7.f, []( const auto& ally ) {
+            return getHpPercent( *ally ) < 75 && !ally->hasStatusEffect( 102 );
+          } ) )
+        return { 65, 102, caster }; // Mantra
+      return {};
+    }
+
+    if( job == ClassJob::Archer || job == ClassJob::Bard )
+    {
+      if( !caster->hasStatusEffect( Action::SwiftsongAura ) && ready( Action::Swiftsong ) &&
+          !pending( Action::SwiftsongAura, Action::Swiftsong ) && nearby( leader, 20.f ) &&
+          !anyAlly( 20.f, []( const auto& ally ) {
+            return ally->hasStatusEffect( Action::SwiftsongAura ) || ally->hasStatusEffect( Action::SwiftsongStatus );
+          } ) )
+        return { Action::Swiftsong, Action::SwiftsongAura, caster };
+      return {};
+    }
+
+    const bool conjurer = job == ClassJob::Conjurer || job == ClassJob::Whitemage;
+    if( !conjurer && job != ClassJob::Scholar && job != ClassJob::Astrologian )
+      return {};
+    // Leave time and MP for recovery between pulls, especially after a KO.
+    if( !ready( Action::Protect ) || !nearby( leader, 15.f ) || getHpPercent( owner ) < 70 )
+      return {};
+    for( const auto& other : state.companions )
+      if( other.visible && other.pActor && ( !other.pActor->isAlive() || getHpPercent( *other.pActor ) < 70 ) )
+        return {};
+
+    const auto refreshAt = Common::Util::getTimeMs() + 10000;
+    const auto missing = [&]( const Entity::PlayerPtr& ally, uint16_t status ) {
+      auto effect = ally->getStatusEffectById( status );
+      return !effect || ( effect->getDuration() && effect->getStartTimeMs() + effect->getDuration() <= refreshAt );
+    };
+    if( !pending( Action::ProtectCnjStatus, Action::Protect ) && anyAlly( 15.f, [&]( const auto& ally ) {
+          return missing( ally, Action::ProtectCnjStatus ) && missing( ally, 147 ) && missing( ally, 417 );
+        } ) )
+      return { Action::Protect, Action::ProtectCnjStatus, caster };
+
+    if( caster->getMp() * 4 < caster->getMaxMp() * 3 || !ready( stoneskin ) || pending( 151, stoneskin ) || pending( 151, 191 ) )
+      return {};
+    Entity::PlayerPtr first;
+    const bool multiple = anyAlly( 15.f, [&]( const auto& ally ) {
+      if( !missing( ally, 151 ) )
+        return false;
+      if( first )
+        return true;
+      first = ally;
+      return false;
+    } );
+    if( multiple && conjurer && ready( 191 ) )
+      return { 191, 151, caster }; // Stoneskin II
+    if( first )
+      return { stoneskin, 151, first };
+    return {};
   }
 
   struct HealingTarget {
@@ -1825,7 +1933,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       // Keep the original target through the cast, even if the leader changes selection.
       auto pTarget = companion.pCastTarget.lock();
-      bool valid = !evading && pTarget != nullptr;
+      bool valid = !evading && pTarget != nullptr && !( companion.buffStatus && fighting );
       if( valid && Action::Resurrection::isSpell( pCast->getId() ) )
       {
         valid = pMember->canResolveAction( *pTarget, true ) && Action::Resurrection::canTarget( *pMember, *pTarget ) &&
@@ -1850,7 +1958,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       if( !pCast->isInterrupted() )
       {
-        if( pCast->getId() == stoneskin )
+        if( companion.buffStatus )
+          companion.buffPendingUntil = tickCount + 500;
+        if( dynamic_cast< GuardAction* >( pCast.get() ) )
         {
           companion.shield = pMember->getStatValue( Common::BaseParam::Vitality ) / 2 + pMember->getLevel();
           companion.shieldUntil = tickCount + 5000;
@@ -1911,15 +2021,23 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         ( tankTargets.assigned.count( pEnemy->getId() ) || pEnemy->hateListGetHighestValue() <=
           2ULL * pEnemy->hateListGetValue( pMember ) + pMember->getEffectiveLevel() * 2 ) )
       action = OfflineRoster::Wait;
-    const bool automatic = !pFallen && action == OfflineRoster::AutoAttackPartyTarget;
-    const bool attacking = !pFallen && hasEnemy && ( automatic || action == OfflineRoster::Attack );
+    PartyBuff buff;
+    const bool preparing = !fighting && action == OfflineRoster::Wait && combat.mpPercent >= 50;
+    const bool assistingAttack = hasEnemy && ( action == OfflineRoster::AutoAttackPartyTarget || action == OfflineRoster::Attack );
+    if( ( preparing || assistingAttack ) && !pFallen && !evading && !riding && !runningLamp &&
+        state.travel == TravelMode::Follow && companion.visible && owner.isAlive() && pMember->isAlive() &&
+        tickCount >= companion.nextAction )
+      buff = selectPartyBuff( state, owner, i, tickCount, fighting );
+    const bool automatic = !buff.action && !pFallen && action == OfflineRoster::AutoAttackPartyTarget;
+    const bool attacking = !buff.action && !pFallen && assistingAttack;
     if( attacking && recovering && !evading )
       tankTargets.assigned.insert( pEnemy->getId() );
     const bool reacting = attacking && tickCount < companion.attackAt;
     pMember->setAutoattack( automatic && !evading && !reacting );
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
-    const bool support = pFallen || healing || action == OfflineRoster::Guard;
-    auto pAlly = pFallen ? pFallen : pCleanse ? pCleanse : action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
+    const bool support = buff.action || pFallen || healing || action == OfflineRoster::Guard;
+    auto pAlly = buff.action ? buff.target : pFallen ? pFallen : pCleanse ? pCleanse :
+                 action == OfflineRoster::HealParty ? heal.pAlly : owner.getAsPlayer();
     const bool approachAlly = support && companion.visible && pAlly != pMember &&
                               !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
     const bool operate = plan.pDevice && ( !plan.lampRoom || runningLamp ) && fighting && !evading && !support && companion.visible &&
@@ -2022,7 +2140,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     }
 
     if( waiting || evading || reacting || !pMember->isAlive() ||
-        ( !pFallen && ( !owner.isAlive() || action == OfflineRoster::Wait ) ) )
+        ( !buff.action && !pFallen && ( !owner.isAlive() || action == OfflineRoster::Wait ) ) )
       continue;
     auto pTarget = attacking ? pEnemy->getAsChara() : pAlly->getAsChara();
     const auto reach = attacking ? attackReach : 25.f;
@@ -2050,7 +2168,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       continue;
 
     uint64_t actionTarget = targetId;
-    uint16_t actionId = stoneskin;
+    uint16_t actionId = buff.action ? buff.action : stoneskin;
     if( pFallen )
       actionId = Action::Resurrection::getSpell( *pMember );
     else if( attacking )
@@ -2115,6 +2233,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( !actionMgr.handleTargetedAction( *pMember, actionId, actionTarget, 0 ) )
         continue;
     }
+    companion.buffStatus = buff.status;
+    companion.buffPendingUntil = buff.action ? tickCount + 500 : 0;
     if( pMember->hasAction() )
     {
       companion.combatCast = fighting;

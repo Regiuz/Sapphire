@@ -277,6 +277,7 @@ namespace Sapphire::World::Encounter
 
     static const std::map< std::string, uint32_t > flags = {
             { "NoRoam", Entity::NoRoam },
+            { "PassiveObject", Entity::PassiveObject },
             { "DeviceCharge", Entity::DeviceCharge },
             { "Untargetable", Entity::Untargetable },
             { "Invisible", Entity::Invisible },

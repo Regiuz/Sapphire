@@ -18,7 +18,10 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 ActionIntegrityTask::ActionIntegrityTask( uint32_t resultId, const Entity::CharaPtr& source, Entity::CharaPtr pTarget,
                                           const Action::ActionResultList& results, uint64_t delayTime ) :
   Task( delayTime ), m_resultId( resultId ), m_source( source ), m_territoryId( source->getTerritoryId() ),
-  m_encounterId( source->getBoundEncounterId() ), m_pTarget( std::move( pTarget ) ), m_results( results )
+  m_sourceGeneration( source->getImpactGeneration() ),
+  m_targetGeneration( pTarget ? pTarget->getImpactGeneration() : 0 ),
+  m_targetDeaths( pTarget ? pTarget->getDeathCount() : 0 ),
+  m_pTarget( std::move( pTarget ) ), m_results( results )
 {
 }
 
@@ -29,22 +32,25 @@ void ActionIntegrityTask::onQueue()
 
 void ActionIntegrityTask::execute()
 {
-  if( !m_pTarget )
+  // IDs can be reused on a retry. A completed projectile may outlive its caster
+  // (Self-destruct), but must never hit a revived or newly bound target.
+  if( !m_pTarget || m_source->getTerritoryId() != m_territoryId ||
+      m_pTarget->getTerritoryId() != m_territoryId ||
+      m_source->getImpactGeneration() != m_sourceGeneration ||
+      m_pTarget->getImpactGeneration() != m_targetGeneration ||
+      m_pTarget->getDeathCount() != m_targetDeaths )
     return;
 
-  // Encounter cleanup unbinds actors. A pending NPC hit must not follow the
-  // party through a zone change or resolve against a new attempt after a wipe.
-  if( m_source->isBattleNpc() && ( m_source->getTerritoryId() != m_territoryId ||
-      m_pTarget->getTerritoryId() != m_territoryId || m_source->getBoundEncounterId() != m_encounterId ) )
-    return;
+  // Observers and the packet's four status slots only affect serialization.
+  for( const auto& result : m_results )
+    if( result )
+      result->execute();
 
-  auto& server = Common::Service< WorldServer >::ref();
-
-  auto inRangePlayers = m_pTarget->getInRangePlayerIds( true );
-
+  const auto inRangePlayers = m_pTarget->getInRangePlayerIds( true );
   if( inRangePlayers.empty() )
     return;
 
+  auto& server = Common::Service< WorldServer >::ref();
   auto integrityPacket = makeZonePacket< FFXIVIpcActionIntegrity >( 0 );
   auto& data = integrityPacket->data();
   integrityPacket->setSourceActor( m_pTarget->getId() );
@@ -58,9 +64,6 @@ void ActionIntegrityTask::execute()
     if( !actionResult )
       continue;
 
-    if( actionResult->getTarget() )
-      actionResult->execute();
-
     if( ( actionResult->getCalcResultParam().Type == Common::TypeSetStatus ) ||
         ( actionResult->getCalcResultParam().Type == Common::TypeSetStatusMe ) )
     {
@@ -68,8 +71,14 @@ void ActionIntegrityTask::execute()
       if( statusIdx >= 4 )
         break;
 
-      auto& status = data.Status[ statusIdx++ ];
       auto pEffect = actionResult->getStatusEffect();
+      if( !pEffect || actionResult->getTarget() != m_pTarget )
+        continue;
+      const auto live = m_pTarget->getStatusEffectMap();
+      const auto it = live.find( pEffect->getSlot() );
+      if( it == live.end() || it->second != pEffect )
+        continue;
+      auto& status = data.Status[ statusIdx++ ];
       status.Source = pEffect->getSrcActorId();
       status.Time = static_cast< float >( pEffect->getDuration() ) / 1000;
       status.Id = static_cast< uint16_t >( pEffect->getId() );

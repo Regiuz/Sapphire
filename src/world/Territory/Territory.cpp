@@ -411,6 +411,7 @@ void Territory::pushActor( const Entity::GameObjectPtr& pActor )
 
 void Territory::removeActor( const Entity::GameObjectPtr& pActor )
 {
+  pActor->invalidatePendingImpacts();
   if( pActor->isChara() )
     for( const auto& [ id, player ] : m_playerMap )
       player->clearTargetMarks( id == pActor->getId() ? 0 : pActor->getId() );

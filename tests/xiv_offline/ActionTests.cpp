@@ -1,4 +1,6 @@
 #include "TestSuites.h"
+#include "SimulationClock.h"
+#include <Network/PacketWrappers/ActorCastPacket.h>
 
 #include <algorithm>
 #include <fstream>
@@ -126,6 +128,55 @@ namespace
     const bool facing = affected();
     player.setRot( 0.f );
     const bool turnedAway = affected();
+
+    // Aim at the player, then have them cross behind the caster before the bar ends.
+    // Even on a miss there is an animation to finish after the action slot clears.
+    Tests::SimulationClock::Scope clock( Common::Util::getTimeMs() );
+    enemy.setRot( 1.f );
+    auto cast = Action::make_Action( enemy.getAsChara(), gaze->id, 0 );
+    cast->setTargetId( player.getId() );
+    cast->setPos( front );
+    if( !cast->init( 0, &gaze->effects ) )
+      return false;
+    cast->setCastTime( 2000 );
+    enemy.setCurrentAction( cast );
+    cast->start();
+    Network::Packets::WorldPackets::Server::ActorCastPacket omen( *cast );
+    const auto behind = origin - Common::Vector3{ 0.f, 0.f, 2.f };
+    player.setPos( behind, false );
+    player.face( origin );
+    const auto holdsAim = [&] {
+      enemy.face( player.getPos() );
+      return enemy.getRot() == omen.data().Dir && enemy.getRot() == 0.f;
+    };
+    clock.advance( cast->getDisplayedCastTime() );
+    enemy.processActions();
+    if( !enemy.hasAction() || !holdsAim() || !cast->coversPosition( front ) || cast->coversPosition( behind ) )
+      return false;
+    clock.advance( 301 );
+    enemy.processActions();
+    const auto& hits = cast->getHitCharas();
+    if( enemy.hasAction() || cast->isInterrupted() || !holdsAim() ||
+        std::find( hits.begin(), hits.end(), player.getAsChara() ) != hits.end() )
+      return false;
+    clock.advance( 599 );
+    if( !holdsAim() )
+      return false;
+    clock.advance( 1 );
+    enemy.face( behind );
+    if( !enemy.isFacingTarget( player ) || enemy.isFacingLocked() )
+      return false;
+
+    // An interrupt has no result animation. It must release facing immediately.
+    enemy.setCurrentAction( cast );
+    cast->start();
+    cast->interrupt();
+    enemy.setCurrentAction( nullptr );
+    enemy.face( behind );
+    if( !enemy.isFacingTarget( player ) || enemy.isFacingLocked() )
+      return false;
+    Logger::info( "Directional cast heading through dodge, result animation and interrupt passed" );
+    player.setPos( front, false );
     player.setRot( oldFacing );
     enemy.setPos( oldPos, false );
     enemy.setRot( oldRot );
@@ -138,6 +189,8 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   static_assert( Action::integrityDelayMs( true, 870 ) == 590 && Action::integrityDelayMs( true, 967 ) == 839 );
   static_assert( Action::integrityDelayMs( true, 120 ) == 1068 && Action::integrityDelayMs( false, 120 ) == 300 );
   static_assert( Action::integrityDelayMs( true, 556 ) == 300 );
+  static_assert( Action::integrityDelayMs( true, 720 ) == 2124 && Action::integrityDelayMs( false, 720 ) == 300 );
+  static_assert( Action::integrityDelayMs( true, 722 ) == 808 && Action::integrityDelayMs( true, 510 ) == 737 );
   {
     auto& tasks = Common::Service< Manager::TaskMgr >::ref();
     const auto hp = player.getHp();
@@ -155,6 +208,19 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     target.setBoundEncounterId( 711 );
     auto now = queue();
     target.setBoundEncounterId( previousEncounter );
+    tasks.update( now + 590 );
+    if( player.getHp() != hp )
+      return false;
+    // Even if a wipe rebinds both actors to the original encounter before impact,
+    // a queued hit from the previous attempt must be discarded.
+    now = queue();
+    target.setBoundEncounterId( 711 );
+    target.setBoundEncounterId( previousEncounter );
+    tasks.update( now + 590 );
+    const auto playerEncounter = player.getBoundEncounterId();
+    now = queue();
+    player.setBoundEncounterId( 712 );
+    player.setBoundEncounterId( playerEncounter );
     tasks.update( now + 590 );
     if( player.getHp() != hp )
       return false;
@@ -432,6 +498,32 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     return false;
   player.setHp( hp );
   Logger::info( "Manaward physical bypass, absorption and overflow passed" );
+
+  changeJob( Common::ClassJob::Conjurer );
+  player.resetHp();
+  const auto skinCapacity = player.getMaxHp() / 10;
+  auto skin = [&] {
+    TestAction cast( player.getAsChara(), 129, 0 );
+    cast.setTargetId( player.getId() );
+    if( !cast.init() )
+      return false;
+    cast.buildActionResults();
+    auto start = Common::Util::getTimeMs();
+    wardTasks.update( start );
+    wardTasks.update( start + 301 );
+    return player.getModifier( Common::ParamModifier::DamageBarrier ) == skinCapacity;
+  };
+  if( !skin() || skinCapacity < 3 )
+    return false;
+  hit( 2, Common::ActionType::Slashing );
+  if( player.getHp() != player.getMaxHp() ||
+      player.getModifier( Common::ParamModifier::DamageBarrier ) != skinCapacity - 2 || !skin() )
+    return false;
+  hit( skinCapacity + 3, Common::ActionType::Magical );
+  if( player.hasStatusEffect( 151 ) || player.getHp() + 3 != player.getMaxHp() )
+    return false;
+  player.setHp( hp );
+  Logger::info( "Stoneskin physical absorption, reapplication and magic overflow passed" );
 
   changeJob( Common::ClassJob::Monk );
   if( !use( 53 ) || !player.hasStatusEffect( 108 ) || !use( 54, false ) ||

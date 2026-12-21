@@ -20,6 +20,8 @@
 
 
 #include "Network/PacketWrappers/PlayerSetupPacket.h"
+#include "Network/PacketWrappers/RetainerListPacket.h"
+#include "xiv_offline/OfflineMode.h"
 #include "Network/PacketWrappers/PingPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
 #include "Network/PacketWrappers/ChatPacket.h"
@@ -688,6 +690,12 @@ void Sapphire::Network::GameConnection::gearSetEquip( const Packets::FFXIVARR_PA
   invTransFinPacket->data().operationId = contextId;
   invTransFinPacket->data().operationType = ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
   server().queueForPlayer( player.getCharacterId(), invTransFinPacket );
+}
+
+void Sapphire::Network::GameConnection::getRetainerList( const Packets::FFXIVARR_PACKET_RAW&, Entity::Player& player )
+{
+  if( Sapphire::Common::isOfflineSession() )
+    server().queueForPlayer( player.getCharacterId(), makeEmptyRetainerList( player.getId() ) );
 }
 
 void Sapphire::Network::GameConnection::marketBoardRequestItemInfo( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )

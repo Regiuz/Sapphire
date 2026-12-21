@@ -359,7 +359,7 @@ namespace Sapphire::World::Encounter
       m_bossBnpcs.emplace( pBNpc->getId(), pBNpc );
     // An engaged wave with no surviving target chooses a new one. An ordinary
     // participant has no engagement request and stays idle.
-    if( initialTarget )
+    if( initialTarget && !pBNpc->hasFlag( Entity::PassiveObject ) )
       engageAdd( *pBNpc, *initialTarget, create );
     else if( create )
       m_pTeri->pushActor( pBNpc );
@@ -1210,7 +1210,8 @@ namespace Sapphire::World::Encounter
             m_staggerUntil.count( pEnemy->getLayoutId() ) ||
             pEnemy->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
             ( !m_definition.ambient && !m_definition.fate.id && getBNpc( pEnemy->getLayoutId() ) != pEnemy ) ||
-            pEnemy->getFateId() != m_definition.fate.id || pEnemy->hasFlag( Entity::Untargetable ) || pEnemy->getCurrentAction() )
+            pEnemy->getFateId() != m_definition.fate.id || pEnemy->hasFlag( Entity::Untargetable ) ||
+            pEnemy->getCurrentAction() || pEnemy->isFacingLocked() )
           continue;
 
         auto rules = m_definition.actions.find( pEnemy->getBNpcNameId() );

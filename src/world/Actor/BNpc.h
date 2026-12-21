@@ -45,6 +45,7 @@ namespace Sapphire::Entity
     Invisible = 0x080,
     NoRoam = 0x100,
     DeviceCharge = 0x200,
+    PassiveObject = 0x400, // Destructible scenery. Only explicit mechanics may act.
 
     Intermission = 0x77// for transition phases to ensure boss only moves/acts when scripted
   };
@@ -130,6 +131,8 @@ namespace Sapphire::Entity
     bool moveTo( const Entity::Chara& targetChara, float targetReachedDist = std::numeric_limits< float >::max() );
 
     void sendPositionUpdate( uint64_t tickCount );
+    bool isFacingLocked() const;
+    void finishDirectionalCast( uint32_t actionId );
 
     BNpcState getState() const;
     void setState( BNpcState state );
@@ -237,6 +240,7 @@ namespace Sapphire::Entity
     World::AI::DungeonHazard m_hazard{};
     uint32_t m_autoAttackId{ 7 };
     uint32_t m_autoAttackIntervalMs{ 2500 };
+    uint64_t m_facingLockedUntil{ 0 };
     uint32_t m_channelingTarget{ Common::INVALID_GAME_OBJECT_ID };
     float m_combatRange{ 3.f };
     uint64_t m_weaponMain;

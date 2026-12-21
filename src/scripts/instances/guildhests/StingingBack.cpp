@@ -13,6 +13,8 @@ public:
 
   void onInit( InstanceContent& instance ) override
   {
+    // df_guildhest_roulette: first DirectorVars after 0x321 for 0x80032716.
+    instance.setDirectorVar( 0, 1 );
     Entity::EventObjectPtr pEObj;
 
     pEObj = instance.addEObj( "unknown_0", 2000412, 1824621, 3671487, 4, { 41.519749f, 31.998119f, -243.976501f }, 0.991789f, 0.000048f, 0 ); 

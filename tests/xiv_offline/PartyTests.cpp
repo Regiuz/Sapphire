@@ -12,6 +12,7 @@
 #include "Script/ScriptMgr.h"
 #include "Navi/NaviProvider.h"
 #include "Action/ActionResult.h"
+#include "Task/ActionIntegrityTask.h"
 #include <Manager/DebugCommandMgr.h>
 
 #include <algorithm>
@@ -731,6 +732,17 @@ static bool testFieldProfiles( const Sapphire::Territory& zone )
       spawn( 134, 405, 118, 3929829, 5 )->getAutoAttackId() != 872 ||
       spawn( 138, 559, 776, 4125262, 48, true )->getAutoAttackId() != 7 )
     return false;
+  // An actor outside every client's range still receives server-side effects.
+  if( !caster->getMaxMp() || !caster->getInRangePlayerIds( true ).empty() )
+    return false;
+  caster->setMp( 0 );
+  auto restore = std::make_shared< Action::ActionResult >( caster, caster );
+  restore->restoreMP( 1 );
+  ActionIntegrityTask unseen( 1, caster, caster, { restore }, 0 );
+  unseen.execute();
+  if( caster->getMp() != 1 )
+    return false;
+
   AI::EnemySkills ballista;
   ballista.begin( 138, 2530, 2835, 4633157, 44 );
   if( ballista.ready( 100, 100, 20 ) || ballista.ready( 1600, 100, 41 ) )
@@ -864,6 +876,7 @@ static bool testEnemySkills( const Entity::BNpcPtr& pHostile, const Entity::Play
   if( !pHostile->hasStatusEffect( 199 ) || hit( pOwner, 8, 10 ) || !hit( pDefender, 9, 10 ) )
     return false;
   pHostile->removeSingleStatusEffectById( 199 );
+  pDefender->removeSingleStatusEffectById( 2 );
   pDefender->setHp( before );
   Logger::info( "Sylvan Sigh ranged casting, self-heal and Shock Spikes passed" );
 
@@ -2609,6 +2622,98 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   }
   pHostile->hateListClear();
   logout( *pOwner );
+
+  {
+    // Two healers can prepare different effects concurrently, but should never
+    // duplicate a cast while the first one is pending or already active.
+    pOwner->m_characterId = 128;
+    pOwner->setLevel( 52 );
+    refreshStats( *pOwner, ownerGear );
+    pOwner->resetHp();
+    pOwner->removeCondition( Common::PlayerCondition::InCombat );
+    OfflineRoster::Lineup supportParty{};
+    supportParty[ 0 ] = { 6, 1, true, "Party Conjurer" };
+    supportParty[ 1 ] = { 24, 1, true, "Party Mage" };
+    supportParty[ 2 ] = { 23, 1, true, "Party Bard" };
+    supportParty[ 3 ] = { 22, 1, true, "Party Dragoon" };
+    supportParty[ 4 ] = { 20, 1, true, "Party Monk" };
+    for( auto& slot : supportParty )
+      if( slot.job )
+        OfflineRoster::applyDefaults( slot );
+    persist( partyFolder + "128.party", OfflineRoster::write( supportParty ) );
+    Tests::SimulationClock::Scope buffClock( Common::Util::getTimeMs() );
+    if( !loginAndCall( *pOwner, 10000 ) )
+      return false;
+    auto& helpers = rosters.at( 128 ).companions;
+    update( *pOwner, 10500 );
+    uint32_t longest = 0;
+    for( size_t i = 0; i < 3; ++i )
+    {
+      auto cast = helpers[ i ].pActor ? helpers[ i ].pActor->getCurrentAction() : nullptr;
+      if( !cast || cast->getId() != ( i == 0 ? 123 : i == 1 ? 191 : 105 ) )
+      {
+        Logger::error( "Party buff selection failed for slot {}, action {}", i, cast ? cast->getId() : 0 );
+        return false;
+      }
+      longest = std::max< uint32_t >( longest, cast->getCastTime() );
+    }
+    // The first player action update can add one 100 ms server tick to a cast.
+    buffClock.advance( longest + 200 );
+    update( *pOwner, 17000 );
+    resolveHits();
+    auto song = helpers[ 2 ].pActor->getStatusEffectById( 133 );
+    if( !song )
+      return false;
+    song->setLastTick( Common::Util::getTimeMs() - 3000 );
+    helpers[ 2 ].pActor->updateStatusEffects();
+    update( *pOwner, 18000 );
+    for( const auto& ally : { pOwner, helpers[ 0 ].pActor, helpers[ 1 ].pActor, helpers[ 2 ].pActor,
+                              helpers[ 3 ].pActor, helpers[ 4 ].pActor } )
+    {
+      if( !ally || !ally->hasStatusEffect( 146 ) || !ally->hasStatusEffect( 151 ) ||
+          !ally->hasStatusEffect( ally == helpers[ 2 ].pActor ? 133 : 134 ) || ally->hasAction() )
+      {
+        Logger::error( "Party buff snapshot failed for {}, Protect {}, Stoneskin {}, Swiftsong {}, casting {}",
+                       ally ? ally->getName() : "missing", ally && ally->hasStatusEffect( 146 ),
+                       ally && ally->hasStatusEffect( 151 ), ally && ally->hasStatusEffect( 134 ), ally && ally->hasAction() );
+        return false;
+      }
+    }
+    pOwner->removeSingleStatusEffectById( 146 );
+    update( *pOwner, 19000 );
+    auto refreshCast = helpers[ 0 ].pActor->getCurrentAction();
+    if( !refreshCast || refreshCast->getId() != 123 || helpers[ 1 ].pActor->hasAction() )
+    {
+      Logger::error( "Party Protect refresh missing or duplicated" );
+      return false;
+    }
+    pHostile->setBoundEncounterId( pOwner->getBoundEncounterId() );
+    pHostile->setPos( pOwner->getPos(), false );
+    pHostile->resetHp();
+    pOwner->setHp( pOwner->getMaxHp() / 2 );
+    displace( *helpers[ 4 ].pActor, pOwner->getPos() );
+    pOwner->setTargetId( pHostile->getId() );
+    pHostile->aggro( pOwner );
+    update( *pOwner, 19500 );
+    resolveHits();
+    if( !refreshCast->isInterrupted() || !pOwner->hasStatusEffect( 786 ) || !pOwner->hasStatusEffect( 102 ) ||
+        pOwner->getModifier( Common::ParamModifier::HealingMagicRecoveryPercent ) < 1.19f ||
+        pOwner->getModifier( Common::ParamModifier::CriticalHit ) < 15.f )
+    {
+      Logger::error( "Party pull interrupt {}, Litany {}, Mantra {}", refreshCast->isInterrupted(),
+                     pOwner->hasStatusEffect( 786 ), pOwner->hasStatusEffect( 102 ) );
+      return false;
+    }
+    pHostile->hateListClear();
+    pOwner->removeSingleStatusEffectById( 786 );
+    pOwner->removeSingleStatusEffectById( 102 );
+    pOwner->removeCondition( Common::PlayerCondition::InCombat );
+    pOwner->removeSingleStatusEffectById( 151 );
+    pOwner->removeSingleStatusEffectById( 134 );
+    logout( *pOwner );
+    Logger::info( "Companion party buff casts, coverage, refresh and pull interruption passed" );
+  }
+
   pOwner->m_characterId = 125;
   pOwner->setLevel( 28 );
   pHostile->clearInRangeSet();

@@ -9,6 +9,7 @@
 #include <Database/DatabaseDef.h>
 #include <Inventory/Item.h>
 #include <Actor/BNpc.h>
+#include <Actor/CombatDamage.h>
 #include <AI/Controller/Controller.h>
 #include <Logging/Logger.h>
 #include <Service.h>
@@ -534,6 +535,13 @@ namespace Sapphire::World::Tests
     auto first = instance.getActiveBNpcByLayoutId( 3725423 );
     auto second = instance.getActiveBNpcByLayoutId( 3725425 );
     if( !pair || !mate || !nearby || !pack || !first || !second )
+      return false;
+    static_assert( questBattleBaseExp( 234, 142, 298 ) == 83 && questBattleBaseExp( 235, 1930, 1709 ) == 110 );
+    static_assert( questBattleBaseExp( 289, 115, 1659 ) == 8 && questBattleBaseExp( 291, 1919, 1683 ) == 118 );
+    static_assert( questBattleBaseExp( 319, 56, 1679 ) == 156 && questBattleBaseExp( 320, 1927, 1701 ) == 300 );
+    static_assert( !questBattleBaseExp( 148, 142, 298 ) && !questBattleBaseExp( 234, 56, 1679 ) );
+    if( withMonsterBonus( questBattleBaseExp( 285, 1950, 2047 ), 120 ) != 198 ||
+        withMonsterBonus( questBattleBaseExp( 285, 1949, 2046 ), 120 ) != 209 )
       return false;
     if( monsterBaseExp( *pair ) != 308 )
       return false;
@@ -1136,6 +1144,8 @@ namespace Sapphire::World::Tests
       auto gate = instance.getEObjByName( key );
       return gate && gate->isCollisionEnabled() == locked && ( gate->getPermissionInvisibility() == 0 ) == locked;
     };
+    if( name == "stingingBack" && ( instance.getSequence() != 1 || instance.getDirectorVar( 0 ) != 1 ) )
+      return false;
     auto counterAndFlags = [ & ]( uint8_t count, uint8_t objectives ) {
       return instance.getDirectorVar( 0 ) == count && instance.getDirectorVar( 1 ) == objectives;
     };
@@ -1696,15 +1706,18 @@ namespace Sapphire::World::Tests
           if( pPlayer->hasStatusEffect( 67 ) )
             return failed( __LINE__ );
           auto pod = instance.getActiveBNpcByLayoutId( 3679648 );
-          if( !pod || !pod->isAlive() || !pod->hasFlag( Entity::Immobile ) )
+          if( !pod || !pod->isAlive() || !pod->hasFlag( Entity::Immobile ) ||
+              !pod->hasFlag( Entity::TurningDisabled ) || pod->getAgentId() != -1 )
             return failed( __LINE__ );
           pPlayer->setPos( pod->getPos(), false );
           pod->addInRangeActor( pPlayer );
+          const auto facing = pod->getRot();
+          pod->onActionHostile( pPlayer, 1 );
           pod->update( now += 100 );
           // Moving away after triggering the fuse still consumes the pod.
           pPlayer->setPos( pod->getPos() + Common::Vector3{ 10.f, 0.f, 0.f }, false );
           pod->update( now += 2400 );
-          if( !pod->isAlive() )
+          if( !pod->isAlive() || pod->getRot() != facing || pod->getTargetId() != Common::INVALID_GAME_OBJECT_ID )
             return failed( __LINE__ );
           pod->update( now += 100 );
           if( pod->isAlive() )
@@ -1735,6 +1748,18 @@ namespace Sapphire::World::Tests
           tick();
           if( !gateMatches( "sgvf_w_lvd_b0118", true ) || !pFight->getBNpc( 3877515 ) ||
               !instance.getActiveBNpcByLayoutId( 3853665 ) || !pFight->getBNpc( 3656506 ) )
+            return failed( __LINE__ );
+          // Graffias uses a different pod template from the corridor hazards.
+          auto perimeter = instance.getActiveBNpcByLayoutId( 3853665 );
+          const auto posBefore = perimeter->getPos();
+          const auto rotBefore = perimeter->getRot();
+          const auto hpBefore = perimeter->getHp();
+          perimeter->aggro( pPlayer );
+          Entity::applyCombatDamage( *perimeter, pPlayer, 1, 1, false );
+          perimeter->update( now + 4000 );
+          if( perimeter->getHp() + 1 != hpBefore || perimeter->getAgentId() != -1 ||
+              perimeter->getTargetId() != Common::INVALID_GAME_OBJECT_ID || perimeter->getCurrentAction() ||
+              perimeter->getRot() != rotBefore || Common::Util::distance( perimeter->getPos(), posBefore ) > 0.f )
             return failed( __LINE__ );
           pFight->setStatus( EncounterStatus::FAIL );
           tick();

@@ -193,6 +193,8 @@ The packet wrapper selects the smallest supported capacity of 2, 4 or 8.
 
 ### Quest battle objectives
 
+Use the `PassiveObject` flag for destructible scenery such as the two boulders in [The Lominsan Way](../data/encounterTimelines/questbattles/TheLominsanWay.json). Leave the object's name out of the wave's `engage` mapping. The object takes damage and retains kill credit without acquiring a target, moving, turning or attacking. Scripted effects such as a pod's proximity fuse can still run. Use `Immobile` alone for stationary enemies that should turn and fight.
+
 The `QuestBattleObjectives` mechanic provides four operations.
 
 - `wave` emits a spawn event, then assigns each actor in `engage` a list of opponents in priority order. The reserved target `player` refers to the duty participant.

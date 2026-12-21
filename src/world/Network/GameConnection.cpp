@@ -145,6 +145,7 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
 
   setZoneHandler( GearSetEquip, "GearSetEquip", &GameConnection::gearSetEquip );
 
+  setZoneHandler( GetRetainerList, "GetRetainerList", &GameConnection::getRetainerList );
   setZoneHandler( MarketBoardRequestItemListingInfo, "MarketBoardRequestItemListingInfo", &GameConnection::marketBoardRequestItemInfo );
   setZoneHandler( MarketBoardRequestItemListings, "MarketBoardRequestItemListings", &GameConnection::marketBoardRequestItemListings );
 

@@ -23,7 +23,9 @@ private:
   uint32_t m_resultId;
   Entity::CharaPtr m_source;
   uint32_t m_territoryId;
-  uint32_t m_encounterId;
+  uint32_t m_sourceGeneration;
+  uint32_t m_targetGeneration;
+  uint32_t m_targetDeaths;
   Entity::CharaPtr m_pTarget;
   Action::ActionResultList m_results;
 };

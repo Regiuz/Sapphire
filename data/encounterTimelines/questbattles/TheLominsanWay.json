@@ -29,8 +29,7 @@
       "layoutId": 4295472,
       "hp": 0,
       "flags": [
-        "NoRoam",
-        "NoDeaggro"
+        "PassiveObject"
       ],
       "completionRole": "supporting",
       "phases": [],
@@ -67,8 +66,7 @@
       "layoutId": 4295470,
       "hp": 0,
       "flags": [
-        "NoRoam",
-        "NoDeaggro"
+        "PassiveObject"
       ],
       "completionRole": "supporting",
       "phases": [],
@@ -95,11 +93,7 @@
               "function": "wave",
               "args": {
                 "event": "Wave1",
-                "engage": {
-                  "SmallBoulder1": [
-                    "player"
-                  ]
-                }
+                "engage": {}
               }
             }
           }
@@ -155,11 +149,7 @@
                   "function": "wave",
                   "args": {
                     "event": "Wave3",
-                    "engage": {
-                      "LargeBoulder3": [
-                        "player"
-                      ]
-                    }
+                    "engage": {}
                   }
                 }
               }

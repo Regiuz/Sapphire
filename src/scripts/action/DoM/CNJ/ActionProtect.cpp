@@ -18,7 +18,8 @@ public:
   }
 
   static constexpr auto Duration = 1800;
-  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory );
+  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory ) |
+                                    static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath );
 
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
@@ -47,12 +48,14 @@ public:
       }
 
       targets.push_back( pTarget );
-      pActionBuilder->applyStatusEffect( pTarget, ProtectCnjStatus, ( Duration * 1000 ), 0,
-        {
-          StatusModifier{ Common::ParamModifier::DefensePercent, 15 },
-          StatusModifier{ Common::ParamModifier::MagicDefensePercent, 15 }
-        },
-        Flags, false, true );
+      static const std::vector< StatusModifier > modifiers{
+        { Common::ParamModifier::DefensePercent, 15 },
+        { Common::ParamModifier::MagicDefensePercent, 15 }
+      };
+      if( auto existing = pTarget->getStatusEffectById( ProtectCnjStatus ) )
+        pActionBuilder->replaceStatusEffect( existing, pTarget, ProtectCnjStatus, Duration * 1000, 0, modifiers, Flags );
+      else
+        pActionBuilder->applyStatusEffect( pTarget, ProtectCnjStatus, Duration * 1000, 0, modifiers, Flags, false, true );
     }
   }
 };

@@ -5,6 +5,7 @@
 #include <Exd/ExdData.h>
 #include <Inventory/Crystal.h>
 #include <Inventory/Item.h>
+#include <Inventory/UniqueItem.h>
 #include <Quest/HuntingLog.h>
 #include <Network/PacketWrappers/EventLogMessagePacket.h>
 #include <Service.h>
@@ -57,22 +58,8 @@ ShopMgr::ExchangeResult ShopMgr::exchangeSeals( Entity::Player& player, uint32_t
     return ExchangeResult::InsufficientSeals;
   if( itemId >= 6017 && itemId <= 6019 && player.hasMount( 1 ) )
     return ExchangeResult::AlreadyOwned;
-  if( item->data().OnlyOne )
-  {
-    if( quantity != 1 || !player.getSlotsOfItemsInInventory( itemId ).empty() )
-      return ExchangeResult::AlreadyOwned;
-    const auto armory = ItemMgr::getCharaEquipSlotCategoryToArmoryId( item->data().Slot );
-    if( armory )
-    {
-      for( uint16_t slot = 0; slot < 25; ++slot )
-      {
-        auto stored = player.getItemAt( armory, slot );
-        auto worn = slot <= Common::GearSetSlot::SoulCrystal ? player.getItemAt( Common::GearSet0, slot ) : nullptr;
-        if( ( stored && stored->getId() == itemId ) || ( worn && worn->getId() == itemId ) )
-          return ExchangeResult::AlreadyOwned;
-      }
-    }
-  }
+  if( Inventory::uniqueItemConflict( player, itemId, item->data(), quantity ) )
+    return ExchangeResult::AlreadyOwned;
 
   if( !player.canReceiveItems( { { itemId, quantity } } ) || !player.addItem( itemId, quantity ) )
     return ExchangeResult::InventoryFull;
@@ -179,7 +166,8 @@ bool ShopMgr::purchaseGilShopItem( Entity::Player& player, uint32_t shopId, uint
     return false;
 
   auto pItem = exdData.getRow< Excel::Item >( itemId );
-  if( !pItem || !pItem->data().Price || quantity > pItem->data().StackMax )
+  if( !pItem || !pItem->data().Price || quantity > pItem->data().StackMax ||
+      Inventory::uniqueItemConflict( player, itemId, pItem->data(), quantity ) )
     return false;
 
   const uint64_t price = static_cast< uint64_t >( pItem->data().Price ) * quantity;
@@ -257,7 +245,9 @@ bool ShopMgr::buyBackItem( Entity::Player& player, uint32_t index, uint32_t quan
   auto& sale = sales[ index ];
   const auto id = sale.item->getId();
   const uint64_t total = static_cast< uint64_t >( sale.unitPrice ) * quantity;
-  if( quantity > sale.quantity || unitPrice != sale.unitPrice || total > player.getCurrency( Common::CurrencyType::Gil ) ||
+  auto item = Common::Service< Data::ExdData >::ref().getRow< Excel::Item >( id );
+  if( !item || Inventory::uniqueItemConflict( player, id, item->data(), quantity ) ||
+      quantity > sale.quantity || unitPrice != sale.unitPrice || total > player.getCurrency( Common::CurrencyType::Gil ) ||
       !player.canReceiveItems( { { id, quantity } } ) )
     return false;
 

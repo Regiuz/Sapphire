@@ -378,6 +378,8 @@ uint32_t GameObject::getTerritoryId() const
 
 void GameObject::setTerritoryId( uint32_t territoryId )
 {
+  if( m_territoryId != territoryId )
+    invalidatePendingImpacts();
   m_territoryId = territoryId;
 }
 
@@ -398,6 +400,8 @@ uint32_t GameObject::getBoundEncounterId() const
 
 void GameObject::setBoundEncounterId( uint32_t id )
 {
+  if( m_boundEncounterId != id )
+    invalidatePendingImpacts();
   m_boundEncounterId = id;
 }
 

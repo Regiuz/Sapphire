@@ -900,6 +900,7 @@ namespace Sapphire::Common
     Perception = 74,
 
     // Unique modifiers
+    DamageBarrier = 997,
     MagicBarrier = 998,
     MissingHpRegen = 999,
     TickHeal = 1000,

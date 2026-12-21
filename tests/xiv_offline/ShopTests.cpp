@@ -19,6 +19,7 @@
 #include <Network/PacketWrappers/EventPlayPacket.h>
 #include <Network/PacketWrappers/ItemChangePackets.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
+#include <Network/PacketWrappers/RetainerListPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <Territory/Territory.h>
@@ -212,6 +213,22 @@ namespace Sapphire::World::Tests
     if( !sales.empty() || pPlayer->getCurrency( gil ) || pPlayer->getEventCount() || pPlayer->getConditions() != beforeShop )
       return false;
     Logger::info( "Cross-merchant buyback order on reopen and partial repurchase passed" );
+
+    auto empty = makeEmptyRetainerList( pPlayer->getId() );
+    for( const auto byte : empty->data().roster )
+      if( byte )
+        return false;
+
+    // A replacement acquired after the sale blocks a second unique item.
+    auto issuance = pPlayer->addItem( 6017 );
+    if( !issuance )
+      return false;
+    pPlayer->addSoldItem( { issuance, 1, 1, shop } );
+    pPlayer->addCurrency( gil, 1 );
+    if( shops.buyBackItem( *pPlayer, 0, 1, 1 ) || pPlayer->getCurrency( gil ) != 1 || sales.size() != 1 )
+      return false;
+    if( !pPlayer->removeItem( 6017 ) || !shops.buyBackItem( *pPlayer, 0, 1, 1 ) || !sales.empty() )
+      return false;
 
     for( uint8_t i = 1; i <= 11; ++i )
       pPlayer->addSoldItem( { restored, i, 24, shop } );
