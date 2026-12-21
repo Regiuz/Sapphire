@@ -28,6 +28,38 @@ class EnemySkillTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mapper.dungeon_behaviors(catalogue, groups, enabled, ambient, actions)
 
+    def test_field_coverage(self):
+        _, _, groups, _ = mapper.inventory()
+        catalogue = mapper.read(mapper.DATA / "enemySkills.json")
+        actions = {int(i): a["name"] for path in (mapper.DATA / "actions").glob("*.json")
+                   for i, a in mapper.read(path).items()}
+        enabled, _ = mapper.validate(catalogue, groups, mapper.ambient(), actions)
+        self.assertIn(718, enabled[138, 420, 348])
+        self.assertEqual(enabled[138, 420, 349], {720, 474})
+        self.assertEqual(enabled[152, 65, 763], {968, 313, 120})
+        self.assertEqual(enabled[138, 2530, 2835], {2138})
+        self.assertIn((134, 405, 118), enabled)
+        self.assertFalse(enabled[134, 405, 118])
+        fields = {k: v for k, v in groups.items() if k[0] not in mapper.DUTIES}
+        self.assertEqual(sum(len(v) for k, v in fields.items() if mapper.field_exclusion(k)), 105)
+        covered = {(r["territory"], lid) for r in catalogue["profiles"]
+                   for lid, level in fields.get((r["territory"], r["nameId"], r["baseId"]), [])
+                   if r["minLevel"] <= level <= r["maxLevel"] and r.get("layoutId", lid) == lid}
+        gaps = [(k, lid) for k, entries in fields.items() if not mapper.field_exclusion(k)
+                for lid, _ in entries if (k[0], lid) not in covered]
+        self.assertEqual(gaps, [])
+
+    def test_field_auto_only_requires_a_real_attack(self):
+        profile = {"territory": 134, "nameId": 405, "baseId": 118, "minLevel": 5,
+                   "maxLevel": 7, "combatRange": 3, "autoAttackId": 872, "skills": []}
+        table = {"profiles": [profile]}
+        groups = {(134, 405, 118): [(42, 5)]}
+        mapper.validate(table, groups, {}, {872: "attack"})
+        for attack in (0, 718, None):
+            profile["autoAttackId"] = attack
+            with self.assertRaises(ValueError):
+                mapper.validate(table, groups, {}, {718: "Shield Bash"})
+
     def test_packet_lifetimes_and_timestamps(self):
         def packet(op, unix, fields, size=64, direction="S"):
             buf = bytearray(size)

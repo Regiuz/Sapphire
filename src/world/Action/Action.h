@@ -236,6 +236,7 @@ namespace Sapphire::World::Action
     bool m_canTargetHostile{};
     bool m_canTargetDead{};
     bool m_enableGenericHandler{};
+    bool m_enemySkill{};
 
     Common::ActionInterruptType m_interruptType;
     int m_interruptTickCount{ -1 };

@@ -147,7 +147,9 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
 
   m_lutEntry = {};
   // A roaming enemy and a scripted encounter can use different versions of the same skill.
-  if( enemySkill && m_pSource->isBattleNpc() )
+  // Catalogue actions can share IDs with player jobs. Their effects replace the job script.
+  m_enemySkill = enemySkill && m_pSource->isBattleNpc();
+  if( m_enemySkill )
     m_lutEntry = *enemySkill;
   else if( ActionLut::validEntryExists( static_cast< uint16_t >( getId() ) ) )
     m_lutEntry = ActionLut::getEntry( static_cast< uint16_t >( getId() ) );
@@ -409,7 +411,7 @@ void Action::Action::onStart()
   auto player = m_pSource->getAsPlayer();
 
   // check the lut too and see if we have something usable, otherwise cancel the cast
-  if( !scriptMgr.onStart( *this ) && !m_lutEntry.isValid() )
+  if( !m_enemySkill && !scriptMgr.onStart( *this ) && !m_lutEntry.isValid() )
   {
     // script not implemented and insufficient lut data (no potencies)
     interrupt();
@@ -464,7 +466,8 @@ void Action::Action::interrupt()
 void Action::Action::onInterrupt()
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-  scriptMgr.onInterrupt( *this );
+  if( !m_enemySkill )
+    scriptMgr.onInterrupt( *this );
 }
 
 void Action::Action::execute()
@@ -658,7 +661,7 @@ void Action::Action::buildActionResults()
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   const bool hasLutEntry = m_lutEntry.isValid();
-  auto hasScript = scriptMgr.onExecute( *this );
+  const bool hasScript = !m_enemySkill && scriptMgr.onExecute( *this );
 
   if( !hasScript && !hasLutEntry )
   {
@@ -675,7 +678,8 @@ void Action::Action::buildActionResults()
   if( !m_enableGenericHandler || !hasLutEntry || m_hitActors.empty() )
   {
     handleStatusEffects();
-    scriptMgr.onAfterBuildEffect( *this );
+    if( !m_enemySkill )
+      scriptMgr.onAfterBuildEffect( *this );
     // send any effect packet added by script or an empty one just to play animation for other players
     m_actionResultBuilder->sendActionResults( m_hitActors );
     return;
@@ -782,7 +786,8 @@ void Action::Action::buildActionResults()
 
   handleStatusEffects();
 
-  scriptMgr.onAfterBuildEffect( *this );
+  if( !m_enemySkill )
+    scriptMgr.onAfterBuildEffect( *this );
 
   m_actionResultBuilder->sendActionResults( m_hitActors );
   if( m_lutEntry.drawIn )
@@ -920,7 +925,7 @@ bool Action::Action::checkCast() const
       return false;
   }
 
-  return Common::Service< Scripting::ScriptMgr >::ref().canCast( *this );
+  return m_enemySkill || Common::Service< Scripting::ScriptMgr >::ref().canCast( *this );
 }
 
 bool Action::Action::preCheck()

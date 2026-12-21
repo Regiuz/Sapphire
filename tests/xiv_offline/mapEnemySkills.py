@@ -100,6 +100,21 @@ def dungeon_behaviors(catalogue, groups, enabled, existing, actions):
     return result
 
 
+# BNpcBase.Battalion == 0 in the installed ARR sheets. Scope these to field
+# layouts so new bases stay visible in the queue until someone reviews them.
+FRIENDLY_BASES = {*range(580, 587), *range(783, 799), 1342, *range(1773, 1779)}
+
+
+def field_exclusion(key):
+    territory, name, base = key
+    if territory not in DUTIES:
+        if name == 541:
+            return "striking dummy"
+        if base in FRIENDLY_BASES:
+            return "friendly"
+    return None
+
+
 def validate(catalogue, groups, existing, actions):
     enabled = defaultdict(set)
     covered = set()
@@ -121,7 +136,16 @@ def validate(catalogue, groups, existing, actions):
             if identity in covered:
                 raise ValueError(f"Conflicting profiles for {identity}")
             covered.add(identity)
-        if not profile["skills"]:
+        if field_exclusion(key):
+            raise ValueError(f"Non-combat field profile {key}")
+        attack = profile.get("autoAttackId")
+        if {"autoAttackId", "combatRange", "stationary"} & profile.keys():
+            reach = profile.get("combatRange")
+            if (type(attack) is not int or (attack and actions.get(attack, "").casefold() != "attack")
+                    or type(reach) is not int or not 1 <= reach <= 50
+                    or type(profile.get("stationary", False)) is not bool):
+                raise ValueError(f"Invalid combat profile for {key}")
+        if not profile["skills"] and not attack:
             raise ValueError(f"Empty skill set for {key}")
         used = set()
         for skill in profile["skills"]:
@@ -271,9 +295,16 @@ def main():
     special = dungeon_behaviors(catalogue, groups, enabled, existing, actions)
     for mode in ("auto-attack", "hazard"):
         total = sum(len(groups[k]) for k, (kind, _) in special.items() if kind == mode)
-        print(f"{total} {mode} placements", file=sys.stderr)
+        print(f"{total} dungeon {mode} placements", file=sys.stderr)
     print(f"{len(enabled)} profiles, {sum(map(len, enabled.values()))} assignments, "
           f"{count} default placements, {len(groups)} groups scanned", file=sys.stderr)
+    fields = {k: len(v) for k, v in groups.items() if k[0] not in DUTIES}
+    counts = defaultdict(int)
+    for k, size in fields.items():
+        state = field_exclusion(k) or ("scheduled" if enabled.get(k) else
+                                       "auto-attack" if k in enabled else "unresearched")
+        counts[state] += size
+    print("Field placements: " + ", ".join(f"{n} {s}" for s, n in sorted(counts.items())), file=sys.stderr)
     if args.check:
         return
 
@@ -322,22 +353,30 @@ def main():
     def report(out):
         writer = csv.writer(out)
         writer.writerow(["territory", "name", "base", "enemy", "placements", "action", "skill", "evidence", "state"])
+        attacks = {(r["territory"], r["nameId"], r["baseId"]): r["autoAttackId"]
+                   for r in catalogue["profiles"] if r.get("autoAttackId")}
         for key in sorted(groups):
             assigned = existing[key[:2]] | enabled[key]
             mode, special_id = special.get(key, ("scheduled", 0))
             if special_id:
                 assigned.add(special_id)
+            if key in attacks:
+                assigned.add(attacks[key])
             ids = {aid for k, aid in leads if k == key and actions.get(aid, "").casefold() != "attack"} | assigned
             for aid in sorted(ids) or [0]:
-                state = (mode if aid in assigned else "unresearched" if not aid else
+                state = (field_exclusion(key) or ("auto-attack" if aid == attacks.get(key) else
+                         mode if aid in assigned else "unresearched" if not aid else
                          "unknown ID" if aid not in actions and aid not in sheet_names else
-                         "missing LUT" if aid not in actions else "review")
+                         "missing LUT" if aid not in actions else "review"))
                 writer.writerow([*key, names.get(key[1], ""), len(groups[key]), aid or "", actions.get(aid, sheet_names.get(aid, "")),
                                  " | ".join(sorted(leads.get((key, aid), ()))), state])
     if args.output:
         with args.output.open("x", encoding="utf-8", newline="") as out:
             report(out)
     else:
+        # Windows pipes default to the system code page. Match --output for all sheet names.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", newline="")
         report(sys.stdout)
 
 

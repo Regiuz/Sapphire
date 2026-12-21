@@ -30,6 +30,8 @@ namespace Sapphire::World::AI
     {
       uint32_t low, high;
       std::vector< EnemySkill > skills;
+      uint32_t autoAttackId{}, combatRange{};
+      bool stationary{};
     };
     using Catalogue = std::map< Key, std::vector< Profile > >;
     Catalogue catalogue;
@@ -42,12 +44,35 @@ namespace Sapphire::World::AI
       return j.get< uint32_t >();
     }
 
+    bool ordinarySpawn( Entity::BNpc& actor )
+    {
+      const auto info = actor.getInstanceObjectInfo();
+      return actor.getLayoutId() && info && info->Nonpop != 1 && !info->FateLayoutLabelId &&
+             !actor.getFateId() && !actor.getDirectorId() && !actor.getTriggerOwnerId() &&
+             !actor.getBoundEncounterId() && actor.getEnemyType() && actor.getBNpcType() == Common::BNpcType::Enemy;
+    }
+
+    const Profile* findProfile( uint32_t territory, uint32_t name, uint32_t base, uint32_t layout, uint8_t level )
+    {
+      for( auto id : { layout, 0u } )
+      {
+        auto it = catalogue.find( { territory, name, base, id } );
+        if( it == catalogue.end() )
+          continue;
+        for( const auto& profile : it->second )
+          if( level >= profile.low && level <= profile.high )
+            return &profile;
+      }
+      return nullptr;
+    }
+
     Action::ActionEntry effects( const nlohmann::json& data )
     {
       Action::ActionEntry e{};
       e.aggroModifier = 1.f;
       e.targetFilter = Common::TargetFilter::All;
       e.potency = static_cast< uint16_t >( number( data.at( "potency" ), 0, 1000 ) );
+      e.curePotency = static_cast< uint16_t >( number( data.value( "curePotency", 0 ), 0, 1000 ) );
       e.drawIn = data.value( "drawIn", false );
       e.drain = data.value( "drain", false );
       e.selfDestruct = data.value( "selfDestruct", false );
@@ -176,12 +201,27 @@ namespace Sapphire::World::AI
         s.once = rule.value( "once", false );
         s.self = action.SelectMyself && !action.SelectEnemy && !action.SelectGround;
         if( ( !s.self && !action.SelectEnemy && !action.SelectGround ) ||
+            ( s.effects.curePotency && ( !s.self || s.effects.potency ) ) ||
             ( s.effects.drawIn && ( !action.SelectEnemy || action.EffectType != static_cast< uint8_t >( Common::CastType::SingleTarget ) ) ) ||
             ( s.effects.selfDestruct && ( !s.once || !s.castMs ) ) )
           throw std::invalid_argument( "Invalid enemy targeting or suicide rule " + rule.dump() );
         profile.skills.push_back( std::move( s ) );
       }
-      if( profile.skills.empty() )
+      if( row.contains( "autoAttackId" ) || row.contains( "combatRange" ) || row.contains( "stationary" ) )
+      {
+        profile.autoAttackId = number( row.at( "autoAttackId" ), 0, UINT16_MAX );
+        profile.combatRange = number( row.at( "combatRange" ), 1, 50 );
+        profile.stationary = row.value( "stationary", false );
+        if( profile.autoAttackId )
+        {
+          const auto attack = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( profile.autoAttackId );
+          if( !attack || !attack->data().SelectEnemy || attack->data().CastTime ||
+              attack->data().SelectRange < static_cast< int >( profile.combatRange ) ||
+              !Action::ActionLut::validEntryExists( static_cast< uint16_t >( profile.autoAttackId ) ) )
+            throw std::invalid_argument( "Invalid enemy auto-attack " + row.dump() );
+        }
+      }
+      if( profile.skills.empty() && !profile.autoAttackId )
         throw std::invalid_argument( "Empty enemy skill profile" );
       profiles.push_back( std::move( profile ) );
     }
@@ -219,18 +259,22 @@ namespace Sapphire::World::AI
   void EnemySkills::begin( uint32_t territory, uint32_t name, uint32_t base, uint32_t layout, uint8_t level )
   {
     disengage();
-    for( auto id : { layout, 0u } )
-    {
-      auto it = catalogue.find( { territory, name, base, id } );
-      if( it == catalogue.end() )
-        continue;
-      for( const auto& profile : it->second )
-        if( level >= profile.low && level <= profile.high )
-        {
-          m_rules = &profile.skills;
-          return;
-        }
-    }
+    if( auto profile = findProfile( territory, name, base, layout, level ); profile && !profile->skills.empty() )
+      m_rules = &profile->skills;
+  }
+
+  void EnemySkills::configureSpawn( Entity::BNpc& actor )
+  {
+    if( !ordinarySpawn( actor ) )
+      return;
+    auto profile = findProfile( actor.getTerritoryTypeId(), actor.getBNpcNameId(), actor.getBNpcBaseId(),
+                                actor.getLayoutId(), actor.getLevel() );
+    if( !profile || !profile->combatRange )
+      return;
+    // A zero attack ID suppresses melee swings without disabling scheduled casts.
+    actor.setCombatProfile( profile->autoAttackId, static_cast< float >( profile->combatRange ) );
+    if( profile->stationary )
+      actor.setFlag( Entity::Immobile | Entity::NoRoam );
   }
 
   const EnemySkill* EnemySkills::ready( uint64_t now, float hp, float distance )
@@ -277,10 +321,7 @@ namespace Sapphire::World::AI
       m_lastBlock = reason;
       return false;
     };
-    const auto info = actor.getInstanceObjectInfo();
-    if( !actor.getLayoutId() || !info || info->Nonpop == 1 || info->FateLayoutLabelId || actor.getFateId() || actor.getDirectorId() ||
-        actor.getTriggerOwnerId() || actor.getBoundEncounterId() || !actor.getEnemyType() ||
-        actor.getBNpcType() != Common::BNpcType::Enemy )
+    if( !ordinarySpawn( actor ) )
       return blocked( "special spawn" );
     if( !actor.isAlive() || !actor.isHostile( target ) || !actor.canResolveAction( target ) ||
         target.getBoundEncounterId() != actor.getBoundEncounterId() ||

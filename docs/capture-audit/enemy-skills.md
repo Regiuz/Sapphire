@@ -1,10 +1,10 @@
 # Ordinary enemy skills
 
-The [catalogue](../../data/enemySkills.json) contains **501 profiles for 427 different enemy names**, with 706 assignments of 150 distinct actions. The [spawn inventory](enemy-skill-review.csv) covers 17 ARR fields and 14 normal dungeons. The table counts matching default layouts. It excludes summoned adds and dormant groups. Actual casts depend on range, combat duration and encounter ownership.
+The [catalogue](../../data/enemySkills.json) contains **582 profiles for 505 different enemy names**, with 887 scheduled assignments of 178 distinct actions. The [spawn inventory](enemy-skill-review.csv) covers 17 ARR fields and 14 normal dungeons. The table counts matching default layouts. It excludes summoned adds and dormant groups. Actual casts depend on range, combat duration and encounter ownership.
 
 | Area | Default placements | Ambient skills | Catalogue matches | Auto-attack only | Hazards |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 17 ARR fields | 5,868 | 0 | 5,284 | 0 | 0 |
+| 17 ARR fields | 5,868 | 0 | 5,641 | 122 | 0 |
 | Sastasha | 59 | 42 | 12 | 5 | 0 |
 | Tam-Tara | 43 | 31 | 12 | 0 | 0 |
 | Copperbell Mines | 42 | 4 | 38 | 0 | 0 |
@@ -21,7 +21,19 @@ The [catalogue](../../data/enemySkills.json) contains **501 profiles for 427 dif
 | Amdapor Keep | 51 | 0 | 51 | 0 | 0 |
 | **Dungeons** | **711** | **91** | **557** | **14** | **49** |
 
-The 584 remaining field placements include guards and training dummies. The dungeon audit covers all 711 surveyed layouts. The nine unsealed packs that opt in with `useEnemySkills` own 50 of the catalogue matches. Their encounter definitions still control spawning and completion. Named timeline rules take priority, so four Dragon Aevis in Stone Vigil's Strongroom keep their encounter attack and the other 46 actors can use the catalogue.
+The field totals include 80 friendly actors (BNpcBase battalion zero) and 25 striking dummies (name 541) excluded from the three behavior columns. The dungeon audit covers all 711 surveyed layouts. The nine unsealed packs that opt in with `useEnemySkills` own 50 of the catalogue matches. Their encounter definitions still control spawning and completion. Named timeline rules take priority, so four Dragon Aevis in Stone Vigil's Strongroom keep their encounter attack and the other 46 actors can use the catalogue.
+
+### Overworld weapons and spellcasters
+
+The last 81 field groups cover 479 placements. The [mapping tool](../../tests/xiv_offline/mapEnemySkills.py) reports 357 additional placements with scheduled skills and 122 with only a basic attack. The [field coverage test](../../tests/xiv_offline/testEnemySkills.py) checks every eligible layout and level against the catalogue. It excludes friendly bases and striking dummies. The counts apply to default spawns only. Triggered, FATE and encounter actors retain their own logic.
+
+* [Middle La Noscea](https://ffxivguide.akurosia.org/arr/middle-la-noscea.html) and the [East Shroud](https://ffxivguide.akurosia.org/arr/east-shroud.html) list Attack 872 for the small Mandragoras. The 114 Tiny Mandragoras and eight East Shroud Mandragoras use this attack alone.
+* [Western La Noscea](https://ffxivguide.akurosia.org/arr/western-la-noscea.html) pools attacks for Rhotano buccaneers. The installed equipment rows distinguish sword base 348 (Fast Blade and Shield Bash) from axe base 349 (Barbaric Surge and Overpower). The [South Shroud](https://ffxivguide.akurosia.org/arr/south-shroud.html) and [Central Thanalan](https://ffxivguide.akurosia.org/arr/central-thanalan.html) give additional examples for bow, fist and spear users. For the [Eastern Thanalan](https://ffxivguide.akurosia.org/arr/eastern-thanalan.html) bandits, the local bow on 353 and staff on 354 determine which gets shots and which gets Blizzard and Ice Spikes.
+* [Upper La Noscea](https://ffxivguide.akurosia.org/arr/upper-la-noscea.html) identifies the Mamool Ja attacks. [Western Thanalan](https://ffxivguide.akurosia.org/arr/western-thanalan.html), [Coerthas](https://ffxivguide.akurosia.org/arr/coerthas-central-highlands.html) and [Mor Dhona](https://ffxivguide.akurosia.org/arr/mor-dhona.html) distinguish Moondrip, giant and gigas variants even where they share skeleton d1009.
+* The [East Shroud](https://ffxivguide.akurosia.org/arr/east-shroud.html) records distinguish sword-wielding Screeches, healing Sighs and Snarls with Paralyze. Shock Spikes 313 grants status 199 and returns magic damage on melee contact. The spell-only profiles use zero for the auto-attack ID and cast from range.
+* The 37 stationary defenses cast on an engaged target's position. Whelk ballistas use Electrocute 2138, [Southern Thanalan](https://ffxivguide.akurosia.org/arr/southern-thanalan.html) beacons use Holy Flame 1783 and [Outer La Noscea](https://ffxivguide.akurosia.org/arr/outer-la-noscea.html) incubators use Bomb Spark 2137. These actors retain normal targeting, damage and aggro checks.
+
+These public logs give action IDs across versions. The local 3.3 sheets determine targeting, animations and minimum recasts. Variants missing from a log use a reviewed match by base, weapon or model. Delays, positioning ranges, HP thresholds and effect strengths are estimates. Cure and Second Wind target the caster. Stoneskin approximates absorption with temporary mitigation, Footwork speeds up swings, and Shock Spikes has no random stun proc.
 
 ### Dungeon attacks and environmental hazards
 
@@ -33,7 +45,7 @@ The 584 remaining field placements include guards and training dummies. The dung
 
 ### Checking variants against the client
 
-The [action tests](../../tests/xiv_offline/ActionTests.cpp) resolve each action's timeline. For paths that specify a monster or demihuman skeleton, the test checks that skeleton against the spawn's BNpcBase and ModelChara rows. This covers 598 of the 706 assignments. It catches mistakes such as swapped Blood Drain variants on bats (378) and chigoes (391). A matching skeleton alone cannot establish that an enemy uses the action.
+The [action tests](../../tests/xiv_offline/ActionTests.cpp) resolve each action's timeline. For paths that specify a monster or demihuman skeleton, the test checks that skeleton against the spawn's BNpcBase and ModelChara rows. This covers 624 of the 887 assignments. It catches mistakes such as swapped Blood Drain variants on bats (378) and chigoes (391). A matching skeleton alone cannot establish that an enemy uses the action.
 
 Later dungeon guides supply possible action IDs. For example, [Haukke Manor](https://ffxivguide.akurosia.org/arr/haukke-manor.html) lists Fire 966 for Servitor's Lantern, [Brayflox's Longstop](https://ffxivguide.akurosia.org/arr/brayfloxs-longstop.html) lists Foreburst 920 for Comet Chaser and [Toto-Rak](https://ffxivguide.akurosia.org/arr/the-thousand-maws-of-toto-rak.html) lists Proboscis 390 for Tainted Louse. These IDs exist in the local 3.3 sheets. Historical usage and timing still need capture evidence.
 

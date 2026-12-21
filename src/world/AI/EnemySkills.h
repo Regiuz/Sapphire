@@ -21,6 +21,7 @@ namespace Sapphire::World::AI
   {
   public:
     static void load();
+    static void configureSpawn( Entity::BNpc& actor );
     void disengage();
     void begin( uint32_t territory, uint32_t name, uint32_t base, uint32_t layout, uint8_t level );
     const EnemySkill* ready( uint64_t now, float hp, float distance );

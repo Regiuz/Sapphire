@@ -707,6 +707,41 @@ static void resolveHits()
   taskMgr.update( Common::Util::getTimeMs() + 301 );
 }
 
+static bool testFieldProfiles( const Sapphire::Territory& zone )
+{
+  auto spawn = [&]( uint32_t territory, uint32_t name, uint32_t base, uint32_t layout, uint8_t level, bool special = false ) {
+    auto info = std::make_shared< Common::BNpcCacheEntry >();
+    info->NameId = name;
+    info->BaseId = base;
+    info->instanceId = layout;
+    info->Level = level;
+    info->WanderingRange = 6;
+    info->Nonpop = special;
+    auto mob = std::make_shared< Entity::BNpc >( 0x4ffffffa, info, zone );
+    mob->setTerritoryTypeId( territory );
+    AI::EnemySkills::configureSpawn( *mob );
+    return mob;
+  };
+  auto archer = spawn( 138, 559, 776, 4125262, 48 );
+  auto device = spawn( 138, 2530, 2835, 4633157, 44 );
+  auto caster = spawn( 152, 65, 763, 1136225, 43 );
+  if( archer->getAutoAttackId() != 873 || archer->getCombatRange() != 18.f ||
+      device->getAutoAttackId() || !device->hasFlag( Entity::Immobile ) || !device->hasFlag( Entity::NoRoam ) ||
+      device->hasFlag( Entity::AutoAttackDisabled ) || caster->getAutoAttackId() || caster->hasFlag( Entity::Immobile ) ||
+      spawn( 134, 405, 118, 3929829, 5 )->getAutoAttackId() != 872 ||
+      spawn( 138, 559, 776, 4125262, 48, true )->getAutoAttackId() != 7 )
+    return false;
+  AI::EnemySkills ballista;
+  ballista.begin( 138, 2530, 2835, 4633157, 44 );
+  if( ballista.ready( 100, 100, 20 ) || ballista.ready( 1600, 100, 41 ) )
+    return false;
+  auto shot = ballista.ready( 1850, 100, 20 );
+  if( !shot || shot->id != 2138 || shot->self || shot->castMs != 3000 )
+    return false;
+  Logger::info( "Field weapons, spellcasters, stationary defenses and special-spawn exclusions passed" );
+  return true;
+}
+
 static bool testEnemySkills( const Entity::BNpcPtr& pHostile, const Entity::PlayerPtr& pOwner,
                              const Entity::PlayerPtr& pDefender )
 {
@@ -788,6 +823,49 @@ static bool testEnemySkills( const Entity::BNpcPtr& pHostile, const Entity::Play
     return false;
   pDefender->setHp( before );
   Logger::info( "Ice Spikes melee retaliation for player and companion passed" );
+
+  AI::EnemySkills sylph;
+  sylph.begin( 152, 65, 763, 1136225, 43 );
+  if( sylph.ready( 100, 100, 12 ) )
+    return false;
+  const auto thunder = sylph.ready( 1100, 100, 12 );
+  if( !thunder || thunder->id != 968 )
+    return false;
+  sylph.recordCast( *thunder, 1100 );
+  if( sylph.ready( 4100, 100, 12 ) )
+    return false;
+  const auto cure = sylph.ready( 4350, 40, 12 );
+  if( !cure || cure->id != 120 || !cure->self )
+    return false;
+  Action::Action heal( pHostile, cure->id, 0 );
+  heal.setTargetId( pHostile->getId() );
+  if( !heal.init( 0, &cure->effects ) )
+    return false;
+  const auto oldHp = pHostile->getHp();
+  pHostile->setHp( 500 );
+  heal.buildActionResults();
+  resolveHits();
+  Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 1100 );
+  if( pHostile->getHp() <= 500 )
+  {
+    Logger::error( "Sylvan Sigh failed to heal itself with Cure" );
+    return false;
+  }
+  pHostile->setHp( oldHp );
+  const auto shock = sylph.ready( 4600, 100, 12 );
+  if( !shock || shock->id != 313 || !shock->self )
+    return false;
+  Action::Action reflect( pHostile, shock->id, 0 );
+  reflect.setTargetId( pHostile->getId() );
+  if( !reflect.init( 0, &shock->effects ) )
+    return false;
+  reflect.buildActionResults();
+  resolveHits();
+  if( !pHostile->hasStatusEffect( 199 ) || hit( pOwner, 8, 10 ) || !hit( pDefender, 9, 10 ) )
+    return false;
+  pHostile->removeSingleStatusEffectById( 199 );
+  pDefender->setHp( before );
+  Logger::info( "Sylvan Sigh ranged casting, self-heal and Shock Spikes passed" );
 
   AI::EnemySkills cactus;
   cactus.begin( 140, 287, 175, 3926526, 3 );
@@ -2062,7 +2140,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   // Regroup after the knockback so the Medica fixture is within its actual radius.
   displace( *pDefender, tankPosition );
   displace( *pMedic, medicPosition );
-  if( !testEnemySkills( pHostile, pOwner, pDefender ) )
+  if( !testFieldProfiles( *pZone ) || !testEnemySkills( pHostile, pOwner, pDefender ) )
     return false;
   pOwner->resetHp();
   pMedic->resetHp();

@@ -1441,7 +1441,11 @@ void BNpc::autoAttack( CharaPtr pTarget )
   // Aggro can schedule the opening attack in the future. Subtracting that
   // timestamp from an unsigned clock would make the first swing immediate.
   const auto now = Common::Util::getTimeMs();
-  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() || now < m_lastAttack + m_autoAttackIntervalMs )
+  if( !m_autoAttackId || !pTarget || !pTarget->isAlive() )
+    return;
+  const auto haste = std::clamp( getModifier( Common::ParamModifier::AttackSpeed ), 0.f, 50.f );
+  const auto interval = static_cast< uint32_t >( m_autoAttackIntervalMs * ( 1.f - haste / 100.f ) );
+  if( now < m_lastAttack + interval )
     return;
 
   if( Common::Service< World::Manager::ActionMgr >::ref().handleTargetedAction( *this, m_autoAttackId, pTarget->getId(), 0 ) )

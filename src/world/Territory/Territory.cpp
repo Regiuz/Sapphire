@@ -26,6 +26,7 @@
 #include "Actor/Chara.h"
 #include "Actor/GameObject.h"
 #include "Actor/BNpc.h"
+#include "AI/EnemySkills.h"
 #include "Actor/Player.h"
 #include "Actor/EventObject.h"
 
@@ -1166,6 +1167,7 @@ void Territory::updateSpawnPoints()
     {
       auto pBNpc = std::make_shared< Entity::BNpc >( getNextActorId(), spawn.infoPtr, *this );
       pBNpc->init();
+      World::AI::EnemySkills::configureSpawn( *pBNpc );
       spawn.bnpcPtr = pBNpc;
 
       pushActor( pBNpc );

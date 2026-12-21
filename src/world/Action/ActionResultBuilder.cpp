@@ -84,8 +84,9 @@ namespace
 {
   bool triggersSpikes( Entity::Player& attacker, Entity::Chara& defender, uint32_t id, int range, uint8_t attackType )
   {
-    constexpr uint16_t BlazeSpikes = 197, IceSpikes = 198;
-    if( !defender.isBattleNpc() || ( !defender.hasStatusEffect( IceSpikes ) && !defender.hasStatusEffect( BlazeSpikes ) ) ||
+    constexpr uint16_t BlazeSpikes = 197, IceSpikes = 198, ShockSpikes = 199;
+    if( !defender.isBattleNpc() || ( !defender.hasStatusEffect( IceSpikes ) && !defender.hasStatusEffect( BlazeSpikes ) &&
+                                     !defender.hasStatusEffect( ShockSpikes ) ) ||
         defender.getInvincibilityType() == Common::InvincibilityIgnoreDamage )
       return false;
     // Weapon attacks can inherit their range from the equipped weapon.
