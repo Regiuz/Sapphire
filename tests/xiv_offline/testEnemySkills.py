@@ -69,6 +69,13 @@ class EnemySkillTests(unittest.TestCase):
             mapper.validate(table, groups, {(148, 56): {971}}, {971: "Water"})
         with self.assertRaises(ValueError):
             mapper.validate(table, groups, {}, {971: "attack"})
+        skill = profile["skills"][0]
+        for minimum in (-1, 2.5, 25, 26):
+            skill["minRange"] = minimum
+            with self.assertRaises(ValueError):
+                mapper.validate(table, groups, {}, {971: "Water"})
+        skill["minRange"] = 5
+        mapper.validate(table, groups, {}, {971: "Water"})
         table["profiles"].append(profile)
         with self.assertRaises(ValueError):
             mapper.validate(table, groups, {}, {971: "Water"})

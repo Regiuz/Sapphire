@@ -28,6 +28,8 @@ namespace Sapphire::World::Action
     void restoreMP( Entity::CharaPtr& effectTarget, Entity::CharaPtr& restoringTarget, uint32_t amount,
                     Common::ActionResultFlag flag = Common::ActionResultFlag::None );
 
+    void fixedDamage( Entity::CharaPtr& target, uint32_t amount );
+
     void damage( Entity::CharaPtr& effectTarget, Entity::CharaPtr& damagingTarget, uint32_t amount,
                  Common::CalcResultType hitType = Common::CalcResultType::TypeDamageHp,
                  Common::ActionResultFlag flag = Common::ActionResultFlag::None );

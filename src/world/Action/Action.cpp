@@ -2,6 +2,7 @@
 #include "Positionals.h"
 
 #include <Inventory/Item.h>
+#include <xiv_offline/OfflineParty.h>
 #include <Random/RNGMgr.h>
 
 #include <Exd/ExdData.h>
@@ -587,6 +588,50 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
   return Math::CalcStats::calcActionHealing( *m_pSource, potency, wepDmg );
 }
 
+namespace
+{
+  // Use the ordinary same-zone position update for a player. Companions
+  // also need their navigation agent moved or it walks them back next tick.
+  void drawIn( Entity::Chara& caster, Entity::Player& victim )
+  {
+    if( !caster.isBattleNpc() || !caster.canResolveAction( victim ) || !caster.isHostile( victim ) )
+      return;
+
+    const auto origin = caster.getPos();
+    const auto from = victim.getPos();
+    const auto offset = from - origin;
+    const auto distance = std::hypot( offset.x, offset.z );
+    const auto stop = caster.getRadius() + victim.getRadius() + 0.5f;
+    if( distance <= stop )
+      return;
+    auto landing = origin;
+    landing.x += offset.x * stop / distance;
+    landing.z += offset.z * stop / distance;
+
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( caster.getTerritoryId() );
+    if( !zone )
+      return;
+    auto nav = zone->getNaviProvider();
+    if( nav && !nav->visible( origin, from, victim.getId() ) )
+      return;
+    if( nav && nav->hasNaviMesh() )
+    {
+      const auto floor = nav->findNearestPosition( landing.x, landing.y, landing.z );
+      // Reject a different floor or a path that would have to go around a wall.
+      if( Common::Util::distance( floor, landing ) > 1.5f || !nav->hasLineOfSight( from, floor ) )
+        return;
+      landing = floor;
+    }
+    else if( std::abs( offset.y ) > 2.f )
+      return;
+
+    if( OfflineParty::isCompanion( victim.getId() ) )
+      OfflineParty::displace( victim, landing );
+    else
+      victim.setPos( landing, false, true );
+  }
+}
+
 void Action::Action::buildActionResults()
 {
   if( isEncounterAnnouncement( *m_pSource, getId() ) )
@@ -659,6 +704,11 @@ void Action::Action::buildActionResults()
   {
     if( m_lutEntry.potency )
     {
+      if( getId() == 502 && m_pSource->isBattleNpc() ) // 100 Needles shares a fixed total among actual hits.
+      {
+        m_actionResultBuilder->fixedDamage( pTarget, potency / static_cast< uint32_t >( m_hitActors.size() ) );
+        continue;
+      }
       auto hitPotency = potency;
       if( getId() == 651 && m_pSource->isBattleNpc() ) // Geocrush
       {
@@ -734,6 +784,10 @@ void Action::Action::buildActionResults()
   scriptMgr.onAfterBuildEffect( *this );
 
   m_actionResultBuilder->sendActionResults( m_hitActors );
+  if( m_lutEntry.drawIn )
+    for( const auto& hit : m_hitActors )
+      if( auto victim = hit->getAsPlayer() )
+        drawIn( *m_pSource, *victim );
 }
 
 void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEntry& status, bool toSource )

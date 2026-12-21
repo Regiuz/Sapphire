@@ -1,18 +1,28 @@
 # Ordinary enemy skills
 
-The [catalogue](../../data/enemySkills.json) adds **75 profiles for 51 different enemy names**, with 84 assignments of 40 distinct actions. The placement counts below refer to the current [spawn inventory](enemy-skill-review.csv) and do not include summoned boss adds. They are static matches, not a count of successful casts.
+The [catalogue](../../data/enemySkills.json) adds **204 profiles for 159 different enemy names**, with 284 assignments of 82 distinct actions. The placement counts below refer to the current [spawn inventory](enemy-skill-review.csv) and do not include summoned boss adds. They are static matches, not a count of successful casts.
 
-| Area | Default placements | Existing ambient matches | New matches |
+| Area | Default placements | Existing ambient matches | Catalogue matches |
 | --- | ---: | ---: | ---: |
-| 17 ARR fields | 5,868 | 0 | 1,255 |
+| 17 ARR fields | 5,868 | 0 | 3,276 |
 | Sastasha | 59 | 42 | 12 |
 | Tam-Tara | 43 | 31 | 6 |
-| Copperbell Mines | 42 | 4 | 14 |
-| Toto-Rak | 59 | 14 | 19 |
-| Haukke Manor | 54 | 0 | 40 |
-| Brayflox's Longstop | 51 | 0 | 20 |
-| Sunken Temple of Qarn | 38 | 0 | 13 |
-| **Dungeons** | **346** | **91** | **124** |
+| Copperbell Mines | 42 | 4 | 38 |
+| Toto-Rak | 59 | 14 | 23 |
+| Haukke Manor | 54 | 0 | 44 |
+| Brayflox's Longstop | 51 | 0 | 41 |
+| Sunken Temple of Qarn | 38 | 0 | 34 |
+| **Dungeons** | **346** | **91** | **198** |
+
+### Draw-in, spikes and shared damage
+
+* [Toxic Toad](https://ffxiv.gamerescape.com/wiki/Toxic_Toad) and [Nix](https://ffxiv.gamerescape.com/wiki/Nix) list a 25-yalm draw-in, Lap and a four-second Labored Leap. The catalogue uses 347, 976 and 1006 for seven groups. The optional `minRange` is an inclusive hitbox gap in yalms. Sticky Tongue is ready immediately at 5 to 25 yalms and has an 18-second cooldown. It uses a same-zone position update for players and moves the navigation agent for companions. With navigation loaded, the pull requires visibility and a clear straight path to the landing. The client animation still needs visual verification.
+* [Trickster Imp](https://ffxiv.gamerescape.com/wiki/Trickster_Imp) and [Vandalous Imp](https://ffxiv.gamerescape.com/wiki/Vandalous_Imp) use Blizzard 967 and Ice Spikes 312. The 1.5-second cast grants status 198. [Ashdrake](https://ffxiv.gamerescape.com/wiki/Ashdrake) uses Smoldering Scales 632 with Blaze Spikes 197. Both buffs last 15 seconds here. A direct melee hit triggers a single magical return hit. Its base damage is three plus half the defender's level, rounded down, before magic mitigation. The result bypasses the weapon attack builder to prevent recursion.
+* [Cactuar](https://ffxiv.gamerescape.com/wiki/Cactuar) uses 100 Needles 502. The fixed 100 damage is divided by the number of targets in the area when the cast resolves, rounded down per target. The nine-second first use gives a low-level party time to move.
+
+Other examples include [Pit Hippocerf](https://ffxiv.gamerescape.com/wiki/Pit_Hippocerf), [Carpet Stain](https://ffxiv.gamerescape.com/wiki/Carpet_Stain), [Surf Eft](https://ffxiv.gamerescape.com/wiki/Surf_Eft) and [Death Claw](https://ffxiv.gamerescape.com/wiki/Death_Claw). Some assignments use related enemies as evidence, including Living Fossil from [Scaphite](https://ffxiv.gamerescape.com/wiki/Scaphite), Prisoner's Delight from [Toadstool](https://ffxiv.gamerescape.com/wiki/Toadstool) and Spriggan Copper Carrier from [Spriggan Copper Copper](https://ffxiv.gamerescape.com/wiki/Spriggan_Copper_Copper). Verify these against matching 3.3 casts when available.
+
+The 57 dungeon placements outside the catalogue and ambient rules include 22 Fleshy Pod hazards. The other groups are Shallowclaw Reaver, Fleshfly Swarm, Corpsefly, Servitor's Lantern, Comet Chaser and Temple Croc. [Temple Croc](https://ffxiv.gamerescape.com/wiki/Temple_Croc) needs a rear cone for Caudal Swipe. A standard forward cone would hit the wrong targets.
 
 ## Running the mapper
 
@@ -58,7 +68,7 @@ The other five pairs already had Tam-Tara ambient rules. The 3.3 decoder joins z
 
 The [initial research below](#research-baseline) identifies some of the source records. Additional dungeon leads came from individual entries such as [Errant Soul](https://ffxiv.gamerescape.com/wiki/Errant_Soul), [Copperbell Coblyn](https://ffxiv.gamerescape.com/wiki/Copperbell_Coblyn), [Prison Pteroc](https://ffxiv.gamerescape.com/wiki/Prison_Pteroc), [Attack Hound](https://ffxiv.gamerescape.com/wiki/Attack_Hound), [Divan Mold](https://ffxiv.gamerescape.com/wiki/Divan_Mold), [Swamp Pugil](https://ffxiv.gamerescape.com/wiki/Swamp_Pugil) and [Temple Bat](https://ffxiv.gamerescape.com/wiki/Temple_Bat). [Wind Sprite](https://ffxiv.gamerescape.com/wiki/Wind_Sprite) and [Water Sprite](https://ffxiv.gamerescape.com/wiki/Water_Sprite) support the elemental spell choices. Some profiles reuse abilities across explicitly selected related enemies and zones. There is no automatic model-wide inheritance.
 
-Assigned skills beyond the capture evidence, action variants, potency, first-use timing, cooldowns and status durations are gameplay estimates. In particular, Temple Bee uses a delayed Final Sting, bombs have a low-HP Self-destruct, and Huge Hornet only uses Sharp Sting. Bad Breath applies a subset of ailments. Blood Drain uses bounded recovery. Sticky Tongue and Ice Spikes remain review candidates because displacement and retaliation need separate handling. The new rules leave many ordinary groups unchanged, including special actors such as environmental traps. Test additional profiles before expanding coverage.
+Assigned skills beyond the capture evidence, action variants, potency, first-use timing, cooldowns and status durations are gameplay estimates. In particular, Temple Bee uses a delayed Final Sting, bombs have a low-HP Self-destruct, and Huge Hornet only uses Sharp Sting. Bad Breath applies a subset of ailments. Blood Drain uses bounded recovery. The new rules leave many ordinary groups unchanged, including special actors such as environmental traps. Test additional profiles before expanding coverage.
 
 ## Research baseline
 

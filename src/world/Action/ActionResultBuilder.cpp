@@ -4,6 +4,7 @@
 #include "ActionResult.h"
 
 #include <Actor/Player.h>
+#include <Inventory/Item.h>
 #include <Actor/BNpc.h>
 #include <Math/CalcStats.h>
 
@@ -79,6 +80,35 @@ void ActionResultBuilder::restoreMP( Entity::CharaPtr& target, Entity::CharaPtr&
   addResultToActor( target, nextResult );
 }
 
+namespace
+{
+  bool triggersSpikes( Entity::Player& attacker, Entity::Chara& defender, uint32_t id, int range, uint8_t attackType )
+  {
+    constexpr uint16_t BlazeSpikes = 197, IceSpikes = 198;
+    if( !defender.isBattleNpc() || ( !defender.hasStatusEffect( IceSpikes ) && !defender.hasStatusEffect( BlazeSpikes ) ) ||
+        defender.getInvincibilityType() == Common::InvincibilityIgnoreDamage )
+      return false;
+    // Weapon attacks can inherit their range from the equipped weapon.
+    if( id == 8 || range > 3 || ( id != 7 &&
+        ( attackType < static_cast< uint8_t >( Common::ActionType::Slashing ) ||
+          attackType > static_cast< uint8_t >( Common::ActionType::Blunt ) ) ) )
+      return false;
+    auto weapon = attacker.getEquippedWeapon();
+    if( weapon && ( weapon->getCategory() == Common::ItemUICategory::ArchersArm ||
+                    weapon->getCategory() == Common::ItemUICategory::MachinistsArm ) )
+      return false;
+    return Common::Util::distance( attacker.getPos(), defender.getPos() ) <=
+           3.f + attacker.getRadius() + defender.getRadius();
+  }
+}
+
+void ActionResultBuilder::fixedDamage( Entity::CharaPtr& target, uint32_t amount )
+{
+  auto result = make_ActionResult( m_sourceChara, target );
+  result->damage( amount, Common::TypeDamageHp, 0, Common::ActionResultFlag::None, m_aggroModifier );
+  addResultToActor( target, result );
+}
+
 void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaPtr& damagingTarget, uint32_t amount, Common::CalcResultType hitType, Common::ActionResultFlag flag )
 {
   m_applyHealAggro = false; // Heal as a secondary effect does not apply aggro
@@ -103,6 +133,21 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     amount = static_cast< uint32_t >( amount * std::max( 0.f, damagingTarget->getModifier( Common::ParamModifier::DamageTakenPercent ) ) );
   nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier );
   addResultToActor( damagingTarget, nextResult );
+
+  // Resolve contact once with the direct hit. Building the return hit
+  // explicitly keeps it out of the attack and periodic damage pipelines.
+  if( amount && ( hitType == Common::TypeDamageHp || hitType == Common::TypeCriticalDamageHp ) &&
+      m_sourceChara->isPlayer() &&
+      triggersSpikes( *m_sourceChara->getAsPlayer(), *damagingTarget, m_actionId, actionData->data().SelectRange, attackType ) )
+  {
+    auto attacker = m_sourceChara->getAsPlayer();
+    const auto magic = static_cast< uint8_t >( Common::ActionType::Magical );
+    const auto raw = 3u + damagingTarget->getEffectiveLevel() / 2;
+    const auto spikes = Math::CalcStats::calcBNpcDamageTaken( *damagingTarget, *attacker, raw, magic );
+    auto counter = make_ActionResult( damagingTarget, m_sourceChara );
+    counter->damage( spikes, Common::TypeDamageHp, magic, Common::ActionResultFlag::Reflected, 1.f );
+    addResultToActor( damagingTarget, counter );
+  }
 
   // Drain Touch pairs the post-mitigation hit and recovery in one result.
   if( m_actionId == 988 && amount )

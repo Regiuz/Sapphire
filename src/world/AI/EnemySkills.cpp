@@ -43,6 +43,7 @@ namespace Sapphire::World::AI
       e.aggroModifier = 1.f;
       e.targetFilter = Common::TargetFilter::All;
       e.potency = static_cast< uint16_t >( number( data.at( "potency" ), 0, 1000 ) );
+      e.drawIn = data.value( "drawIn", false );
       e.drain = data.value( "drain", false );
       e.selfDestruct = data.value( "selfDestruct", false );
       for( const auto& status : data.value( "statuses", nlohmann::json::array() ) )
@@ -102,10 +103,12 @@ namespace Sapphire::World::AI
         s.minHp = static_cast< uint8_t >( number( rule.value( "hpMin", 0 ), 0, 100 ) );
         s.maxHp = static_cast< uint8_t >( number( rule.value( "hpMax", 100 ), s.minHp, 100 ) );
         s.range = static_cast< float >( number( rule.at( "range" ), 1, 50 ) );
+        s.minRange = static_cast< float >( number( rule.value( "minRange", 0 ), 0, static_cast< uint32_t >( s.range ) - 1 ) );
         s.effects = effects( json.at( "effects" ).at( std::to_string( s.id ) ) );
         s.once = rule.value( "once", false );
         s.self = action.SelectMyself && !action.SelectEnemy && !action.SelectGround;
         if( ( !s.self && !action.SelectEnemy && !action.SelectGround ) ||
+            ( s.effects.drawIn && ( !action.SelectEnemy || action.EffectType != static_cast< uint8_t >( Common::CastType::SingleTarget ) ) ) ||
             ( s.effects.selfDestruct && ( !s.once || !s.castMs ) ) )
           throw std::invalid_argument( "Invalid enemy targeting or suicide rule " + rule.dump() );
         profile.skills.push_back( std::move( s ) );
@@ -155,7 +158,7 @@ namespace Sapphire::World::AI
     for( size_t i = 0; i < m_rules->size(); ++i )
     {
       const auto& s = ( *m_rules )[ i ];
-      if( now >= m_due[ i ] && hp >= s.minHp && hp <= s.maxHp && distance <= s.range )
+      if( now >= m_due[ i ] && hp >= s.minHp && hp <= s.maxHp && distance >= s.minRange && distance <= s.range )
         return &s;
     }
     return nullptr;

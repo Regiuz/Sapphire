@@ -86,7 +86,9 @@ def validate(catalogue, groups, existing, actions):
                 raise ValueError(f"Action name mismatch for {aid}")
             if effect.get("selfDestruct") and not skill.get("once"):
                 raise ValueError(f"Repeatable suicide action {aid}")
-            if not (1 <= skill["range"] <= 50 and 1000 <= skill["cooldownMs"] <= 600000
+            if not (type(skill.get("minRange", 0)) is int and type(skill["range"]) is int
+                    and 0 <= skill.get("minRange", 0) < skill["range"] <= 50
+                    and 1000 <= skill["cooldownMs"] <= 600000
                     and 0 <= skill["initialDelayMs"] <= 600000
                     and 0 <= skill.get("hpMin", 0) <= skill.get("hpMax", 100) <= 100):
                 raise ValueError(f"Invalid timing, range or HP gate for {key} action {aid}")

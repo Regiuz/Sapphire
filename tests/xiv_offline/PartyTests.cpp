@@ -40,6 +40,8 @@
 #include <Util/UtilMath.h>
 
 #include "Action/Action.h"
+#include "Action/ActionResultBuilder.h"
+#include "AI/EnemySkills.h"
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
 #include "Actor/Player.h"
@@ -695,6 +697,128 @@ bool OfflinePartyTest::testAdventurerGear()
   if( !pSaved || pSaved->getId() != 6041 || !pBody || pBody->getId() == 6041 || gear.select( *pActor, 1, false ) )
     return false;
   Logger::info( "Visitor gear, spawn models and saved outfits passed for all races and genders" );
+  return true;
+}
+
+static void resolveHits()
+{
+  auto& taskMgr = Common::Service< Manager::TaskMgr >::ref();
+  taskMgr.update( Common::Util::getTimeMs() );
+  taskMgr.update( Common::Util::getTimeMs() + 301 );
+}
+
+static bool testEnemySkills( const Entity::BNpcPtr& pHostile, const Entity::PlayerPtr& pOwner,
+                             const Entity::PlayerPtr& pDefender )
+{
+  const auto tankPosition = pDefender->getPos();
+  AI::EnemySkills toad;
+  toad.begin( 141, 216, 26, 3749168, 14 );
+  if( toad.ready( 100, 100, 3 ) || toad.ready( 350, 100, 26 ) )
+    return false;
+  auto tongue = toad.ready( 600, 100, 8 );
+  if( !tongue || tongue->id != 347 || !tongue->effects.drawIn )
+    return false;
+  toad.recordCast( *tongue, 600 );
+  if( toad.ready( 3000, 100, 8 ) )
+    return false;
+
+  const auto oldPos = pHostile->getPos();
+  const auto ownerPos = pOwner->getPos();
+  const auto away = oldPos + Common::Vector3{ 8.f, 0.f, 0.f };
+  pHostile->setPos( away, false );
+  for( auto victim : { pOwner, pDefender } )
+  {
+    Action::Action pull( pHostile, tongue->id, 0 );
+    pull.setTargetId( victim->getId() );
+    const auto hp = victim->getHp();
+    if( !pull.init( 0, &tongue->effects ) )
+      return false;
+    pull.buildActionResults();
+    const auto distance = Common::Util::distance( away, victim->getPos() );
+    if( distance > pHostile->getRadius() + victim->getRadius() + 1.5f || distance < 0.1f || hp != victim->getHp() )
+    {
+      Logger::error( "Sticky Tongue failed for {}, distance {}", victim->getId(), distance );
+      return false;
+    }
+  }
+  pHostile->setPos( oldPos, false );
+  pOwner->setPos( ownerPos, false );
+  OfflineParty::displace( *pDefender, tankPosition );
+  Logger::info( "Sticky Tongue range, cooldown, player and companion pull passed" );
+
+  AI::EnemySkills imp;
+  imp.begin( 148, 21, 21, 1135645, 9 );
+  auto blizzard = imp.ready( 100, 100, 8 );
+  if( !blizzard || blizzard->id != 967 )
+    return false;
+  imp.recordCast( *blizzard, 100 );
+  auto spikes = imp.ready( 3100, 100, 2 );
+  if( !spikes || spikes->id != 312 || !spikes->self || spikes->castMs != 1500 )
+    return false;
+  Action::Action shield( pHostile, spikes->id, 0 );
+  shield.setTargetId( pHostile->getId() );
+  if( !shield.init( 0, &spikes->effects ) )
+    return false;
+  shield.buildActionResults();
+  resolveHits();
+  if( !pHostile->hasStatusEffect( 198 ) )
+  {
+    Logger::error( "Ice Spikes did not grant the caster status" );
+    return false;
+  }
+  auto hit = [&]( Entity::PlayerPtr attacker, uint32_t id, uint32_t amount ) {
+    auto source = attacker->getAsChara();
+    auto target = pHostile->getAsChara();
+    const auto hp = attacker->getHp();
+    Action::ActionResultBuilder builder( source, id, 1.f, 0, 0 );
+    builder.damage( source, target, amount, Common::TypeDamageHp );
+    builder.sendActionResults( { target } );
+    resolveHits();
+    return hp - attacker->getHp();
+  };
+  const auto before = pDefender->getHp();
+  if( hit( pOwner, 8, 10 ) || hit( pOwner, 141, 10 ) || hit( pDefender, 9, 0 ) ||
+      !hit( pDefender, 9, 10 ) || !hit( pOwner, 7, 10 ) )
+  {
+    Logger::error( "Ice Spikes failed to distinguish melee contact from other attacks" );
+    return false;
+  }
+  pHostile->removeSingleStatusEffectById( 198 );
+  if( hit( pDefender, 9, 10 ) )
+    return false;
+  pDefender->setHp( before );
+  Logger::info( "Ice Spikes melee retaliation for player and companion passed" );
+
+  AI::EnemySkills cactus;
+  cactus.begin( 140, 287, 175, 3926526, 3 );
+  if( cactus.ready( 100, 100, 1 ) )
+    return false;
+  auto needles = cactus.ready( 9100, 100, 1 );
+  if( !needles || needles->id != 502 )
+    return false;
+  Action::Action burst( pHostile, needles->id, 0 );
+  burst.setTargetId( pHostile->getId() );
+  std::vector< Entity::CharaPtr > targets;
+  if( !burst.init( 0, &needles->effects ) || !burst.snapshotAffectedActors( targets ) || targets.size() < 2 )
+    return false;
+  // Earlier attacks can leave a party member below their share of damage.
+  // Start at full HP so the zero-HP floor cannot mask the exact split.
+  for( const auto& target : targets )
+    target->resetHp();
+  burst.buildActionResults();
+  resolveHits();
+  const auto share = 100 / targets.size();
+  for( size_t i = 0; i < targets.size(); ++i )
+  {
+    if( targets[ i ]->getMaxHp() - targets[ i ]->getHp() != share )
+    {
+      Logger::error( "100 Needles expected {} damage for {} of {} targets, HP {} -> {}", share,
+                     targets[ i ]->getId(), targets.size(), targets[ i ]->getMaxHp(), targets[ i ]->getHp() );
+      return false;
+    }
+  }
+  pDefender->setHp( before );
+  Logger::info( "100 Needles split damage across {} targets", targets.size() );
   return true;
 }
 
@@ -1570,11 +1694,6 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
 
   // The world loop is not running yet. Deliver the player's deferred action results.
-  auto resolveHits = [] {
-    auto& taskMgr = Common::Service< Manager::TaskMgr >::ref();
-    taskMgr.update( Common::Util::getTimeMs() );
-    taskMgr.update( Common::Util::getTimeMs() + 301 );
-  };
   pOwner->setTargetId( pFirstTarget->getId() );
   update( *pOwner, 3600 );
   if( pOwner->isInCombat() || pCreated->isAutoattackOn() || pFirstTarget->getHp() != 1000 )
@@ -1943,6 +2062,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   // Regroup after the knockback so the Medica fixture is within its actual radius.
   displace( *pDefender, tankPosition );
   displace( *pMedic, medicPosition );
+  if( !testEnemySkills( pHostile, pOwner, pDefender ) )
+    return false;
   pOwner->resetHp();
   pMedic->resetHp();
 

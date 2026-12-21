@@ -10,7 +10,7 @@ namespace Sapphire::World::AI
   struct EnemySkill
   {
     uint32_t id{}, delayMs{}, cooldownMs{}, castMs{};
-    float range{};
+    float minRange{}, range{};
     uint8_t minHp{}, maxHp{};
     bool self{}, once{};
     Action::ActionEntry effects{};
