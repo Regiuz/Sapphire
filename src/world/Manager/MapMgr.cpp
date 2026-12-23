@@ -363,7 +363,8 @@ EventHandler::QuestAvailability MapMgr::questOfferState( Entity::Player& player,
     uint32_t baseId, Excel::Quest& quest, std::string* reason )
 {
   using State = Event::EventHandler::QuestAvailability;
-  if( quest.Client != baseId || ( quest.HideOfferIcon && !onProgressionRoute( questId ) ) ||
+  if( quest.Client != baseId ||
+      ( quest.HideOfferIcon && !QuestRequirements::isCombatTribeQuest( questId, quest.BeastTribe ) && !onProgressionRoute( questId ) ) ||
       !isQuestVisible( player, questId, quest ) )
     return State::Invisible;
 
@@ -531,10 +532,15 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
       return false;
   }
 
-  // Only the introductory, one-time tribal quests need no reputation.
-  if( quest.BeastTribe && ( quest.BeastReputationRank || quest.Repeatable ||
-                            quest.BeastReputationValue != 0xffff ) )
-    return false;
+  if( quest.BeastTribe )
+  {
+    const auto tribe = quest.BeastTribe;
+    const auto& journal = player.tribalJournal();
+    const bool daily = quest.RepeatCycle == 1;
+    if( !journal.eligible( tribe, player.tribalRank( tribe ), quest.BeastReputationRank, daily ) ||
+        ( daily && !journal.canTake( static_cast< uint16_t >( questId ), Sapphire::World::TribalJournal::today() ) ) )
+      return false;
+  }
 
   if( quest.House )
     return false;

@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include <Actor/Player.h>
+#include <AI/Controller/Controller.h>
+#include <Territory/Territory.h>
 #include <Manager/MgrUtil.h>
 #include <Manager/PlayerMgr.h>
 #include <Network/Util/FatePacket.h>
@@ -76,6 +78,51 @@ namespace Sapphire::World
     if( deliveryDeadline )
       return;
     pEncounter->update( time );
+    if( const auto& dest = config().escortDestination; dest && status == Common::FateStatus::Active && isOpen( time ) )
+    {
+      // The first kill opens a path. Reserve the last point for a live arrival,
+      // even when the party clears the entire ambush before the escort moves.
+      auto escort = pEncounter->getBNpc( config().startLayout );
+      if( !escort || !escort->isAlive() )
+      {
+        failed = true;
+        return;
+      }
+      if( !completed )
+        return;
+      if( Common::Util::distance( escort->getPos(), *dest ) <= 4.f )
+      {
+        escort->setFlag( Entity::NoRoam );
+        if( completed == config().goal - 1 )
+          advance( 1, time );
+        return;
+      }
+      auto controller = escort->getController();
+      if( !controller )
+      {
+        failed = true;
+        return;
+      }
+      using Controller = AI::Controller::Controller;
+      auto& path = controller->getPath();
+      if( !escortDeadline )
+        escortDeadline = time + 20000;
+      if( !path.m_active )
+      {
+        escort->removeFlag( Entity::NoRoam );
+        const bool nav = time < escortDeadline && pEncounter->getTeriPtr()->getNaviProvider() && escort->getAgentId() != -1;
+        controller->pathTo( *dest, 1.f, nav ? Controller::IgnoreActorCollision : Controller::IgnoreNavmesh );
+        if( !path.m_active )
+          failed = true;
+      }
+      else if( time >= escortDeadline && path.m_flags == Controller::IgnoreActorCollision )
+      {
+        // A missing connection in the mesh must not strand the escort.
+        // Finish the short approach using the same direct path as meshless zones.
+        path.m_flags = Controller::IgnoreNavmesh;
+      }
+      return;
+    }
     if( !config().trackHpLayout )
       return;
 
@@ -132,7 +179,10 @@ namespace Sapphire::World
       return;
 
     if( effect.type == Outcome::Advance )
-      advance( effect.amount, time );
+    {
+      const auto remaining = config().goal - completed - ( config().escortDestination ? 1u : 0u );
+      advance( std::min( effect.amount, remaining ), time );
+    }
 
     const auto targets = npc.getHateList();
     for( const auto& [ id, pPlayer ] : pEncounter->getTeriPtr()->getPlayers() )

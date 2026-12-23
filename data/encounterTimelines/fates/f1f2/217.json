@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "WhatHaveYouDoneforMeadLately217",
+  "name": "What Have You Done for Mead Lately",
+  "arena": {"type": "cylinder", "center": [-183.049, 0.921265, 274.361], "radius": 50.2524, "height": 12.2489},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [-171.834, 0.896, 254.166]},
+  "fate": {
+    "start": "proximity",
+    "id": 217,
+    "level": 21,
+    "syncLevel": 26,
+    "rangeId": 4082321,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1785,
+    "gil": 42,
+    "seals": 126,
+    "startLayout": 4082423
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [-182.834, 0.896, 274.166]},
+      "layoutId": 4082423,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 5880,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 21
+    },
+    {
+      "id": 1,
+      "name": "GiantGnat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2314136,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 651,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 21,
+      "baseId": 7,
+      "nameId": 7
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What Have You Done for Mead Lately",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GiantGnat",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-174.904, 0.896, 272.536], [-177.114, 0.896, 263.766], [-185.374, 0.896, 265.996]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

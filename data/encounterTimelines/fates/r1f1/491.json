@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "WishUponaStar491",
+  "name": "Wish Upon a Star",
+  "arena": {"type": "cylinder", "center": [230.734, 222.096, 301.411], "radius": 50.4974, "height": 30.0599},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [219.292, 222.175, 281.645]},
+  "fate": {
+    "start": "proximity",
+    "id": 491,
+    "level": 36,
+    "syncLevel": 41,
+    "rangeId": 4317641,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3060,
+    "gil": 72,
+    "seals": 216,
+    "startLayout": 4317644
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [231.292, 222.175, 300.645]},
+      "layoutId": 4317644,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 10080,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 36
+    },
+    {
+      "id": 1,
+      "name": "IceSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4298938,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1656,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 36,
+      "baseId": 132,
+      "nameId": 114
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Wish Upon a Star",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IceSprite",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[233.662, 222.175, 293.035], [225.052, 222.175, 290.765], [223.042, 222.175, 298.945]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

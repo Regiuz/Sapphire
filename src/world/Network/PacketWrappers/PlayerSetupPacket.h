@@ -25,6 +25,12 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     void initialize( Entity::Player& player )
     {
       m_data.CharaId = player.getCharacterId();
+      const auto& journal = player.tribalJournal();
+      for( size_t i = 0; i < journal.reputation.size(); ++i )
+      {
+        m_data.BeastReputationRank[ i ] = player.tribalRank( static_cast< uint8_t >( i + 1 ) );
+        m_data.BeastReputationValue[ i ] = journal.reputation[ i ];
+      }
 
       m_data.RestPoint = player.getRestPoint();
       m_data.EntityId = player.getId();

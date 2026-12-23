@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "WhatsYoursIsMine707",
+  "name": "What's Yours Is Mine",
+  "arena": {"type": "cylinder", "center": [-323.806, 21.8682, 186.611], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 707,
+    "level": 14,
+    "syncLevel": 50,
+    "rangeId": 4627609,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1190,
+    "gil": 28,
+    "seals": 84
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ScramblingSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1415340,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 336,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 14,
+      "baseId": 2768,
+      "nameId": 2517
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What's Yours Is Mine",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ScramblingSpriggan",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-332.306, 21.0, 208.378],
+                    [-335.657, 21.2, 166.262],
+                    [-328.044, 21.0, 211.118],
+                    [-333.186, 21.315, 161.006]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

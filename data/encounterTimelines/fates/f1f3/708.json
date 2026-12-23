@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "WhatsYoursIsMine708",
+  "name": "What's Yours Is Mine",
+  "arena": {"type": "cylinder", "center": [-22.0206, -0.100005, 388.445], "radius": 50.4237, "height": 11.9369},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 708,
+    "level": 34,
+    "syncLevel": 50,
+    "rangeId": 4627615,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2890,
+    "gil": 68,
+    "seals": 204
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ScramblingSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2299737,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1496,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 34,
+      "baseId": 2768,
+      "nameId": 2517
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What's Yours Is Mine",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ScramblingSpriggan",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-25.763, -0.1, 385.324], [-29.965, -0.107, 383.686], [-15.88, -0.1, 376.413], [-42.147, -0.1, 396.759]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

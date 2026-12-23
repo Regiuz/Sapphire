@@ -175,6 +175,7 @@ namespace Sapphire::World::Manager
       fate.failed = false;
       fate.progress = 0;
       fate.completed = 0;
+      fate.escortDeadline = 0;
       // The client must see CreateFate before the first timeline actor.
       for( const auto& [ playerId, pPlayer ] : m_territory.getPlayers() )
         updatePlayer( fate, *pPlayer );

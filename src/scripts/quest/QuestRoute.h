@@ -80,6 +80,7 @@ namespace Sapphire::ScriptAPI
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
       bool requiresItem{ false };
+      bool weaken{ false };
       Counter requiredItem{ Counter::BH };
       bool countEachDefeat{ false };
       uint32_t guardRange{ 0 };
@@ -156,6 +157,12 @@ namespace Sapphire::ScriptAPI
         requiredItem = slot;
         requiresItem = true;
         return *this;
+      }
+
+      Objective& weakenBeforeItem( Counter slot )
+      {
+        weaken = true;
+        return protectedUntilItemUse( slot );
       }
 
       // Some listeners count the enemies at a site, others count the site
@@ -292,8 +299,13 @@ namespace Sapphire::ScriptAPI
           if( !event || !zone || !value( quest, objective.requiredItem ) )
             return;
           auto target = zone->getActiveBNpcByEntityId( static_cast< uint32_t >( event->getActorId() ) );
-          if( target && target->isAlive() && target->getTriggerOwnerId() == player.getId() &&
-              std::find( objective.enemies.begin(), objective.enemies.end(), target->getLayoutId() ) != objective.enemies.end() )
+          if( !target || !target->isAlive() || target->getTriggerOwnerId() != player.getId() )
+            return;
+          // Several ambush sites can share one event item. Only unlock the
+          // matching enemy, even if a different site is listed first.
+          if( std::find( objective.enemies.begin(), objective.enemies.end(), target->getLayoutId() ) == objective.enemies.end() )
+            continue;
+          if( !objective.weaken || target->getHp() <= target->getMaxHp() / 2 )
             target->setInvincibilityType( Common::InvincibilityNone );
           return;
         }
@@ -603,7 +615,7 @@ namespace Sapphire::ScriptAPI
         if( !defeated( quest, objective.firstEnemyBit + i ) )
         {
           spawnEnemy( player, objective.enemies[ i ], objective.requiresItem,
-                      objective.guardRange ? objective.guardRange : objective.target );
+                      objective.guardRange ? objective.guardRange : objective.target, objective.weaken );
           remaining = true;
         }
       }

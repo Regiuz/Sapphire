@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ForwardsZone.h>
+#include "TribalJournal.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -13,6 +14,17 @@ namespace Excel
 namespace Sapphire::World::QuestRequirements
 {
   constexpr uint32_t SylphManagement = 66049;
+  // The four lead-ins precede the first rank quests and have BeastTribe = 0.
+  constexpr bool isCombatTribeQuest( uint32_t eventId, uint8_t tribe )
+  {
+    if( tribe )
+      return TribalJournal::supported( tribe );
+    for( auto first : TribalJournal::firstStory )
+      if( eventId == first - 1 )
+        return true;
+    return false;
+  }
+
   bool isJobUnlock( const Excel::Quest& quest );
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player, std::string* reason = nullptr );
   uint32_t storyLayerSet( Entity::Player& player, uint16_t territoryType );

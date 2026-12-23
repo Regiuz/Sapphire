@@ -366,7 +366,18 @@ void Util::Packet::sendInitZone( Entity::Player& player )
 
 void Util::Packet::sendDailyQuests( Entity::Player& player )
 {
-  server().queueForPlayer( player.getCharacterId(), makeZonePacket< FFXIVIpcDailyQuests >( player.getId() ) );
+  auto packet = makeZonePacket< FFXIVIpcDailyQuests >( player.getId() );
+  const auto& journal = player.tribalJournal();
+  if( journal.day == Sapphire::World::TribalJournal::today() )
+  {
+    for( size_t i = 0; i < journal.accepted.size() && journal.accepted[ i ]; ++i )
+    {
+      auto& slot = packet->data().dailyQuestArray[ i ];
+      slot.questId = journal.accepted[ i ];
+      slot.flags = player.hasQuest( slot.questId ) ? 0 : 1;
+    }
+  }
+  server().queueForPlayer( player.getCharacterId(), packet );
 }
 
 void Util::Packet::sendQuestRepeatFlags( Entity::Player& player )

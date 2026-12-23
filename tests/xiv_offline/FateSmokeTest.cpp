@@ -6,6 +6,7 @@
 #include <fstream>
 
 #include <Actor/EventObject.h>
+#include <AI/Controller/Controller.h>
 #include <Actor/Player.h>
 #include <Event/EventDefs.h>
 #include <Manager/EventMgr.h>
@@ -122,6 +123,12 @@ namespace Sapphire::World::Manager
             if( !fate.inRange( *pPlayer ) )
               return false;
           }
+        if( fate.config().escortDestination )
+        {
+          if( !defender || fate.status != Common::FateStatus::Preparing )
+            return false;
+          pRotation->start( fate, now );
+        }
         if( auto collection = fate.config().collection )
         {
           auto collector = fate.pEncounter->getBNpc( fate.config().startLayout );
@@ -195,8 +202,41 @@ namespace Sapphire::World::Manager
                 return false;
               pRotation->onDeath( *npc );
               pZone->removeActor( npc );
+              if( fate.config().escortDestination && fate.completed == 1 )
+              {
+                fate.updateObjective( now + 250 );
+                auto controller = defender->getController();
+                if( !controller || !controller->getPath().m_active || fate.failed )
+                {
+                  Logger::error( "Escort {} did not start moving after the first kill", id );
+                  return false;
+                }
+              }
             }
-            if( fate.progress < 100 )
+            if( auto dest = fate.config().escortDestination )
+            {
+              if( fate.completed != fate.config().goal - 1 || fate.progress == 100 )
+                return false;
+              fate.updateObjective( now + 1000 );
+              if( fate.progress == 100 || fate.failed )
+                return false;
+              // Tick the controller without moving the zone's navigation crowd.
+              // This also exercises direct movement on maps without a mesh.
+              auto controller = defender->getController();
+              for( uint64_t elapsed = 1100; elapsed <= 45000 && fate.progress != 100; elapsed += 100 )
+              {
+                controller->update( now + elapsed );
+                fate.updateObjective( now + elapsed );
+                if( fate.failed || ( elapsed == 1100 && fate.progress == 100 ) )
+                  return false;
+              }
+              if( fate.progress != 100 )
+              {
+                Logger::error( "Escort {} failed to reach its destination", id );
+                return false;
+              }
+            }
+            else if( fate.progress < 100 )
               fate.pEncounter->update( now + ( wave + 1 ) * 30000 );
           }
         }

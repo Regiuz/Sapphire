@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "FromPointA432",
+  "name": "From Point A",
+  "arena": {"type": "cylinder", "center": [-104.155, -10.8135, 706.366], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [-126.092, -10.814, 702.106]},
+  "fate": {
+    "start": "proximity",
+    "id": 432,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 4141188,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192,
+    "startLayout": 4141186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [-105.092, -10.814, 706.106]},
+      "layoutId": 4141186,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 8960,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 32
+    },
+    {
+      "id": 1,
+      "name": "Sandworm",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4132390,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 357,
+      "nameId": 290
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "From Point A",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Sandworm",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-108.842, -10.814, 699.516], [-116.012, -10.814, 704.026], [-111.632, -10.814, 710.736]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

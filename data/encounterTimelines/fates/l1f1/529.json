@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "TheProdigalSon529",
+  "name": "The Prodigal Son",
+  "arena": {"type": "cylinder", "center": [43.5517, 29.3349, -721.679], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [64.81, 29.281, -713.882]},
+  "fate": {
+    "start": "proximity",
+    "id": 529,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4300259,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270,
+    "startLayout": 4300266
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [44.81, 29.281, -721.882]},
+      "layoutId": 4300266,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 12600,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 45
+    },
+    {
+      "id": 1,
+      "name": "Hippogryph",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4295702,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2475,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 45,
+      "baseId": 645,
+      "nameId": 789
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Prodigal Son",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Hippogryph",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[47.25, 29.281, -714.642], [55.21, 29.281, -717.722], [52.17, 29.281, -725.202]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

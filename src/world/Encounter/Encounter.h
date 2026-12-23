@@ -159,6 +159,7 @@ namespace Sapphire::World::Encounter
     FateStart start{ FateStart::Immediate };
     uint32_t startLayout{ 0 };
     uint32_t trackHpLayout{ 0 };
+    std::optional< Common::Vector3 > escortDestination;
     uint32_t goal{ 0 };
     uint32_t duration{ 0 };
     uint32_t cooldown{ 0 };

@@ -3,6 +3,8 @@
 #include <Service.h>
 
 #include "Manager/QuestMgr.h"
+#include "Manager/PlayerMgr.h"
+#include "Network/Util/PacketUtil.h"
 #include "Quest/QuestRewards.h"
 
 #include "Player.h"
@@ -20,12 +22,30 @@ DutyProgress& Player::getDutyProgress()
   return m_dutyProgress;
 }
 
+uint8_t Player::tribalRank( uint8_t tribe )
+{
+  if( !TribalJournal::supported( tribe ) )
+    return 0;
+  auto first = TribalJournal::firstStory[ tribe - 1 ];
+  for( uint8_t rank = 4; rank; --rank )
+    if( isQuestCompleted( first + rank - 1 ) )
+      return rank;
+  return 0;
+}
+
 void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
 {
   // Guild introductions can finish in their offer scene without occupying a journal slot.
   const bool active = hasQuest( questId );
-  if( !active && isQuestCompleted( questId ) )
-    return;
+  if( !active )
+  {
+    if( isQuestCompleted( questId ) )
+      return;
+    // Daily turn-ins have no permanent completion bit to reject a replay.
+    auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( 65536u + questId );
+    if( row && TribalJournal::supported( row->data().BeastTribe ) && row->data().RepeatCycle == 1 )
+      return;
+  }
 
   auto& questMgr = Common::Service< Manager::QuestMgr >::ref();
   if( !questMgr.giveQuestRewards( *this, questId, optionalChoice ) )
@@ -56,14 +76,42 @@ void Player::removeQuest( uint16_t questId, bool completing )
     return;
   }
 
+  auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( 65536u + questId );
+  const auto tribe = row ? row->data().BeastTribe : 0;
+  const bool tribal = TribalJournal::supported( tribe );
+  const bool daily = tribal && row->data().RepeatCycle == 1;
+  if( daily )
+  {
+    if( completing )
+      m_tribalJournal.credit( tribe, tribalRank( tribe ), row->data().Reward.BeastReputationValueNum );
+    else
+      m_tribalJournal.abandon( questId );
+    saveTribalJournal();
+  }
+  else if( tribal && completing )
+  {
+    m_tribalJournal.reputation[ tribe - 1 ] = 0;
+    saveTribalJournal();
+  }
+
   m_quests[ idx ] = World::Quest();
   removeQuestTracking( idx );
   deleteDbQuest( questId );
 
   // The completion notification builds the map from the final journal and
   // unlocks. In 3.3 that batch precedes the empty slot, finish and tracker.
-  if( completing )
+  if( completing && !daily )
     updateQuestsCompleted( questId );
+  if( daily )
+  {
+    Network::Util::Packet::sendDailyQuests( *this );
+    // A daily clears its journal slot without setting a permanent quest bit.
+    if( completing )
+      Common::Service< WorldServer >::ref().playerEvents().questCompletionUpdated.publish( { *this, questId, true } );
+  }
+  if( tribal && completing && m_characterId )
+    Manager::PlayerMgr::sendServerNotice( *this, "Tribal rank {}. Reputation {}/{}.",
+      tribalRank( tribe ), m_tribalJournal.reputation[ tribe - 1 ], TribalJournal::thresholds[ tribalRank( tribe ) ] );
 
   Common::Service< WorldServer >::ref().playerEvents().activeQuestChanged.publish(
     { *this, questId, static_cast< uint8_t >( idx ), completing ? Notifications::ActiveQuestChanged::Kind::Completed
@@ -124,7 +172,23 @@ bool Player::addQuest( const World::Quest& quest )
     return false;
   }
 
+  auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( 65536u + quest.getId() );
+  const bool daily = row && TribalJournal::supported( row->data().BeastTribe ) && row->data().RepeatCycle == 1;
+  if( row && TribalJournal::supported( row->data().BeastTribe ) )
+  {
+    const auto& data = row->data();
+    if( !m_tribalJournal.eligible( data.BeastTribe, tribalRank( data.BeastTribe ), data.BeastReputationRank, daily ) )
+      return false;
+    if( daily && !m_tribalJournal.accept( quest.getId(), TribalJournal::today() ) )
+      return false;
+  }
+
   m_quests[ idx ] = quest;
+  if( daily )
+  {
+    saveTribalJournal();
+    Network::Util::Packet::sendDailyQuests( *this );
+  }
 
   m_dutyProgress.onQuest( *this, quest );
   insertDbQuest( quest, idx );

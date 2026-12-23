@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "TrippedupbytheFruitofAnother354",
+  "name": "Tripped up by the Fruit of Another",
+  "arena": {"type": "cylinder", "center": [-353.825, 15.7003, -626.398], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [-374.884, 15.701, -618.459]},
+  "fate": {
+    "start": "proximity",
+    "id": 354,
+    "level": 22,
+    "syncLevel": 27,
+    "rangeId": 4176112,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1870,
+    "gil": 44,
+    "seals": 132,
+    "startLayout": 4176113
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [-353.884, 15.701, -626.459]},
+      "layoutId": 4176113,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 6160,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 22
+    },
+    {
+      "id": 1,
+      "name": "WildJackal",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3928161,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 704,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 22,
+      "baseId": 138,
+      "nameId": 399
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Tripped up by the Fruit of Another",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildJackal",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-360.874, 15.701, -630.289], [-364.804, 15.701, -622.299], [-357.184, 15.701, -618.709]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

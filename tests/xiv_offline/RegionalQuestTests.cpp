@@ -9,6 +9,7 @@
 #include <Manager/MapMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Quest/QuestRequirements.h>
+#include <Quest/TribalFate.h>
 #include <Script/NativeScriptMgr.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
@@ -41,6 +42,19 @@ bool Tests::testRegionalQuests()
     std::vector< uint32_t > ids;
   };
   const Offer offers[] = {
+    { 1, {
+      66767, 66777, 66787, 66802, 66812, 66822, 66874, 66917, 66926, 66929, 66937, 66935,
+      66901, 66759, 66769, 66778, 66779, 66803, 66758, 66768, 66794, 66804, 66813, 66760,
+      66770, 66780, 66795, 66862, 66868, 66766, 66861, 66903, 66863, 66783, 66763, 66805,
+      66821, 66916, 66793, 66796, 66808, 66814, 66817, 66765, 66775, 66785, 66771, 66801,
+      66810, 66930, 66931, 66933, 66939, 66944, 66865, 66918, 66923, 66928, 66934, 66943,
+      66781, 66800, 66820, 66872, 66900, 66908, 66915, 66932, 66945, 66755, 66762, 66772,
+      66782, 66797, 66807, 66756, 66757, 66790, 66791, 66792, 66858, 66859, 66860, 66912,
+      66913, 66914, 66761, 66864, 66922, 66942, 66936, 66940, 66907, 66798, 66809, 66811,
+      66819, 66879, 66919, 66924, 66938, 66816, 66869, 66876, 66878, 66880, 66902, 66920,
+      66921, 66815, 66870, 66905, 66909, 66866, 66867, 66877, 66906, 66873, 66941, 66776,
+      66875, 66904, 66764, 66774, 66786, 66806, 66927, 66773, 66784, 66799, 66818, 66871
+    } },
     { 1, {
       66753, 66754, 66789, 66856, 66857, 66910, 67685, 67686, 67664, 66699, 66950, 66700,
       66701, 66702, 66829, 66832
@@ -167,11 +181,74 @@ bool Tests::testRegionalQuests()
     carrier->updateQuestsCompleted( 67068 );
     if( !maps.canAcceptQuest( *carrier, 67107, delivery->data() ) )
       return failed( 67107, __LINE__ );
+    using OfferState = Event::EventHandler::QuestAvailability;
+    for( auto first : TribalJournal::firstStory )
+    {
+      auto lead = exd.getRow< Excel::Quest >( first - 1 );
+      if( !lead || maps.questOfferState( *carrier, first - 1, lead->data().Client, lead->data() ) != OfferState::Invisible )
+        return failed( first - 1, __LINE__ );
+    }
+    carrier->updateQuestsCompleted( 66488 );
+    for( auto first : TribalJournal::firstStory )
+    {
+      auto lead = exd.getRow< Excel::Quest >( first - 1 );
+      if( maps.questOfferState( *carrier, first - 1, lead->data().Client, lead->data() ) != OfferState::Available )
+        return failed( first - 1, __LINE__ );
+    }
     if( maps.canAcceptQuest( *carrier, 66754, tribal->data() ) )
       return failed( 66754, __LINE__ );
     carrier->updateQuestsCompleted( 66753 );
     if( !maps.canAcceptQuest( *carrier, 66754, tribal->data() ) )
       return failed( 66754, __LINE__ );
+  }
+
+  // Check all four combat tribes and both sides of the daily reset.
+  {
+    constexpr uint64_t reset = 100 * 86400 + 15 * 3600;
+    static_assert( TribalJournal::dayAt( reset - 1 ) == 99 && TribalJournal::dayAt( reset ) == 100 );
+    TribalJournal journal;
+    for( uint16_t questId = 1; questId <= 12; ++questId )
+      if( !journal.accept( questId, 99 ) || journal.accept( questId, 99 ) )
+        return failed( questId, __LINE__ );
+    if( journal.accept( 13, 99 ) )
+      return failed( 13, __LINE__ );
+    journal.abandon( 4 );
+    if( !journal.accept( 13, 99 ) || !journal.accept( 1, 100 ) || journal.accepted[ 1 ] ||
+        journal.accept( 1, 100 ) || journal.accept( 2, 99 ) )
+      return failed( 1, __LINE__ );
+
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    for( uint8_t tribe = 1; tribe <= 4; ++tribe )
+    {
+      auto subject = Entity::make_Player();
+      subject->setClassJob( Common::ClassJob::Rogue );
+      subject->setLevel( 50 );
+      constexpr uint32_t dailyIds[] = { 66758, 66793, 66861, 66915 };
+      const auto daily = dailyIds[ tribe - 1 ];
+      auto row = exd.getRow< Excel::Quest >( daily );
+      if( !row || maps.canAcceptQuest( *subject, daily, row->data() ) )
+        return failed( daily, __LINE__ );
+      const auto intro = TribalJournal::firstStory[ tribe - 1 ];
+      subject->updateQuestsCompleted( intro );
+      if( subject->tribalRank( tribe ) != 1 ||
+          maps.questOfferState( *subject, daily, row->data().Client, row->data() ) !=
+            Event::EventHandler::QuestAvailability::Available )
+        return failed( daily, __LINE__ );
+      for( uint8_t rank = 1; rank <= 3; ++rank )
+      {
+        journal.reputation[ tribe - 1 ] = 0;
+        if( journal.eligible( tribe, rank, rank, false ) || !journal.eligible( tribe, rank, rank, true ) ||
+            journal.eligible( tribe, rank, rank + 1, true ) )
+          return failed( daily, __LINE__ );
+        journal.credit( tribe, rank, 999 );
+        if( !journal.eligible( tribe, rank, rank, false ) ||
+            journal.reputation[ tribe - 1 ] != TribalJournal::thresholds[ rank ] )
+          return failed( daily, __LINE__ );
+        subject->updateQuestsCompleted( intro + rank );
+        if( subject->tribalRank( tribe ) != rank + 1 )
+          return failed( intro + rank, __LINE__ );
+      }
+    }
   }
 
   size_t tested = 0;
@@ -541,6 +618,28 @@ bool Tests::testRegionalQuests()
       return failed( id, __LINE__ );
   }
 
+  // Each tribe's FATE delivery ignores other FATEs and grants only its quest item.
+  {
+    struct FateReward
+    {
+      uint32_t questId, fate, item;
+    };
+    const FateReward fateRewards[] = {
+      { 66781, 557, 7001 }, { 66872, 586, 7797 }, { 66900, 597, 7802 },
+      { 66908, 700, 7803 }, { 66915, 572, 7798 }, { 66932, 574, 7804 },
+      { 66945, 575, 7805 }, { 66800, 691, 7002 }, { 66820, 692, 7003 },
+    };
+    for( const auto& reward : fateRewards )
+    {
+      auto route = scripts.getScript< ScriptAPI::QuestScript >( reward.questId );
+      if( !route || !exd.getRow< Excel::Item >( reward.item ) ||
+          TribalFate::delivery( reward.questId ).proof( 255, reward.fate + 1 ) ||
+          TribalFate::delivery( reward.questId ).proof( 0, reward.fate ) ||
+          TribalFate::delivery( reward.questId ).proof( 255, reward.fate ) != reward.item )
+        return failed( reward.questId, __LINE__ );
+    }
+  }
+
   // Verify the actual quest layouts, including every member of each ambush.
   struct Ambush
   {
@@ -550,6 +649,17 @@ bool Tests::testRegionalQuests()
     std::vector< uint32_t > enemies;
   };
   const Ambush ambushes[] = {
+    { 66756, 146, 3, 4, { 4508674, 4508675, 4508676 } },
+    { 66757, 146, 4, 5, { 4508701 } },
+    { 66792, 152, 3, 4, { 4549562 } },
+    { 66858, 180, 6, 7, { 4676671, 4676672 } },
+    { 66859, 180, 3, 4, { 4676674, 4676675, 4676676 } },
+    { 66819, 152, 1, 2, { 4589571 } },
+    { 66880, 180, 2, 255, { 4635336 } },
+    { 66870, 180, 2, 3, { 4635165 } },
+    { 66909, 180, 3, 4, { 4663725 } },
+    { 66909, 180, 6, 7, { 4663728 } },
+    { 66818, 152, 1, 2, { 4551558, 4551929 } },
     { 66754, 146, 1, 2, { 4507096, 4507097, 4507098 } },
     { 66911, 138, 2, 3, { 4635610, 4635611, 4635612 } },
     { 65569, 148, 7, 8, { 5017737, 5017738, 5017739, 5017742 } },
@@ -825,6 +935,74 @@ bool Tests::testRegionalQuests()
     return failed( 66370, __LINE__ );
   if( !ambushItem( 66397, 180, 3, 2002089, 5, 4294228 ) )
     return failed( 66397, __LINE__ );
+
+  // Start at a later site while the first one is still available. Using the
+  // item early, on another player's enemy, or twice must not advance the hunt.
+  struct Hunt
+  {
+    uint32_t id;
+    uint16_t territory;
+    std::array< std::pair< uint32_t, uint32_t >, 3 > sites;
+  };
+  const Hunt tribalHunts[] = {
+    { 66764, 146, {{ { 2003168, 4553360 }, { 2003166, 4553358 }, { 2003167, 4553359 } }} },
+    { 66774, 146, {{ { 2003193, 4572967 }, { 2003189, 4572963 }, { 2003192, 4572966 } }} },
+    { 66786, 146, {{ { 2003215, 4572982 }, { 2003213, 4572980 }, { 2003214, 4572981 } }} },
+    { 66806, 152, {{ { 2003382, 4573003 }, { 2003380, 4573001 }, { 2003381, 4573002 } }} }
+  };
+  for( const auto& hunt : tribalHunts )
+  {
+    auto area = territories.getTerritoryByTypeId( hunt.territory );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( hunt.id );
+    if( !area || !route )
+      return failed( hunt.id, __LINE__ );
+    pPlayer->setTerritoryTypeId( hunt.territory );
+    pPlayer->setTerritoryId( area->getGuId() );
+    quest = Quest( static_cast< uint16_t >( hunt.id ), 1, 0 );
+    quest.setUI8EH( 3 );
+    uint8_t count = 0;
+    for( auto [ object, layout ] : hunt.sites )
+    {
+      events.eventStart( *pPlayer, object, hunt.id, Event::EventHandler::Talk, 0, 0 );
+      route->onTalk( quest, *pPlayer, object );
+      auto action = pPlayer->getCurrentAction();
+      if( !action )
+        return failed( hunt.id, __LINE__ );
+      action->execute();
+      pPlayer->setCurrentAction( nullptr );
+      events.checkEvent( *pPlayer, hunt.id );
+      auto mob = area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+      if( !mob || mob->getInvincibilityType() != Common::InvincibilityStayAlive )
+        return failed( hunt.id, __LINE__ );
+      auto apply = [ & ] {
+        events.eventStart( *pPlayer, mob->getId(), hunt.id, Event::EventHandler::ActionResult, 0, 0 );
+        route->onEventItem( quest, *pPlayer, mob->getBNpcBaseId() );
+        events.checkEvent( *pPlayer, hunt.id );
+      };
+      apply();
+      if( mob->getInvincibilityType() != Common::InvincibilityStayAlive )
+        return failed( hunt.id, __LINE__ );
+      mob->setHp( mob->getMaxHp() / 2 );
+      mob->setTriggerOwnerId( pPlayer->getId() + 1 );
+      apply();
+      route->onBNpcKill( quest, *mob, *pPlayer );
+      if( mob->getInvincibilityType() != Common::InvincibilityStayAlive || quest.getUI8AH() != count )
+        return failed( hunt.id, __LINE__ );
+      mob->setTriggerOwnerId( pPlayer->getId() );
+      apply();
+      apply();
+      if( mob->getInvincibilityType() != Common::InvincibilityNone || quest.getUI8EH() != 3 - count )
+        return failed( hunt.id, __LINE__ );
+      route->onBNpcKill( quest, *mob, *pPlayer );
+      route->onBNpcKill( quest, *mob, *pPlayer );
+      mob->hateListClear();
+      area->removeActor( mob );
+      if( ++count < 3 && ( quest.getSeq() != 1 || quest.getUI8AH() != count || quest.getUI8EH() != 3 - count ) )
+        return failed( hunt.id, __LINE__ );
+    }
+    if( quest.getSeq() != 255 )
+      return failed( hunt.id, __LINE__ );
+  }
 
   Logger::info( "{} regional quest offers, travel ranges, emotes, stealth, ambush items, action hits, hunt credit and delivery cancellation passed", tested );
   return true;

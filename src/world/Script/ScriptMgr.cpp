@@ -242,7 +242,11 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
       auto& row = pQuest->data();
       std::string reason;
       auto& maps = Common::Service< World::Manager::MapMgr >::ref();
-      if( maps.questOfferState( player, eventId, actor, row, &reason ) == Event::EventHandler::QuestAvailability::Locked )
+      const auto offer = maps.questOfferState( player, eventId, actor, row, &reason );
+      if( World::QuestRequirements::isCombatTribeQuest( eventId, row.BeastTribe ) &&
+          offer == Event::EventHandler::QuestAvailability::Invisible )
+        return false;
+      if( offer == Event::EventHandler::QuestAvailability::Locked )
       {
         PlayerMgr::sendServerNotice( player, "{}: {}", pQuest->getString( row.Text.Name ),
                                      reason.empty() ? "Quest requirements not met." : reason );

@@ -17,6 +17,7 @@
 #include "RestedExp.h"
 #include "ExpChain.h"
 #include "Quest/QuestTracker.h"
+#include "Quest/TribalJournal.h"
 #include "Event/EventHandler.h"
 
 #include <map>
@@ -133,6 +134,8 @@ namespace Sapphire::Entity
     void removeQuest( uint16_t questId, bool completing = false );
 
     bool isQuestCompleted( uint32_t questId );
+    uint8_t tribalRank( uint8_t tribe );
+    const World::TribalJournal& tribalJournal() const { return m_tribalJournal; }
 
     /*! add a quest to the completed quests mask */
     void updateQuestsCompleted( uint32_t questId );
@@ -960,6 +963,9 @@ namespace Sapphire::Entity
     MinionList m_minionGuide{};
     MountList m_mountGuide{};
     QuestComplete m_questCompleteFlags{};
+    World::TribalJournal m_tribalJournal{};
+    bool loadTribalJournal();
+    void saveTribalJournal() const;
     World::DutyProgress m_dutyProgress;
     World::LeveJournal m_leveJournal;
     Discovery m_discovery{};

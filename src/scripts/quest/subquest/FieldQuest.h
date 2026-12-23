@@ -113,7 +113,7 @@ namespace Sapphire::ScriptAPI
       return true;
     }
 
-    void spawnEnemy( Entity::Player& player, uint32_t layoutId, bool requiresItem = false, uint32_t trigger = 0 )
+    void spawnEnemy( Entity::Player& player, uint32_t layoutId, bool requiresItem = false, uint32_t trigger = 0, bool weaken = false )
     {
       auto pZone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
       if( !pZone )
@@ -132,7 +132,7 @@ namespace Sapphire::ScriptAPI
           pEnemy->setQuestTriggerId( trigger );
         pZone->pushActor( pEnemy );
         if( requiresItem )
-          pEnemy->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+          pEnemy->setInvincibilityType( weaken ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage );
         Common::Service< World::Manager::QuestMgr >::ref().trackEnemy( getId(), pEnemy );
       }
       if( pEnemy && !pEnemy->hateListHasActor( player.getAsPlayer() ) )

@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "RunLikeaFlame434",
+  "name": "Run Like a Flame",
+  "arena": {"type": "cylinder", "center": [-187.633, 3.82814, -181.774], "radius": 50.0774, "height": 20.0087},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [-207.633, 3.828, -189.774]},
+  "fate": {
+    "start": "proximity",
+    "id": 434,
+    "level": 26,
+    "syncLevel": 31,
+    "rangeId": 4098130,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2210,
+    "gil": 52,
+    "seals": 156,
+    "startLayout": 4098892
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [-187.633, 3.828, -181.774]},
+      "layoutId": 4098892,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 7280,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 26
+    },
+    {
+      "id": 1,
+      "name": "AmaljAaLancer",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4524179,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 936,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 26,
+      "baseId": 739,
+      "nameId": 245
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Run Like a Flame",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaLancer",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-190.073, 3.828, -189.014], [-198.033, 3.828, -185.934], [-194.993, 3.828, -178.454]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

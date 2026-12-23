@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "AbsolutelyPositively289",
+  "name": "Absolutely, Positively",
+  "arena": {"type": "cylinder", "center": [223.883, -24.6558, 211.399], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [203.878, -24.661, 198.591]},
+  "fate": {
+    "start": "proximity",
+    "id": 289,
+    "level": 16,
+    "syncLevel": 21,
+    "rangeId": 4176042,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1360,
+    "gil": 32,
+    "seals": 96,
+    "startLayout": 4176045
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [223.878, -24.661, 211.591]},
+      "layoutId": 4176045,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 4480,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 16
+    },
+    {
+      "id": 1,
+      "name": "GoblinHunter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3970371,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 416,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 16,
+      "baseId": 769,
+      "nameId": 225
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Absolutely, Positively",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoblinHunter",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[222.788, -24.661, 203.201], [213.478, -24.661, 204.831], [215.168, -24.661, 213.611]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

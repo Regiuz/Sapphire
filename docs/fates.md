@@ -4,7 +4,7 @@ The server discovers version 31 encounters under `data/encounterTimelines/fates/
 
 ## ARR rotation coverage
 
-The 17 outdoor rotations contain 404 timelines, including 24 item collection events. The count uses distinct FATE IDs. Sister Crustacean (235 and 649) and Tender Buttons (290 and 650) each have two client entries at the same location. The overlap check prevents both versions from running together.
+The 17 outdoor rotations contain 420 timelines, including 24 item collection events and 10 local escorts. The count uses distinct FATE IDs. Sister Crustacean (235 and 649) and Tender Buttons (290 and 650) each have two client entries at the same location. The overlap check prevents both versions from running together.
 
 Steel Reign has twelve possible locations across the four Shroud zones. A successful rotation draw starts an hour-long cooldown shared by all twelve sites in the server process. Restarting the process resets this timer.
 
@@ -12,15 +12,19 @@ Legacy of Allag uses credits for 599 and 578, then 558 and 508.
 
 | Region | Timelines by territory |
 | --- | --- |
-| Black Shroud | Central 32, East 29, South 28, North 24 |
-| La Noscea | Middle 21, Lower 17, Eastern 29, Western 25, Upper 18, Outer 15 |
-| Thanalan | Western 20, Central 19, Eastern 25, Southern 31, Northern 15 |
-| Coerthas Central Highlands | 39 |
-| Mor Dhona | 17 |
+| Black Shroud | Central 33, East 30, South 29, North 24 |
+| La Noscea | Middle 21, Lower 17, Eastern 31, Western 26, Upper 19, Outer 15 |
+| Thanalan | Western 22, Central 19, Eastern 25, Southern 34, Northern 16 |
+| Coerthas Central Highlands | 41 |
+| Mor Dhona | 18 |
 
 The 3.3 Fate sheet supplies IDs, levels, sync ceilings and range IDs. The planevent layer supplies the cylinder, fixed targets and pickup layouts. Enemy waves borrow local spawn templates and can override the enemy type and name. Positions use nearby creature spawn sites where possible. Some events use offsets around the objective or arena center. The director replenishes empty slots every 12 seconds. Most combat waves require three times the opening population in defeats.
 
 In a defense event, the first living friendly participant with a `failFate` outcome draws the initial attack of each enemy spawned by a director wave. Defeating that participant fails the event. Direct spawns can name a target with `engageActor`. In collection events, players speak to the collector to start the event, gather items from enemies or pickup points, then return to the collector to turn them in.
+
+Ten escorts start when a player enters the arena. The first kill lets the protected NPC move. Clear all three ambushers and keep the NPC alive until it reaches the exit. These routes cover short segments inside the starting cylinder. The client layouts provided the starting actors but no full travel paths. The endpoint and ambush positions are authored locally. If navigation stalls for 20 seconds the NPC walks directly to the endpoint.
+
+Nine [tribal dailies](tribal-quests.md) award delivery items on credit for a specific FATE.
 
 Regional timelines approximate HP, rewards, spawn cadence and defeat quotas. Some enemies use a related species or regional variant. Encounters rotate independently, including seasonal events and stages of larger chains. Special adds, staged transitions, dedicated boss abilities and some dialogue still need individual work. Stay Frosty uses a snowman defense against waves of imps. The treant snow mechanic is absent. Pounding Rice, Pounding Hearts uses a mortar and wild opo-opos without the cyclops attack sequence.
 
@@ -49,6 +53,7 @@ The first draw prefers events where a player is also at or below the sync ceilin
 - `ambientActions` selects actors by name ID within the event. An optional `fallbackPotency` applies only when the normal action lookup has no usable effects. It leaves the global action table unchanged.
 - Set `fate.start` to `immediate`, `proximity` or `interaction`. Immediate events begin when selected. The other modes require `fate.startLayout` pointing to an initial friendly actor. The starter can accept a start command in both modes. Proximity also starts the director when a living player enters the arena. A waiting encounter expires after one duration.
 - With `completion.type` set to `defeatCount`, set `completion.count` to the required total. At least one actor must grant progress. For a single boss, set `completion.trackHpLayout` to the boss template's layout to show damage taken as progress. The boss still needs an `advanceFate` action.
+- For a local escort, set a proximity starter with a positioned, mobile friendly actor and a `failFate` defeat action. Set `completion.escortDestination` within the arena and farther than four yalms from the starter. Set `completion.count` to the required defeat points plus one for arrival. Use a single ambush without looping.
 - With `completion.type` set to `deliverItems`, the starter also accepts deliveries. Set `item` to the EventItem ID, `object` to the EObj base ID, and `nodes` to the pickup layouts and positions. The five `dialogue` entries select FateEvent rows for the introduction, request, empty inventory and the two corresponding cases during the grace period.
 - Supply at least four distinct pickup layouts for a collection. For a single reusable object, supply one layout and a positive `completion.reuseSeconds`. The Heavensturn mortar allows each player one pickup every four seconds.
 - Duration, cooldown and `graceSeconds` are seconds. Timeline offsets and intervals are milliseconds.

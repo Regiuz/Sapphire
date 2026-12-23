@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "ConsignedSealedandUndelivered334",
+  "name": "Consigned, Sealed, and Undelivered",
+  "arena": {"type": "cylinder", "center": [437.095, 16.224, 389.105], "radius": 50.479, "height": 20.3914},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [446.095, 16.224, 368.105]},
+  "fate": {
+    "start": "proximity",
+    "id": 334,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4142241,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198,
+    "startLayout": 4142242
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [437.095, 16.224, 389.105]},
+      "layoutId": 4142242,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 9240,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 33
+    },
+    {
+      "id": 1,
+      "name": "WindSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966331,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 133,
+      "nameId": 115
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Consigned, Sealed, and Undelivered",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WindSprite",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[444.835, 16.224, 386.705], [441.775, 16.224, 378.185], [433.765, 16.224, 381.215]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

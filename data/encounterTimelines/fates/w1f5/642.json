@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "TheCeruleumRoad642",
+  "name": "The Ceruleum Road",
+  "arena": {"type": "cylinder", "center": [17.7327, 4.08952, 397.767], "radius": 50.3018, "height": 25.817},
+  "completion": {"type": "defeatCount", "count": 4, "escortDestination": [28.571, 4.091, 379.798]},
+  "fate": {
+    "start": "proximity",
+    "id": 642,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4322755,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294,
+    "startLayout": 4322756
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Escort",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [17.571, 4.091, 397.798]},
+      "layoutId": 4322756,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 13720,
+      "flags": ["NoRoam", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 49
+    },
+    {
+      "id": 1,
+      "name": "Basilisk",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143258,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 173,
+      "nameId": 304
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Ceruleum Road",
+            "loopType": "none",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Basilisk",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[24.961, 4.091, 396.628], [23.291, 4.091, 388.438], [15.571, 4.091, 390.148]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,4 +1,5 @@
 #include <set>
+#include <sstream>
 
 #include <Common.h>
 #include <xiv_offline/OfflineMode.h>
@@ -190,7 +191,7 @@ bool Player::loadFromDb( uint64_t characterId )
   m_mount = res->getUInt8( "Mount" );
   res.reset();
 
-  if( !loadActiveQuests() || !loadClassData() || !loadSearchInfo() || !loadHuntingLog() || !loadFriendList() || !loadBlacklist() || !loadAchievements() )
+  if( !loadTribalJournal() || !loadActiveQuests() || !loadClassData() || !loadSearchInfo() || !loadHuntingLog() || !loadFriendList() || !loadBlacklist() || !loadAchievements() )
   {
     Logger::error( "chara#{0} data corrupt!", m_characterId );
   }
@@ -222,6 +223,46 @@ bool Player::loadFromDb( uint64_t characterId )
   syncLastDBWrite();
 
   return true;
+}
+
+bool Player::loadTribalJournal()
+{
+  m_tribalJournal = {};
+  auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+  auto result = db.query( fmt::format( "SELECT * FROM charatribaljournal WHERE CharacterId = {}", m_characterId ) );
+  if( !result )
+    return false;
+  if( result->next() )
+  {
+    auto& journal = m_tribalJournal;
+    journal.reputation = { static_cast< uint16_t >( result->getUInt( "Amaljaa" ) ), static_cast< uint16_t >( result->getUInt( "Sylph" ) ),
+                           static_cast< uint16_t >( result->getUInt( "Kobold" ) ), static_cast< uint16_t >( result->getUInt( "Sahagin" ) ) };
+    journal.day = result->getUInt( "ResetDay" );
+    std::istringstream input( result->getString( "Accepted" ) );
+    uint16_t quest;
+    while( input >> quest )
+      if( !journal.accept( quest, journal.day ) )
+        return false;
+    if( !input.eof() )
+      return false;
+  }
+  return true;
+}
+
+void Player::saveTribalJournal() const
+{
+  if( !m_characterId )
+    return;
+  auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+  std::ostringstream ids;
+  for( auto quest : m_tribalJournal.accepted )
+    if( quest )
+      ids << quest << ' ';
+  const auto& rep = m_tribalJournal.reputation;
+  db.directExecute( fmt::format(
+    "REPLACE INTO charatribaljournal (CharacterId, ResetDay, Accepted, Amaljaa, Sylph, Kobold, Sahagin) "
+    "VALUES ({}, {}, '{}', {}, {}, {}, {})", m_characterId, m_tribalJournal.day,
+    ids.str(), rep[ 0 ], rep[ 1 ], rep[ 2 ], rep[ 3 ] ) );
 }
 
 bool Player::loadActiveQuests()

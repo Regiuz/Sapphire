@@ -61,7 +61,9 @@ void AI::Fsm::StateFollowPath::onUpdate( Entity::GameObjectPtr& pEntity, uint64_
       const auto currentPos = pBNpc->getPos();
       const auto delta = destination - currentPos;
       const auto distance = delta.length();
-      const auto step = pBNpc->getCurrentSpeed() * static_cast< float >( elapsed ) / 1000.f;
+      // A new path has no prior tick. Using server uptime as its first
+      // movement interval would teleport the escort straight to the exit.
+      const auto step = m_lastTick ? pBNpc->getCurrentSpeed() * static_cast< float >( elapsed ) / 1000.f : 0.f;
 
       pBNpc->face( destination );
       if( distance <= pBNpc->getNaviTargetReachedDistance() || step >= distance )
