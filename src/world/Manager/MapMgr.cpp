@@ -364,7 +364,7 @@ EventHandler::QuestAvailability MapMgr::questOfferState( Entity::Player& player,
 {
   using State = Event::EventHandler::QuestAvailability;
   if( quest.Client != baseId ||
-      ( quest.HideOfferIcon && !QuestRequirements::isCombatTribeQuest( questId, quest.BeastTribe ) && !onProgressionRoute( questId ) ) ||
+      ( quest.HideOfferIcon && !QuestRequirements::isTribalQuest( questId, quest.BeastTribe ) && !onProgressionRoute( questId ) ) ||
       !isQuestVisible( player, questId, quest ) )
     return State::Invisible;
 
@@ -442,6 +442,9 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, Excel::Quest& quest, std:
 bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
+
+  if( !QuestRequirements::alliedOffer( player, questId ) )
+    return false;
 
   if( ( player.isQuestCompleted( questId ) && ( !quest.Repeatable && questId != 67114 ) ) || player.hasQuest( questId ) )
     return false;

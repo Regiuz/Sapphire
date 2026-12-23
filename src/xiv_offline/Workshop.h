@@ -1,11 +1,13 @@
 #pragma once
 
 #include <ForwardsZone.h>
+#include <CommonGen.h>
 #include <string>
 #include <cstdint>
 
 namespace Sapphire::World::Workshop
 {
+  uint32_t ixalRecipe( Common::ClassJob job, uint32_t product );
   bool handleCommand( Entity::Player& player, const std::string& message );
   void startCraft( Entity::Player& player, uint32_t mode, uint32_t recipe, uint32_t count, uint64_t now = 0 );
   void cancelCraft( Entity::Player& player );

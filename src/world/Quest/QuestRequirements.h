@@ -14,16 +14,20 @@ namespace Excel
 namespace Sapphire::World::QuestRequirements
 {
   constexpr uint32_t SylphManagement = 66049;
-  // The four lead-ins precede the first rank quests and have BeastTribe = 0.
-  constexpr bool isCombatTribeQuest( uint32_t eventId, uint8_t tribe )
+  // The introductions and the allied chain have no BeastTribe field.
+  constexpr bool isTribalQuest( uint32_t eventId, uint8_t tribe )
   {
     if( tribe )
       return TribalJournal::supported( tribe );
+    if( eventId >= 67001 && eventId <= 67009 )
+      return true;
     for( auto first : TribalJournal::firstStory )
       if( eventId == first - 1 )
         return true;
     return false;
   }
+
+  bool alliedOffer( Entity::Player& player, uint32_t eventId );
 
   bool isJobUnlock( const Excel::Quest& quest );
   bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player, std::string* reason = nullptr );

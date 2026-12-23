@@ -236,7 +236,8 @@ bool Player::loadTribalJournal()
   {
     auto& journal = m_tribalJournal;
     journal.reputation = { static_cast< uint16_t >( result->getUInt( "Amaljaa" ) ), static_cast< uint16_t >( result->getUInt( "Sylph" ) ),
-                           static_cast< uint16_t >( result->getUInt( "Kobold" ) ), static_cast< uint16_t >( result->getUInt( "Sahagin" ) ) };
+                           static_cast< uint16_t >( result->getUInt( "Kobold" ) ), static_cast< uint16_t >( result->getUInt( "Sahagin" ) ),
+                           static_cast< uint16_t >( result->getUInt( "Ixal" ) ) };
     journal.day = result->getUInt( "ResetDay" );
     std::istringstream input( result->getString( "Accepted" ) );
     uint16_t quest;
@@ -260,9 +261,9 @@ void Player::saveTribalJournal() const
       ids << quest << ' ';
   const auto& rep = m_tribalJournal.reputation;
   db.directExecute( fmt::format(
-    "REPLACE INTO charatribaljournal (CharacterId, ResetDay, Accepted, Amaljaa, Sylph, Kobold, Sahagin) "
-    "VALUES ({}, {}, '{}', {}, {}, {}, {})", m_characterId, m_tribalJournal.day,
-    ids.str(), rep[ 0 ], rep[ 1 ], rep[ 2 ], rep[ 3 ] ) );
+    "REPLACE INTO charatribaljournal (CharacterId, ResetDay, Accepted, Amaljaa, Sylph, Kobold, Sahagin, Ixal) "
+    "VALUES ({}, {}, '{}', {}, {}, {}, {}, {})", m_characterId, m_tribalJournal.day,
+    ids.str(), rep[ 0 ], rep[ 1 ], rep[ 2 ], rep[ 3 ], rep[ 4 ] ) );
 }
 
 bool Player::loadActiveQuests()

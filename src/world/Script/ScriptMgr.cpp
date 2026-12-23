@@ -243,7 +243,7 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
       std::string reason;
       auto& maps = Common::Service< World::Manager::MapMgr >::ref();
       const auto offer = maps.questOfferState( player, eventId, actor, row, &reason );
-      if( World::QuestRequirements::isCombatTribeQuest( eventId, row.BeastTribe ) &&
+      if( World::QuestRequirements::isTribalQuest( eventId, row.BeastTribe ) &&
           offer == Event::EventHandler::QuestAvailability::Invisible )
         return false;
       if( offer == Event::EventHandler::QuestAvailability::Locked )

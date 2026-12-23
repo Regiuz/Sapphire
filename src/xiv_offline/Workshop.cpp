@@ -3,6 +3,7 @@
 #include "FreeCompany/FcBonuses.h"
 #include "OfflineMode.h"
 #include "OfflineRules.h"
+#include "Quest/Ixal.h"
 
 #include <Actor/Player.h>
 #include <Exd/ExdData.h>
@@ -164,6 +165,30 @@ namespace Sapphire::World::Workshop
 
     void gather( Entity::Player& player, Activity& state, uint32_t item, uint64_t now )
     {
+      for( const auto& request : Ixal::requests )
+      {
+        if( request.job != player.getClass() || ( item && item != request.item && item != request.second ) )
+          continue;
+        auto quest = player.getQuest( request.quest );
+        if( !quest || quest->getSeq() != request.sequence )
+          continue;
+        auto marker = exd().getRow< Excel::Level >( request.marker );
+        if( !marker || marker->data().TerritoryType != player.getTerritoryTypeId() )
+          continue;
+        const auto& point = marker->data();
+        if( Common::Util::distance( player.getPos(), { point.TransX, point.TransY, point.TransZ } ) > 60.f )
+          continue;
+        if( !item )
+          return reply( player, "Ixal request: !gather " + std::to_string( request.item ) +
+                        ( request.second ? " or !gather " + std::to_string( request.second ) : "" ) );
+        if( !Ixal::gather( *quest, request, item ) )
+          return reply( player, "You have enough of this material." );
+        player.updateQuest( *quest );
+        state.ready = now + 2500;
+        return reply( player, quest->getSeq() == request.sequence ? "Gathered an Ixal quest material." :
+                                                                  "Materials gathered. Return to the client." );
+      }
+
       const Node* nearest = nullptr;
       float distance = 10000.f;
       for( const auto& node : nodes() )
@@ -242,6 +267,8 @@ namespace Sapphire::World::Workshop
       uint32_t product;
       uint32_t quantity;
       bool quick;
+      bool special;
+      bool hq;
       std::map< uint32_t, uint32_t > materials;
     };
 
@@ -257,15 +284,29 @@ namespace Sapphire::World::Workshop
           const auto level = column( row, 2 );
           const auto product = column( row, 3 );
           const auto quantity = column( row, 4 );
-          // Normal levelling recipes only. The 3.3 sheet has no ExpRewarded column.
-          if( level < 1 || level > 50 || product <= 0 || quantity <= 0 ||
-              column( row, 25 ) || column( row, 26 ) || column( row, 32 ) || column( row, 33 ) ||
-              column( row, 36 ) || column( row, 39 ) || column( row, 40 ) || column( row, 41 ) )
+          if( product <= 0 )
+            continue;
+          const auto* pIxal = Ixal::recipe( product );
+          const bool normal = !pIxal && level >= 1 && level <= 50 && quantity > 0 &&
+                              !column( row, 25 ) && !column( row, 26 ) && !column( row, 32 ) &&
+                              !column( row, 33 ) && !column( row, 36 ) && !column( row, 39 ) &&
+                              !column( row, 40 ) && !column( row, 41 );
+          const bool special = pIxal &&
+                               column( row, 1 ) >= 0 && column( row, 1 ) < 8 &&
+                               column( row, 26 ) == 1056 + column( row, 1 ) &&
+                               column( row, 39 ) == static_cast< int32_t >( pIxal->status ) &&
+                               column( row, 40 ) == Ixal::Gloves &&
+                               column( row, 5 ) == static_cast< int32_t >( pIxal->material ) &&
+                               column( row, 6 ) == 1 &&
+                               ( ( column( row, 38 ) != 0 ) == pIxal->hq ) &&
+                               column( row, 4 ) == 1;
+          if( !normal && !special )
             continue;
 
           Recipe recipe{ column( row, 1 ) + static_cast< int >( Common::ClassJob::Carpenter ), level,
                          static_cast< uint32_t >( product ), static_cast< uint32_t >( quantity ),
-                         column( row, 37 ) && !column( row, 34 ) && !column( row, 35 ), {} };
+                         !special && column( row, 37 ) && !column( row, 34 ) && !column( row, 35 ),
+                         special, special && pIxal->hq, {} };
           for( size_t i = 5; i < 21; i += 2 )
             if( column( row, i ) > 0 && column( row, i + 1 ) > 0 )
               recipe.materials[ column( row, i ) ] += column( row, i + 1 );
@@ -309,6 +350,35 @@ namespace Sapphire::World::Workshop
         Logger::error( "Could not save synthesis record for {}", player.getCharacterId() );
     }
 
+    void supply( Entity::Player& player, Activity& state, uint32_t item, uint64_t now )
+    {
+      auto quest = player.getQuest( 67105 );
+      auto marker = exd().getRow< Excel::Level >( 4753815 );
+      if( !quest || quest->getSeq() != 1 || !marker || player.getTerritoryTypeId() != marker->data().TerritoryType )
+        return reply( player, "Take Deliverance to the Ehcatl Nine foreman first." );
+      const auto& spot = marker->data();
+      if( Common::Util::distance( player.getPos(), { spot.TransX, spot.TransY, spot.TransZ } ) > 8.f )
+        return reply( player, "Move closer to the Ehcatl Nine foreman." );
+
+      loadRecipes( player, state );
+      for( const auto& [ id, recipe ] : catalogue() )
+      {
+        if( recipe.special || recipe.product != item || !state.completed.count( id ) )
+          continue;
+        if( !stock( player, item ) || !player.removeItem( item, 1 ) )
+          return reply( player, "You need a normal-quality " + name( item ) + "." );
+        // Offline quota. One explicit donation earns at least ten points.
+        const auto points = std::min( 100, quest->getUI8A() + std::max( 10, recipe.level ) );
+        quest->setUI8A( static_cast< uint8_t >( points ) );
+        if( points == 100 )
+          quest->setSeq( 255 );
+        player.updateQuest( *quest );
+        state.ready = now + 1000;
+        return reply( player, "Delivered " + name( item ) + ". Quota " + std::to_string( points ) + "/100." );
+      }
+      reply( player, "Use !supply <item ID> to donate one normal-quality item from a recipe you have crafted." );
+    }
+
     bool quickSynthesisUnlocked( const Entity::Player& player )
     {
       for( int job = static_cast< int >( Common::ClassJob::Carpenter ); job <= static_cast< int >( Common::ClassJob::Culinarian ); ++job )
@@ -322,13 +392,20 @@ namespace Sapphire::World::Workshop
       std::map< uint32_t, uint32_t > recipes;
       for( const auto& [ key, recipe ] : catalogue() )
       {
-        const auto& [ job, level, product, quantity, quick, materials ] = recipe;
+        const auto& [ job, level, product, quantity, quick, special, hq, materials ] = recipe;
         if( ( id && id != key ) || static_cast< int >( player.getClass() ) != job || level > player.getLevel() )
           continue;
         if( !id )
         {
           recipes.emplace( key, product );
           continue;
+        }
+
+        if( special )
+        {
+          const auto* pIxal = Ixal::recipe( product );
+          if( !pIxal || !Ixal::canCraft( player, *pIxal ) )
+            return reply( player, "You cannot synthesize this Ixali recipe right now." );
         }
 
         auto pProduct = exd().getRow< Excel::Item >( product );
@@ -346,7 +423,7 @@ namespace Sapphire::World::Workshop
             break;
           spent[ material ] = count;
         }
-        if( spent.size() != materials.size() || !player.addItem( product, quantity ) )
+        if( spent.size() != materials.size() || !player.addItem( product, quantity, hq ) )
         {
           for( const auto& [ material, count ] : spent )
             player.addItem( material, count );
@@ -521,6 +598,14 @@ namespace Sapphire::World::Workshop
     }
   }
 
+  uint32_t ixalRecipe( Common::ClassJob job, uint32_t product )
+  {
+    for( const auto& [ id, recipe ] : catalogue() )
+      if( recipe.special && recipe.job == static_cast< int >( job ) && recipe.product == product )
+        return id;
+    return 0;
+  }
+
   void startCraft( Entity::Player& player, uint32_t mode, uint32_t recipe, uint32_t count, uint64_t now )
   {
     if( !Common::isOfflineSession() || mode == 4 )
@@ -536,11 +621,18 @@ namespace Sapphire::World::Workshop
     auto& state = activities[ player.getId() ];
     if( state.remaining || now < state.ready || !canWork( player ) || !hasTool( player ) )
       return reply( player, "You cannot synthesize right now." );
+    auto it = catalogue().find( recipe );
+    if( it != catalogue().end() && it->second.special )
+    {
+      const auto* pIxal = Ixal::recipe( it->second.product );
+      if( !pIxal || !Ixal::canCraft( player, *pIxal ) )
+        return reply( player, "You cannot synthesize this Ixali recipe right now." );
+    }
+
     if( !mode )
       return craft( player, state, recipe, now, 1 );
 
     loadRecipes( player, state );
-    auto it = catalogue().find( recipe );
     if( it == catalogue().end() || !it->second.quick || !quickSynthesisUnlocked( player ) ||
         !state.completed.count( recipe ) || static_cast< int >( player.getClass() ) != it->second.job ||
         player.getLevel() < it->second.level )
@@ -634,8 +726,8 @@ namespace Sapphire::World::Workshop
       cancelCraft( player );
       return true;
     }
-    if( command != "!gather" && command != "!craft" && command != "!recipes" &&
-        command != "!repair" && command != "!meld" && command != "!company" )
+    if( command != "!gather" && command != "!ixal" && command != "!craft" && command != "!recipes" &&
+        command != "!repair" && command != "!supply" && command != "!meld" && command != "!company" )
       return false;
     const auto now = Common::Util::getTimeMs();
     auto& state = activities[ player.getId() ];
@@ -660,7 +752,19 @@ namespace Sapphire::World::Workshop
     }
     uint32_t id = 0;
     input >> id;
-    if( command == "!meld" )
+    if( command == "!supply" || command == "!ixal" )
+    {
+      std::string extra;
+      if( !input || !id || input >> extra )
+        reply( player, command == "!supply" ? "Use !supply <item ID>." : "Use !ixal <component ID>." );
+      else if( command == "!supply" )
+        supply( player, state, id, now );
+      else if( auto recipe = ixalRecipe( player.getClass(), id ) )
+        startCraft( player, 0, recipe, 0, now );
+      else
+        reply( player, "No Ixal recipe for this component and class." );
+    }
+    else if( command == "!meld" )
     {
       uint32_t item = 0;
       input >> item;

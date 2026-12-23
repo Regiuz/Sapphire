@@ -1,0 +1,101 @@
+{
+  "version": 31,
+  "key": "AManRidesThrough541",
+  "name": "A Man Rides Through",
+  "arena": {"type": "cylinder", "center": [371.648, 20.4983, 97.5338], "radius": 60.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 3},
+  "fate": {
+    "start": "immediate",
+    "id": 541,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4287394,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IronGiant",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [371.648, 20.4983, 97.5338]},
+      "layoutId": 4288481,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 2445,
+      "nameId": 730
+    },
+    {
+      "id": 2,
+      "name": "LeftClaw",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [366.648, 20.4983, 101.5338]},
+      "layoutId": 4145723,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 2362,
+      "nameId": 733
+    },
+    {
+      "id": 3,
+      "name": "RightClaw",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [376.648, 20.4983, 93.5338]},
+      "layoutId": 4145837,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 2362,
+      "nameId": 733
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Man Rides Through",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "IronGiant"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LeftClaw"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "RightClaw"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

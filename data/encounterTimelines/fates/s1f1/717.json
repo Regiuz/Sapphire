@@ -1,0 +1,99 @@
+{
+  "version": 31,
+  "key": "GloriainEggcelsis717",
+  "name": "Gloria in Eggcelsis",
+  "arena": {"type": "cylinder", "center": [16.7806, 53.568, -137.865], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4084666},
+  "fate": {
+    "start": "immediate",
+    "id": 717,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 5840971,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "EnormousEgg",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [16.7806, 53.568, -137.865]},
+      "layoutId": 4084666,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 525,
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 2295,
+      "nameId": 3384
+    },
+    {
+      "id": 2,
+      "name": "EastSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [21.7806, 53.568, -134.865]},
+      "layoutId": 4096842,
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 2768,
+      "nameId": 2517
+    },
+    {
+      "id": 3,
+      "name": "WestSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [11.7806, 53.568, -140.865]},
+      "layoutId": 4083176,
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 2768,
+      "nameId": 2517
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Gloria in Eggcelsis",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "EnormousEgg"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "EastSpriggan"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "WestSpriggan"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -26,8 +26,10 @@ uint8_t Player::tribalRank( uint8_t tribe )
 {
   if( !TribalJournal::supported( tribe ) )
     return 0;
+  if( isQuestCompleted( TribalJournal::friendsForever ) )
+    return TribalJournal::alliedRank;
   auto first = TribalJournal::firstStory[ tribe - 1 ];
-  for( uint8_t rank = 4; rank; --rank )
+  for( uint8_t rank = TribalJournal::maxRank( tribe ); rank; --rank )
     if( isQuestCompleted( first + rank - 1 ) )
       return rank;
   return 0;
@@ -83,7 +85,12 @@ void Player::removeQuest( uint16_t questId, bool completing )
   if( daily )
   {
     if( completing )
-      m_tribalJournal.credit( tribe, tribalRank( tribe ), row->data().Reward.BeastReputationValueNum );
+    {
+      auto award = static_cast< uint16_t >( row->data().Reward.BeastReputationValueNum );
+      if( !award && tribe == 5 )
+        award = TribalJournal::ixalAward( questId, row->data().BeastReputationRank );
+      m_tribalJournal.credit( tribe, tribalRank( tribe ), award );
+    }
     else
       m_tribalJournal.abandon( questId );
     saveTribalJournal();
@@ -109,9 +116,15 @@ void Player::removeQuest( uint16_t questId, bool completing )
     if( completing )
       Common::Service< WorldServer >::ref().playerEvents().questCompletionUpdated.publish( { *this, questId, true } );
   }
-  if( tribal && completing && m_characterId )
-    Manager::PlayerMgr::sendServerNotice( *this, "Tribal rank {}. Reputation {}/{}.",
-      tribalRank( tribe ), m_tribalJournal.reputation[ tribe - 1 ], TribalJournal::thresholds[ tribalRank( tribe ) ] );
+  if( completing && m_characterId && questId == static_cast< uint16_t >( TribalJournal::friendsForever ) )
+    Manager::PlayerMgr::sendServerNotice( *this, "You are now Allied with all five tribes." );
+  else if( tribal && completing && m_characterId )
+  {
+    const auto rank = tribalRank( tribe );
+    if( rank != TribalJournal::alliedRank )
+      Manager::PlayerMgr::sendServerNotice( *this, "Tribal rank {}. Reputation {}/{}.",
+        rank, m_tribalJournal.reputation[ tribe - 1 ], TribalJournal::thresholds[ rank ] );
+  }
 
   Common::Service< WorldServer >::ref().playerEvents().activeQuestChanged.publish(
     { *this, questId, static_cast< uint8_t >( idx ), completing ? Notifications::ActiveQuestChanged::Kind::Completed

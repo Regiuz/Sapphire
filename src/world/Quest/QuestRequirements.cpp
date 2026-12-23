@@ -76,6 +76,25 @@ namespace Sapphire::World::QuestRequirements
     return 0;
   }
 
+  bool alliedOffer( Entity::Player& player, uint32_t eventId )
+  {
+    if( eventId < 67001 || eventId > 67009 )
+      return true;
+    for( uint8_t tribe = 1; tribe <= 5; ++tribe )
+      if( player.tribalRank( tribe ) != TribalJournal::maxRank( tribe ) )
+        return false;
+    if( eventId > 67003 )
+      return true;
+    // Call of the Wild has one mutually exclusive offer per Grand Company.
+    constexpr uint8_t companies[] = { 2, 1, 3 };
+    if( player.getGc() != companies[ eventId - 67001 ] )
+      return false;
+    for( uint32_t lead = 67001; lead <= 67003; ++lead )
+      if( player.hasQuest( lead ) || player.isQuestCompleted( lead ) )
+        return false;
+    return true;
+  }
+
   bool isJobUnlock( const Excel::Quest& quest )
   {
     // The ten ARR introductions share this story gate and a second class.

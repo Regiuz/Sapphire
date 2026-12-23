@@ -10,6 +10,8 @@
 #include <Manager/TerritoryMgr.h>
 #include <Quest/QuestRequirements.h>
 #include <Quest/TribalFate.h>
+#include <Quest/Ixal.h>
+#include <xiv_offline/Workshop.h>
 #include <Script/NativeScriptMgr.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
@@ -42,6 +44,13 @@ bool Tests::testRegionalQuests()
     std::vector< uint32_t > ids;
   };
   const Offer offers[] = {
+    { 1, {
+      67001, 67002, 67003, 67004, 67005, 67006, 67007, 67008, 67009, 67023,
+      67024, 67025, 67026, 67027, 67028, 67029, 67030, 67031, 67032, 67033,
+      67034, 67035, 67036, 67037, 67038, 67039, 67040, 67041, 67042, 67043,
+      67044, 67045, 67046, 67047, 67048, 67049, 67050, 67051, 67052, 67053,
+      67054, 67055, 67056, 67057, 67058, 67059, 67102, 67103, 67104, 67105
+    } },
     { 1, {
       66767, 66777, 66787, 66802, 66812, 66822, 66874, 66917, 66926, 66929, 66937, 66935,
       66901, 66759, 66769, 66778, 66779, 66803, 66758, 66768, 66794, 66804, 66813, 66760,
@@ -164,6 +173,85 @@ bool Tests::testRegionalQuests()
       65714, 65715, 65973, 66024, 66025, 66082, 66177, 66670
     } },
   };
+  // Call of the Wild requires all five final stories and offers just the
+  // player's company entry, even if they later switch companies.
+  for( const auto& [ company, lead ] : std::initializer_list< std::pair< uint8_t, uint32_t > >{
+         { 2, 67001 }, { 1, 67002 }, { 3, 67003 } } )
+  {
+    auto member = Entity::make_Player();
+    member->setGrandCompany( company );
+    member->setClassJob( Common::ClassJob::Rogue );
+    member->setLevel( 50 );
+    for( auto id : { 66757, 66792, 66860, 66914, 67028 } )
+      member->updateQuestsCompleted( id );
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    if( QuestRequirements::alliedOffer( *member, lead ) )
+      return failed( lead, __LINE__ );
+    member->updateQuestsCompleted( 67029 );
+    for( uint32_t id = 67001; id <= 67003; ++id )
+    {
+      auto entry = exd.getRow< Excel::Quest >( id );
+      if( !entry || ( maps.questOfferState( *member, id, entry->data().Client, entry->data() ) ==
+                      Event::EventHandler::QuestAvailability::Available ) != ( lead == id ) )
+        return failed( id, __LINE__ );
+    }
+    member->updateQuestsCompleted( lead );
+    auto next = exd.getRow< Excel::Quest >( 67004 );
+    if( !next || !maps.canAcceptQuest( *member, 67004, next->data() ) ||
+        QuestRequirements::alliedOffer( *member, lead ) )
+      return failed( lead, __LINE__ );
+    member->updateQuestsCompleted( TribalJournal::friendsForever );
+    for( uint8_t tribe = 1; tribe <= 5; ++tribe )
+    {
+      const auto rank = member->tribalRank( tribe );
+      if( rank != TribalJournal::alliedRank ||
+          !member->tribalJournal().eligible( tribe, rank, 1, true ) ||
+          member->tribalJournal().eligible( tribe, rank, 1, false ) )
+        return failed( TribalJournal::friendsForever, __LINE__ );
+    }
+  }
+  static_assert( TribalJournal::ixalAward( static_cast< uint16_t >( 67105 ), 1 ) == 50 );
+  static_assert( TribalJournal::ixalAward( static_cast< uint16_t >( 67030 ), 1 ) == 20 );
+  static_assert( std::size( Ixal::components ) == 39 );
+  std::set< uint32_t > ixalRecipes;
+  for( const auto& entry : Ixal::components )
+  {
+    for( int job = static_cast< int >( Common::ClassJob::Carpenter ); job <= static_cast< int >( Common::ClassJob::Culinarian ); ++job )
+    {
+      auto id = Workshop::ixalRecipe( static_cast< Common::ClassJob >( job ), entry.product );
+      if( !id || !ixalRecipes.insert( id ).second || Workshop::ixalRecipe( Common::ClassJob::Miner, entry.product ) )
+        return failed( entry.quest, __LINE__ );
+    }
+    auto crafter = Entity::make_Player();
+    if( !exd.getRow< Excel::Item >( entry.material ) || !exd.getRow< Excel::Item >( entry.product ) ||
+        !exd.getRow< Excel::Status >( entry.status ) || Ixal::recipe( entry.product ) != &entry ||
+        Ixal::canCraft( *crafter, entry ) )
+      return failed( entry.quest, __LINE__ );
+    crafter->getQuestByIndex( 0 ) = Quest( static_cast< uint16_t >( entry.quest ), entry.sequence, 0 );
+    if( Ixal::canCraft( *crafter, entry ) )
+      return failed( entry.quest, __LINE__ );
+  }
+  for( const auto& request : Ixal::requests )
+  {
+    auto marker = exd.getRow< Excel::Level >( request.marker );
+    Quest gathering( static_cast< uint16_t >( request.quest ), request.sequence, 0 );
+    if( !marker || !marker->data().TerritoryType || Ixal::gather( gathering, request, 0 ) )
+      return failed( request.quest, __LINE__ );
+    if( request.second )
+    {
+      for( int i = 0; i < 5; ++i )
+        if( !Ixal::gather( gathering, request, request.second ) )
+          return failed( request.quest, __LINE__ );
+      if( Ixal::gather( gathering, request, request.second ) )
+        return failed( request.quest, __LINE__ );
+    }
+    for( int i = 0; i < request.count; ++i )
+      if( gathering.getSeq() != request.sequence || !Ixal::gather( gathering, request, request.item ) )
+        return failed( request.quest, __LINE__ );
+    if( gathering.getSeq() != request.sequence + 1 || Ixal::gather( gathering, request, request.item ) )
+      return failed( request.quest, __LINE__ );
+  }
+
   // Level seven requires seven distinct deliveries, even after a relog.
   {
     auto carrier = Entity::make_Player();
@@ -202,7 +290,7 @@ bool Tests::testRegionalQuests()
       return failed( 66754, __LINE__ );
   }
 
-  // Check all four combat tribes and both sides of the daily reset.
+  // Check all five ARR tribes and both sides of the daily reset.
   {
     constexpr uint64_t reset = 100 * 86400 + 15 * 3600;
     static_assert( TribalJournal::dayAt( reset - 1 ) == 99 && TribalJournal::dayAt( reset ) == 100 );
@@ -218,12 +306,12 @@ bool Tests::testRegionalQuests()
       return failed( 1, __LINE__ );
 
     auto& maps = Common::Service< Manager::MapMgr >::ref();
-    for( uint8_t tribe = 1; tribe <= 4; ++tribe )
+    for( uint8_t tribe = 1; tribe <= 5; ++tribe )
     {
       auto subject = Entity::make_Player();
-      subject->setClassJob( Common::ClassJob::Rogue );
+      subject->setClassJob( tribe == 5 ? Common::ClassJob::Carpenter : Common::ClassJob::Rogue );
       subject->setLevel( 50 );
-      constexpr uint32_t dailyIds[] = { 66758, 66793, 66861, 66915 };
+      constexpr uint32_t dailyIds[] = { 66758, 66793, 66861, 66915, 67030 };
       const auto daily = dailyIds[ tribe - 1 ];
       auto row = exd.getRow< Excel::Quest >( daily );
       if( !row || maps.canAcceptQuest( *subject, daily, row->data() ) )
@@ -234,13 +322,13 @@ bool Tests::testRegionalQuests()
           maps.questOfferState( *subject, daily, row->data().Client, row->data() ) !=
             Event::EventHandler::QuestAvailability::Available )
         return failed( daily, __LINE__ );
-      for( uint8_t rank = 1; rank <= 3; ++rank )
+      for( uint8_t rank = 1; rank < TribalJournal::maxRank( tribe ); ++rank )
       {
         journal.reputation[ tribe - 1 ] = 0;
         if( journal.eligible( tribe, rank, rank, false ) || !journal.eligible( tribe, rank, rank, true ) ||
             journal.eligible( tribe, rank, rank + 1, true ) )
           return failed( daily, __LINE__ );
-        journal.credit( tribe, rank, 999 );
+        journal.credit( tribe, rank, 2000 );
         if( !journal.eligible( tribe, rank, rank, false ) ||
             journal.reputation[ tribe - 1 ] != TribalJournal::thresholds[ rank ] )
           return failed( daily, __LINE__ );
@@ -887,6 +975,74 @@ bool Tests::testRegionalQuests()
     hit( 56, pQiqirn );
     if( quest.getSeq() != 255 )
       return failed( id, __LINE__ );
+  }
+
+  // Use only the temporary trade window. Inspection keeps the sample and
+  // a rejected stack must never consume the player's materials.
+  {
+    auto trade = [ & ]( uint32_t id, uint32_t actor, uint16_t scene ) {
+      if( !speak( id, actor, scene, 1 ) || !pPlayer->getEvent( id ) ||
+          !pPlayer->getEvent( id )->acceptsReturn( scene + 1 ) )
+        return false;
+      events.handleReturnEventScene( *pPlayer, id, scene + 1, 0, 0, {} );
+      return true;
+    };
+    quest = Quest( static_cast< uint16_t >( 67023 ), 3, 0 );
+    auto sample = std::make_shared< Item >( 1, 8129 );
+    sample->setStackSize( 1 );
+    pPlayer->updateContainer( Common::HandIn, 0, sample );
+    if( !trade( 67023, 1009595, 10 ) || quest.getSeq() != 4 ||
+        pPlayer->getItemAt( Common::HandIn, 0 ) != sample )
+      return failed( 67023, __LINE__ );
+
+    quest = Quest( static_cast< uint16_t >( 67027 ), 3, 0 );
+    auto parts = std::make_shared< Item >( 2, 8132 );
+    pPlayer->updateContainer( Common::HandIn, 0, parts );
+    parts->setStackSize( 4 );
+    if( !trade( 67027, 1003075, 8 ) || quest.getSeq() != 3 || pPlayer->getItemAt( Common::HandIn, 0 ) != parts )
+      return failed( 67027, __LINE__ );
+    parts->setHq( true );
+    parts->setStackSize( 3 );
+    if( !trade( 67027, 1003075, 8 ) || quest.getSeq() != 3 || pPlayer->getItemAt( Common::HandIn, 0 ) != parts )
+      return failed( 67027, __LINE__ );
+    pPlayer->updateContainer( Common::HandIn, 0, nullptr );
+  }
+
+  // Hot Cross Buns uses the event target's entity ID, not a map layout.
+  {
+    constexpr uint32_t id = 67052;
+    auto area = territories.getTerritoryByTypeId( 155 );
+    if( !area )
+      area = territories.createTerritoryInstance( 155 );
+    if( !area )
+      return failed( id, __LINE__ );
+    auto croc = area->createBNpcFromLayoutId( 4297346, 100, Common::BNpcType::Enemy, pPlayer->getId() + 1 );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( id );
+    if( !croc || !route )
+      return failed( id, __LINE__ );
+    pPlayer->setTerritoryTypeId( 155 );
+    pPlayer->setTerritoryId( area->getGuId() );
+    const auto previous = pPlayer->getPos();
+    pPlayer->setPos( croc->getPos(), false );
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    quest.setUI8CL( 1 );
+    auto shear = [ & ] {
+      events.eventStart( *pPlayer, croc->getId(), id, Event::EventHandler::ActionResult, 0, 0 );
+      route->onEventItem( quest, *pPlayer, 0 );
+      events.checkEvent( *pPlayer, id );
+      return pPlayer->getEvent( id ) && pPlayer->getEvent( id )->acceptsReturn( 4 );
+    };
+    if( shear() )
+      return failed( id, __LINE__ );
+    croc->setTriggerOwnerId( 0 );
+    if( !shear() )
+      return failed( id, __LINE__ );
+    events.handleReturnEventScene( *pPlayer, id, 4, 0, 0, {} );
+    if( quest.getSeq() != 1 || quest.getUI8CH() != 1 || shear() || !speak( id, 1006385, 2, 0 ) ||
+        quest.getSeq() != 2 || quest.getUI8BH() != 1 || quest.getUI8BL() != 1 )
+      return failed( id, __LINE__ );
+    area->removeActor( croc );
+    pPlayer->setPos( previous, false );
   }
 
   auto ambushItem = [ & ]( uint32_t id, uint16_t territory, uint8_t sequence, uint32_t object,

@@ -4,7 +4,7 @@ The server discovers version 31 encounters under `data/encounterTimelines/fates/
 
 ## ARR rotation coverage
 
-The 17 outdoor rotations contain 420 timelines, including 24 item collection events and 10 local escorts. The count uses distinct FATE IDs. Sister Crustacean (235 and 649) and Tender Buttons (290 and 650) each have two client entries at the same location. The overlap check prevents both versions from running together.
+The 17 outdoor rotations contain 426 timelines, including 24 item collection events and 10 local escorts. The count uses distinct FATE IDs. Sister Crustacean (235 and 649) and Tender Buttons (290 and 650) each have two client entries at the same location. The overlap check prevents both versions from running together.
 
 Steel Reign has twelve possible locations across the four Shroud zones. A successful rotation draw starts an hour-long cooldown shared by all twelve sites in the server process. Restarting the process resets this timer.
 
@@ -12,9 +12,9 @@ Legacy of Allag uses credits for 599 and 578, then 558 and 508.
 
 | Region | Timelines by territory |
 | --- | --- |
-| Black Shroud | Central 33, East 30, South 29, North 24 |
-| La Noscea | Middle 21, Lower 17, Eastern 31, Western 26, Upper 19, Outer 15 |
-| Thanalan | Western 22, Central 19, Eastern 25, Southern 34, Northern 16 |
+| Black Shroud | Central 33, East 30, South 29, North 25 |
+| La Noscea | Middle 22, Lower 18, Eastern 31, Western 26, Upper 19, Outer 15 |
+| Thanalan | Western 22, Central 20, Eastern 27, Southern 34, Northern 16 |
 | Coerthas Central Highlands | 41 |
 | Mor Dhona | 18 |
 
@@ -27,6 +27,8 @@ Ten escorts start when a player enters the arena. The first kill lets the protec
 Nine [tribal dailies](tribal-quests.md) award delivery items on credit for a specific FATE.
 
 Regional timelines approximate HP, rewards, spawn cadence and defeat quotas. Some enemies use a related species or regional variant. Encounters rotate independently, including seasonal events and stages of larger chains. Special adds, staged transitions, dedicated boss abilities and some dialogue still need individual work. Stay Frosty uses a snowman defense against waves of imps. The treant snow mechanic is absent. Pounding Rice, Pounding Hearts uses a mortar and wild opo-opos without the cyclops attack sequence.
+
+Two more encounters use local combat adaptations because their original battle actors were unavailable. In **A Man Rides Through** (541), defeat an iron giant and two iron claws. The five **Gloria in Eggcelsis** locations (717 to 720 and 722) use a stationary egg and two spriggans. Destroy the egg using ordinary attacks. The seasonal suit mechanic is absent.
 
 ## Rotation and ownership
 
