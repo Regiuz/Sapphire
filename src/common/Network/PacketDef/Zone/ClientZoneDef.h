@@ -728,6 +728,30 @@ struct FFXIVIpcGetFcInviteList : FFXIVIpcBasePacket< GetFcInviteList >
   uint32_t Reserve;
 };
 
+struct FFXIVIpcGetFcActivityList : FFXIVIpcBasePacket< GetFcActivityList >
+{
+  uint16_t NextIndex;
+  uint8_t RequestKey;
+};
+
+struct FFXIVIpcGetCompanyBoard : FFXIVIpcBasePacket< GetCompanyBoard >
+{
+  uint8_t Type;
+};
+
+struct FFXIVIpcGetCompanyMotto : FFXIVIpcBasePacket< GetCompanyMotto >
+{
+  uint8_t Type;
+};
+
+struct FFXIVIpcGetFcMemo : FFXIVIpcBasePacket< GetFcMemo >
+{
+  uint64_t CharacterID;
+  uint32_t UIParam;
+  uint32_t Padding;
+};
+static_assert( sizeof( FFXIVIpcGetFcMemo ) == 16, "GetFcMemo payload must be 16 bytes" );
+
 struct FFXIVIpcGetFcHierarchy : FFXIVIpcBasePacket< GetFcHierarchy >
 {
   uint8_t ListType;

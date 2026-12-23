@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "PoorMaidSMisadventure454",
+  "name": "Poor Maid's Misadventure",
+  "arena": {"type": "cylinder", "center": [-485.04, -2.3249, 135.79], "radius": 59.697, "height": 15.017},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 454,
+    "level": 20,
+    "syncLevel": 25,
+    "rangeId": 4102701,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1700,
+    "gil": 40,
+    "seals": 120
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GreaterBuffalo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125747,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 6600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 20,
+      "baseId": 1306,
+      "nameId": 1233
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Poor Maid's Misadventure",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "GreaterBuffalo", "count": 1, "maxCount": 1, "positions": [[-439.677, -1.549, 123.968]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

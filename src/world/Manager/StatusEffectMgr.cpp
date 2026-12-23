@@ -21,6 +21,12 @@ void StatusEffectMgr::applyTick( Entity::CharaPtr pSource, Entity::CharaPtr pTar
       !pSource->canResolveAction( *pTarget ) )
     return;
 
+  if( type == Common::ParamModifier::Refresh )
+  {
+    if( pTarget->hasStatusEffect( 751 ) ) return;
+    restoreMP( pTarget, Math::CalcStats::calcMpRefresh( potency, pTarget->getEffectiveLevel() ) );
+    return;
+  }
   if( auto pPlayer = pSource->getAsPlayer(); pPlayer && !pPlayer->getEquippedWeapon() )
     return;
 
@@ -35,12 +41,22 @@ void StatusEffectMgr::applyTick( Entity::CharaPtr pSource, Entity::CharaPtr pTar
       stat = Common::BaseParam::Dexterity;
 
     const auto result = Math::CalcStats::calcActionDamage( *pSource, potency, stat, weapon );
-    damage( pSource, pTarget, static_cast< uint32_t >( result.first * speed ) );
+    auto amount = result.first * speed;
+    if( !magical ) amount *= pSource->getModifier( Common::ParamModifier::PhysicalDamagePercent );
+    if( pTarget->isBattleNpc() && pTarget->hasStatusEffect( 638 ) ) amount *= 1.1f;
+    if( magical )
+      if( auto foe = pTarget->getStatusEffectById( 140 ) )
+        amount *= 1.f + foe->getParam() / 100.f;
+    damage( pSource, pTarget, static_cast< uint32_t >( amount ) );
   }
   else if( type == Common::ParamModifier::TickHeal )
   {
     const auto result = Math::CalcStats::calcActionHealing( *pSource, potency, weapon );
-    heal( pSource, pTarget, static_cast< uint32_t >( result.first * speed ) );
+    float seal = pSource->hasStatusEffect( 159 ) ? 1.3f : 1.f;
+    if( pSource->hasStatusEffect( 317 ) ) seal *= 1.2f;
+    if( pSource->hasStatusEffect( 791 ) ) seal *= 1.2f;
+    const auto received = pTarget->getModifier( Common::ParamModifier::HealingMagicRecoveryPercent );
+    heal( pSource, pTarget, static_cast< uint32_t >( result.first * speed * seal * std::max( 0.f, received ) ) );
   }
 }
 

@@ -28,9 +28,9 @@ public:
 
     pActionBuilder->applyStatusEffectSelf( ShadeShiftStatus, ( Duration * 1000 ), 0,
       {
-        StatusModifier{ Common::ParamModifier::DamageTakenPercent, 80 }// Todo: this is wrong
+        StatusModifier{ Common::ParamModifier::DamageBarrier, 20 }
       },
-      Flags, false );
+      Flags | static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ), true );
   }
 };
 

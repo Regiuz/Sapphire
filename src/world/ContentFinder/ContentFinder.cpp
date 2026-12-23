@@ -54,7 +54,9 @@ namespace
         player.isOccupiedByEvent() || player.hasCondition( PlayerCondition::BetweenAreas ) ||
         player.hasCondition( PlayerCondition::BoundByDuty ) )
       return "You cannot enter a duty right now.";
-    if( !player.getDutyProgress().isUnlocked( condition.InstanceContentId ) )
+    // Offline Secure can also be requested with !frontline. Keep the retail quest flags intact.
+    const bool secure = Common::isOfflineSession() && condition.InstanceContentId == 50001;
+    if( !secure && !player.getDutyProgress().isUnlocked( condition.InstanceContentId ) )
       return "You have not unlocked this duty.";
     if( player.getCFPenaltyMinutes() )
       return "Your duty registration penalty has not expired.";
@@ -156,7 +158,8 @@ void World::ContentFinder::queueForContent( Entity::Player& player, const std::v
     m_queuedPlayer.emplace( player.getId(), pQueued );
     m_queuedContent.emplace( pMatch->getRegisterId(), pMatch );
     player.setCondition( PlayerCondition::WaitingForDutyFinder );
-    if( undersized || pMatch->m_partyMemberCount == pType->data().PartyMemberCount )
+    if( undersized || ( offline && condition.InstanceContentId == 50001 ) ||
+        pMatch->m_partyMemberCount == pType->data().PartyMemberCount )
       pMatch->setState( MatchingComplete );
     completeRegistration( player, pMatch->m_flags );
     return;

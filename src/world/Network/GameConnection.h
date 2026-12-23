@@ -228,7 +228,8 @@ namespace Sapphire::Network
 
     DECLARE_HANDLER( getFcProfile );
 
-    DECLARE_HANDLER( getRequestItemListHandler );
+    DECLARE_HANDLER( wishlistHandler );
+    DECLARE_HANDLER( getLetterMessageHandler );
 
     DECLARE_HANDLER( cancelFindContent );
     DECLARE_HANDLER( acceptContent );

@@ -1,6 +1,7 @@
 #include "FateMgr.h"
 
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 
@@ -25,6 +26,14 @@ namespace Sapphire::World::Manager
   {
     constexpr uint64_t UpdateIntervalMs = 250;
     constexpr uint64_t ResultDisplayMs = 5000;
+
+    // The twelve Steel Reign locations are alternate sites for one world boss.
+    std::atomic< uint64_t > nextSteelReign{ 0 };
+
+    bool isSteelReign( uint16_t id )
+    {
+      return id >= 196 && id <= 207;
+    }
   }// namespace
 
   FateMgr::Rotation FateMgr::Rotation::load( const std::string& path )
@@ -94,6 +103,8 @@ namespace Sapphire::World::Manager
   {
     if( !fate.config().enabled || fate.pEncounter || time < fate.nextStart )
       return false;
+    if( isSteelReign( fate.config().id ) && time < nextSteelReign.load() )
+      return false;
     return std::none_of( m_fates.begin(), m_fates.end(), [ & ]( const auto& entry ) {
       return entry.second.pEncounter && fate.overlaps( entry.second );
     } );
@@ -130,7 +141,23 @@ namespace Sapphire::World::Manager
 
     auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
     const auto index = rng.getRandGenerator< size_t >( 0, candidates.size() - 1 ).next();
-    activate( *candidates[ index ], time );
+    auto& chosen = *candidates[ index ];
+    if( isSteelReign( chosen.config().id ) )
+    {
+      // Territory updates can race after the eligibility check.
+      auto previous = nextSteelReign.load();
+      const uint64_t until = time + chosen.config().cooldown * 1000ULL;
+      if( time < previous || !nextSteelReign.compare_exchange_strong( previous, until ) )
+        return;
+      activate( chosen, time );
+      if( !chosen.pEncounter )
+      {
+        auto expected = until;
+        nextSteelReign.compare_exchange_strong( expected, previous );
+      }
+      return;
+    }
+    activate( chosen, time );
   }
 
   void FateMgr::activate( Fate& fate, uint64_t time )
@@ -398,7 +425,7 @@ namespace Sapphire::World::Manager
   void FateMgr::onCollect( Entity::Player& player, uint32_t actorId )
   {
     if( auto it = m_fates.find( player.getFateId() ); it != m_fates.end() )
-      it->second.collect( player, actorId );
+      it->second.collect( player, actorId, Common::Util::getTimeMs() );
   }
 
   void FateMgr::onYield( Entity::Player& player, uint16_t scene, uint8_t resumeId, uint8_t count, const std::vector< uint32_t >& results )

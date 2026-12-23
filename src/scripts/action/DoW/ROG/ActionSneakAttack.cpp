@@ -2,6 +2,8 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
+#include <Action/Positionals.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -18,16 +20,15 @@ public:
   {
   }
 
-  static constexpr auto Potency = 300;
-
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
     auto pSource = action.getSourceChara();
     auto pTarget = action.getHitChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    auto potency = Potency;
-    if( pTarget->getAsBNpc()->isFacingTarget( *pSource ) )
+    if( !pTarget ) return;
+    auto potency = traitLevel( *pSource, Common::ClassJob::Rogue ) >= 32 ? 300 : 100;
+    if( facingFrom( pTarget->getPos(), pTarget->getRot(), pSource->getPos() ) == Facing::Front )
       potency += 200;
 
     auto dmg = action.calcDamage( potency );

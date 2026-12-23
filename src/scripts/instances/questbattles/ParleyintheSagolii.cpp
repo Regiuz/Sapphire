@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class ParleyintheSagolii : public Sapphire::ScriptAPI::QuestBattleScript
+class ParleyintheSagolii : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1_BOSS_JENLINCE_01 = 4296937;
@@ -16,11 +16,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3615;
 
 public:
-  ParleyintheSagolii() : Sapphire::ScriptAPI::QuestBattleScript( 68 )
+  ParleyintheSagolii() : Sapphire::ScriptAPI::TimelineQuestBattle( 68, "ParleyintheSagolii", { -413.537f, 7.112f, 524.506f }, 1, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Golemsoulstone", 2001220, 0, 4164203, 4, { 149.040100f, 10.371680f, -425.419403f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_1", 2001220, 0, 4164204, 4, { 132.823395f, 10.101450f, -446.693207f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemsoulstone_2", 2001220, 0, 4164205, 4, { 152.404602f, 11.089990f, -464.588409f }, 1.000000f, 0.000000f, 0); 

@@ -1,0 +1,283 @@
+{
+  "version": 31,
+  "key": "KeepingtheOath",
+  "name": "Keeping the Oath",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AllySolkizagil01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4293473,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "AllyJenlince01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4293474,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Enemy1Oga01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4293477,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Enemy1Arliman01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4293479,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Enemy2PglSakatu01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2", "position": [-781.629, 224.532, 30.381]},
+      "layoutId": 4293524,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Enemy2PglSakatu02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2", "position": [-778.737, 225.015, 25.949]},
+      "layoutId": 4293525,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Enemy2PglSakatu03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2", "position": [-783.129, 224.532, 32.98]},
+      "layoutId": 4293526,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Enemy3GlaSakatu01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-781.629, 224.532, 32.98]},
+      "layoutId": 4293547,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Enemy3GlaSakatu02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-778.737, 225.015, 28.549]},
+      "layoutId": 4293548,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Enemy3BossSakatu01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-783.129, 224.532, 30.381]},
+      "layoutId": 4293553,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Enemy4SummonMamonjin01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [-780.129, 224.532, 30.381]},
+      "layoutId": 4293997,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Enemy4Dethegaize01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [-781.737, 225.015, 25.949]},
+      "layoutId": 4293999,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Keeping the Oath",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "Enemy1Oga01": ["AllySolkizagil01", "player"],
+                  "Enemy1Arliman01": ["AllyJenlince01", "player"],
+                  "AllySolkizagil01": ["Enemy1Oga01", "Enemy1Arliman01"],
+                  "AllyJenlince01": ["Enemy1Oga01", "Enemy1Arliman01"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy1Oga01", "Enemy1Arliman01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "Enemy2PglSakatu01": ["AllySolkizagil01", "player"],
+                      "Enemy2PglSakatu02": ["AllyJenlince01", "player"],
+                      "Enemy2PglSakatu03": ["player"],
+                      "AllySolkizagil01": ["Enemy2PglSakatu01", "Enemy2PglSakatu02", "Enemy2PglSakatu03"],
+                      "AllyJenlince01": ["Enemy2PglSakatu01", "Enemy2PglSakatu02", "Enemy2PglSakatu03"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy2PglSakatu01", "Enemy2PglSakatu02", "Enemy2PglSakatu03"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "Enemy3GlaSakatu01": ["AllySolkizagil01", "player"],
+                      "Enemy3GlaSakatu02": ["AllyJenlince01", "player"],
+                      "Enemy3BossSakatu01": ["player"],
+                      "AllySolkizagil01": ["Enemy3GlaSakatu01", "Enemy3GlaSakatu02", "Enemy3BossSakatu01"],
+                      "AllyJenlince01": ["Enemy3GlaSakatu01", "Enemy3GlaSakatu02", "Enemy3BossSakatu01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy3GlaSakatu01", "Enemy3GlaSakatu02", "Enemy3BossSakatu01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave4",
+                    "engage": {
+                      "Enemy4SummonMamonjin01": ["AllySolkizagil01", "player"],
+                      "Enemy4Dethegaize01": ["AllyJenlince01", "player"],
+                      "AllySolkizagil01": ["Enemy4SummonMamonjin01", "Enemy4Dethegaize01"],
+                      "AllyJenlince01": ["Enemy4SummonMamonjin01", "Enemy4Dethegaize01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy4SummonMamonjin01", "Enemy4Dethegaize01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

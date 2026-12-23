@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheBoyWhoCriedJackal",
+  "name": "The Boy Who Cried Jackal",
+  "arena": {"type": "cylinder", "center": [-213.762, 31.0675, -575.265], "radius": 50.131, "height": 20.0653},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 233,
+    "level": 14,
+    "syncLevel": 19,
+    "rangeId": 4102398,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1190,
+    "gil": 28,
+    "seals": 84
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WildJackal",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3930234,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 336,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 14,
+      "baseId": 138,
+      "nameId": 399
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Boy Who Cried Jackal",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildJackal",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-207.015, 32.561, -562.759],
+                    [-244.633, 29.897, -566.727],
+                    [-249.989, 30.503, -572.351],
+                    [-213.031, 32.273, -537.346]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

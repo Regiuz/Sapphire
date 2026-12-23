@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "StagParting",
+  "name": "Stag Parting",
+  "arena": {"type": "cylinder", "center": [-305.882, 16.2117, -169.899], "radius": 50.0834, "height": 14.4678},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 167,
+    "level": 21,
+    "syncLevel": 26,
+    "rangeId": 3863377,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1785,
+    "gil": 42,
+    "seals": 126
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AntelopeStag",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1145309,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 651,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 21,
+      "baseId": 4,
+      "nameId": 4
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Stag Parting",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AntelopeStag",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-323.897, 19.877, -162.957],
+                    [-286.671, 22.599, -178.943],
+                    [-307.179, 23.056, -191.15],
+                    [-329.697, 21.079, -165.243]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

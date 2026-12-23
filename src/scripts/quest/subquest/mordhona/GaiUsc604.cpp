@@ -143,10 +143,8 @@ public:
       }
       case Eobject0:
       {
-        //Scene00011( quest, player );
-        quest.setSeq( SeqFinish );
-        eventMgr().sendEventNotice( player, getId(), 1, 0 );
-        playerMgr().sendUrgent( player, "QuestBattle Unimplemented. Skipping..." );
+        if( quest.getSeq() == Seq2 )
+          Scene00011( quest, player );
         break;
       }
     }
@@ -154,7 +152,7 @@ public:
 
   void onEventItem( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
   {
-    if( actorId == Eobject0 )
+    if( quest.getSeq() == Seq2 && actorId == Eobject0 )
       Scene00012( quest, player );
   }
 
@@ -323,7 +321,7 @@ private:
 
   void Scene00012Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult(0) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult(0) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 

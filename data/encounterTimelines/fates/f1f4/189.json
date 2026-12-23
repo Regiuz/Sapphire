@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "HareToday189",
+  "name": "Hare Today",
+  "arena": {"type": "cylinder", "center": [-334.681, -14.0567, 207.579], "radius": 51.1583, "height": 9.63796},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 189,
+    "level": 27,
+    "syncLevel": 32,
+    "rangeId": 3868016,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2295,
+    "gil": 54,
+    "seals": 162
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShroudHare",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1144095,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 999,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 27,
+      "baseId": 40,
+      "nameId": 40
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Hare Today",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ShroudHare",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-328.681, -14.057, 207.579], [-337.681, -14.057, 212.579], [-337.681, -14.057, 202.579]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BrickByStoneBrick675",
+  "name": "Brick by Stone Brick",
+  "arena": {"type": "cylinder", "center": [-279.738, -79.9143, 480.5], "radius": 50.0, "height": 8.41236},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4510412},
+  "fate": {
+    "start": "immediate",
+    "id": 675,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 4510404,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "StoneBrickman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4510412,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 11480,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Brick by Stone Brick",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "StoneBrickman"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

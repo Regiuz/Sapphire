@@ -1,0 +1,97 @@
+{
+  "version": 31,
+  "key": "StayFrosty694",
+  "name": "Stay Frosty",
+  "arena": {"type": "cylinder", "center": [-131.102, 5.15933, 696.39], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 694,
+    "level": 13,
+    "syncLevel": 18,
+    "rangeId": 4325183,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1105,
+    "gil": 26,
+    "seals": 78
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Snowman",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "position": [-130.52760314941406, 3.552067995071411, 695.1796875]
+      },
+      "layoutId": 4536554,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 3380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 13
+    },
+    {
+      "id": 1,
+      "name": "IgniterImp",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4103242,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 299,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "baseId": 21,
+      "nameId": 2330,
+      "level": 13
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Stay Frosty",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IgniterImp",
+                  "positions": [[-124.528, 3.552, 695.18], [-133.528, 3.552, 700.18], [-133.528, 3.552, 690.18]],
+                  "count": 3,
+                  "maxCount": 3
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -11,6 +11,10 @@
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
 
+  // examine_self and the duty captures use fourteen 40-byte entries at 0x40.
+  static_assert( sizeof( FFXIVIpcInspect ) == 984 && offsetof( FFXIVIpcInspect, Equipment ) == 64 );
+  static_assert( sizeof( ZoneProtoDownEquipWork ) == 40 );
+
   /**
   * @brief The Examine response packet.
   */
@@ -28,20 +32,20 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     {
       assert( pTarget );
       {
-        // todo: this packet needs mapping out
+        m_data.Sex = pTarget->getLookArray()[ Common::CharaLook::Gender ];
         strcpy( m_data.Name, pTarget->getName().c_str() );
         m_data.ClassJob = static_cast< uint8_t >( pTarget->getClass() );
         m_data.Lv = pTarget->getLevel();
 
-//        m_data.unkFlag1 = 4;
-//        m_data.unkFlag2 = 1;
+        m_data.LvSync = pTarget->getLevelSync();
+        m_data.ItemLv = static_cast< uint8_t >( std::min< uint16_t >( 255, pTarget->getItemLevel() ) );
 
         m_data.Title = pTarget->getTitle();
         m_data.GrandCompany = pTarget->getGc();
 
         // gc id 0 is no gc, but we only store ranks for 3
         // gc id 3 is immortal flames, but they're at index 2 not 3, so we need to correct for that if we have a gc set
-        if( m_data.GrandCompany > 0 )
+        if( m_data.GrandCompany > 0 && m_data.GrandCompany <= pTarget->getGcRankArray().size() )
           m_data.GrandCompanyRank = pTarget->getGcRankArray()[ m_data.GrandCompany - 1 ];
 
         m_data.MainWeaponModelId = pTarget->getModelMainWeapon();
@@ -62,8 +66,6 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         m_data.ModelId[ Common::GearModelSlot::ModelRing2 ] = pTarget->getModelForSlot( Common::GearModelSlot::ModelRing2 );
         m_data.ModelId[ Common::GearModelSlot::ModelWrist ] = pTarget->getModelForSlot( Common::GearModelSlot::ModelWrist );
 
-        // todo: main/sub/other stuff too
-
         for( auto i = 0; i < Common::GearSetSlot::SoulCrystal + 1; ++i )
         {
           auto pItem = pTarget->getItemAt( Common::InventoryType::GearSet0, i );
@@ -74,10 +76,12 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
             entry.HQ = pItem->isHq();
             entry.Stain = static_cast< uint8_t >( pItem->getStain() );
 
-            entry.Materia[0].Grade = 1;
-            entry.Materia[0].Type = 1;
-            //entry.appearanceCatalogId = pItem->getGlamourId()
-            // todo: glamour/materia etc.
+            entry.Pattern = pItem->getPattern();
+            for( size_t j = 0; j < std::size( entry.Materia ); ++j )
+            {
+              entry.Materia[ j ].Type = pItem->materia[ j ].type;
+              entry.Materia[ j ].Grade = pItem->materia[ j ].grade;
+            }
           }
         }
       }

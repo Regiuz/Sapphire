@@ -5,11 +5,11 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      48,
+      46.3274,
       -13,
-      88
+      77.8654
     ],
-    "radius": 43,
+    "radius": 48,
     "height": 25
   },
   "completion": {
@@ -38,7 +38,8 @@
       "layoutId": 70001301,
       "hp": 20400,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Invincible"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -61,20 +62,20 @@
   "actions": [
     {
       "nameId": 1397,
-      "actionId": 681,
-      "initialDelayMs": 4100,
-      "cooldownMs": 9600,
-      "range": 16,
-      "fallbackPotency": 128,
+      "actionId": 951,
+      "initialDelayMs": 12000,
+      "cooldownMs": 16000,
+      "range": 30,
+      "fallbackPotency": 1001,
       "targetSelf": true
     },
     {
       "nameId": 1397,
-      "actionId": 987,
-      "initialDelayMs": 8600,
-      "cooldownMs": 13000,
-      "range": 10,
-      "fallbackPotency": 165,
+      "actionId": 512,
+      "initialDelayMs": 6000,
+      "cooldownMs": 18000,
+      "range": 6,
+      "fallbackPotency": 110,
       "targetSelf": true
     }
   ],

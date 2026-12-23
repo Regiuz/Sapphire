@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "Thunderstruck213",
+  "name": "Thunderstruck",
+  "arena": {"type": "cylinder", "center": [-109.244, 18.4927, 3.70379], "radius": 75.8473, "height": 16.3298},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 213,
+    "level": 23,
+    "syncLevel": 28,
+    "rangeId": 4105414,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1955,
+    "gil": 46,
+    "seals": 138
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TemperedSylph",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3727745,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 759,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 23,
+      "baseId": 70,
+      "nameId": 538
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Thunderstruck",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TemperedSylph",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-105.73, 18.387, 12.955], [-101.701, 19.181, 10.727], [-134.325, 15.183, -2.365], [-74.51, 17.685, 8.499]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

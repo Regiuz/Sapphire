@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "MakingWaves",
+  "name": "Making Waves",
+  "arena": {"type": "cylinder", "center": [-513.523, -31.8899, -366.926], "radius": 50.6631, "height": 25.4913},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4515008},
+  "fate": {
+    "start": "immediate",
+    "id": 578,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4515004,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "YarrTheWavefiend",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4515008,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 30380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Making Waves",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "YarrTheWavefiend"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

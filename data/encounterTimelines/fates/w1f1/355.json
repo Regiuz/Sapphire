@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "JuggernautDown355",
+  "name": "Juggernaut Down",
+  "arena": {"type": "cylinder", "center": [-382.164, 20.134, -708.773], "radius": 50.118, "height": 40.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 355,
+    "level": 23,
+    "syncLevel": 28,
+    "rangeId": 4103646,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1955,
+    "gil": 46,
+    "seals": 138
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "4ThCohortEques",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4308066,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 759,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 23,
+      "baseId": 62,
+      "nameId": 1817
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Juggernaut Down",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "4ThCohortEques",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-372.183, 14.915, -682.187],
+                    [-360.612, 15.144, -728.342],
+                    [-368.551, 14.933, -677.304],
+                    [-343.11, 14.951, -708.647]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

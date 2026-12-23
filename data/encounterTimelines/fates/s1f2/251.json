@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ManOfTheFlour",
+  "name": "Man of the Flour",
+  "arena": {"type": "cylinder", "center": [680.228, 66.3165, -284.056], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 251,
+    "level": 8,
+    "syncLevel": 13,
+    "rangeId": 4103048,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 680,
+    "gil": 16,
+    "seals": 48
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Galago",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3767393,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 144,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 8,
+      "baseId": 5,
+      "nameId": 408
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Man of the Flour",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Galago",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [659.08, 68.158, -282.327],
+                    [696.298, 66.818, -301.968],
+                    [655.601, 67.873, -278.543],
+                    [635.174, 71.616, -284.469]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

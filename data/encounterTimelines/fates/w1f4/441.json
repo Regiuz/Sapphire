@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "HarderBiggerFasterStronger441",
+  "name": "Harder, Bigger, Faster, Stronger",
+  "arena": {"type": "cylinder", "center": [-263.974, 25.0987, -471.967], "radius": 50.3734, "height": 14.0276},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 441,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 4106715,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ZaharAkBattleDrake",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4133094,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1064,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 28,
+      "baseId": 190,
+      "nameId": 1841
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Harder, Bigger, Faster, Stronger",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ZaharAkBattleDrake",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-277.038, 27.629, -446.634], [-253.803, 23.27, -431.266], [-234.582, 23.155, -503.73]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

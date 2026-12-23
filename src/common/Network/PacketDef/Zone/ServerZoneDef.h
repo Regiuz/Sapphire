@@ -246,10 +246,17 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     char TargetName[32];
   };
 
+  struct FcAuthority
+  {
+    uint8_t bytes[ 32 ];
+  };
+
+  inline constexpr FcAuthority FcMasterAuthority{ { 0xff, 0x7f, 0x92, 0x24, 0x09, 0xf8, 0xf9, 0xff, 0xff, 0x0f } };
+
   struct FFXIVIpcGetFcStatusResult : FFXIVIpcBasePacket< GetFcStatusResult >
   {
     uint64_t FreeCompanyID;
-    uint64_t AuthorityList;
+    uint64_t Reserved_08; // reserved/unknown
     uint64_t ChannelID;
     uint64_t CrestID;
     uint32_t CharaFcState;
@@ -264,7 +271,13 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     uint8_t IsFcAction;
     uint8_t IsChestExt1;
     uint8_t IsChestLock;
+    uint8_t Reserved_51[ 5 ]; // padding to AuthorityList at offset 56
+    FcAuthority AuthorityList;
   };
+
+  static_assert( sizeof( FcAuthority ) == 32, "FcAuthority must be 32 bytes" );
+  static_assert( offsetof( FFXIVIpcGetFcStatusResult, AuthorityList ) == 56, "AuthorityList must start at offset 56" );
+  static_assert( sizeof( FFXIVIpcGetFcStatusResult ) == 88, "GetFcStatusResult must be 88 bytes" );
 
   struct FFXIVIpcSetProfileResult : FFXIVIpcBasePacket< SetProfileResult >
   {
@@ -1026,6 +1039,12 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   * Structural representation of the packet sent by the server
   * to set a players stats
   */
+  struct FFXIVIpcMIPMemberList : FFXIVIpcBasePacket< MIPMemberList >
+  {
+    uint64_t ContentIds[7];
+  };
+  static_assert( sizeof( FFXIVIpcMIPMemberList ) == 56 );
+
   struct FFXIVIpcBaseParam : FFXIVIpcBasePacket< BaseParam >
   {
     uint32_t Param[50];
@@ -2094,17 +2113,20 @@ struct FFXIVIpcEorzeaTimeOffset : FFXIVIpcBasePacket< TimeOffset >
 
   struct FcHierarchy
   {
-    uint64_t AuthorityList;
-    uint16_t Count;
-    uint8_t SortNo;
-    char HierarchyName[46];
+    uint16_t Count;              // 0
+    uint8_t SortNo;              // 2
+    char HierarchyName[ 46 ];    // 3
+    uint8_t Reserved[ 7 ];       // 49
+    FcAuthority Authority;       // 56
   };
+  static_assert( sizeof( FcHierarchy ) == 88 );
 
   struct FFXIVIpcGetFcHierarchyResult : FFXIVIpcBasePacket< GetFcHierarchyResult >
   {
-    char MasterCharacterName[32];
-    FcHierarchy FcHierarchyList[16];
+    char MasterCharacterName[ 32 ];
+    FcHierarchy FcHierarchyList[ 16 ];
   };
+  static_assert( sizeof( FFXIVIpcGetFcHierarchyResult ) == 1440 );
 
   struct FcActivityList
   {
@@ -2127,15 +2149,19 @@ struct FFXIVIpcEorzeaTimeOffset : FFXIVIpcBasePacket< TimeOffset >
 
   struct FcHierarchyLite
   {
-    uint64_t AuthorityList;
-    uint16_t Count;
-    uint8_t SortNo;
+    uint8_t Reserved[ 8 ];       // 0
+    uint16_t Count;             // 8
+    uint8_t SortNo;             // 10
+    uint8_t Pad[ 5 ];           // 11
+    FcAuthority Authority;      // 16
   };
+  static_assert( sizeof( FcHierarchyLite ) == 48 );
 
   struct FFXIVIpcGetFcHierarchyLiteResult : FFXIVIpcBasePacket< GetFcHierarchyLiteResult >
   {
-    FcHierarchyLite FcHierarchyList[16];
+    FcHierarchyLite FcHierarchyList[ 16 ];
   };
+  static_assert( sizeof( FFXIVIpcGetFcHierarchyLiteResult ) == 768 );
 
   struct FFXIVIpcGetCompanyMottoResult : FFXIVIpcBasePacket< GetCompanyMottoResult >
   {

@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "SvaraSFall",
+  "name": "Svara's Fall",
+  "arena": {"type": "cylinder", "center": [263.099, 358.5, -663.507], "radius": 75.0, "height": 30.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4304130},
+  "fate": {
+    "start": "immediate",
+    "id": 503,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4304124,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Svara",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4304130,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 19380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Svara's Fall",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Svara"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

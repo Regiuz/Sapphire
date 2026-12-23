@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "CrocYRoad",
+  "name": "Croc-y Road",
+  "arena": {"type": "cylinder", "center": [219.293, 277.145, -52.9681], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 467,
+    "level": 36,
+    "syncLevel": 41,
+    "rangeId": 4262481,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3060,
+    "gil": 72,
+    "seals": 216
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BaritineCroc",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299426,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1656,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 36,
+      "baseId": 394,
+      "nameId": 1850
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Croc-y Road",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "BaritineCroc",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [235.312, 277.402, -48.467],
+                    [254.634, 287.557, -64.855],
+                    [191.225, 284.342, -81.645],
+                    [258.648, 289.81, -69.53]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

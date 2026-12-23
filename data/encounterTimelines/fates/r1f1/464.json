@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "Gavial",
+  "name": "Gavial",
+  "arena": {"type": "cylinder", "center": [187.433, 264.545, 66.9939], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4324148},
+  "fate": {
+    "start": "immediate",
+    "id": 464,
+    "level": 35,
+    "syncLevel": 40,
+    "rangeId": 4284060,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2975,
+    "gil": 70,
+    "seals": 210
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gavial",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4324148,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 16800,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Gavial",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Gavial"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

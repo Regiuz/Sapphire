@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "Them274",
+  "name": "Them",
+  "arena": {"type": "cylinder", "center": [-286.797, 34.4209, 300.601], "radius": 50.3428, "height": 26.4187},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 274,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4322366,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RedMantis",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967256,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 1921,
+      "nameId": 2016
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Them",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedMantis",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-276.173, 44.724, 328.084], [-273.564, 43.724, 334.224]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

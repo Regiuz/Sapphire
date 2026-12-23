@@ -1,0 +1,283 @@
+{
+  "version": 31,
+  "key": "RequiemfortheFallen",
+  "name": "Requiem for the Fallen",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AllyJuantel01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4288553,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Enemy1Wlf01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1", "position": [73.69, 225.94, 386.169]},
+      "layoutId": 4288585,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Enemy1Wlf02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1", "position": [70.69, 225.94, 387.469]},
+      "layoutId": 4288586,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Enemy1Wlf03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1", "position": [72.19, 225.94, 383.569]},
+      "layoutId": 4288587,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Enemy1ExcIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2", "position": [73.69, 225.94, 384.869]},
+      "layoutId": 4288588,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Enemy1LncIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2", "position": [70.69, 225.94, 386.169]},
+      "layoutId": 4288589,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Enemy2ExcIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [72.19, 225.94, 387.469]},
+      "layoutId": 4288556,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Enemy2Wlf01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [73.69, 225.94, 383.569]},
+      "layoutId": 4288557,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Enemy3GlaIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [72.19, 225.94, 386.169]},
+      "layoutId": 4288595,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Enemy3LncIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [73.69, 225.94, 387.469]},
+      "layoutId": 4288596,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Enemy1BossIku01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave5", "position": [72.19, 225.94, 384.869]},
+      "layoutId": 4288578,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Requiem for the Fallen",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "Enemy1Wlf01": ["AllyJuantel01", "player"],
+                  "Enemy1Wlf02": ["player"],
+                  "Enemy1Wlf03": ["player"],
+                  "AllyJuantel01": ["Enemy1Wlf01", "Enemy1Wlf02", "Enemy1Wlf03"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy1Wlf01", "Enemy1Wlf02", "Enemy1Wlf03"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "Enemy1ExcIku01": ["AllyJuantel01", "player"],
+                      "Enemy1LncIku01": ["player"],
+                      "AllyJuantel01": ["Enemy1ExcIku01", "Enemy1LncIku01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy1ExcIku01", "Enemy1LncIku01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "Enemy2ExcIku01": ["AllyJuantel01", "player"],
+                      "Enemy2Wlf01": ["player"],
+                      "AllyJuantel01": ["Enemy2ExcIku01", "Enemy2Wlf01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy2ExcIku01", "Enemy2Wlf01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave4",
+                    "engage": {
+                      "Enemy3GlaIku01": ["AllyJuantel01", "player"],
+                      "Enemy3LncIku01": ["player"],
+                      "AllyJuantel01": ["Enemy3GlaIku01", "Enemy3LncIku01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy3GlaIku01", "Enemy3LncIku01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {"event": "Wave5", "engage": {"Enemy1BossIku01": ["AllyJuantel01", "player"], "AllyJuantel01": ["Enemy1BossIku01"]}}
+                }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy1BossIku01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

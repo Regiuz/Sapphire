@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class NinjaBathin : public Sapphire::ScriptAPI::QuestBattleScript
+class NinjaBathin : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_P1_GENIN_01 = 5126277;
@@ -52,11 +52,12 @@ private:
   static constexpr auto BNPC_P1_GENIN_08 = 5405171;
 
 public:
-  NinjaBathin() : Sapphire::ScriptAPI::QuestBattleScript( 98 )
+  NinjaBathin() : Sapphire::ScriptAPI::TimelineQuestBattle( 98, "NinjaBathin", { 216.057f, -36.025f, 299.473f }, 5, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001707, 0, 4127680, 4, { -614.880127f, -3.100000f, -60.755001f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138685, 4138683, 5, { -598.732117f, -1.714300f, 9.483954f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 

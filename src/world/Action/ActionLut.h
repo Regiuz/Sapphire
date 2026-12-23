@@ -63,6 +63,7 @@ namespace Sapphire::World::Action
     bool selfDestruct{};
     bool drawIn{};
     bool drain{};
+    uint16_t restoreTP{};
 
     bool isValid() const;
   };

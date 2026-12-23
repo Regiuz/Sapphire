@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "CryingOverSpilledSalt240",
+  "name": "Crying over Spilled Salt",
+  "arena": {"type": "cylinder", "center": [-113.913, 43.1706, -31.7026], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 240,
+    "level": 7,
+    "syncLevel": 12,
+    "rangeId": 4176109,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 595,
+    "gil": 14,
+    "seals": 42
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Aurelia",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929944,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 119,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 7,
+      "baseId": 324,
+      "nameId": 563
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Crying over Spilled Salt",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Aurelia",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-96.894, 45.011, -44.811],
+                    [-91.858, 43.086, -23.419],
+                    [-118.181, 42.313, -6.424],
+                    [-87.682, 42.651, -20.729]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -37,17 +37,33 @@ void Sapphire::Network::GameConnection::inviteHandler( const FFXIVARR_PACKET_RAW
 {
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcInvite >( inPacket );
 
-  PlayerMgr::sendDebug( player, "Auth Type#{0}", packet.data().AuthType );
-  PlayerMgr::sendDebug( player, "Target Name: {0}", packet.data().TargetName );
-
-  std::string name( packet.data().TargetName );
+  const auto length = strnlen( packet.data().TargetName, sizeof( packet.data().TargetName ) );
+  if( !length || length == sizeof( packet.data().TargetName ) )
+    return;
+  const std::string name( packet.data().TargetName, length );
+  const bool companyInvite = packet.data().AuthType == HierarchyType::FCCREATE ||
+                             packet.data().AuthType == HierarchyType::FREECOMPANY;
 
   auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
   auto& server = Common::Service< Sapphire::World::WorldServer >::ref();
-  auto pTargetPlayer = playerMgr.getPlayer( name );
+  auto pTargetPlayer = companyInvite ? playerMgr.findPlayer( name ) : playerMgr.getPlayer( name );
 
   if( !pTargetPlayer )
+  {
+    if( !companyInvite )
+      return;
+    auto& fcMgr = Common::Service< FreeCompanyMgr >::ref();
+    const bool petition = packet.data().AuthType == HierarchyType::FCCREATE;
+    if( !fcMgr.inviteCompanion( player, name, petition ) )
+      return;
+    auto inviteResultPacket = makeZonePacket< WorldPackets::Server::FFXIVIpcInviteResult >( player.getId() );
+    auto& data = inviteResultPacket->data();
+    data.AuthType = packet.data().AuthType;
+    strncpy( data.TargetName, name.c_str(), sizeof( data.TargetName ) - 1 );
+    data.TargetName[ sizeof( data.TargetName ) - 1 ] = '\0';
+    server.queueForPlayer( player.getCharacterId(), inviteResultPacket );
     return;
+  }
 
   switch( packet.data().AuthType )
   {
@@ -89,26 +105,20 @@ void Sapphire::Network::GameConnection::inviteHandler( const FFXIVARR_PACKET_RAW
     case HierarchyType::AUTOPARTY:
       break;
     case HierarchyType::FCCREATE:
-    {
-      auto inviteResultPacket = makeZonePacket< FFXIVIpcInviteResult >( player.getId() );
-      auto& data = inviteResultPacket->data();
-      data.AuthType = packet.data().AuthType;
-      strcpy( data.TargetName, packet.data().TargetName );
-      server.queueForPlayer( player.getCharacterId(), inviteResultPacket );
-
-      auto invitePacket = makeInviteUpdatePacket( player, Common::Util::getTimeSeconds() + 300, packet.data().AuthType, 1, InviteUpdateType::NEW_INVITE );
-      server.queueForPlayer( pTargetPlayer->getCharacterId(), invitePacket );
-      break;
-    }
     case HierarchyType::FREECOMPANY:
     {
-      auto inviteResultPacket = makeZonePacket< FFXIVIpcInviteResult >( player.getId() );
+      auto& fcMgr = Common::Service< FreeCompanyMgr >::ref();
+      if( !fcMgr.requestInvite( player, *pTargetPlayer,
+                                packet.data().AuthType == HierarchyType::FCCREATE ) )
+        break;
+      auto inviteResultPacket = makeZonePacket< WorldPackets::Server::FFXIVIpcInviteResult >( player.getId() );
       auto& data = inviteResultPacket->data();
       data.AuthType = packet.data().AuthType;
-      strcpy( data.TargetName, packet.data().TargetName );
+      strncpy( data.TargetName, packet.data().TargetName, sizeof( data.TargetName ) - 1 );
+      data.TargetName[ sizeof( data.TargetName ) - 1 ] = '\0';
       server.queueForPlayer( player.getCharacterId(), inviteResultPacket );
-
-      auto invitePacket = makeInviteUpdatePacket( player, Common::Util::getTimeSeconds() + 300, packet.data().AuthType, 1, InviteUpdateType::NEW_INVITE );
+      auto invitePacket = makeInviteUpdatePacket( player, Common::Util::getTimeSeconds() + 300,
+                                                  packet.data().AuthType, 1, InviteUpdateType::NEW_INVITE );
       server.queueForPlayer( pTargetPlayer->getCharacterId(), invitePacket );
       break;
     }
@@ -126,7 +136,8 @@ void Sapphire::Network::GameConnection::inviteReplyHandler( const FFXIVARR_PACKE
 
   auto& playerMgr = Common::Service< World::Manager::PlayerMgr >::ref();
   auto& server = Common::Service< Sapphire::World::WorldServer >::ref();
-  auto pPlayer = playerMgr.getPlayer( data.InviteCharacterID );
+  const bool companyInvite = data.AuthType == HierarchyType::FCCREATE || data.AuthType == HierarchyType::FREECOMPANY;
+  auto pPlayer = companyInvite ? playerMgr.findPlayer( data.InviteCharacterID ) : playerMgr.getPlayer( data.InviteCharacterID );
 
   if( !pPlayer )
     return;
@@ -185,29 +196,24 @@ void Sapphire::Network::GameConnection::inviteReplyHandler( const FFXIVARR_PACKE
     case HierarchyType::AUTOPARTY:
       break;
     case HierarchyType::FCCREATE:
+    case HierarchyType::FREECOMPANY:
     {
-
       auto& fcMgr = Common::Service< FreeCompanyMgr >::ref();
-      uint8_t result;
-      if( data.Answer == InviteReplyType::ACCEPT )
-      {
-        fcMgr.onSignPetition( player, *pPlayer );
-        result = InviteUpdateType::ACCEPT_INVITE;
-      }
-      else
-      {
-        result = InviteUpdateType::REJECT_INVITE;
-      }
-      auto inviteUpPacket = makeInviteUpdatePacket( player, Common::Util::getTimeSeconds() + 300, data.AuthType, 1, result );
+      const bool accept = data.Answer == InviteReplyType::ACCEPT;
+      const bool ok = fcMgr.answerInvite( *pPlayer, player,
+                                          data.AuthType == HierarchyType::FCCREATE, accept );
+      auto inviteUpPacket = makeInviteUpdatePacket( player, Common::Util::getTimeSeconds() + 300,
+                                                    data.AuthType, 1,
+                                                    ( ok && accept ) ? InviteUpdateType::ACCEPT_INVITE
+                                                                     : InviteUpdateType::REJECT_INVITE );
       server.queueForPlayer( pPlayer->getCharacterId(), inviteUpPacket );
-
       inviteReplyData.AuthType = data.AuthType;
-      strcpy( inviteReplyData.InviteCharacterName, pPlayer->getName().c_str() );
+      strncpy( inviteReplyData.InviteCharacterName, pPlayer->getName().c_str(),
+               sizeof( inviteReplyData.InviteCharacterName ) - 1 );
+      inviteReplyData.InviteCharacterName[ sizeof( inviteReplyData.InviteCharacterName ) - 1 ] = '\0';
       server.queueForPlayer( player.getCharacterId(), inviteReplyPacket );
       break;
     }
-    case HierarchyType::FREECOMPANY:
-      break;
     case HierarchyType::FCJOINREQUEST:
       break;
     case HierarchyType::PARTYCANCEL:

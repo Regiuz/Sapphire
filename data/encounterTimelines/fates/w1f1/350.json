@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "DogEatDog350",
+  "name": "Dog Eat Dog",
+  "arena": {"type": "cylinder", "center": [185.333, 51.6895, -91.4064], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 350,
+    "level": 10,
+    "syncLevel": 15,
+    "rangeId": 4103575,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 850,
+    "gil": 20,
+    "seals": 60
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WildWolf",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927923,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 303,
+      "nameId": 1180
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Dog Eat Dog",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildWolf",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [183.639, 52.018, -84.284],
+                    [191.651, 52.446, -77.491],
+                    [166.031, 50.849, -100.284],
+                    [199.298, 52.11, -110.399]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

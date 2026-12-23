@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "StayingDead367",
+  "name": "Staying Dead",
+  "arena": {"type": "cylinder", "center": [-409.845, 24.2859, -480.223], "radius": 51.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 367,
+    "level": 20,
+    "syncLevel": 25,
+    "rangeId": 4103924,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1700,
+    "gil": 40,
+    "seals": 120
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WanderingSoul",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3928895,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 20,
+      "baseId": 1943,
+      "nameId": 2051
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Staying Dead",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WanderingSoul",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-414.237, 24.247, -480.095],
+                    [-399.069, 24.662, -486.445],
+                    [-426.661, 23.255, -480.736],
+                    [-436.004, 23.0, -484.806]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

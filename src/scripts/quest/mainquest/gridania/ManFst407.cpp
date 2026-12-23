@@ -47,7 +47,7 @@ private:
     Seq3 = 3,
     Seq4 = 4,
     Seq5 = 5,
-    Seq6 = 6,//Fake Seq for Cutscene
+    Seq6 = 6, // Post-battle arrival
     SeqFinish = 255,
   };
 
@@ -226,13 +226,12 @@ public:
       }
       case Eobject0:
       {
-        eventMgr().eventActionStart(
-                player, getId(), EventActionTouchMiddle,
-                [ & ]( Entity::Player& player, uint32_t eventId, uint64_t additional ) {
-                  //Scene00035( quest, player );
-                  Scene00038( quest, player );
-                },
-                nullptr, 0 );
+        if( quest.getSeq() == Seq5 )
+          eventMgr().eventActionStart( player, getId(), EventActionTouchMiddle,
+            [ this ]( Entity::Player& player, uint32_t eventId, uint64_t ) {
+              if( auto current = player.getQuest( eventId ); current && current->getSeq() == Seq5 )
+                Scene00035( *current, player );
+            }, nullptr, 0 );
         break;
       }
     }
@@ -776,7 +775,7 @@ private:
 
   void Scene00035Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 
@@ -808,23 +807,6 @@ private:
   void Scene00037Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
     giveRequiredItems( player );
-  }
-
-  //////////////////////////////////////////////////////////////////////
-
-  void Scene00038( World::Quest& quest, Entity::Player& player )
-  {
-    eventMgr().playQuestScene( player, getId(), 38, HIDE_HOTBAR, bindSceneReturn( &ManFst407::Scene00038Return ) );
-  }
-
-  void Scene00038Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
-  {
-    //TODO: Empty Scene being used for quest battle skipping purposes
-    quest.setSeq( Seq6 );
-    eventMgr().sendEventNotice( player, getId(), 4, 0 );
-    playerMgr().sendUrgent( player, "QuestBattle Unimplemented, skipping..." );
-    playerMgr().onExitInstance( player );
-    travelToPoprange( player, Poprange3, false );
   }
 
   //////////////////////////////////////////////////////////////////////

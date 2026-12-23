@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "ChildrenOfTheSands",
+  "name": "Children of the Sands",
+  "arena": {"type": "cylinder", "center": [-339.642, 7.28602, 539.208], "radius": 50.1188, "height": 19.2656},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 429,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4142253,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sandworm",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4132371,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 357,
+      "nameId": 290
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Children of the Sands",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Sandworm",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-311.321, 6.99, 543.802], [-368.012, 7.345, 545.098]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

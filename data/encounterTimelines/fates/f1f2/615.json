@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "GotMilkroot",
+  "name": "Got Milkroot",
+  "arena": {"type": "cylinder", "center": [366.289, -15.7283, -225.436], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 615,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4321567,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MilkrootSapling",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4317840,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2576,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 46,
+      "baseId": 23,
+      "nameId": 162
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Got Milkroot",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MilkrootSapling",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [366.659, -17.544, -237.723],
+                    [370.788, -17.58, -245.788],
+                    [388.959, -18.823, -212.158],
+                    [329.818, -17.597, -223.296]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

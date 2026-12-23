@@ -1,5 +1,5 @@
 
-file( GLOB_RECURSE SOURCES
+file( GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
         *.cpp
   *.h
 )

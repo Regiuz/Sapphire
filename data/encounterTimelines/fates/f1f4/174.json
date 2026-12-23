@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "NoBirdsAllowed174",
+  "name": "No Birds Allowed",
+  "arena": {"type": "cylinder", "center": [289.448, -17.4998, 114.392], "radius": 56.5098, "height": 13.0202},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 174,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 3879457,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IxaliScout",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3741112,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 113,
+      "nameId": 190
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "No Birds Allowed",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IxaliScout",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [297.873, -12.14, 107.895],
+                    [296.5, -11.735, 103.928],
+                    [303.309, -10.197, 107.375],
+                    [277.363, -13.962, 102.251]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

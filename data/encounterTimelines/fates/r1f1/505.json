@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BeholdNowBehemoth",
+  "name": "Behold Now Behemoth",
+  "arena": {"type": "cylinder", "center": [-763.546, 224.608, 29.19], "radius": 60.9019, "height": 30.0827},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4297322},
+  "fate": {
+    "start": "immediate",
+    "id": 505,
+    "level": 50,
+    "syncLevel": 53,
+    "rangeId": 4297321,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4250,
+    "gil": 100,
+    "seals": 300
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Behemoth",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4297322,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 31500,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Behold Now Behemoth",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Behemoth"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -251,4 +251,36 @@ void Sapphire::Db::DbWorkerPool< T >::directExecute( std::shared_ptr< PreparedSt
   connection->unlock();
 }
 
+template< class T >
+bool Sapphire::Db::DbWorkerPool< T >::directExecuteTransaction( const std::vector< std::shared_ptr< PreparedStatement > >& stmts )
+{
+  auto connection = getFreeConnection();
+
+  try
+  {
+    connection->beginTransaction();
+
+    for( const auto& stmt : stmts )
+    {
+      if( !connection->execute( stmt ) )
+      {
+        connection->rollbackTransaction();
+        connection->unlock();
+        return false;
+      }
+    }
+
+    connection->commitTransaction();
+    connection->unlock();
+    return true;
+  }
+  catch( ... )
+  {
+    try { connection->rollbackTransaction(); } catch( ... ) {}
+    connection->unlock();
+    Logger::error( "Database transaction failed" );
+    return false;
+  }
+}
+
 template class Sapphire::Db::DbWorkerPool< Sapphire::Db::ZoneDbConnection >;

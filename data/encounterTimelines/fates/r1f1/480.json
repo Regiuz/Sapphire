@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "GiantSeps",
+  "name": "Giant Seps",
+  "arena": {"type": "cylinder", "center": [-642.533, 204.593, -473.663], "radius": 55.0, "height": 30.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4258342},
+  "fate": {
+    "start": "immediate",
+    "id": 480,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4258340,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Seps",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4258342,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 21200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Giant Seps",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Seps"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

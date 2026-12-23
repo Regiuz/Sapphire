@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "GaugingSouthTidegate",
+  "name": "Gauging South Tidegate",
+  "arena": {"type": "cylinder", "center": [-137.406, -28.0997, 16.9954], "radius": 60.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 570,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4305807,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShelfspineSahagin",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4114578,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2475,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 45,
+      "baseId": 767,
+      "nameId": 389
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Gauging South Tidegate",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ShelfspineSahagin",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-146.563, -27.573, 20.462],
+                    [-140.643, -30.411, 1.816],
+                    [-119.036, -27.329, 23.209],
+                    [-134.447, -30.472, -5.02]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

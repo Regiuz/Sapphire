@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "OurFavoritePastime932",
+  "name": "Our Favorite Pastime",
+  "arena": {"type": "cylinder", "center": [559.094, 9.00021, 583.602], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 932,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 6140667,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RobberCrab",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966100,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 326,
+      "nameId": 4667
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Our Favorite Pastime",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RobberCrab",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[565.094, 9.0, 583.602], [556.094, 9.0, 588.602], [556.094, 9.0, 578.602]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

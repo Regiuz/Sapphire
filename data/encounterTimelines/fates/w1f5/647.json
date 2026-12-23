@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "GoGoGorgimera",
+  "name": "Go, Go, Gorgimera",
+  "arena": {"type": "cylinder", "center": [-203.543, 83.3186, -338.966], "radius": 50.1031, "height": 18.8277},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4323764},
+  "fate": {
+    "start": "immediate",
+    "id": 647,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4323758,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gorgimera",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323764,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 30380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Go, Go, Gorgimera",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Gorgimera"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

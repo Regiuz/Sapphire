@@ -30,11 +30,7 @@ public:
     if( !pActionBuilder )
       return;
 
-    if( auto status = pSource->getStatusEffectById( StraightShotReady ); status )
-      status->setModifier( Common::ParamModifier::CriticalHit, 100 );
-    
-
-    auto dmg = action.calcDamage( Potency );
+    auto dmg = action.calcDamage( Potency, pSource->hasStatusEffect( StraightShotReady ) );
     pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
 
     if( pTarget->getObjKind() != pSource->getObjKind() )
@@ -43,7 +39,7 @@ public:
     }
 
     pSource->removeSingleStatusEffectById( StraightShotReady );
-    pActionBuilder->applyStatusEffectSelf( StraightShotStatus, 20000, 0, { StatusModifier{ Common::ParamModifier::CriticalHitPercent, 10 } }, Flags, true );
+    pActionBuilder->applyStatusEffectSelf( StraightShotStatus, 20000, 0, { StatusModifier{ Common::ParamModifier::CriticalHit, 10 } }, Flags, true );
   }
 };
 

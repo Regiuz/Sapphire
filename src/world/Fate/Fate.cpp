@@ -171,9 +171,7 @@ namespace Sapphire::World
     auto award = [ & ]( Common::CurrencyType type, uint32_t amount ) -> uint32_t {
       if( !amount )
         return 0;
-      const auto before = player.getCurrency( type );
-      player.addCurrency( type, amount );
-      return player.getCurrency( type ) - before;
+      return player.addEarnedCurrency( type, amount );
     };
     const auto gil = award( Common::CurrencyType::Gil, scale( config().gil, rules.fateGil ) );
     uint32_t seals = 0;

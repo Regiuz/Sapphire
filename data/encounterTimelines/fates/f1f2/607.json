@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "CollectingKeepsakes607",
+  "name": "Collecting Keepsakes",
+  "arena": {"type": "cylinder", "center": [283.849, -0.876465, 160.704], "radius": 50.0, "height": 25.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001055,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 161, "request": 162, "empty": 163, "extra": 165, "complete": 164},
+    "object": 2001227,
+    "nodes": [
+      {"layoutId": 4322586, "position": [294.431, -1.04, 143.681]},
+      {"layoutId": 4322587, "position": [321.828, -3.02, 144.091]},
+      {"layoutId": 4322589, "position": [290.637, -0.74, 163.516]},
+      {"layoutId": 4322591, "position": [309.509, -0.24, 173.715]},
+      {"layoutId": 4322592, "position": [298.528, 0.51, 187.216]},
+      {"layoutId": 4322594, "position": [258.492, -0.22, 149.72]},
+      {"layoutId": 4322599, "position": [260.486, 0.12, 130.993]},
+      {"layoutId": 4322601, "position": [257.467, 0.26, 180.673]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 607,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4322578,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240,
+    "startLayout": 4322580
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SylpheedSigh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2350717,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 763,
+      "nameId": 68
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4322580,
+      "hp": 960,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Collecting Keepsakes",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SylpheedSigh",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[286.884, 0.59, 176.855], [298.563, -0.085, 171.096], [295.064, 0.717, 180.926], [273.146, -0.359, 138.99]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

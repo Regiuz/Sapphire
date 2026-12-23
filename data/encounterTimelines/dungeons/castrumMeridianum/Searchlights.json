@@ -1,0 +1,57 @@
+{
+  "version": 31,
+  "key": "Searchlights",
+  "name": "The perimeter",
+  "arena": {"type": "cylinder", "center": [214.53, 89.1, -104.54], "radius": 42, "height": 20},
+  "completion": {"type": "allRequiredDefeated"},
+  "linkParticipants": true,
+  "useEnemySkills": true,
+  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4324045",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4324045,
+      "hp": 6600,
+      "flags": ["NoRoam"],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Npc4324046",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4324046,
+      "hp": 6600,
+      "flags": ["NoRoam"],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Npc4248341",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4248341,
+      "hp": 7200,
+      "flags": ["NoRoam"],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [],
+  "selectors": [],
+  "mechanics": {}
+}

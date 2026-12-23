@@ -176,7 +176,14 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 3000,
+          "flag": 33218,
+          "statusRefreshPolicy": 1
+        }
+      ]
     }
   },
   "17": {
@@ -261,7 +268,20 @@
     "aggroModifier": 5.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 724,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "StrengthPercent",
+              "value": -5
+            }
+          ]
+        }
+      ]
     }
   },
   "22": {
@@ -295,7 +315,21 @@
     "aggroModifier": 3.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 248,
+          "duration": 15000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 30
+            }
+          ]
+        }
+      ]
     }
   },
   "24": {
@@ -334,7 +368,7 @@
   },
   "26": {
     "name": "Sword Oath",
-    "potency": 50,
+    "potency": 0,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -345,7 +379,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 78,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 33797,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -362,8 +404,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 80,
+          "duration": 12000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
+      "target": [
+        {
+          "id": 81,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "28": {
@@ -379,7 +437,32 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 79,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 33797,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": -20
+            },
+            {
+              "modifier": "DamageDealtPercent",
+              "value": -15
+            },
+            {
+              "modifier": "AccuracyPercent",
+              "value": 5
+            },
+            {
+              "modifier": "EnmityPercent",
+              "value": 20
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -397,7 +480,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 7,
+          "duration": 1000,
+          "statusRefreshPolicy": 1,
+          "flag": 34,
+          "modifiers": []
+        }
+      ]
     }
   },
   "30": {
@@ -413,7 +504,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 82,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -456,8 +555,8 @@
           "id": 83,
           "duration": 20000,
           "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
           "modifiers": [
             {
               "modifier": "DefensePercent",
@@ -486,10 +585,10 @@
       "target": [
         {
           "id": 244,
-          "duration": 30000,
+          "duration": 18000,
           "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
           "modifiers": [
             {
               "modifier": "TickDamage",
@@ -513,7 +612,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 84,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -572,16 +679,17 @@
       "caster": [
         {
           "id": 85,
-          "duration": 24000,
-          "maxDuration": 60000,
-          "statusRefreshPolicy": 48,
-          "flag": 0,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
           "modifiers": [
             {
               "modifier": "DamageDealtPercent",
               "value": 20
             }
-          ]
+          ],
+          "requiresHit": true
         }
       ],
       "target": []
@@ -603,10 +711,10 @@
       "caster": [
         {
           "id": 86,
-          "duration": 20000,
+          "duration": 15000,
           "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
           "modifiers": [
             {
               "modifier": "AttackPowerPercent",
@@ -633,7 +741,14 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 3000,
+          "flag": 33218,
+          "statusRefreshPolicy": 1
+        }
+      ]
     }
   },
   "40": {
@@ -654,12 +769,12 @@
           "id": 87,
           "duration": 20000,
           "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
           "modifiers": [
             {
               "modifier": "HPPercent",
-              "value": 20
+              "value": 10
             }
           ]
         }
@@ -714,8 +829,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 409,
+          "duration": 6000,
+          "statusRefreshPolicy": 16,
+          "flag": 33025,
+          "modifiers": []
+        }
+      ],
+      "target": [
+        {
+          "id": 88,
+          "duration": 6000,
+          "statusRefreshPolicy": 1,
+          "flag": 33026,
+          "modifiers": []
+        }
+      ]
     }
   },
   "44": {
@@ -817,9 +948,8 @@
         {
           "id": 91,
           "duration": 0,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 33797,
           "modifiers": [
             {
               "modifier": "HPPercent",
@@ -915,10 +1045,14 @@
         {
           "id": 97,
           "duration": 30000,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
-          "modifiers": []
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "ParryPercent",
+              "value": 10
+            }
+          ]
         }
       ],
       "target": []
@@ -993,7 +1127,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 99,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "Evasion",
+              "value": 12
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1032,7 +1179,7 @@
     "flankPotency": 0,
     "frontPotency": 0,
     "rearPotency": 0,
-    "curePotency": 0,
+    "curePotency": 450,
     "restorePercentage": 0,
     "nextCombo": [],
     "targetFilter": 0,
@@ -1056,7 +1203,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 9,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "59": {
@@ -1072,7 +1227,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 100,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "CriticalHit",
+              "value": 10
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1089,7 +1257,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 104,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": -10
+            }
+          ],
+          "replaces": [
+            103,
+            105
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1126,7 +1311,7 @@
           "modifiers": [
             {
               "modifier": "DamageDealtPercent",
-              "value": 10
+              "value": 5
             }
           ]
         }
@@ -1147,8 +1332,29 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 108,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true,
+          "replaces": [
+            107,
+            109
+          ]
+        }
+      ],
+      "target": [
+        {
+          "id": 7,
+          "duration": 1000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "63": {
@@ -1164,7 +1370,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 103,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 5
+            }
+          ],
+          "replaces": [
+            104,
+            105
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1182,8 +1405,17 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
-    }
+      "target": [
+        {
+          "id": 2,
+          "duration": 4000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
+    },
+    "interruptCast": true
   },
   "65": {
     "name": "Mantra",
@@ -1285,7 +1517,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 106,
+          "duration": 30000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 25
+            }
+          ]
+        }
+      ]
     }
   },
   "69": {
@@ -1301,7 +1547,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 110,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -1318,7 +1572,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 107,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true,
+          "replaces": [
+            108,
+            109
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1334,9 +1601,18 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "interruptCast": true,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 2000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
     }
   },
   "72": {
@@ -1352,7 +1628,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 109,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true,
+          "replaces": [
+            107,
+            108
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1369,7 +1658,19 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 105,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [],
+          "replaces": [
+            103,
+            104
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1386,8 +1687,41 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 108,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true,
+          "replaces": [
+            107,
+            109
+          ]
+        }
+      ],
+      "target": [
+        {
+          "id": 98,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "BluntResistancePercent",
+              "value": -10
+            },
+            {
+              "modifier": "IntelligencePercent",
+              "value": -10
+            }
+          ],
+          "replaces": [
+            748
+          ]
+        }
+      ]
     }
   },
   "75": {
@@ -1423,7 +1757,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 9,
+          "duration": 10000,
+          "statusRefreshPolicy": 17,
+          "flag": 34,
+          "modifiers": []
+        }
+      ]
     }
   },
   "77": {
@@ -1480,7 +1822,7 @@
       "caster": [
         {
           "id": 115,
-          "duration": 24000,
+          "duration": 12000,
           "maxDuration": 0,
           "statusRefreshPolicy": 16,
           "flag": 32769,
@@ -1510,7 +1852,8 @@
     "statuses": {
       "caster": [],
       "target": []
-    }
+    },
+    "restoreTP": 400
   },
   "81": {
     "name": "Impulse Drive",
@@ -1612,7 +1955,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 117,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 10
+            },
+            {
+              "modifier": "DamageTakenPercent",
+              "value": 25
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -1649,7 +2009,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 121,
+          "duration": 20000,
+          "statusRefreshPolicy": 17,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "PiercingResistancePercent",
+              "value": -10
+            }
+          ]
+        }
+      ]
     }
   },
   "88": {
@@ -1778,7 +2151,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 120,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -1813,8 +2194,17 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
-    }
+      "target": [
+        {
+          "id": 2,
+          "duration": 2000,
+          "statusRefreshPolicy": 17,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
+    },
+    "interruptCast": true
   },
   "96": {
     "name": "Dragonfire Dive",
@@ -2007,11 +2397,12 @@
         {
           "id": 127,
           "duration": 15000,
-          "flag": 1025,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
           "modifiers": [
             {
-              "modifier": "EnmityReduction",
-              "value": 50
+              "modifier": "EnmityPercent",
+              "value": -50
             }
           ]
         }
@@ -2066,7 +2457,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 128,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -2466,7 +2865,14 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 3,
+          "duration": 30000,
+          "flag": 33250,
+          "statusRefreshPolicy": 1
+        }
+      ]
     }
   },
   "129": {
@@ -2509,7 +2915,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 154,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "Refresh",
+              "value": 60
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -2639,7 +3058,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 157,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -2650,7 +3077,7 @@
     "flankPotency": 0,
     "frontPotency": 0,
     "rearPotency": 0,
-    "curePotency": 150,
+    "curePotency": 0,
     "restorePercentage": 0,
     "nextCombo": [],
     "targetFilter": 0,
@@ -2661,9 +3088,8 @@
         {
           "id": 158,
           "duration": 21000,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 17,
-          "flag": 8192,
+          "statusRefreshPolicy": 1,
+          "flag": 40961,
           "modifiers": [
             {
               "modifier": "TickHeal",
@@ -2687,7 +3113,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 159,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -2705,8 +3139,17 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
-    }
+      "target": [
+        {
+          "id": 2,
+          "duration": 4000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
+    },
+    "interruptCast": true
   },
   "140": {
     "name": "Benediction",
@@ -2756,7 +3199,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 240,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "143": {
@@ -2772,7 +3223,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 160,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -2790,7 +3249,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 161,
+          "duration": 18000,
+          "statusRefreshPolicy": 1,
+          "flag": 40994,
+          "modifiers": []
+        }
+      ]
     }
   },
   "145": {
@@ -2807,7 +3274,14 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 3,
+          "duration": 30000,
+          "flag": 33250,
+          "statusRefreshPolicy": 1
+        }
+      ]
     }
   },
   "146": {
@@ -2824,7 +3298,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 8000,
+          "statusRefreshPolicy": 1,
+          "flag": 33058,
+          "modifiers": []
+        }
+      ]
     }
   },
   "147": {
@@ -2858,7 +3340,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 162,
+          "duration": 21000,
+          "statusRefreshPolicy": 1,
+          "flag": 40994,
+          "modifiers": []
+        }
+      ]
     }
   },
   "149": {
@@ -2891,7 +3381,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 167,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -2909,7 +3407,22 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 9,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        },
+        {
+          "id": 14,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "152": {
@@ -2943,7 +3456,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 163,
+          "duration": 24000,
+          "statusRefreshPolicy": 1,
+          "flag": 40994,
+          "modifiers": []
+        }
+      ]
     }
   },
   "154": {
@@ -3033,7 +3554,7 @@
     "frontPotency": 0,
     "rearPotency": 0,
     "curePotency": 0,
-    "restorePercentage": 0,
+    "restorePercentage": 30,
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
@@ -3056,7 +3577,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 33058,
+          "modifiers": []
+        }
+      ]
     }
   },
   "160": {
@@ -3073,7 +3602,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 170,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "161": {
@@ -3089,7 +3626,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 169,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageBarrier",
+              "value": 20
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -3227,9 +3777,8 @@
         {
           "id": 180,
           "duration": 24000,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
           "modifiers": [
             {
               "modifier": "TickDamage",
@@ -3240,12 +3789,11 @@
         {
           "id": 191,
           "duration": 24000,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
           "modifiers": [
             {
-              "modifier": "HealingRecoveryPercent",
+              "modifier": "HealingMagicRecoveryPercent",
               "value": -20
             }
           ]
@@ -3253,15 +3801,9 @@
         {
           "id": 240,
           "duration": 24000,
-          "maxDuration": 0,
-          "statusRefreshPolicy": 0,
-          "flag": 0,
-          "modifiers": [
-            {
-              "modifier": "HeavyPercent",
-              "value": 40
-            }
-          ]
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": []
         }
       ]
     }
@@ -3280,7 +3822,40 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 182,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "StrengthPercent",
+              "value": -15
+            },
+            {
+              "modifier": "DexterityPercent",
+              "value": -15
+            }
+          ]
+        },
+        {
+          "id": 183,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "IntelligencePercent",
+              "value": -15
+            },
+            {
+              "modifier": "MindPercent",
+              "value": -15
+            }
+          ]
+        }
+      ]
     }
   },
   "170": {
@@ -3314,7 +3889,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 184,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "172": {
@@ -3331,7 +3914,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 15,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": []
+        }
+      ]
     }
   },
   "173": {
@@ -3382,7 +3973,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 185,
+          "duration": 30000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "176": {
@@ -3399,7 +3998,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 187,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "177": {
@@ -3416,7 +4023,39 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 188,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "id": 191,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "HealingMagicRecoveryPercent",
+              "value": -20
+            }
+          ]
+        },
+        {
+          "id": 240,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": []
+        }
+      ]
     }
   },
   "178": {
@@ -3437,7 +4076,6 @@
         {
           "id": 189,
           "duration": 30000,
-          "maxDuration": 0,
           "statusRefreshPolicy": 1,
           "flag": 40962,
           "modifiers": [
@@ -3463,7 +4101,19 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 190,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 49153,
+          "modifiers": [],
+          "groundAOE": {
+            "vfxId": 247,
+            "aoeType": 0
+          }
+        }
+      ],
       "target": []
     }
   },
@@ -3515,7 +4165,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 33026,
+          "modifiers": []
+        }
+      ]
     }
   },
   "183": {
@@ -3532,7 +4190,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 192,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "184": {
@@ -3579,7 +4245,7 @@
     "curePotency": 150,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 0.5,
     "statuses": {
       "caster": [],
@@ -3617,7 +4283,27 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 298,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 49153,
+          "modifiers": [],
+          "groundAOE": {
+            "vfxId": 216,
+            "aoeType": 0
+          }
+        },
+        {
+          "id": 166,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "chance": 20
+        }
+      ],
       "target": []
     }
   },
@@ -14717,7 +15403,7 @@
   },
   "1024": {
     "name": "Sheet of Ice",
-    "potency": 0,
+    "potency": 145,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -14751,7 +15437,7 @@
   },
   "1026": {
     "name": "Cauterize",
-    "potency": 0,
+    "potency": 220,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -14763,12 +15449,24 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 268,
+          "duration": 12000,
+          "maxDuration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            { "modifier": "TickDamage", "value": 35 }
+          ]
+        }
+      ]
     }
   },
   "1027": {
     "name": "Touchdown",
-    "potency": 0,
+    "potency": 110,
+    "knockback": 2,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -16111,7 +16809,7 @@
   },
   "1111": {
     "name": "Sand Cyclone",
-    "potency": 0,
+    "potency": 190,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -16123,12 +16821,24 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 270,
+          "duration": 30000,
+          "maxDuration": 30000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": [
+            { "modifier": "TickDamage", "value": 45 }
+          ]
+        }
+      ]
     }
   },
   "1112": {
     "name": "Bottomless Desert",
-    "potency": 0,
+    "potency": 340,
+    "drawIn": true,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -32094,7 +32804,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 492,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 30
+            }
+          ]
+        }
+      ]
     }
   },
   "2245": {
@@ -32179,7 +32903,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 495,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "TpRefresh",
+              "value": 20
+            }
+          ]
+        }
+      ]
     }
   },
   "2250": {
@@ -32213,7 +32950,27 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 491,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "SlashingResistancePercent",
+              "value": -10
+            },
+            {
+              "modifier": "HealingMagicRecoveryPercent",
+              "value": -20
+            }
+          ],
+          "replaces": [
+            90
+          ]
+        }
+      ]
     }
   },
   "2252": {
@@ -32346,7 +33103,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 638,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": 10
+            }
+          ]
+        }
+      ]
     }
   },
   "2259": {
@@ -32447,7 +33217,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 497,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -32516,7 +33294,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 33058,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2269": {
@@ -32532,7 +33318,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 500,
+          "duration": 70000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -32549,7 +33343,19 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 501,
+          "duration": 24000,
+          "statusRefreshPolicy": 16,
+          "flag": 49153,
+          "modifiers": [],
+          "groundAOE": {
+            "vfxId": 319,
+            "aoeType": 0
+          }
+        }
+      ],
       "target": []
     }
   },
@@ -32566,7 +33372,16 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 507,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true
+        }
+      ],
       "target": []
     }
   },
@@ -40408,7 +41223,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 851,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -40426,7 +41249,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 240,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2878": {
@@ -40443,7 +41274,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 861,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2879": {
@@ -40458,6 +41297,7 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "restoreTP": 30,
     "statuses": {
       "caster": [],
       "target": []
@@ -40476,7 +41316,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 858,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 30
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -40511,7 +41364,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 859,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "IntelligencePercent",
+              "value": -5
+            }
+          ]
+        }
+      ]
     }
   },
   "2883": {
@@ -40526,9 +41392,18 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "interruptCast": true,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 2000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2884": {
@@ -40545,7 +41420,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 12000,
+          "statusRefreshPolicy": 1,
+          "flag": 33058,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2885": {
@@ -40577,9 +41460,18 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "interruptCast": true,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 7,
+          "duration": 2000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "2887": {
@@ -40596,7 +41488,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 860,
+          "duration": 10000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "StrengthPercent",
+              "value": -5
+            }
+          ]
+        }
+      ]
     }
   },
   "2888": {
@@ -51000,7 +51905,21 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 725,
+          "duration": 24000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 50
+            }
+          ]
+        }
+      ]
     }
   },
   "3539": {
@@ -51033,7 +51952,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 726,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51067,7 +51994,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 728,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51100,6 +52035,7 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "restoreTP": 300,
     "statuses": {
       "caster": [],
       "target": []
@@ -51169,7 +52105,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 729,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 33797,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 5
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -51220,7 +52169,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 735,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51254,7 +52211,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 736,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51451,8 +52416,25 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 788,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true
+        }
+      ],
+      "target": [
+        {
+          "id": 787,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3565": {
@@ -51469,7 +52451,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 789,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "EnmityPercent",
+              "value": -50
+            }
+          ]
+        }
+      ]
     }
   },
   "3566": {
@@ -51502,7 +52497,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 790,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51598,7 +52601,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 798,
+          "duration": 24000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   },
   "3573": {
@@ -51614,7 +52630,19 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 737,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 49153,
+          "modifiers": [],
+          "groundAOE": {
+            "vfxId": 377,
+            "aoeType": 0
+          }
+        }
+      ],
       "target": []
     }
   },
@@ -51631,7 +52659,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 867,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51648,7 +52684,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 868,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "MagicDamagePercent",
+              "value": 5
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -51734,7 +52783,45 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 179,
+          "duration": 18000,
+          "maxDuration": 0,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 40
+            }
+          ]
+        },
+        {
+          "id": 189,
+          "duration": 30000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 35
+            }
+          ]
+        },
+        {
+          "id": 180,
+          "duration": 24000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": [
+            {
+              "modifier": "TickDamage",
+              "value": 35
+            }
+          ]
+        }
+      ]
     }
   },
   "3581": {
@@ -51750,7 +52837,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 808,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "MagicDamagePercent",
+              "value": 10
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -51781,7 +52881,7 @@
     "curePotency": 400,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 0.6,
     "statuses": {
       "caster": [],
@@ -51835,7 +52935,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 792,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51852,7 +52960,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 791,
+          "duration": 30000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -51989,7 +53105,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 240,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3598": {
@@ -52050,7 +53174,7 @@
     "curePotency": 300,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 0.5,
     "statuses": {
       "caster": [],
@@ -52067,7 +53191,7 @@
     "curePotency": 200,
     "restorePercentage": 0,
     "nextCombo": [],
-    "targetFilter": 0,
+    "targetFilter": 3,
     "aggroModifier": 0.5,
     "statuses": {
       "caster": [],
@@ -52122,7 +53246,23 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 839,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "EnmityPercent",
+              "value": -25
+            }
+          ],
+          "replaces": [
+            840
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52139,7 +53279,23 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 840,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "EnmityPercent",
+              "value": -25
+            }
+          ],
+          "replaces": [
+            839
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52156,7 +53312,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 841,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "MagicDamagePercent",
+              "value": -50
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52173,7 +53342,24 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 842,
+          "duration": 24000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "EnmityPercent",
+              "value": -50
+            },
+            {
+              "modifier": "Refresh",
+              "value": 60
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52222,7 +53408,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 844,
+          "duration": 6000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": -5
+            }
+          ]
+        }
+      ]
     }
   },
   "3610": {
@@ -52272,8 +53471,25 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
-      "target": []
+      "caster": [
+        {
+          "id": 845,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [],
+          "requiresHit": true
+        }
+      ],
+      "target": [
+        {
+          "id": 846,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3613": {
@@ -52289,7 +53505,15 @@
     "targetFilter": 0,
     "aggroModifier": 0.6,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 848,
+          "duration": 18000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52339,9 +53563,18 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "interruptCast": true,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 4000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3617": {
@@ -52377,7 +53610,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 740,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": -15
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52460,9 +53706,18 @@
     "nextCombo": [],
     "targetFilter": 0,
     "aggroModifier": 1.0,
+    "interruptCast": true,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 2,
+          "duration": 5000,
+          "statusRefreshPolicy": 1,
+          "flag": 33218,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3623": {
@@ -52515,7 +53770,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 742,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52533,7 +53796,20 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 753,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": -10
+            }
+          ]
+        }
+      ]
     }
   },
   "3627": {
@@ -52566,7 +53842,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 751,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "DamageDealtPercent",
+              "value": 15
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52583,7 +53872,32 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 743,
+          "duration": 0,
+          "statusRefreshPolicy": 16,
+          "flag": 32773,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": -20
+            },
+            {
+              "modifier": "DamageDealtPercent",
+              "value": -20
+            },
+            {
+              "modifier": "EnmityPercent",
+              "value": 20
+            },
+            {
+              "modifier": "AccuracyPercent",
+              "value": 5
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52600,7 +53914,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 744,
+          "duration": 20000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "ParryPercent",
+              "value": 20
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52617,7 +53944,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 745,
+          "duration": 15000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52668,7 +54003,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 746,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52685,7 +54028,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 752,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52702,7 +54053,20 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 747,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": [
+            {
+              "modifier": "DamageTakenPercent",
+              "value": -30
+            }
+          ]
+        }
+      ],
       "target": []
     }
   },
@@ -52720,7 +54084,23 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 748,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32770,
+          "modifiers": [
+            {
+              "modifier": "IntelligencePercent",
+              "value": -10
+            }
+          ],
+          "replaces": [
+            98
+          ]
+        }
+      ]
     }
   },
   "3638": {
@@ -52736,7 +54116,15 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 810,
+          "duration": 10000,
+          "statusRefreshPolicy": 16,
+          "flag": 32769,
+          "modifiers": []
+        }
+      ],
       "target": []
     }
   },
@@ -52753,7 +54141,19 @@
     "targetFilter": 0,
     "aggroModifier": 1.0,
     "statuses": {
-      "caster": [],
+      "caster": [
+        {
+          "id": 749,
+          "duration": 21000,
+          "statusRefreshPolicy": 16,
+          "flag": 49153,
+          "modifiers": [],
+          "groundAOE": {
+            "vfxId": 380,
+            "aoeType": 0
+          }
+        }
+      ],
       "target": []
     }
   },
@@ -52805,7 +54205,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 750,
+          "duration": 15000,
+          "statusRefreshPolicy": 1,
+          "flag": 40962,
+          "modifiers": []
+        }
+      ]
     }
   },
   "3643": {

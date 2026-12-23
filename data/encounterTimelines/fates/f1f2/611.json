@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "TheEnmityOfMyEnemy611",
+  "name": "The Enmity of My Enemy",
+  "arena": {"type": "cylinder", "center": [296.15, -6.16716, 10.9501], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 611,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4323403,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [306.118, -6.239, 11.614]},
+      "layoutId": 4323054,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 23100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 42
+    },
+    {
+      "id": 1,
+      "name": "SylpheedSigh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1162484,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2184,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 42,
+      "baseId": 763,
+      "nameId": 68
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Enmity of My Enemy",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SylpheedSigh",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[312.118, -6.239, 11.614], [303.118, -6.239, 16.614], [303.118, -6.239, 6.614]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

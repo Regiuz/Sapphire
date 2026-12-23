@@ -4,6 +4,7 @@
 #include "TimelinePack.h"
 #include "Timepoint.h"
 #include "Manager/ActionMgr.h"
+#include <Network/CommonActorControl.h>
 #include "Network/Util/PacketUtil.h"
 #include "StatusEffect/StatusEffect.h"
 #include "Action/Action.h"
@@ -91,7 +92,7 @@ namespace Sapphire::World::Encounter
     m_pendingRadius = 0.f;
     m_arenaRadius = 0.f;
     m_landingAt = 0;
-    m_jumpingActor = 0;
+    m_jump = {};
     m_partFlags = 0;
     m_prisonLayout = 0;
     m_waveDeadline = 0;
@@ -293,7 +294,12 @@ namespace Sapphire::World::Encounter
       return nullptr;
     }
     const bool create = !pBNpc;
-    if( create && defined && it->baseId && !m_definition.fate.id )
+    // A FATE actor can start partway along a route. Initialize the local
+    // copy at that point so its home position and level match the arena.
+    const auto position = m_definition.spawnPositions.find( layoutId );
+    if( create && defined && m_definition.fate.id && it->level && position != m_definition.spawnPositions.end() )
+      pBNpc = m_pTeri->createEncounterBNpc( *it, layoutId, m_definition.fate.level, pPos ? *pPos : position->second );
+    else if( create && defined && it->baseId && !m_definition.fate.id )
     {
       if( !pPos || m_nextWave >= m_definition.waves.size() )
         return nullptr;
@@ -319,15 +325,11 @@ namespace Sapphire::World::Encounter
     // Healing objectives must already be wounded in the first spawn packet.
     if( create && defined && it->initialHp )
       pBNpc->setHp( it->initialHp );
-    if( !pPos )
-    {
-      auto position = m_definition.spawnPositions.find( layoutId );
-      if( position != m_definition.spawnPositions.end() )
-        pPos = &position->second;
-    }
+    if( !pPos && position != m_definition.spawnPositions.end() )
+      pPos = &position->second;
     if( pPos )
     {
-      pBNpc->setPos( *pPos );
+      pBNpc->setPos( *pPos, !create );
       pBNpc->setRot( rot );
     }
 
@@ -342,6 +344,16 @@ namespace Sapphire::World::Encounter
     {
       const auto& wave = m_definition.waves[ m_nextWave ];
       pBNpc->setDisplayFlags( m_definition.waveSpawnFlags );
+      const auto& parts = wave.protectors.empty() ? wave.layouts : wave.protectors;
+      if( wave.exposePart && std::find( parts.begin(), parts.end(), layoutId ) != parts.end() )
+      {
+        auto source = getBNpc( wave.source );
+        if( !source || !pBNpc->attachPart( *source ) )
+        {
+          Logger::error( "Encounter {} cannot attach part {} to {}", m_definition.key, layoutId, wave.source );
+          return nullptr;
+        }
+      }
       if( wave.tetherProtectors && std::find( wave.protectors.begin(), wave.protectors.end(), layoutId ) != wave.protectors.end() )
         if( auto source = getBNpc( wave.source ) )
           pBNpc->setChannelingTarget( source->getId() );
@@ -349,9 +361,9 @@ namespace Sapphire::World::Encounter
     if( m_definition.fate.id && type == Common::BNpcType::Friendly )
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
     pBNpc->createSubActors( names );
-    // The Bowl of Embers creates twenty actors at one layout. Reserve IDs
-    // from the territory before any viewer receives the spawn group.
-    if( layoutId == 4126284 )
+    // Concurrent plumes, ice circles and meteors need independent cast IDs
+    // so one player's warning cannot replace another's.
+    if( layoutId == 4126284 || layoutId == 4270034 || layoutId == 5778003 )
       for( const auto& name : names )
         pBNpc->getSubActor( name )->actorId = m_pTeri->getNextActorId();
     addBNpc( pBNpc, isLocked() );
@@ -566,7 +578,24 @@ namespace Sapphire::World::Encounter
       if( auto pTarget = pOwner ? pOwner->hateListGetHighest() : nullptr; pTarget && pTarget->isAlive() )
         engageAdd( *pChild, pTarget, true );
       else
+      {
         m_pTeri->pushActor( pChild );
+        // Each replacement in a defense wave attacks the surviving objective.
+        // Supply crates and other noncombatants should not retaliate.
+        if( !pOwner && m_definition.fate.id && it->type == Common::BNpcType::Enemy )
+        {
+          for( const auto& defender : m_definition.participants )
+          {
+            if( defender.type != Common::BNpcType::Friendly || defender.onDefeat.type != FateDefeat::Type::Fail )
+              continue;
+            if( auto guard = getBNpc( defender.layoutId ); guard && guard->isAlive() )
+            {
+              pChild->aggro( guard );
+              break;
+            }
+          }
+        }
+      }
       slots[ slot ] = pChild->getId();
       if( it->completionRole == EncounterBNpcCompletionRole::Required )
         m_bossBnpcs.emplace( pChild->getId(), pChild );
@@ -747,6 +776,22 @@ namespace Sapphire::World::Encounter
     m_prisonLayout = prison->getLayoutId();
     m_pCaptive = target;
     m_pRestraint = effect;
+    if( auto player = target->getAsPlayer(); status == 292 && player )
+    {
+      // Granite Gaol's Fetters locks both movement and actions. Cancel work
+      // already in flight and correct any movement sent during the spawn.
+      player->setQueuedAction( nullptr );
+      if( auto cast = player->getCurrentAction() )
+      {
+        cast->interrupt();
+        player->setCurrentAction( nullptr );
+      }
+      m_addedAffliction = !player->hasCondition( Common::PlayerCondition::StatusAffliction20 );
+      if( m_addedAffliction )
+        player->setCondition( Common::PlayerCondition::StatusAffliction20 );
+      if( !OfflineParty::isCompanion( player->getId() ) )
+        player->setPos( prison->getPos(), false, true );
+    }
   }
 
   void Encounter::releaseCaptive()
@@ -756,6 +801,9 @@ namespace Sapphire::World::Encounter
     auto pEffect = m_pRestraint.lock();
     m_pCaptive.reset();
     m_pRestraint.reset();
+    if( m_addedAffliction && pTarget && pTarget->isPlayer() )
+      pTarget->getAsPlayer()->removeCondition( Common::PlayerCondition::StatusAffliction20 );
+    m_addedAffliction = false;
     if( pTarget && pEffect && pTarget->getStatusEffectById( pEffect->getId() ) == pEffect )
       pTarget->removeSingleStatusEffectById( pEffect->getId() );
   }
@@ -842,6 +890,10 @@ namespace Sapphire::World::Encounter
           if( actor.layoutId == it->first )
             boss->removeFlag( ( Entity::AutoAttackDisabled | Entity::Immobile ) & ~actor.flags );
         boss->removeSingleStatusEffectById( 2 );
+        // A regenerating shield is a single repeating wave. Leave the body
+        // killable throughout the stagger, even on the first break.
+        if( m_definition.waves.front().regeneratePart && boss->isAlive() )
+          m_nextWave = m_completedWaves = 0;
       }
       it = m_staggerUntil.erase( it );
     }
@@ -857,7 +909,7 @@ namespace Sapphire::World::Encounter
       auto pNpc = getBNpc( layout );
       return pNpc && pNpc->isAlive() && m_bossBnpcs.count( pNpc->getId() );
     };
-    auto spawn = [ this ]( const std::vector< uint32_t >& layouts, Entity::CharaPtr pTarget,
+    auto spawn = [ this ]( const std::vector< uint32_t >& layouts, std::optional< Entity::CharaPtr > pTarget,
                            const Common::Vector3* pPosition = nullptr ) {
       for( auto layout : layouts )
       {
@@ -871,6 +923,21 @@ namespace Sapphire::World::Encounter
       }
       return true;
     };
+
+    // Supporting parts can outlive their wave. Follow the actual parent
+    // until the part breaks, even after the encounter advances.
+    for( const auto& [ layout, part ] : m_bnpcs )
+    {
+      if( part->getPartParentId() == Common::INVALID_GAME_OBJECT_ID )
+        continue;
+      auto parent = m_bossBnpcs.find( part->getPartParentId() );
+      if( parent == m_bossBnpcs.end() )
+        continue;
+      if( part->isAlive() )
+        part->updatePartPosition( *parent->second );
+      else
+        parent->second->setPartState( *part, Entity::BNpc::PartState::Broken );
+    }
 
     if( m_nextWave > m_completedWaves && !m_deviceActive )
     {
@@ -906,7 +973,7 @@ namespace Sapphire::World::Encounter
           {
             jump( *pBoss, time, previous.staggerMs, previous.takeoffAction, previous.landingAction );
             // Keep the body hidden until it lands, including flags inherited from the part phase.
-            m_jumpFlags |= m_partFlags;
+            m_jump.flags |= m_partFlags;
           }
           else if( m_partFlags )
             pBoss->removeFlag( m_partFlags );
@@ -921,7 +988,9 @@ namespace Sapphire::World::Encounter
           }
         }
     }
-    if( m_nextWave == m_definition.waves.size() )
+    // Titan Hard has another gaol wave after the heart. Do not let its
+    // HP gate replace IgnoreDamage or spawn a gaol during the jump.
+    if( m_jump.actor || m_nextWave == m_definition.waves.size() )
       return;
 
     const auto& wave = m_definition.waves[ m_nextWave ];
@@ -1026,18 +1095,28 @@ namespace Sapphire::World::Encounter
       if( pCaptive )
         position = pCaptive->getPos();
     }
-    if( spawn( wave.layouts, pTarget, wave.spawnAtSource || pCaptive ? &position : nullptr ) )
+    // The Guardian already has its Soulstone before the pull. Publishing
+    // it must not start combat with a nearby party.
+    std::optional< Entity::CharaPtr > engageTarget = pTarget;
+    if( wave.regeneratePart && !pTarget )
+      engageTarget.reset();
+    if( spawn( wave.layouts, engageTarget, wave.spawnAtSource || pCaptive ? &position : nullptr ) )
     {
       if( pCaptive )
         restrain( pCaptive, getBNpc( wave.layouts.front() ), wave.captiveStatus );
       m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
       m_nextConsume = time + wave.consumeDelayMs;
-      if( wave.exposePart )
+      if( wave.exposePart && !wave.protectors.empty() )
       {
-        // The targetable heart stays at the boss's location. Titan still
-        // turns, attacks and casts from there while only the part can be hit.
-        m_partFlags = ( Entity::Untargetable | Entity::Immobile ) & ~pSource->getFlags();
-        pSource->setFlag( m_partFlags );
+        // The child is already published. Restore the mesh on every cycle.
+        for( auto layout : wave.protectors )
+          if( auto part = getBNpc( layout ) )
+            pSource->setPartState( *part, Entity::BNpc::PartState::Visible );
+        if( !wave.regeneratePart )
+        {
+          m_partFlags = ( Entity::Untargetable | Entity::Immobile ) & ~pSource->getFlags();
+          pSource->setFlag( m_partFlags );
+        }
       }
       if( !wave.protectors.empty() )
         pSource->setInvincibilityType( Common::InvincibilityIgnoreDamage );
@@ -1105,18 +1184,24 @@ namespace Sapphire::World::Encounter
     return offset.x * offset.x + offset.z * offset.z > m_arenaRadius * m_arenaRadius;
   }
 
-  bool Encounter::outsideActivePlatform( const Entity::Chara& actor, const Common::Vector3& pos )
+  bool Encounter::belowPlatform( const Common::Vector3& pos ) const
+  {
+    // The rim is irregular. Only a drop below the deck confirms a fall.
+    return m_arenaRadius && m_status == EncounterStatus::ACTIVE && pos.y < m_position.y - 3.f;
+  }
+
+  std::shared_ptr< Encounter > Encounter::activePlatform( const Entity::Chara& actor )
   {
     auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( actor.getTerritoryId() );
     auto instance = zone ? zone->getAsInstanceContent() : nullptr;
     if( !instance )
-      return false;
-    if( auto controller = instance->getControllerEncounter(); controller && controller->outsidePlatform( pos ) )
-      return true;
+      return nullptr;
+    if( auto controller = instance->getControllerEncounter(); controller && controller->hasPlatform() )
+      return controller;
     for( const auto& [ name, fight ] : instance->getEncounters() )
-      if( fight && fight->outsidePlatform( pos ) )
-        return true;
-    return false;
+      if( fight && fight->hasPlatform() )
+        return fight;
+    return nullptr;
   }
 
   float Encounter::getSafeRadius() const
@@ -1127,9 +1212,9 @@ namespace Sapphire::World::Encounter
     // Plan for an announced collapse before the lethal boundary takes effect.
     if( m_landingAt || m_arenaRadius )
       return m_landingAt ? m_pendingRadius : m_arenaRadius;
-    // Keep companions a melee step inside a sealed arena. Crossing the
-    // leash while dodging a cone can otherwise reset an entire boss fight.
-    if( isLocked() && m_definition.shape == EncounterShape::CYLINDER )
+    // Start steering during the countdown. A ranged companion can otherwise
+    // step through the entrance just before the barrier becomes solid.
+    if( m_definition.hasLockout && m_definition.shape == EncounterShape::CYLINDER )
       return std::max( 1.f, m_definition.position2.x - 3.f );
     return 0.f;
   }
@@ -1162,23 +1247,107 @@ namespace Sapphire::World::Encounter
       cast->interrupt();
       boss.setCurrentAction( nullptr );
     }
-    auto& actions = Common::Service< Manager::ActionMgr >::ref();
-    actions.handleTargetedAction( boss, takeoff, boss.getId(), 0 );
-    boss.setPos( m_position );
-    boss.sendPositionUpdate( time );
-    if( collapse )
-      actions.handleTargetedAction( boss, collapse->rotation.front(), boss.getId(), 0, collapse->fallbackPotency );
-
-    // A shield-break jump returns to the same floor and restores normal
-    // vulnerability. Earlier Geocrush jumps still have a mandatory heart.
-    m_landingInvincibility = boss.getInvincibilityType();
-    m_jumpFlags = ( Entity::Untargetable | Entity::AutoAttackDisabled | Entity::Immobile ) & ~boss.getFlags();
-    boss.setFlag( m_jumpFlags );
+    auto& flight = m_jump;
+    flight = {};
+    flight.actor = boss.getLayoutId();
+    flight.takeoff = takeoff;
+    flight.landing = landing;
+    flight.invincibility = boss.getInvincibilityType();
+    flight.flags = ( Entity::Untargetable | Entity::AutoAttackDisabled | Entity::Immobile |
+                     Entity::TurningDisabled ) & ~boss.getFlags();
+    boss.setFlag( flight.flags );
     boss.setInvincibilityType( Common::InvincibilityIgnoreDamage );
-    m_jumpingActor = boss.getLayoutId();
-    m_landingAction = landing;
-    m_pendingRadius = collapse ? collapse->arenaRadius : m_arenaRadius;
-    m_landingAt = time + duration;
+
+    if( collapse )
+    {
+      flight.cast = collapse->rotation.front();
+      flight.potency = collapse->fallbackPotency;
+      flight.radius = collapse->arenaRadius;
+      flight.castTime = duration;
+      flight.launchAt = time;
+    }
+    else
+    {
+      // The heart shatters before Titan jumps. The last 2.5 seconds of the
+      // intermission are spent landing and bracing for Earthen Fury.
+      flight.launchAt = time + std::min( duration / 4, 1700u );
+      flight.touchdownAt = time + duration - std::min( duration / 3, 2500u );
+      flight.resumeAt = time + duration;
+    }
+    updateJump( time );
+  }
+
+  void Encounter::updateJump( uint64_t time )
+  {
+    auto& flight = m_jump;
+    auto boss = getBNpc( flight.actor );
+    if( !boss || !boss->isAlive() )
+    {
+      flight = {};
+      return;
+    }
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    auto control = [&]( uint16_t type, uint32_t value ) {
+      Network::Util::Packet::sendActorControl( boss->getInRangePlayerIds(), boss->getId(), type, value );
+    };
+    if( flight.takeoff && time >= flight.launchAt )
+    {
+      // On model 306, mon_sp011 (1440) blends back to idle mid-lift.
+      // The paired warp timelines play the full leap and hold Titan offscreen.
+      if( flight.takeoff == 654 )
+        control( Network::ActorControl::PlayActionTimeline, 4609 );
+      else
+        actions.handleTargetedAction( *boss, flight.takeoff, boss->getId(), 0 );
+      flight.takeoff = 0;
+      flight.moveAt = time + 700;
+    }
+    // Keep the existing actor and claim. Suppress new spawns and movement
+    // after lift-off without interrupting the held pose with a hide clip.
+    if( flight.moveAt && time + 100 >= flight.moveAt && !boss->hasFlag( Entity::Invisible ) )
+      boss->setFlag( Entity::Invisible );
+    if( flight.moveAt && time >= flight.moveAt )
+    {
+      boss->warpTo( m_position );
+      flight.moveAt = 0;
+    }
+    if( flight.cast && !flight.touchdownAt && time >= flight.launchAt + 3000 )
+    {
+      actions.handleTargetedAction( *boss, flight.cast, boss->getId(), 0, flight.potency );
+      m_pendingRadius = flight.radius;
+      m_landingAt = flight.touchdownAt = time + flight.castTime;
+    }
+    // Release warp_start just before Geocrush takes over the descent.
+    // After the heart breaks, warp_end itself supplies the landing.
+    if( flight.touchdownAt && flight.landing == 655 && !flight.revealQueued && time + 80 >= flight.touchdownAt )
+    {
+      control( Network::ActorControl::PlayActionTimeline, 4610 );
+      flight.revealQueued = true;
+    }
+    if( flight.touchdownAt && time >= flight.touchdownAt )
+    {
+      // The NPC clock may complete Geocrush a tick after the director.
+      if( boss->getCurrentAction() && time < flight.touchdownAt + 500 )
+        return;
+      boss->removeFlag( Entity::Invisible );
+      if( !flight.cast && flight.landing && !flight.revealQueued )
+        actions.handleTargetedAction( *boss, flight.landing, boss->getId(), 0 );
+      if( flight.cast )
+      {
+        m_arenaRadius = m_pendingRadius;
+        m_landingAt = 0;
+        flight.resumeAt = time + 1700;
+        boss->removeFlag( flight.flags & Entity::Untargetable );
+        boss->setInvincibilityType( flight.invincibility );
+      }
+      flight.touchdownAt = 0;
+      flight.cast = 0;
+    }
+    if( flight.resumeAt && time >= flight.resumeAt )
+    {
+      boss->removeFlag( flight.flags );
+      boss->setInvincibilityType( flight.invincibility );
+      flight = {};
+    }
   }
 
   void Encounter::updateBoundary( uint64_t time )
@@ -1186,30 +1355,20 @@ namespace Sapphire::World::Encounter
     if( ( m_status != EncounterStatus::ACTIVE && m_status != EncounterStatus::IDLE ) || m_definition.actions.empty() )
       return;
 
-    // Resolve jumps independently of the ordinary action rotation. Even a
-    // burst crossing both thresholds must land twice before the heart spawns.
-    if( m_landingAt && time >= m_landingAt )
+    if( m_jump.actor )
+      updateJump( time );
+    else if( m_landingAt && time >= m_landingAt )
     {
-      if( auto boss = getBNpc( m_jumpingActor ); m_jumpingActor && boss && boss->isAlive() )
-      {
-        // The BNpc clock may resolve the cast one tick after the director.
-        if( boss->getCurrentAction() && time < m_landingAt + 500 )
-          return;
-        boss->removeFlag( m_jumpFlags );
-        boss->setInvincibilityType( m_landingInvincibility );
-        if( m_landingAction )
-          Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *boss, m_landingAction, boss->getId(), 0 );
-      }
-      m_jumpingActor = 0;
       m_arenaRadius = m_pendingRadius;
       m_landingAt = 0;
     }
-    if( !m_landingAt )
+    if( !m_landingAt && !m_jump.actor )
     {
       for( const auto& [ id, boss ] : m_bossBnpcs )
       {
         const auto rules = m_definition.actions.find( boss->getBNpcNameId() );
-        if( rules == m_definition.actions.end() || !boss->isAlive() || !boss->hateListGetHighest() )
+        if( rules == m_definition.actions.end() || !boss->isAlive() || !boss->hateListGetHighest() ||
+            boss->isFacingLocked() )
           continue;
         for( const auto& rule : rules->second )
         {
@@ -1222,7 +1381,7 @@ namespace Sapphire::World::Encounter
           jump( *boss, time, row->data().CastTime * 100, rule.takeoffAction, rule.landingAction, &rule );
           break;
         }
-        if( m_landingAt )
+        if( m_jump.actor )
           break;
       }
     }
@@ -1238,9 +1397,17 @@ namespace Sapphire::World::Encounter
       OfflineParty::addActionTargets( *player, occupants, false, false );
     }
     for( const auto& actor : occupants )
-      if( auto player = actor->getAsPlayer(); player && player->isAlive() &&
-          player->getTerritoryId() == m_pTeri->getGuId() && outsidePlatform( player->getPos() ) )
+    {
+      auto player = actor->getAsPlayer();
+      if( !player || !player->isAlive() || player->getTerritoryId() != m_pTeri->getGuId() )
+        continue;
+      // Only virtual party members lack client collision and gravity. Their
+      // navmesh still contains the original floor after Geocrush.
+      if( OfflineParty::isCompanion( player->getId() ) && outsidePlatform( player->getPos() ) )
+        OfflineParty::fall( *player, time, 8.f * std::min< uint64_t >( time - m_lastTick, 100 ) / 1000.f );
+      if( belowPlatform( player->getPos() ) )
         player->die();
+    }
   }
 
   void Encounter::updateActions( uint64_t time )
@@ -1306,7 +1473,18 @@ namespace Sapphire::World::Encounter
               continue;
 
             const auto shape = static_cast< Common::CastType >( pAction->data().EffectType );
-            if( ( rule.randomPlayer || ( rule.targetSelf && ( shape == Common::CastType::Box || shape == Common::CastType::Cone ) ) ) &&
+            if( pEnemy->getLayoutId() == 4246177 && actionId >= 660 && actionId <= 662 )
+            {
+              // Mistral Song faces inward from the north edge. Shriek and
+              // Aerial Blast originate at the center. Rebase the nav agent too.
+              pEnemy->setFlag( Entity::Immobile );
+              pEnemy->setPos( actionId == 660 ? pEnemy->getSpawnPos() : m_position );
+              pEnemy->removeFlag( Entity::Immobile );
+              if( actionId == 660 )
+                pEnemy->face( m_position );
+              pEnemy->sendPositionUpdate( time );
+            }
+            else if( ( rule.randomPlayer || ( rule.targetSelf && ( shape == Common::CastType::Box || shape == Common::CastType::Cone ) ) ) &&
                 !pEnemy->hasFlag( Entity::TurningDisabled ) )
             {
               pEnemy->face( pTarget->getPos() );
@@ -1317,8 +1495,13 @@ namespace Sapphire::World::Encounter
             if( !actionMgr.handleTargetedAction( *pEnemy, actionId, targetId, 0, rule.fallbackPotency ) )
               continue;
 
-            if( rule.selfDestruct && pEnemy->getCurrentAction() )
-              m_selfDestructs[ pEnemy->getId() ] = pEnemy->getCurrentAction();
+            if( rule.selfDestruct )
+            {
+              if( auto cast = pEnemy->getCurrentAction() )
+                m_selfDestructs[ pEnemy->getId() ] = cast;
+              else if( !pAction->data().CastTime && pEnemy->isAlive() )
+                pEnemy->takeDamage( pEnemy->getHp(), false );
+            }
             const uint32_t recastMs = pAction->data().RecastTime * 100;
             state.due = rule.once ? UINT64_MAX : time + std::max( rule.cooldownMs, recastMs );
             state.index = ( state.index + 1 ) % rule.rotation.size();
@@ -1430,10 +1613,11 @@ namespace Sapphire::World::Encounter
         releaseCaptive();
     }
     updateBoundary( currTime );
-    if( !m_jumpingActor )
+    if( !m_jump.actor )
     {
       updateWaves( currTime );
-      updateActions( currTime );
+      if( !m_jump.actor )
+        updateActions( currTime );
     }
     if( m_definition.linkParticipants )
       assistParticipants();

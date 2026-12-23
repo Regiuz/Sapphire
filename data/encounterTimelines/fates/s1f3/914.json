@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheBelleOfTheBeach914",
+  "name": "The Belle of the Beach",
+  "arena": {"type": "cylinder", "center": [470.849, 11.5627, 369.681], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 914,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 5854649,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GroundedPirate",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966100,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 348,
+      "nameId": 421
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Belle of the Beach",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GroundedPirate",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [464.608, 13.737, 386.294],
+                    [470.608, 13.737, 386.294],
+                    [461.608, 13.737, 391.294],
+                    [461.608, 13.737, 381.294]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

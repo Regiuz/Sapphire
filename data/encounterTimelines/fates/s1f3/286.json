@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "FollowTheLight286",
+  "name": "Follow the Light",
+  "arena": {"type": "cylinder", "center": [495.261, 9.0, 306.74], "radius": 50.279, "height": 20.7684},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 286,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4138603,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WanderingSoul",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966135,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 1943,
+      "nameId": 2051
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Follow the Light",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WanderingSoul",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[513.192, 9.0, 265.081], [460.89, 14.134, 275.801]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

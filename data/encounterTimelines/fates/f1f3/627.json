@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "FateIsAFecalMistress",
+  "name": "Fate Is a Fecal Mistress",
+  "arena": {"type": "cylinder", "center": [-280.452, -6.55651e-06, 434.882], "radius": 60.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 627,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4309426,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Stroper",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1139231,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 304,
+      "nameId": 238
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Fate Is a Fecal Mistress",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Stroper",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-273.385, -0.1, 454.524], [-295.158, -0.1, 416.956], [-260.457, -0.1, 454.82], [-290.183, -0.1, 465.04]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

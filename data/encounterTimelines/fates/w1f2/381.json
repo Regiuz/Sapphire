@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "key": "AFewArrowsShortOfAQuiver381",
+  "name": "A Few Arrows Short of a Quiver",
+  "arena": {"type": "cylinder", "center": [122.506, 28.3771, -46.5556], "radius": 50.0, "height": 20.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000255,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 47, "request": 51, "empty": 53, "extra": 117, "complete": 116},
+    "object": 2001222,
+    "nodes": [
+      {"layoutId": 4163983, "position": [115.969, 28.9466, -16.9009]},
+      {"layoutId": 4163984, "position": [147.068, 28.5741, -4.45859]},
+      {"layoutId": 4163985, "position": [149.599, 28.6243, -16.8956]},
+      {"layoutId": 4163986, "position": [135.13, 28.6262, -25.0927]},
+      {"layoutId": 4163987, "position": [128.431, 28.7228, -5.39347]},
+      {"layoutId": 4163988, "position": [138.452, 28.6747, -9.49755]},
+      {"layoutId": 4163989, "position": [121.85, 28.6149, -22.8421]},
+      {"layoutId": 4163990, "position": [134.542, 28.6351, -18.5322]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 381,
+    "level": 11,
+    "syncLevel": 16,
+    "rangeId": 4106037,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 935,
+    "gil": 22,
+    "seals": 66,
+    "startLayout": 4106038
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BanditTrapper",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3749225,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 231,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 11,
+      "baseId": 352,
+      "nameId": 1309
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4106038,
+      "hp": 264,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Few Arrows Short of a Quiver",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "BanditTrapper",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [122.828, 28.633, -37.359],
+                    [107.273, 29.217, -36.643],
+                    [104.128, 29.032, -49.11],
+                    [116.822, 23.443, -63.701]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

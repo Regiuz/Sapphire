@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "ComingToAHead474",
+  "name": "Coming to a Head",
+  "arena": {"type": "cylinder", "center": [275.881, 301.974, -315.767], "radius": 60.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 474,
+    "level": 37,
+    "syncLevel": 42,
+    "rangeId": 4258057,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3145,
+    "gil": 74,
+    "seals": 222
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "HordeWyvern",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5607272,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1739,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 37,
+      "baseId": 3659,
+      "nameId": 3321
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Coming to a Head",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "HordeWyvern",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[264.302, 302.632, -284.871], [321.597, 303.201, -338.781]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

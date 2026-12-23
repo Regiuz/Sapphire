@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "SimurghIsTheWord",
+  "name": "Simurgh Is the Word",
+  "arena": {"type": "cylinder", "center": [-625.26, -3.1, -20.5455], "radius": 50.795, "height": 21.9613},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4142252},
+  "fate": {
+    "start": "immediate",
+    "id": 314,
+    "level": 23,
+    "syncLevel": 28,
+    "rangeId": 4142250,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1955,
+    "gil": 46,
+    "seals": 138
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Simurgh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4142252,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Simurgh Is the Word",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Simurgh"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "AmongGiants523",
+  "name": "Among Giants",
+  "arena": {"type": "cylinder", "center": [218.866, -7.31694, -523.968], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 523,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4259669,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GigasBonze",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4295769,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2475,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 45,
+      "baseId": 727,
+      "nameId": 646
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Among Giants",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GigasBonze",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [201.984, -0.198, -555.108],
+                    [207.984, -0.198, -555.108],
+                    [198.984, -0.198, -550.108],
+                    [198.984, -0.198, -560.108]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

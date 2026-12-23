@@ -311,7 +311,6 @@ private:
 
   void Scene00012Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Unlock Holy
     player.finishQuest( getId() );
   }
 };

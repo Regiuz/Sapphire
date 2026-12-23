@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "key": "ThePelicanBriefing272",
+  "name": "The Pelican Briefing",
+  "arena": {"type": "cylinder", "center": [-27.2005, 47.7417, 526.234], "radius": 70.0, "height": 25.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001054,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 155, "request": 156, "empty": 157, "extra": 159, "complete": 158},
+    "object": 2001226,
+    "nodes": [
+      {"layoutId": 4326233, "position": [24.8569, 58.2436, 514.397]},
+      {"layoutId": 4326236, "position": [32.7916, 56.7483, 497.337]},
+      {"layoutId": 4326238, "position": [15.7626, 59.1592, 529.93]},
+      {"layoutId": 4326242, "position": [2.12097, 61.8752, 569.116]},
+      {"layoutId": 4326243, "position": [-4.40985, 60.6545, 570.794]},
+      {"layoutId": 4326245, "position": [-9.8421, 60.0442, 575.28]},
+      {"layoutId": 4326246, "position": [-32.5911, 55.3945, 579.16]},
+      {"layoutId": 4326247, "position": [-20.073, 45.0493, 486.681]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 272,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 4313701,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192,
+    "startLayout": 4328817
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GiantPelican",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967308,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 178,
+      "nameId": 366
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4328817,
+      "hp": 768,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Pelican Briefing",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GiantPelican",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-40.161, 45.051, 523.244],
+                    [-26.911, 50.888, 543.666],
+                    [-46.905, 43.37, 516.469],
+                    [-1.24, 50.637, 509.985]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -46,6 +46,7 @@ void WarpMgr::requestMoveTerritory( Entity::Player& player, Common::WarpType war
     return;
   }
 
+  player.clearTeleportQuery();
   auto task = makeMoveTerritoryTask( player, warpType, targetTerritoryId, targetPos, targetRot, 1000 );
   auto it = m_pending.find( player.getId() );
   if( it != m_pending.end() && it->second.destination != targetTerritoryId )
@@ -102,6 +103,7 @@ void WarpMgr::requestPopRange( Entity::Player& player, Common::WarpType warpType
 void WarpMgr::requestWarp( Entity::Player& player, Common::WarpType warpType, Common::Vector3 targetPos, float targetRot )
 {
   discardPending( player.getId() );
+  player.clearTeleportQuery();
   auto task = makeWarpTask( player, warpType, targetPos, targetRot, 1000 );
   m_pending[ player.getId() ] = { player.getAsPlayer(), task, warpType, player.getTerritoryId(), 0 };
 
@@ -237,13 +239,29 @@ bool WarpMgr::finishWarp( Entity::Player& player )
 
 void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType )
 {
+  tryTeleport( player, aetheryteId, teleportType, 0, false );
+}
+
+bool WarpMgr::executeTeleportQuery( Entity::Player& player )
+{
+  const auto query = player.getTeleportQuery();
+  player.clearTeleportQuery();
+  if( !query.targetAetheryte || !player.isConnected() || !player.isAlive() ||
+      player.hasCondition( PlayerCondition::BetweenAreas ) || m_pending.count( player.getId() ) )
+    return false;
+  return tryTeleport( player, query.targetAetheryte, 1, query.cost, query.useAetheryteTicket );
+}
+
+bool WarpMgr::tryTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType,
+                           uint16_t gil, bool useTicket )
+{
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto& teriMgr = Common::Service< TerritoryMgr >::ref();
 
   auto aetherData = exdData.getRow< Excel::Aetheryte >( aetheryteId );
 
   if( !aetherData )
-    return;
+    return false;
 
   const auto& data = aetherData->data();
 
@@ -254,8 +272,8 @@ void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteI
     int housingIndex = teriMgr.getHousingIndex( data.TerritoryType );
     auto info = exdData.getRow< Excel::HousingLandSet >( housingIndex );
 
-    if( !info )
-      return;
+    if( !info || land.landId.landId < 0 || land.landId.landId >= std::size( info->_data.Lands ) )
+      return false;
 
     auto landInfo = info->_data.Lands[ land.landId.landId ];
     popRange = landInfo.ExitPopRange;
@@ -277,7 +295,7 @@ void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteI
   else
   {
     PlayerMgr::sendDebug( player, "Teleport: popRange {0} not found in {1}!", data.PopRange[ 0 ], data.TerritoryType );
-    return;
+    return false;
   }
 
   auto townPlace = exdData.getRow< Excel::PlaceName >( data.TelepoName );
@@ -310,14 +328,27 @@ void WarpMgr::requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteI
     warpType = WarpType::WARP_TYPE_EXIT_RANGE;
   }
 
+  const auto destination = sameTerritory ? teriMgr.getTerritoryByGuId( player.getTerritoryId() )
+                                         : teriMgr.getTerritoryByTypeId( data.TerritoryType );
+  if( !destination || destination->getTerritoryTypeId() != data.TerritoryType )
+    return false;
+
+  // Resolve the landing point and instance before consuming the quoted fare.
+  if( useTicket )
+  {
+    if( !player.removeItem( 7569 ) )
+      return false;
+  }
+  else if( gil )
+  {
+    if( player.getCurrency( CurrencyType::Gil ) < gil )
+      return false;
+    player.removeCurrency( CurrencyType::Gil, gil );
+  }
+
   if( sameTerritory )
     requestWarp( player, warpType, pos, rot );
   else
-  {
-    auto pTeri = teriMgr.getTerritoryByTypeId( data.TerritoryType );
-    if( !pTeri )
-      return;
-
-    requestMoveTerritory( player, warpType, pTeri->getGuId(), pos, rot );
-  }
+    requestMoveTerritory( player, warpType, destination->getGuId(), pos, rot );
+  return true;
 }

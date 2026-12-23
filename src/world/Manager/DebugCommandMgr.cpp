@@ -423,7 +423,7 @@ void DebugCommandMgr::set( char* data, Entity::Player& player, std::shared_ptr< 
 
     auto fcResultPacket = makeZonePacket< FFXIVIpcGetFcStatusResult >( player.getId() );
     fcResultPacket->data().FreeCompanyID = 1;
-    fcResultPacket->data().AuthorityList = 1;
+    fcResultPacket->data().AuthorityList.bytes[ 0 ] = 1;
     fcResultPacket->data().HierarchyType = 1;
     fcResultPacket->data().GrandCompanyID = 1;
     fcResultPacket->data().FcRank = 8;

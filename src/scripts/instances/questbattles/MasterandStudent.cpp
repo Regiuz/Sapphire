@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class MasterandStudent : public Sapphire::ScriptAPI::QuestBattleScript
+class MasterandStudent : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto BNPC_GEKKAI = 5032404;
@@ -41,11 +41,12 @@ private:
   static constexpr auto BNPC_SHUKUCHI_TARGET = 5420138;
 
 public:
-  MasterandStudent() : Sapphire::ScriptAPI::QuestBattleScript( 100 )
+  MasterandStudent() : Sapphire::ScriptAPI::TimelineQuestBattle( 100, "MasterandStudent", { -3.623f, 8.921f, 848.989f }, 5, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "YellowBelliedGreenbacks226",
+  "name": "Yellow-bellied Greenbacks",
+  "arena": {"type": "cylinder", "center": [168.033, 62.9075, 289.221], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 226,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 4089077,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "YellowjacketGreenback",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929813,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 1192,
+      "nameId": 1338
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Yellow-bellied Greenbacks",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "YellowjacketGreenback",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [152.622, 60.752, 265.042],
+                    [158.622, 60.752, 265.042],
+                    [149.622, 60.752, 270.042],
+                    [149.622, 60.752, 260.042]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

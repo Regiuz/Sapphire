@@ -1,0 +1,65 @@
+{
+  "companies": [
+    {
+      "key": 1,
+      "tag": "WISP",
+      "name": "Whisperwind Company",
+      "motto": "Softly spoken, swiftly struck.",
+      "created": 1362000000,
+      "rank": 5,
+      "alliance": 2,
+      "members": [126, 3, 22, 28, 30, 34, 36, 42, 67, 75, 79, 87, 95, 106, 112, 114, 118, 120, 134, 151, 159, 190, 192, 196, 198, 204, 210, 218, 235, 243]
+    },
+    {
+      "key": 2,
+      "tag": "PINE",
+      "name": "Pinecrest Vanguard",
+      "motto": "Rooted deep, standing tall.",
+      "created": 1389000000,
+      "rank": 7,
+      "alliance": 1,
+      "members": [63, 12, 14, 18, 20, 24, 26, 32, 40, 51, 59, 71, 90, 96, 98, 102, 104, 110, 135, 143, 147, 155, 163, 174, 180, 182, 186, 188, 194, 202, 219, 227, 239]
+    },
+    {
+      "key": 3,
+      "tag": "RILL",
+      "name": "Rillbrook Wardens",
+      "motto": "Guardians of the gentle stream.",
+      "created": 1411000000,
+      "rank": 4,
+      "alliance": 3,
+      "members": [139, 2, 4, 8, 10, 16, 35, 43, 47, 55, 80, 82, 86, 88, 92, 94, 100, 108, 119, 127, 131, 158, 164, 166, 170, 172, 178, 184, 203, 211, 223, 231, 242, 248, 250, 254, 256]
+    },
+    {
+      "key": 4,
+      "tag": "DUSK",
+      "name": "Duskveil Sentinels",
+      "motto": "We keep watch till the dawn.",
+      "created": 1394000000,
+      "rank": 6,
+      "alliance": 2,
+      "members": [64, 6, 27, 31, 39, 70, 72, 76, 78, 84, 103, 111, 115, 123, 148, 154, 156, 160, 162, 168, 176, 187, 195, 199, 207, 215, 226, 232, 234, 238, 240, 246, 252]
+    },
+    {
+      "key": 5,
+      "tag": "LARK",
+      "name": "Larksong Fellowship",
+      "motto": "Sing loud, soar higher.",
+      "created": 1425000000,
+      "rank": 3,
+      "alliance": 1,
+      "members": [62, 15, 23, 48, 54, 56, 60, 66, 68, 74, 99, 107, 132, 138, 140, 144, 146, 152, 171, 179, 183, 191, 216, 222, 224, 230, 236, 244, 255]
+    },
+    {
+      "key": 6,
+      "tag": "COVE",
+      "name": "Covewatch Mariners",
+      "motto": "Steady hands, certain tides.",
+      "created": 1370000000,
+      "rank": 8,
+      "alliance": 3,
+      "members": [200, 7, 11, 19, 38, 44, 46, 50, 52, 58, 83, 91, 116, 122, 124, 128, 130, 136, 142, 150, 167, 175, 206, 208, 212, 214, 220, 228, 247, 251]
+    }
+  ],
+  "enlistments": []
+}

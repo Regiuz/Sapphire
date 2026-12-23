@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "EatInHideOut171",
+  "name": "Eat In, Hide Out",
+  "arena": {"type": "cylinder", "center": [-281.416, 14.8063, 69.7932], "radius": 43.2191, "height": 12.0962},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 171,
+    "level": 24,
+    "syncLevel": 29,
+    "rangeId": 3867238,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2040,
+    "gil": 48,
+    "seals": 144
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RedbellyLookout",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2308816,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 816,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 24,
+      "baseId": 84,
+      "nameId": 52
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Eat In, Hide Out",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedbellyLookout",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-272.145, 17.697, 57.133],
+                    [-295.567, 17.347, 79.688],
+                    [-279.804, 19.411, 50.601],
+                    [-302.51, 16.007, 74.845]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

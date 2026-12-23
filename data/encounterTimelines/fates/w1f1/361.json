@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "PoundForPound",
+  "name": "Pound for Pound",
+  "arena": {"type": "cylinder", "center": [74.6367, 57.937, -2.51349], "radius": 30.0, "height": 15.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 361,
+    "level": 10,
+    "syncLevel": 15,
+    "rangeId": 4103844,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 850,
+    "gil": 20,
+    "seals": 60
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "HammerBeak",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927171,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 431,
+      "nameId": 282
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Pound for Pound",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "HammerBeak",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[86.645, 57.953, 6.113], [58.122, 59.502, 1.331], [76.842, 57.456, -29.141]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,134 @@
+{
+  "version": 31,
+  "key": "Schism",
+  "name": "Schism",
+  "arena": {"type": "cylinder", "center": [185.052, 64.6355, -251.25], "radius": 50.2996, "height": 20.6841},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 587,
+    "level": 41,
+    "syncLevel": 46,
+    "rangeId": 4323906,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3485,
+    "gil": 82,
+    "seals": 246
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KoboldToolbox",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323908,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "KoboldToolbox2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323909,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "KoboldToolbox3",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323910,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "KoboldToolbox4",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323911,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "KoboldToolbox5",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323912,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "KoboldToolbox6",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323913,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2214,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Schism",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox2"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox3"}},
+              {"id": 4, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox4"}},
+              {"id": 5, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox5"}},
+              {"id": 6, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KoboldToolbox6"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

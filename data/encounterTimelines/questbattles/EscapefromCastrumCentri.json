@@ -1,0 +1,382 @@
+{
+  "version": 31,
+  "key": "EscapefromCastrumCentri",
+  "name": "Escape from Castrum Centri",
+  "arena": {"type": "territory"},
+  "completion": {"type": "ambient"},
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ally1Biggs",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278226,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 2,
+      "name": "Ally1ArmorWedge",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278227,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 3,
+      "name": "Ally1Papalymo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278239,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 4,
+      "name": "Ally1Urianger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278243,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    },
+    {
+      "id": 5,
+      "name": "Enemy11ExcLeader",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278232,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Enemy11Lnc01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278234,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Enemy11Thm01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave1"},
+      "layoutId": 4278235,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Enemy12Lnc01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4278298,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Enemy12Cnj01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4278300,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Enemy12Gla01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave2"},
+      "layoutId": 4278305,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "Enemy21Lnc01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-423.862, -1.59, -274.611]},
+      "layoutId": 4278529,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "Enemy21Gla01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-396.591, -1.59, -270.909]},
+      "layoutId": 4278538,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 13,
+      "name": "Enemy21Cnj01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave3", "position": [-395.874, -1.59, -268.226]},
+      "layoutId": 4278558,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 14,
+      "name": "Enemy22Kil01",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [-425.151, -1.59, -270.807]},
+      "layoutId": 4285260,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 15,
+      "name": "Enemy22Kil02",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave4", "position": [-423.862, -1.59, -272.011]},
+      "layoutId": 4285261,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 16,
+      "name": "Enemy23Stl03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave5", "position": [-396.591, -1.59, -270.909]},
+      "layoutId": 4287242,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 17,
+      "name": "Enemy22Cnj03",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "spawnEvent": "Wave5", "position": [-395.874, -1.59, -268.226]},
+      "layoutId": 4287243,
+      "hp": 0,
+      "flags": ["NoRoam", "NoDeaggro"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {"duty": "QuestBattleObjectives"},
+  "director": {
+    "name": "Duty",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Escape from Castrum Centri",
+        "onEnter": [
+          {
+            "type": "mechanic",
+            "startTime": 0,
+            "data": {
+              "instance": "duty",
+              "function": "wave",
+              "args": {
+                "event": "Wave1",
+                "engage": {
+                  "Enemy11ExcLeader": ["Ally1Biggs", "player"],
+                  "Enemy11Lnc01": ["Ally1ArmorWedge", "player"],
+                  "Enemy11Thm01": ["Ally1Papalymo", "player"],
+                  "Ally1Biggs": ["Enemy11ExcLeader", "Enemy11Lnc01", "Enemy11Thm01"],
+                  "Ally1ArmorWedge": ["Enemy11ExcLeader", "Enemy11Lnc01", "Enemy11Thm01"],
+                  "Ally1Papalymo": ["Enemy11ExcLeader", "Enemy11Lnc01", "Enemy11Thm01"],
+                  "Ally1Urianger": ["Enemy11ExcLeader", "Enemy11Lnc01", "Enemy11Thm01"]
+                }
+              }
+            }
+          }
+        ],
+        "onExit": [],
+        "schedules": [],
+        "triggers": [
+          {
+            "id": 1,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy11ExcLeader", "Enemy11Lnc01", "Enemy11Thm01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave2",
+                    "engage": {
+                      "Enemy12Lnc01": ["Ally1Biggs", "player"],
+                      "Enemy12Cnj01": ["Ally1ArmorWedge", "player"],
+                      "Enemy12Gla01": ["Ally1Papalymo", "player"],
+                      "Ally1Biggs": ["Enemy12Lnc01", "Enemy12Cnj01", "Enemy12Gla01"],
+                      "Ally1ArmorWedge": ["Enemy12Lnc01", "Enemy12Cnj01", "Enemy12Gla01"],
+                      "Ally1Papalymo": ["Enemy12Lnc01", "Enemy12Cnj01", "Enemy12Gla01"],
+                      "Ally1Urianger": ["Enemy12Lnc01", "Enemy12Cnj01", "Enemy12Gla01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy12Lnc01", "Enemy12Cnj01", "Enemy12Gla01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave3",
+                    "engage": {
+                      "Enemy21Lnc01": ["Ally1Biggs", "player"],
+                      "Enemy21Gla01": ["Ally1ArmorWedge", "player"],
+                      "Enemy21Cnj01": ["Ally1Papalymo", "player"],
+                      "Ally1Biggs": ["Enemy21Lnc01", "Enemy21Gla01", "Enemy21Cnj01"],
+                      "Ally1ArmorWedge": ["Enemy21Lnc01", "Enemy21Gla01", "Enemy21Cnj01"],
+                      "Ally1Papalymo": ["Enemy21Lnc01", "Enemy21Gla01", "Enemy21Cnj01"],
+                      "Ally1Urianger": ["Enemy21Lnc01", "Enemy21Gla01", "Enemy21Cnj01"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy21Lnc01", "Enemy21Gla01", "Enemy21Cnj01"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave4",
+                    "engage": {
+                      "Enemy22Kil01": ["Ally1Biggs", "player"],
+                      "Enemy22Kil02": ["Ally1ArmorWedge", "player"],
+                      "Ally1Biggs": ["Enemy22Kil01", "Enemy22Kil02"],
+                      "Ally1ArmorWedge": ["Enemy22Kil01", "Enemy22Kil02"],
+                      "Ally1Papalymo": ["Enemy22Kil01", "Enemy22Kil02"],
+                      "Ally1Urianger": ["Enemy22Kil01", "Enemy22Kil02"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy22Kil01", "Enemy22Kil02"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {
+                "type": "mechanic",
+                "startTime": 0,
+                "data": {
+                  "instance": "duty",
+                  "function": "wave",
+                  "args": {
+                    "event": "Wave5",
+                    "engage": {
+                      "Enemy23Stl03": ["Ally1Biggs", "player"],
+                      "Enemy22Cnj03": ["Ally1ArmorWedge", "player"],
+                      "Ally1Biggs": ["Enemy23Stl03", "Enemy22Cnj03"],
+                      "Ally1ArmorWedge": ["Enemy23Stl03", "Enemy22Cnj03"],
+                      "Ally1Papalymo": ["Enemy23Stl03", "Enemy22Cnj03"],
+                      "Ally1Urianger": ["Enemy23Stl03", "Enemy22Cnj03"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "enabled": true,
+            "condition": "allDefeated",
+            "paramData": {"actors": ["Enemy23Stl03", "Enemy22Cnj03"]},
+            "action": {
+              "type": "fireTimepoint",
+              "timepoint": {"type": "mechanic", "startTime": 0, "data": {"instance": "duty", "function": "finish", "args": {"scene": 0}}}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

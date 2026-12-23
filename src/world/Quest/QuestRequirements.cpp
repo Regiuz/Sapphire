@@ -83,14 +83,35 @@ namespace Sapphire::World::QuestRequirements
            std::find( std::begin( quest.PrevQuest ), std::end( quest.PrevQuest ), SylphManagement ) != std::end( quest.PrevQuest );
   }
 
-  bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player )
+  bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player, std::string* reason )
   {
     auto& exd = Common::Service< Data::ExdData >::ref();
     const auto job = static_cast< uint8_t >( player.getClass() );
     auto pPrimary = exd.getRow< Excel::ClassJobCategory >( quest.ClassJob );
-    if( !pPrimary || job >= std::size( pPrimary->data().ClassJob ) || !pPrimary->data().ClassJob[ job ] ||
-        player.getLevel() < quest.ClassLevel )
+    const bool equipped = pPrimary && job < std::size( pPrimary->data().ClassJob ) && pPrimary->data().ClassJob[ job ];
+    if( !equipped || player.getLevel() < quest.ClassLevel )
+    {
+      if( reason )
+      {
+        auto name = pPrimary ? pPrimary->getString( pPrimary->data().Text.Name ) : "";
+        if( name.empty() )
+          name = "an eligible class or job";
+        *reason = equipped ? fmt::format( "Reach level {} as {}.", quest.ClassLevel, name ) :
+                             fmt::format( "Switch to {} at level {} or higher.", name, quest.ClassLevel );
+        if( !equipped && pPrimary )
+        {
+          const auto& jobs = pPrimary->data().ClassJob;
+          if( std::count( std::begin( jobs ), std::end( jobs ), true ) == 1 )
+          {
+            const auto id = std::find( std::begin( jobs ), std::end( jobs ), true ) - std::begin( jobs );
+            auto required = exd.getRow< Excel::ClassJob >( static_cast< uint32_t >( id ) );
+            if( required && required->data().JobCrystalItemId )
+              *reason += " Equip the job's soul crystal.";
+          }
+        }
+      }
       return false;
+    }
 
     // The second category is a prerequisite on a learned class. It need not be equipped.
     if( quest.ClassJob2 <= 1 || !quest.ClassLevel2 )
@@ -106,6 +127,8 @@ namespace Sapphire::World::QuestRequirements
       if( jobs[ i ] && player.getLevelForClass( static_cast< Common::ClassJob >( i ) ) >= quest.ClassLevel2 )
         return true;
     }
+    if( reason )
+      *reason = fmt::format( "Train {} to level {}.", pSecondary->getString( pSecondary->data().Text.Name ), quest.ClassLevel2 );
     return false;
   }
 }// namespace Sapphire::World::QuestRequirements

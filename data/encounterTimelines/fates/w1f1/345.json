@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "PleaseHammersDonTHurtThem",
+  "name": "Please Hammers, Don't Hurt Them",
+  "arena": {"type": "cylinder", "center": [-158.135, 39.9289, 357.931], "radius": 50.0, "height": 30.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 345,
+    "level": 8,
+    "syncLevel": 13,
+    "rangeId": 4098811,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 680,
+    "gil": 16,
+    "seals": 48
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "HammerBeak",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927171,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 144,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 8,
+      "baseId": 431,
+      "nameId": 282
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Please Hammers, Don't Hurt Them",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "HammerBeak",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-157.534, 40.302, 350.198],
+                    [-156.301, 40.866, 345.758],
+                    [-162.615, 39.952, 342.569],
+                    [-140.326, 45.202, 337.794]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

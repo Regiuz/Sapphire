@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "CliffHanger566",
+  "name": "Cliff Hanger",
+  "arena": {"type": "cylinder", "center": [-128.361, 52.6236, 622.224], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 566,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 4311936,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CorkBulb",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967239,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 384,
+      "nameId": 684
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Cliff Hanger",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CorkBulb",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-132.048, 53.203, 637.722],
+                    [-153.43, 54.795, 616.907],
+                    [-94.041, 56.779, 634.607],
+                    [-168.902, 54.612, 635.431]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

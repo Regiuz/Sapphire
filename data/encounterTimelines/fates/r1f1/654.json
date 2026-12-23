@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "LightningStrikesDreadOnArrival654",
+  "name": "Lightning Strikes - Dread on Arrival",
+  "arena": {"type": "cylinder", "center": [436.183, 347.855, -656.073], "radius": 50.5427, "height": 28.3677},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4387307},
+  "fate": {
+    "start": "immediate",
+    "id": 654,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4387303,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4387304,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 19380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "ClockworkDreadnaught",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4387307,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 19380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Lightning Strikes - Dread on Arrival",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawn",
+                "startTime": 0,
+                "data": {"spawnActor": "ClockworkDreadnaught", "engageActor": "Defender"}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

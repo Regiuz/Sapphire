@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "WhatABeeWants",
+  "name": "What a Bee Wants",
+  "arena": {"type": "cylinder", "center": [-484.911, 8.67672, 135.905], "radius": 51.5982, "height": 9.6174},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 148,
+    "level": 10,
+    "syncLevel": 15,
+    "rangeId": 3862480,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 850,
+    "gil": 20,
+    "seals": 60
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TreeSlug",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1136075,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 39,
+      "nameId": 39
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What a Bee Wants",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TreeSlug",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-503.845, 11.241, 124.209],
+                    [-466.273, 4.568, 120.05],
+                    [-475.682, 6.895, 108.614],
+                    [-501.586, 9.603, 109.964]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

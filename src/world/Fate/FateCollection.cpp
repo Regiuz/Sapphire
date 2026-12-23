@@ -45,6 +45,7 @@ namespace Sapphire::World
     {
       participant.itemCount = 0;
       participant.recent.fill( 0 );
+      participant.nextPickup = 0;
     }
   }
 
@@ -63,16 +64,26 @@ namespace Sapphire::World
     return true;
   }
 
-  void Fate::collect( Entity::Player& player, uint32_t actorId )
+  void Fate::collect( Entity::Player& player, uint32_t actorId, uint64_t time )
   {
-    if( status != Common::FateStatus::Active || deliveryDeadline || !canInteract( player, Common::Util::getTimeMs() ) )
+    if( status != Common::FateStatus::Active || deliveryDeadline || !config().collection || !canInteract( player, time ) )
       return;
     auto node = objects.find( actorId );
     if( node == objects.end() || Common::Util::distance( player.getPos(), node->second->getPos() ) > InteractionRange )
       return;
 
+    auto& participant = participants.at( player.getId() );
+    if( const auto seconds = config().collection->reuseSeconds )
+    {
+      // The Heavensturn mortar is the only pickup. Sending its ID to the
+      // client's three-object history would disable it for the rest of the run.
+      if( time >= participant.nextPickup && receiveItem( player, 1 ) )
+        participant.nextPickup = time + seconds * 1000ULL;
+      return;
+    }
+
     // The client keeps the last three accessed entity IDs unavailable per player.
-    auto& recent = participants.at( player.getId() ).recent;
+    auto& recent = participant.recent;
     if( std::find( recent.begin(), recent.end(), actorId ) != recent.end() || !receiveItem( player, 1 ) )
       return;
     std::rotate( recent.begin(), recent.begin() + 1, recent.end() );
@@ -109,6 +120,9 @@ namespace Sapphire::World
 
     auto node = objects.find( actorId );
     if( node == objects.end() || deliveryDeadline || Common::Util::distance( player.getPos(), node->second->getPos() ) > InteractionRange )
+      return;
+
+    if( Common::Util::getTimeMs() < participants.at( player.getId() ).nextPickup )
       return;
 
     // A scene may return after a zone transfer or after another run has started.

@@ -1,4 +1,8 @@
 #include "PlayerMgr.h"
+#include <StatusEffect/StatusEffect.h>
+#include "FreeCompany/FcBonuses.h"
+#include "xiv_offline/Spiritbond.h"
+#include "Manager/PartyMgr.h"
 #include <Quest/BattleLeve.h>
 #include <Quest/HuntingLog.h>
 
@@ -31,6 +35,7 @@
 
 #include <Network/CommonActorControl.h>
 #include <Network/Util/PacketUtil.h>
+#include <Network/PacketWrappers/ZoneInventoryPackets.h>
 
 #include <Actor/Player.h>
 #include <Actor/BNpc.h>
@@ -38,6 +43,8 @@
 #include <Inventory/Item.h>
 
 #include <Util/UtilMath.h>
+#include <Actor/AreaObject.h>
+#include <Manager/StatusEffectMgr.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World::Manager;
@@ -292,8 +299,8 @@ Sapphire::Entity::PlayerPtr PlayerMgr::syncPlayer( uint64_t characterId )
 
 void PlayerMgr::onSkillProc( Entity::Player& player, uint8_t index )
 {
-  player.setRecastGroup( index, 0.5f );
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), ActorControlType::SetRecastTimer, index, 0.0f, 50.0f );
+  player.setRecastGroup( index, 0.f );
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), ActorControlType::SetRecastTimer, index, 0, 0 );
 }
 
 void PlayerMgr::sendLoginMessage( Entity::Player& player )
@@ -314,11 +321,13 @@ void PlayerMgr::onLogin( const Notifications::PlayerLoggedIn& )
 
 void PlayerMgr::onDeath( const Notifications::PlayerDied& event )
 {
+  event.player.expChain() = {};
   Workshop::wear( event.player );
 }
 
 void PlayerMgr::onLogout( const Notifications::PlayerLoggedOut& event )
 {
+  event.player.expChain() = {};
   Common::Service< WarpMgr >::ref().cancelWarp( event.player );
   Common::Service< World::ContentFinder >::ref().onLogout( event.player );
   Workshop::logout( event.player );
@@ -359,13 +368,14 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
 
   Network::Util::Packet::sendLogin( player );
 
-  player.sendInventory();
-
   if( player.isLogin() )
   {
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), SetConfigFlags, player.getConfigFlags(), 1 );
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), SetMaxGearSets, player.getMaxGearSets() );
+    for( const auto& packet : makeCurrencySetup( player.getId() ) )
+      server().queueForPlayer( player.getCharacterId(), packet );
   }
+  player.sendInventory();
 
   // set flags, will be reset automatically by zoning ( only on client side though )
   //setStateFlag( PlayerStateFlag::BetweenAreas );
@@ -377,6 +387,8 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
     Network::Util::Packet::sendPlayerSetup( player );
 
   Network::Util::Packet::sendRecastGroups( player );
+  player.resetEnemyLetters();
+  player.expChain() = {};
   Network::Util::Packet::sendBaseParams( player );
   Network::Util::Packet::sendActorControl( player, player.getId(), SetItemLevel, player.getItemLevel() );
   if( player.isLogin() )
@@ -422,12 +434,25 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
 
   auto& rested = player.restedExp();
   const auto now = Common::Util::getTimeSeconds();
+  player.updateFcBonuses( now );
   if( now > rested.checkedAt && rested.update( now, inSanctuary( player ) ) )
     Network::Util::Packet::sendActorControlSelf( player, player.getId(), UpdateRestedExp, rested.seconds );
 
   BattleLeve::update( player, tickCount );
   Workshop::update( player, tickCount );
   OfflineParty::update( player, tickCount );
+  player.battleBuddy().update( player, tickCount );
+  player.summon().update( player, tickCount );
+  if( player.hasStatusEffect( 737 ) || player.hasStatusEffect( 738 ) )
+  {
+    auto field = player.getAreaObject();
+    const bool inside = player.isAlive() && player.hasStatusEffect( 737 ) && field && field->getActionId() == 3573 &&
+                        Common::Util::distance( player.getPos(), field->getPos() ) <= 3.f;
+    if( inside && !player.hasStatusEffect( 738 ) )
+      Common::Service< StatusEffectMgr >::ref().applyStatusEffectSelf( player.getAsChara(), 738, 30000, 0, {}, 32769, true );
+    else if( !inside && player.hasStatusEffect( 738 ) )
+      player.removeSingleStatusEffectById( 738 );
+  }
   if( !player.isAlive() )
     return;
 
@@ -448,20 +473,72 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
 
 void PlayerMgr::checkAutoAttack( Entity::Player& player, uint64_t tickCount ) const
 {
-  if( !player.isAutoattackOn() || player.hasAction() || player.getStance() != Common::Active ||
+  if( !player.isAutoattackOn() || player.hasStatusEffect( 865 ) || player.hasStatusEffect( 858 ) ||
+      player.hasStatusEffect( 848 ) || player.hasAction() || player.getStance() != Common::Active ||
       player.getTargetId() == Common::INVALID_GAME_OBJECT_ID )
     return;
 
   auto pWeapon = player.getEquippedWeapon();
   const auto last = player.getLastAttack();
-  if( !pWeapon || tickCount < last || tickCount - last < pWeapon->getDelay() )
+  if( !pWeapon || tickCount < last )
+    return;
+  auto delay = player.hasStatusEffect( 157 ) ? pWeapon->getDelay() * 80 / 100 : pWeapon->getDelay();
+  if( player.hasStatusEffect( 799 ) ) delay = delay * 97 / 100;
+  if( player.hasStatusEffect( 742 ) ) delay = delay * 90 / 100;
+  if( player.hasStatusEffect( 839 ) ) delay = delay * 95 / 100;
+  if( auto arrow = player.getStatusEffectById( 831 ) ) delay = delay * ( 100 - arrow->getParam() ) / 100;
+  if( player.hasStatusEffect( 738 ) ) delay = delay * 85 / 100;
+  if( player.hasStatusEffect( 500 ) || player.hasStatusEffect( 113 ) ) delay = delay * 85 / 100;
+  else if( player.hasStatusEffect( 112 ) ) delay = delay * 90 / 100;
+  else if( player.hasStatusEffect( 111 ) ) delay = delay * 95 / 100;
+  if( tickCount - last < delay )
     return;
 
   if( auto pTarget = player.lookupTargetById( player.getTargetId() ) )
     player.autoAttack( pTarget->getAsChara() );
 }
 
-uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, ExpSource source, uint32_t sourceId )
+void PlayerMgr::onMonsterKill( Entity::Player& player, const Entity::BNpc& enemy, uint32_t exp )
+{
+  if( !exp )
+    return;
+
+  if( player.isAlive() && Common::isOfflineSession() )
+  {
+    auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
+    const auto instance = pZone ? pZone->getAsInstanceContent() : nullptr;
+    unsigned required = 0;
+    if( instance )
+    {
+      auto& exd = Common::Service< Data::ExdData >::ref();
+      if( auto territory = exd.getRow< Excel::TerritoryType >( player.getTerritoryTypeId() ) )
+        if( auto condition = exd.getRow< Excel::ContentFinderCondition >( territory->data().ContentFinderConditionId ) )
+          required = condition->data().ItemLevel;
+    }
+    const auto content = World::Spiritbond::combatLevel( enemy.getLevel(), instance ? instance->getInstanceContentId() : 0, required );
+    const auto party = player.getPartyId() ? Common::Service< PartyMgr >::ref().getParty( player.getPartyId() ) : nullptr;
+    player.gainSpiritbond( World::Spiritbond::Activity::Combat, content, party ? party->PartyCount : 1 );
+  }
+
+  // Input is base XP. Apply the rate once, before sharing the chain.
+  exp = OfflineRules::scale( exp, OfflineRules::get().monsterExp );
+  if( !exp )
+    return;
+
+  // Both awards share the pre-level-up chain. A capped owner can still
+  // earn companion EXP, but shouldn't see an otherwise empty chain.
+  World::ExpChain::Award chain;
+  if( player.isAlive() && ( player.getLevel() < Common::MAX_PLAYER_LEVEL ||
+      ( player.battleBuddy().active() && player.battleBuddy().progress().nextRankExp() ) ) )
+    chain = player.expChain().credit( Common::Util::getTimeMs(), player.getEffectiveLevel(), enemy.getLevel() );
+
+  if( chain.timer )
+    Network::Util::Packet::sendActorControlSelf( player, player.getId(), ExpChainMsg, chain.count, chain.timer );
+  onGainExp( player, exp, ExpSource::Monster, enemy.getId(), chain.bonus );
+  player.battleBuddy().onKill( player, enemy, exp, chain.bonus );
+}
+
+uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, ExpSource source, uint32_t sourceId, uint32_t chainBonus )
 {
   if( !exp )
     return 0;
@@ -486,6 +563,21 @@ uint32_t PlayerMgr::onGainExp( Entity::Player& player, uint32_t exp, ExpSource s
   uint32_t bonus = source == ExpSource::Monster ? monsterBonusPercent( player ) : 0;
   if( source == ExpSource::Monster || source == ExpSource::Fate )
     bonus += armouryPercent( player );
+  // FC actions stack with the other monster/trade modifiers and are
+  // reported through the same bonus field below.
+  if( source == ExpSource::Monster )
+    bonus += World::FcBonuses::value( player, World::FcBonuses::Battle );
+  else if( source == ExpSource::Trade )
+  {
+    if( currentClass >= 8 && currentClass <= 15 ) // Carpenter .. Culinarian
+      bonus += World::FcBonuses::value( player, World::FcBonuses::CraftingExp );
+    else if( currentClass >= 16 && currentClass <= 18 ) // Miner .. Fisher
+      bonus += World::FcBonuses::value( player, World::FcBonuses::GatheringExp );
+  }
+  // A +10% monster buff and +50% rest became +82% on chain one.
+  // Chain the monster modifiers, then consume rest on the base amount.
+  if( source == ExpSource::Monster )
+    bonus += ( 100 + bonus ) * chainBonus / 100;
   if( source == ExpSource::Monster || source == ExpSource::Trade )
     bonus += player.restedExp().consume( exp, neededExpToLevel );
 
@@ -639,9 +731,8 @@ void PlayerMgr::onNpcKillCredited( const Notifications::NpcKillCredited& event )
       {
         auto rank = pExdData.getRow< Excel::GrandCompanyRank >( player.getGcRankArray()[ company - 1 ] );
         const auto currency = static_cast< Common::CurrencyType >( Common::StormSeal + company - 1 );
-        const auto balance = player.getCurrency( currency );
-        if( rank && balance < rank->data().CSMax )
-          player.addCurrency( currency, std::min( amount, rank->data().CSMax - balance ) );
+        if( rank )
+          player.addEarnedCurrency( currency, amount, rank->data().CSMax );
       }
     };
 
@@ -745,6 +836,8 @@ void PlayerMgr::onExitInstance( Entity::Player& player )
 void PlayerMgr::onClassJobChanged( Entity::Player& player, Common::ClassJob classJob )
 {
   const auto previousClassJob = player.getClass();
+  if( previousClassJob != classJob )
+    player.expChain() = {};
   player.setClassJob( classJob );
   if( player.getHp() > player.getMaxHp() )
     player.setHp( player.getMaxHp() );

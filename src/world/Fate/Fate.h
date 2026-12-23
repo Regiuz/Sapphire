@@ -24,6 +24,7 @@ namespace Sapphire::World
       bool synced{ false };
       uint64_t credit{ 0 };
       uint8_t itemCount{ 0 };
+      uint64_t nextPickup{ 0 };
       std::array< uint32_t, Encounter::FateCollectionDefinition::HistorySize > recent{};
     };
 
@@ -59,7 +60,7 @@ namespace Sapphire::World
     void spawnCollection();
     void clearCollection();
     void onTalk( Entity::Player& player, uint32_t actorId );
-    void collect( Entity::Player& player, uint32_t actorId );
+    void collect( Entity::Player& player, uint32_t actorId, uint64_t time );
     bool deliver( Entity::Player& player, uint32_t actorId, uint32_t item, uint32_t quantity, uint64_t time );
 
   private:

@@ -1,4 +1,5 @@
 #include <Util/Util.h>
+#include <Manager/StatusEffectMgr.h>
 #include <Util/UtilMath.h>
 #include <Exd/ExdData.h>
 #include <utility>
@@ -10,7 +11,7 @@
 #include "Territory/Territory.h"
 
 #include "Network/GameConnection.h"
-#include "Network/PacketWrappers/ActorControlPacket.h"
+#include "Network/PacketWrappers/DefeatPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
 #include "Network/PacketWrappers/EffectPacket1.h"
 #include "Network/PacketWrappers/HudParamPacket.h"
@@ -316,6 +317,14 @@ void Chara::die( uint32_t killerId, bool periodic )
   if( m_status == ActorStatus::Dead )
     return;
 
+  if( isBattleNpc() )
+    for( const auto& [ slot, effect ] : getStatusEffectMap() )
+      if( effect->getId() == 750 && Common::Util::getTimeMs() < effect->getStartTimeMs() + effect->getDuration() )
+        if( auto caster = effect->getSrcActor(); caster && caster->isAlive() && caster->getTerritoryId() == getTerritoryId() )
+        {
+          caster->restoreMP( caster->getMaxMp() / 5 );
+          caster->heal( caster->getMaxHp() / 5 );
+        }
   ++m_deathCount;
   m_status = ActorStatus::Dead;
   m_hp = 0;
@@ -325,8 +334,7 @@ void Chara::die( uint32_t killerId, bool periodic )
   // Defeat is sent on the victim before onDeath grants kill EXP.
   // Scripted removals without a damage source remain silent.
   if( isBattleNpc() && killerId != INVALID_GAME_OBJECT_ID )
-    Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), DefeatMsg,
-                                             periodic ? INVALID_GAME_OBJECT_ID : killerId, killerId );
+    server().queueForPlayers( getInRangePlayerIds(), makeDefeat( getId(), killerId, periodic ) );
 
   // fire onDeath event
   onDeath();
@@ -578,6 +586,11 @@ void Sapphire::Entity::applyHealingEnmity( const CharaPtr& healer, const CharaPt
 
 void Chara::heal( uint32_t amount, bool broadcastUpdate )
 {
+  if( auto walking = getStatusEffectById( 811 ); walking && m_hp )
+  {
+    walking->accumulate( amount );
+    if( walking->total() >= getMaxHp() ) removeSingleStatusEffectById( 811 );
+  }
   if( ( m_hp + amount ) > getMaxHp() )
   {
     m_hp = getMaxHp();
@@ -656,6 +669,12 @@ void Chara::autoAttack( CharaPtr pTarget )
 /*! \param StatusEffectPtr to be applied to the actor */
 void Chara::addStatusEffect( StatusEffect::StatusEffectPtr pEffect )
 {
+  if( ( pEffect->getFlag() & static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) ) &&
+      ( pEffect->getFlag() & static_cast< uint32_t >( StatusEffectFlag::CanDispel ) ) && hasStatusEffect( 866 ) )
+  {
+    removeSingleStatusEffectById( 866 );
+    return;
+  }
   auto& teriMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pZone = teriMgr.getTerritoryByGuId( getTerritoryId() );
 
@@ -880,9 +899,10 @@ void Chara::sendStatusEffectUpdate()
   uint8_t slot = 0;
   for( const auto& effectIt : m_statusEffectMap )
   {
-    float timeLeft = static_cast< float >( effectIt.second->getDuration() -
-                                           ( currentTimeMs - effectIt.second->getStartTimeMs() ) ) /
-                     1000;
+    if( slot >= std::size( statusEffectList->data().effect ) ) break;
+    const auto end = effectIt.second->getStartTimeMs() + effectIt.second->getDuration();
+    const auto timeLeft = end > currentTimeMs ? ( end - currentTimeMs ) / 1000.f : 0.f;
+    statusEffectList->data().effect[ slot ].SystemParam = effectIt.second->getParam();
     statusEffectList->data().effect[ slot ].Time = timeLeft;
     statusEffectList->data().effect[ slot ].Id = effectIt.second->getId();
     statusEffectList->data().effect[ slot ].Source = effectIt.second->getSrcActorId();
@@ -936,7 +956,33 @@ void Chara::updateStatusEffects()
 
     const auto current = m_statusEffectMap.find( pEffect->getSlot() );
     if( current != m_statusEffectMap.end() && current->second == pEffect && expired( pEffect ) )
+    {
       removeStatusEffect( current->first );
+      if( pEffect->getId() == 86 && isPlayer() && isAlive() )
+      {
+        // Berserk only causes Pacification on natural expiry.
+        constexpr auto flags = static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) |
+                               static_cast< uint32_t >( StatusEffectFlag::CanDispel ) |
+                               static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath );
+        Common::Service< World::Manager::StatusEffectMgr >::ref().applyStatusEffectSelf(
+          getAsChara(), 6, 5000, 0, {}, flags, true );
+      }
+      // Only a timer expiry triggers these effects. Cleanse, destruction and
+      // death use the ordinary removal path without a final hit.
+      if( pEffect->getId() == 811 && isAlive() && pEffect->total() < getMaxHp() )
+      {
+        die( Common::INVALID_GAME_OBJECT_ID, false );
+        return;
+      }
+      if( pEffect->getId() == 861 && isAlive() && pEffect->total() )
+        if( auto caster = pEffect->getSrcActor(); caster && caster->getTerritoryId() == getTerritoryId() &&
+            caster->canResolveAction( *this ) )
+        {
+          const auto percent = caster->getEffectiveLevel() >= 48 ? 25 : 20;
+          Common::Service< World::Manager::StatusEffectMgr >::ref().damage(
+            caster, getAsChara(), static_cast< uint32_t >( pEffect->total() * percent / 100 ) );
+        }
+    }
   }
 }
 
@@ -974,6 +1020,17 @@ float Chara::getWalkSpeed() const
 
 float Chara::getRunSpeed() const
 {
+  if( isPlayer() )
+  {
+    if( getStatusEffectById( 614 ) ) return m_runSpeed * 0.5f;
+    if( getStatusEffectById( 105 ) ||
+        ( ( getClass() == Common::ClassJob::Rogue || getClass() == Common::ClassJob::Ninja ) && getEffectiveLevel() >= 20 ) )
+      return m_runSpeed * 1.1f;
+  }
+  if( isBattleNpc() && ( getStatusEffectById( 240 ) || getStatusEffectById( 502 ) ) )
+    return m_runSpeed * 0.6f;
+  if( isBattleNpc() && getStatusEffectById( 14 ) )
+    return m_runSpeed * 0.8f;
   return m_runSpeed;
 }
 
@@ -1081,6 +1138,8 @@ uint32_t Chara::getStatValue( Common::BaseParam baseParam ) const
   const auto value = m_baseStats[ index ] + m_bonusStats[ index ];
   switch( baseParam )
   {
+    case Common::BaseParam::AttackPower:
+      return static_cast< uint32_t >( value * std::max( 0.f, getModifier( Common::ParamModifier::AttackPowerPercent ) ) );
     case Common::BaseParam::Defense:
       return static_cast< uint32_t >( value * std::max( 0.f, getModifier( Common::ParamModifier::DefensePercent ) ) );
     case Common::BaseParam::MagicDefense:

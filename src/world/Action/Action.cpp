@@ -1,5 +1,17 @@
 #include "Action.h"
 #include "Positionals.h"
+#include "Job/Traits.h"
+#include "Job/Arcanist.h"
+#include "Job/BlackMagic.h"
+#include "Job/Monk.h"
+#include "Job/Ninja.h"
+#include "Job/Dragoon.h"
+#include "Job/Astrologian.h"
+#include "Job/DarkKnight.h"
+#include "Job/Machinist.h"
+#include "Job/Warrior.h"
+#include "CommonAction.h"
+#include "Resurrection.h"
 
 #include <Inventory/Item.h>
 #include <xiv_offline/OfflineParty.h>
@@ -56,6 +68,32 @@ using namespace Sapphire::World;
 using namespace Sapphire::World::Manager;
 
 
+namespace
+{
+  void updateJobTiming( Entity::Chara& caster, uint32_t id, ActionCategory category, uint32_t baseCast,
+                        uint32_t baseRecast, uint32_t& cast, uint32_t& recast )
+  {
+    using namespace Sapphire::World::Action;
+    if( !caster.isPlayer() ) return;
+    if( id == 129 && traitLevel( caster, ClassJob::Conjurer ) >= 36 )
+      cast = Math::CalcStats::actionTimeMs( caster, category, 2500 );
+    if( Machinist::shot( id ) )
+    {
+      const bool rapid = caster.hasStatusEffect( Machinist::Rapid );
+      const bool instant = rapid || ( id == 2868 && caster.hasStatusEffect( 856 ) ) ||
+                           ( id == 2873 && caster.hasStatusEffect( 857 ) );
+      cast = !instant && caster.hasStatusEffect( Machinist::Gauss ) ?
+        Math::CalcStats::actionTimeMs( caster, category, 1500 ) : 0;
+      recast = rapid ? 1500 : Math::CalcStats::actionTimeMs( caster, category, baseRecast );
+    }
+    if( category == ActionCategory::Spell && caster.getClass() == ClassJob::Astrologian )
+    {
+      cast = Math::CalcStats::actionTimeMs( caster, category, baseCast );
+      if( caster.hasStatusEffect( 841 ) ) cast = cast > 2500 ? cast - 2500 : 0;
+      if( id == 3610 && caster.hasStatusEffect( 815 ) ) cast = 0;
+    }
+  }
+}
 Action::Action::Action( Entity::CharaPtr caster, uint32_t actionId, uint16_t requestId ) :
   Action( std::move( caster ), actionId, requestId, nullptr )
 {
@@ -91,6 +129,31 @@ std::shared_ptr< Excel::ExcelStruct< Excel::Action > > Action::Action::getAction
 
 bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySkill )
 {
+  // The client may send the shared button or its current replacement.
+  // Resolve before reading target flags, range, cooldown and animation.
+  if( auto player = m_pSource->getAsPlayer(); player && ( m_id == 2260 || m_id == 3546 ) )
+  {
+    if( m_id == 2260 )
+    {
+      m_id = Ninja::resolve( Ninja::sequence( *player ) );
+      if( !m_id ) return false;
+    }
+    else if( player->hasStatusEffect( Monk::FifthChakra ) )
+      m_id = 3547;
+    if( m_id == 2269 || m_id == 2270 || m_id == 2272 || m_id == 3546 )
+      m_targetId = player->getId();
+    else if( !m_targetId || m_targetId == player->getId() || m_targetId == INVALID_GAME_OBJECT_ID ||
+             m_targetId == INVALID_GAME_OBJECT_ID64 )
+      m_targetId = player->getTargetId();
+    m_actionData.reset();
+  }
+  if( auto player = m_pSource->getAsPlayer(); player && ( m_id == 3590 || m_id == 3592 ) )
+  {
+    m_id = Astrologian::resolve( *player, m_id );
+    m_actionData.reset();
+    if( Astrologian::card( m_id ) && ( !m_targetId || m_targetId == INVALID_GAME_OBJECT_ID64 ) )
+      m_targetId = player->getId();
+  }
   if( !m_actionData )
   {
     // need to get actionData
@@ -133,6 +196,11 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
 
   m_primaryCostType = static_cast< Common::ActionPrimaryCostType >( m_actionData->data().CostType );
   m_primaryCost = m_actionData->data().CostValue;
+  // The client may send the owner or the pet for pet-only support skills.
+  if( auto owner = m_pSource->getAsPlayer(); owner && ( getId() == 171 || getId() == 176 || getId() == 183 ) &&
+      ( !m_targetId || m_targetId == owner->getId() || m_targetId == Common::INVALID_GAME_OBJECT_ID ||
+        m_targetId == Common::INVALID_GAME_OBJECT_ID64 ) )
+    m_targetId = owner->summon().actorId();
 
   // NPC ground casts snapshot their chosen victim's position at cast start.
   if( !m_castOrigin && ( !m_actionData->data().SelectGround || m_pSource->isBattleNpc() ) && m_targetId && !hasClientsideTarget() )
@@ -140,7 +208,9 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     if( auto pTarget = m_pSource->lookupTargetById( m_targetId, m_canTargetDead ) )
     {
       m_pos = pTarget->getPos();
-      if( m_castType == CastType::SingleTarget )
+      // Dragonfire Dive hits a circle, but its landing point follows the selected enemy.
+      if( m_castType == CastType::SingleTarget || ( m_category == ActionCategory::LimitBreak && m_range ) ||
+          ( m_pSource->isPlayer() && ( getId() == Dragoon::Dragonfire || getId() == 174 || getId() == 3585 ) ) )
         m_pTarget = pTarget->getAsChara();
     }
   }
@@ -156,12 +226,43 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   else
     m_lutEntry.aggroModifier = 1.f;
 
-  // Enhanced Mantra (PGL trait 33) upgrades the base healing bonus at level 48.
-  if( getId() == 65 && m_pSource->isPlayer() && m_pSource->getAsPlayer()->getEffectiveLevel() >= 48 )
-    for( auto& status : m_lutEntry.statuses.target )
-      for( auto& modifier : status.modifiers )
-        if( modifier.modifier == Common::ParamModifier::HealingMagicRecoveryPercent )
-          modifier.value = 20;
+  if( m_pSource->isPlayer() )
+  {
+    applyActionTraits( *m_pSource, getId(), m_lutEntry, m_recastTimeMs );
+    updateJobTiming( *m_pSource, getId(), m_category, m_actionData->data().CastTime * 100,
+                     m_actionData->data().RecastTime * 100, m_castTimeMs, m_recastTimeMs );
+    if( isAbility() )
+      if( auto spear = m_pSource->getStatusEffectById( 832 ) )
+        m_recastTimeMs = m_recastTimeMs * ( 100 - spear->getParam() ) / 100;
+    if( getId() == 2870 && traitLevel( *m_pSource, ClassJob::Machinist ) >= 36 )
+      m_range = m_effectRange = 12;
+    if( getId() == 3627 && m_pSource->hasStatusEffect( DarkKnight::Arts ) && isCorrectCombo() )
+      m_lutEntry.aggroModifier *= 2.f;
+    if( getId() == 3616 ) m_canTargetHostile = true;
+    if( getId() == 106 && traitLevel( *m_pSource, ClassJob::Archer ) >= 36 )
+      m_range = m_effectRange = 12;
+    if( getId() == 145 && traitLevel( *m_pSource, ClassJob::Thaumaturge ) >= 36 )
+    {
+      m_castType = CastType::Circle;
+      m_effectRange = 5;
+      m_lutEntry.targetFilter = Common::TargetFilter::Enemies;
+    }
+    if( ( getId() == 131 || getId() == 162 || getId() == 2266 || getId() == 3615 || getId() == 2890 || getId() == 2871 ||
+          Astrologian::card( getId() ) ) && m_targetId )
+      if( auto target = m_pSource->lookupTargetById( m_targetId ) )
+        m_pTarget = target->getAsChara();
+    if( getId() == 3573 || getId() == 2270 ) m_pos = m_pSource->getPos();
+    if( isWeaponskill() && m_pSource->hasStatusEffect( TheWanderersMinuetStatus ) &&
+        ( m_actionData->data().UseClassJob == static_cast< uint8_t >( ClassJob::Archer ) ||
+          m_actionData->data().UseClassJob == static_cast< uint8_t >( ClassJob::Bard ) ) )
+      m_castTimeMs = getId() == 98 && m_pSource->hasStatusEffect( StraightShotReady ) ? 0 :
+                     Math::CalcStats::actionTimeMs( *m_pSource, m_category, 1500 );
+    if( BlackMagic::freeCast( *m_pSource, getId() ) )
+      m_castTimeMs = 0;
+    else if( ( ( getId() == 147 || getId() == 152 || getId() == 162 ) && m_pSource->hasStatusEffect( UmbralIceIIIStatus ) ) ||
+             ( ( getId() == 146 || getId() == 154 || getId() == 159 ) && m_pSource->hasStatusEffect( AstralFireIIIStatus ) ) )
+      m_castTimeMs /= 2;
+  }
 
   // Self-centred area effects can debuff enemies without selecting one or dealing damage.
   if( m_pSource->isBattleNpc() && m_castType != CastType::SingleTarget && !m_canTargetHostile )
@@ -191,10 +292,24 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     const auto offset = m_pos - m_pSource->getPos();
     if( directional && std::hypot( offset.x, offset.z ) > 0.001f )
       m_rot = std::atan2( offset.x, offset.z );
+    // Landslide uses the chosen player only to aim. The omen and effect
+    // both begin under Titan, even if the player moves during the cast.
+    if( getId() == 650 )
+    {
+      m_targetId = m_pSource->getId();
+      m_pos = m_pSource->getPos();
+    }
     m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
     // The first actor hit may be off-axis. Never turn a cleave toward that actor.
     if( directional || m_targetId == m_pSource->getId() )
       m_actionResultBuilder->setMainTarget( m_pSource->getId() );
+  }
+  if( m_category == ActionCategory::LimitBreak && m_pSource->isPlayer() && m_range )
+  {
+    m_lutEntry.targetFilter = Common::TargetFilter::Enemies;
+    m_canTargetHostile = true;
+    if( m_actionData->data().SelectGround )
+      m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
   }
   addDefaultActorFilters();
 
@@ -258,7 +373,36 @@ Common::ActionInterruptType Action::Action::getInterruptType() const
 
 void Action::Action::setInterrupted( Common::ActionInterruptType type )
 {
+  if( type == Common::ActionInterruptType::DamageInterrupt && m_surecast )
+    return;
   m_interruptType = type;
+}
+
+// Evaluate after a queued spell is released, before deciding whether it needs a cast slot.
+void Action::Action::prepareSpellCast()
+{
+  // A queued action can gain or lose its instant cast before release.
+  if( m_pSource->isPlayer() && ( getId() == 152 || BlackMagic::thunder( getId() ) ) )
+  {
+    m_castTimeMs = BlackMagic::freeCast( *m_pSource, getId() ) ? 0 :
+      Math::CalcStats::actionTimeMs( *m_pSource, m_category, m_actionData->data().CastTime * 100 );
+    if( getId() == 152 && m_pSource->hasStatusEffect( UmbralIceIIIStatus ) )
+      m_castTimeMs /= 2;
+  }
+  if( m_pSource->isPlayer() && isWeaponskill() &&
+      ( m_actionData->data().UseClassJob == static_cast< uint8_t >( ClassJob::Archer ) ||
+        m_actionData->data().UseClassJob == static_cast< uint8_t >( ClassJob::Bard ) ) )
+    m_castTimeMs = m_pSource->hasStatusEffect( TheWanderersMinuetStatus ) &&
+                   !( getId() == 98 && m_pSource->hasStatusEffect( StraightShotReady ) ) ?
+                   Math::CalcStats::actionTimeMs( *m_pSource, m_category, 1500 ) : 0;
+  updateJobTiming( *m_pSource, getId(), m_category, m_actionData->data().CastTime * 100,
+                   m_actionData->data().RecastTime * 100, m_castTimeMs, m_recastTimeMs );
+  if( !m_pSource->isPlayer() || !isSpell() || !m_castTimeMs )
+    return;
+  m_swiftcast = m_pSource->hasStatusEffect( 167 );
+  m_surecast = !m_swiftcast && m_pSource->hasStatusEffect( 160 );
+  if( m_swiftcast )
+    setCastTime( 0 );
 }
 
 uint32_t Action::Action::getCastTime() const
@@ -369,9 +513,140 @@ bool Action::Action::update()
   return false;
 }
 
+static InstanceContentPtr limitBreakDuty( const Entity::Chara& caster )
+{
+  auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( caster.getTerritoryId() );
+  return zone ? zone->getAsInstanceContent() : nullptr;
+}
+
+bool Action::Action::canLimitBreak() const
+{
+  auto player = m_pSource->getAsPlayer();
+  if( !player || !player->isAlive() )
+    return false;
+  auto duty = limitBreakDuty( *player );
+  auto gauge = duty ? duty->getLimitBreak( *player ) : nullptr;
+  if( !gauge || duty->getState() != DutyInProgress || !gauge->level() )
+    return false;
+
+  // A tick can fill another bar during a cast. Keep the tier accepted at start.
+  const auto tier = m_limitTier ? m_limitTier : gauge->level();
+  if( gauge->caster && ( gauge->caster != player->getId() || gauge->result != m_resultId ) )
+    return false;
+  auto job = Common::Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( static_cast< uint8_t >( player->getClass() ) );
+  if( !job || tier > 3 || job->data().LimitBreakAction[ tier - 1 ] != getId() )
+    return false;
+  if( m_actionData->data().SelectGround )
+    return std::isfinite( m_pos.x ) && std::isfinite( m_pos.y ) && std::isfinite( m_pos.z ) &&
+           Common::Util::distance( player->getPos(), m_pos ) <= m_range + player->getRadius();
+  if( !m_range )
+    return m_targetId == player->getId();
+  return m_pTarget && m_pTarget->isBattleNpc() && player->isHostile( *m_pTarget ) &&
+         !m_pTarget->getAsBNpc()->hasFlag( Entity::Untargetable ) &&
+         Common::Util::distance( player->getPos(), m_pTarget->getPos() ) <= m_range + player->getRadius() + m_pTarget->getRadius();
+}
+
+bool Action::Action::beginLimitBreak()
+{
+  if( !canLimitBreak() )
+    return false;
+  auto player = m_pSource->getAsPlayer();
+  auto duty = limitBreakDuty( *player );
+  auto gauge = duty->getLimitBreak( *player );
+  if( !gauge->reserve( player->getId(), m_resultId ) )
+    return false;
+  m_limitTier = static_cast< uint8_t >( gauge->level() );
+  duty->sendLimitBreakCast( *gauge, player->getId(), getId(), true );
+  return true;
+}
+
+bool Action::Action::endLimitBreak( bool spend )
+{
+  auto player = m_pSource->getAsPlayer();
+  auto duty = limitBreakDuty( *player );
+  auto gauge = duty ? duty->getLimitBreak( *player ) : nullptr;
+  if( !gauge || !gauge->release( player->getId(), m_resultId, spend ) )
+    return false;
+  if( spend )
+    duty->syncLimitBreak( *gauge );
+  duty->sendLimitBreakCast( *gauge, player->getId(), getId(), false );
+  return true;
+}
+
+void Action::Action::buildLimitBreakResults()
+{
+  auto duty = limitBreakDuty( *m_pSource );
+  auto gauge = duty->getLimitBreak( *m_pSource->getAsPlayer() );
+  const auto role = m_pSource->getRole();
+  const auto index = m_limitTier - 1;
+  if( role == Role::Healer || role == Role::Tank )
+  {
+    for( const auto& actor : m_pSource->getActionTargets( true, true ) )
+    {
+      auto target = actor->getAsChara();
+      if( !target || !target->isPlayer() || !gauge->members.count( target->getId() ) ||
+          target->getBoundEncounterId() != m_pSource->getBoundEncounterId() ||
+          Common::Util::distance( m_pSource->getPos(), target->getPos() ) > m_effectRange )
+        continue;
+      if( !target->isAlive() && ( role != Role::Healer || m_limitTier != 3 ||
+                                  !Resurrection::limitRaise( *target->getAsPlayer() ) ) )
+        continue;
+      m_hitActors.push_back( target );
+      if( role == Role::Tank )
+      {
+        static constexpr int mitigation[] = { -20, -40, -80 };
+        static constexpr uint32_t duration[] = { 10000, 15000, 8000 };
+        const uint16_t status = getId() == 4240 ? 863 : getId() == 4241 ? 864 : 194 + index;
+        m_actionResultBuilder->applyStatusEffect( target, status, duration[ index ], 0,
+            { { ParamModifier::DamageTakenPercent, mitigation[ index ] } }, 0, false, true );
+      }
+      else
+      {
+        static constexpr uint32_t percent[] = { 25, 60, 100 };
+        m_actionResultBuilder->heal( target, target, target->getMaxHp() * percent[ index ] / 100, TypeRecoverHp );
+        if( m_limitTier == 3 )
+          m_actionResultBuilder->restoreMP( target, target, target->getMaxMp() );
+      }
+    }
+  }
+  else
+  {
+    // Estimate base damage from the level-synced Braver and Skyshard hits.
+    // Use party weapon damage, independent of the caster's buffs and crits.
+    float weapons = 0.f;
+    unsigned count = 0;
+    for( auto id : gauge->members )
+    {
+      const auto& players = duty->getPlayers();
+      auto player = players.count( id ) ? players.at( id ) : OfflineParty::find( id );
+      if( player && player->getEquippedWeapon() )
+      {
+        weapons += std::max( player->getPhysicalWeaponDamage(), player->getMagicalWeaponDamage() );
+        ++count;
+      }
+    }
+    const float level = m_pSource->getAsPlayer()->getEffectiveLevel();
+    const float average = count ? weapons / count : level;
+    const auto base = 1.6f * level * std::clamp( average, 1.f, 2.f * level );
+    static constexpr float melee[] = { 1.f, 2.2f, 3.5f };
+    static constexpr float line[] = { 0.54f, 1.17f, 1.89f };
+    static constexpr float magic[] = { 0.60f, 1.30f, 2.10f };
+    const auto scale = role == Role::Melee ? melee[ index ] : role == Role::RangedPhysical ? line[ index ] : magic[ index ];
+    snapshotAffectedActors( m_hitActors );
+    for( auto& target : m_hitActors )
+      m_actionResultBuilder->damage( m_pSource, target, static_cast< uint32_t >( base * scale ) );
+  }
+  m_actionResultBuilder->sendActionResults( m_hitActors );
+}
+
 void Action::Action::start()
 {
   assert( m_pSource );
+  if( m_category == ActionCategory::LimitBreak && !beginLimitBreak() )
+  {
+    interrupt();
+    return;
+  }
   m_startTime = Common::Util::getTimeMs();
   m_castTimeRestMs = m_castTimeMs;
 
@@ -383,6 +658,15 @@ void Action::Action::start()
     {
       if( auto npc = m_pSource->getAsBNpc() )
       {
+        if( getId() == 650 && npc->getAgentId() != -1 && npc->getNaviIsPathing() )
+        {
+          auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
+          if( zone && zone->getNaviProvider() )
+          {
+            zone->getNaviProvider()->resetMoveTarget( npc->getAgentId() );
+            npc->setNaviIsPathing( false );
+          }
+        }
         npc->setRot( m_rot );
         npc->sendPositionUpdate( m_startTime );
       }
@@ -396,7 +680,12 @@ void Action::Action::start()
   
   if( player )
   {
+    if( getId() != 3613 && player->hasStatusEffect( Astrologian::Wheel ) )
+      player->removeSingleStatusEffectById( Astrologian::Wheel );
     // EXD groups are one-based. Group zero has no recast slot.
+    if( getId() == 143 && traitLevel( *player, ClassJob::Thaumaturge ) >= 16 &&
+        Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< int >( 1, 100 ).next() <= 15 )
+      m_recastTimeMs = 0;
     if( m_cooldownGroup && m_recastTimeMs )
       player->setRecastGroup( m_cooldownGroup - 1, static_cast< float >( m_recastTimeMs ) / 1000.f );
 
@@ -419,13 +708,22 @@ static bool isEncounterAnnouncement( const Entity::Chara& source, uint32_t actio
 {
   if( !source.isBattleNpc() )
     return false;
-  return action == 645 || action == 653 || action == 654 || action == 655 || action == 1477 ||
-         ( source.getTerritoryTypeId() == 441 && ( action == 3805 || action == 3814 || action == 5013 ) );
+  return ( action == 565 && source.getTerritoryTypeId() == 168 ) ||
+         action == 645 || action == 653 || action == 654 || action == 655 || action == 1477 ||
+         ( source.getTerritoryTypeId() == 441 && ( action == 3805 || action == 3814 || action == 3815 || action == 5013 ) );
 }
 
 void Action::Action::onStart()
 {
-  if( isEncounterAnnouncement( *m_pSource, getId() ) )
+  if( m_pSource->isPlayer() && ( Machinist::special( getId() ) || Astrologian::deck( getId() ) || getId() == 3611 ) )
+    return;
+  if( m_pSource->isPlayer() && ( Ninja::sign( getId() ) || getId() == 2262 || getId() == 2272 ||
+                                getId() == 3546 || getId() == 4262 ) )
+    return;
+  if( m_limitTier || isEncounterAnnouncement( *m_pSource, getId() ) ||
+      ( m_pSource->isPlayer() && ( getId() == Dragoon::ElusiveJump || getId() == 140 ||
+                                   getId() == 174 || getId() == 3585 || getId() == 165 || getId() == 170 ||
+                                   getId() == 180 || getId() == 184 || getId() == 155 ) ) )
     return;
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   auto player = m_pSource->getAsPlayer();
@@ -450,6 +748,8 @@ void Action::Action::onStart()
 void Action::Action::interrupt()
 {
   assert( m_pSource );
+  if( m_limitTier )
+    endLimitBreak( false );
   if( m_interruptType == ActionInterruptType::None )
     m_interruptType = ActionInterruptType::RegularInterrupt;
   // things that aren't players don't care about cooldowns and state flags
@@ -494,6 +794,10 @@ void Action::Action::execute()
 {
   assert( m_pSource );
 
+  // A script may still hold a cast after a wipe or a stun has cancelled it.
+  if( isInterrupted() )
+    return;
+
   // Paralysis can interrupt a combat action before it spends resources.
   if( !m_castOrigin && m_pSource->isPlayer() && ( isSpell() || isWeaponskill() || isAbility() ) &&
       m_pSource->hasStatusEffect( 17 ) &&
@@ -508,6 +812,17 @@ void Action::Action::execute()
     interrupt();
     return;
   }
+
+  if( m_swiftcast )
+    m_pSource->removeSingleStatusEffectById( 167 );
+  if( m_surecast )
+    m_pSource->removeSingleStatusEffectById( 160 );
+
+  // Geocrush reveals the existing actor on frame zero. Register any viewers
+  // who joined mid-jump before the result arrives.
+  if( getId() == 651 )
+    if( auto titan = m_pSource->getAsBNpc(); titan && titan->getBNpcNameId() == 1801 )
+      titan->removeFlag( Entity::Invisible );
 
   if( hasCastTime() && m_pSource->isPlayer() )
   {
@@ -543,6 +858,8 @@ void Action::Action::execute()
   // A subactor has no combo or consumable status of its own.
   if( m_castOrigin )
     return;
+  if( auto player = m_pSource->getAsPlayer(); player && !isInterrupted() )
+    Ninja::finish( *player, getId(), isAbility() || isWeaponskill() || isSpell() );
 
   if( isWeaponskill() && !m_actionData->data().ComboContinue )
   {
@@ -595,11 +912,22 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32
       potency = 350;
   }
 
-  return truncate( Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ), forceCritical ) );
+  const bool barrage = isWeaponskill() && m_castType == CastType::SingleTarget &&
+                       m_pSource->isPlayer() && ( m_pSource->hasStatusEffect( BarrageStatus ) || m_pSource->hasStatusEffect( 790 ) );
+  if( m_pSource->isPlayer() && Ninja::result( getId() ) && m_pSource->hasStatusEffect( Ninja::Kassatsu ) )
+    forceCritical = true;
+  auto damage = Math::CalcStats::calcActionDamage( *m_pSource, potency, calcStat, wepDmg, static_cast< uint8_t >( m_aspect ),
+                                                   forceCritical, !barrage );
+  // Ignore only Defiance's penalty for Inner Beast and Steel Cyclone.
+  if( ( getId() == 49 || getId() == 51 ) && m_pSource->isPlayer() &&
+      m_pSource->hasStatusEffect( Defiance ) && !m_pSource->hasStatusEffect( Unchained ) )
+    damage.first /= 0.75f;
+  return truncate( damage );
 }
 
 std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint32_t potency )
 {
+  const bool physical = getId() == 57 || getId() == 3552; // Second Wind and Equilibrium
   auto wepDmg = 1.f;
 
   if( auto player = m_pSource->getAsPlayer() )
@@ -608,22 +936,23 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
     assert( item );
 
     auto role = player->getRole();
-    if( role == Common::Role::RangedMagical || role == Common::Role::Healer )
+    if( !physical && ( role == Common::Role::RangedMagical || role == Common::Role::Healer ) )
       wepDmg = item->getMagicalDmg();
     else
       wepDmg = item->getPhysicalDmg();
   }
 
-  return Math::CalcStats::calcActionHealing( *m_pSource, potency, wepDmg );
+  const auto heal = Math::CalcStats::calcActionHealing( *m_pSource, potency, wepDmg, physical );
+  return { static_cast< uint32_t >( heal.first ), heal.second };
 }
 
 namespace
 {
   // Use the ordinary same-zone position update for a player. Companions
   // also need their navigation agent moved or it walks them back next tick.
-  void drawIn( Entity::Chara& caster, Entity::Player& victim )
+  void drawIn( Entity::Chara& caster, Entity::Chara& victim )
   {
-    if( !caster.isBattleNpc() || !caster.canResolveAction( victim ) || !caster.isHostile( victim ) )
+    if( !caster.canResolveAction( victim ) || !caster.isHostile( victim ) )
       return;
 
     const auto origin = caster.getPos();
@@ -654,15 +983,74 @@ namespace
     else if( std::abs( offset.y ) > 2.f )
       return;
 
-    if( OfflineParty::isCompanion( victim.getId() ) )
-      OfflineParty::displace( victim, landing );
+    if( victim.isPlayer() && OfflineParty::isCompanion( victim.getId() ) )
+      OfflineParty::displace( *victim.getAsPlayer(), landing );
     else
       victim.setPos( landing, false, true );
   }
 }
 
+namespace
+{
+  using Monoliths = std::array< Entity::BNpcPtr, 4 >;
+
+  Monoliths getMonoliths( const Entity::BNpc& source )
+  {
+    Monoliths rocks{};
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( source.getTerritoryId() );
+    auto instance = zone ? zone->getAsInstanceContent() : nullptr;
+    if( !instance || instance->getInstanceContentId() != 20003 )
+      return rocks;
+    auto fight = instance->getEncounter( "Garuda" );
+    if( !fight || fight->getBNpc( source.getLayoutId() ).get() != &source )
+      return rocks;
+    for( size_t i = 0; i < rocks.size(); ++i )
+      rocks[ i ] = fight->getBNpc( 4246138 + i );
+    return rocks;
+  }
+
+  // Return the number of missing sections BEFORE Aerial Blast destroys
+  // the remaining cover. A missed or interrupted cast cannot erode a rock.
+  unsigned resolveMonoliths( const Action::Action& action )
+  {
+    const auto id = action.getId();
+    if( ( id < 656 || id > 662 ) && id != 665 )
+      return 0;
+    auto source = action.getSourceChara()->getAsBNpc();
+    if( !source || source->getBNpcNameId() != ( id == 665 ? 1647 : 1644 ) )
+      return 0;
+    const auto rocks = getMonoliths( *source );
+    unsigned missing = 0;
+    std::array< bool, 4 > hit{};
+    // Sample all positions before removing any cover from this attack.
+    for( size_t i = 0; i < rocks.size(); ++i )
+      if( const auto& rock = rocks[ i ] )
+      {
+        missing += rock->getMaxHp() - rock->getHp();
+        hit[ i ] = rock->isAlive() && ( id == 662 || action.coversPosition( rock->getPos() ) );
+      }
+    for( size_t i = 0; i < rocks.size(); ++i )
+    {
+      if( !hit[ i ] )
+        continue;
+      auto& rock = rocks[ i ];
+      // Model m0092b0001 has three removable sections over a solid base.
+      // The sections have no independently targetable child actors.
+      if( id != 662 && rock->getHp() > 1 )
+        rock->setModelPartState( rock->getMaxHp() - rock->getHp(), Entity::BNpc::PartState::Broken );
+      rock->takeDamage( id == 662 ? rock->getHp() : 1, false );
+    }
+    return id == 662 ? missing : 0;
+  }
+}
+
 void Action::Action::buildActionResults()
 {
+  if( m_limitTier )
+  {
+    buildLimitBreakResults();
+    return;
+  }
   if( isEncounterAnnouncement( *m_pSource, getId() ) )
   {
     // Ensnare explicitly targets a friendly slime, bypassing damage filters.
@@ -675,7 +1063,244 @@ void Action::Action::buildActionResults()
     m_actionResultBuilder->sendActionResults( { target->getAsChara() } );
     return;
   }
+  bool darkArts = false;
   snapshotAffectedActors( m_hitActors );
+  if( auto owner = m_pSource->getAsPlayer() )
+  {
+    if( Astrologian::deck( getId() ) )
+      return Astrologian::play( *owner, getId(), m_pTarget, *m_actionResultBuilder );
+    if( Machinist::special( getId() ) )
+      return Machinist::execute( *owner, getId(), m_pos, *m_actionResultBuilder );
+    if( getId() == 3611 && m_pTarget )
+    {
+      Astrologian::extend( *owner, *m_pTarget, 15000 );
+      m_actionResultBuilder->sendActionResults( { m_pTarget } );
+      return;
+    }
+    if( getId() == 3616 )
+      Astrologian::party( *owner, *owner, 10.f, [&]( auto member ) { Astrologian::extend( *owner, *member, 5000 ); } );
+    if( getId() == 3613 )
+    {
+      owner->setAutoattack( false );
+      m_lutEntry.curePotency = 0;
+    }
+    if( getId() == 2884 ) owner->setAutoattack( false );
+    if( getId() == 2880 || getId() == 3604 || getId() == 3605 || getId() == 3628 || getId() == 3629 )
+    {
+      const auto stance = getId() == 2880 ? 858 : getId() == 3604 ? 839 : getId() == 3605 ? 840 : getId() == 3628 ? 751 : 743;
+      if( owner->hasStatusEffect( stance ) )
+      {
+        owner->removeSingleStatusEffectById( stance );
+        m_actionResultBuilder->sendActionResults( { m_pSource } );
+        return;
+      }
+      if( stance == 743 ) owner->removeSingleStatusEffectById( DarkKnight::Weapon );
+    }
+    if( !m_hitActors.empty() )
+    {
+      if( getId() >= 3617 && getId() <= 3643 )
+        darkArts = DarkKnight::enhance( *owner, getId(), m_lutEntry, isCorrectCombo(), *m_actionResultBuilder );
+      if( getId() == 3610 ) owner->removeSingleStatusEffectById( 815 );
+      // Roll once on a successful heal, independently of the number of recipients.
+      if( ( getId() == 120 || getId() == 135 ) &&
+          traitLevel( *owner, ClassJob::Conjurer ) >= ( getId() == 120 ? 32 : 44 ) && Arcanist::roll( 15 ) )
+        m_actionResultBuilder->applyStatusEffectSelf( getId() == 120 ? 155 : 156, 15000, 0, {}, Arcanist::buff, true );
+      if( getId() == 3594 && traitLevel( *owner, ClassJob::Astrologian ) >= 36 && Arcanist::roll( 15 ) )
+        m_actionResultBuilder->applyStatusEffectSelf( 815, 15000, 0, {}, Arcanist::buff, true );
+      if( ( getId() == 3595 || getId() == 3601 ) && owner->hasStatusEffect( Astrologian::Nocturnal ) )
+        m_lutEntry.curePotency = getId() == 3595 ? 250 : 150;
+      if( getId() == 3614 )
+        m_lutEntry.curePotency = 1000 - 600ull * getHitChara()->getHp() / std::max( 1u, getHitChara()->getMaxHp() );
+    }
+    if( !m_hitActors.empty() )
+      BlackMagic::onHit( *owner, getId(), m_lutEntry, *m_actionResultBuilder, !hasCastTime() && !m_swiftcast );
+    if( ( getId() == 62 || getId() == 74 ) && !owner->hasStatusEffect( Monk::Balance ) && !owner->hasStatusEffect( Monk::Opo ) )
+      m_lutEntry.statuses.target.clear();
+    if( Ninja::sign( getId() ) || getId() == 3546 || getId() == 4262 || getId() == 2272 )
+    {
+      if( Ninja::sign( getId() ) )
+        Ninja::gesture( *owner, getId(), *m_actionResultBuilder );
+      else if( getId() != 2272 )
+        Monk::advance( *owner, getId(), *m_actionResultBuilder );
+      m_actionResultBuilder->sendActionResults( { m_pSource } );
+      return;
+    }
+    if( getId() == 2262 )
+    {
+      Dragoon::moveTo( *owner, m_pos );
+      m_actionResultBuilder->setCastPosition( m_pos, owner->getRotUInt16() );
+      m_actionResultBuilder->sendActionResults( { m_pSource } );
+      return;
+    }
+    if( getId() == 2270 )
+    {
+      // Doton has periodic damage only. Its area stays at the cast location.
+      handleStatusEffects();
+      m_actionResultBuilder->sendActionResults( { m_pSource } );
+      return;
+    }
+    if( ( getId() == 60 || getId() == 63 || getId() == 73 ) && !m_lutEntry.statuses.caster.empty() )
+    {
+      const auto stance = m_lutEntry.statuses.caster.front().id;
+      if( owner->hasStatusEffect( stance ) )
+      {
+        owner->removeSingleStatusEffectById( stance );
+        m_actionResultBuilder->sendActionResults( { m_pSource } );
+        return;
+      }
+    }
+    switch( getId() )
+    {
+      case 58: owner->setHaymakerUntil( 0 ); break;
+      case 69: owner->removeStatusEffectById( { Monk::Opo, Monk::Raptor, Monk::Coeurl } ); break;
+      case 3640:
+      case 71:
+        if( m_pTarget && !m_hitActors.empty() ) Dragoon::land( *owner, m_pTarget.get() );
+        break;
+      case 3544: case 3547:
+        owner->removeSingleStatusEffectById( Monk::FifthChakra );
+        break;
+      case 3563:
+        if( !m_hitActors.empty() && isCorrectCombo() )
+          if( auto remaining = Dragoon::remaining( *owner, Ninja::Huton ) )
+          {
+            auto huton = owner->getStatusEffectById( Ninja::Huton );
+            m_actionResultBuilder->replaceStatusEffectSelf( huton, Ninja::Huton, std::min( 70000u, remaining + 30000u ),
+                                                           0, {}, Monk::Buff );
+          }
+        break;
+      case 155:
+        if( m_pTarget && !m_hitActors.empty() )
+          Dragoon::land( *owner, m_pTarget.get() );
+        m_actionResultBuilder->sendActionResults( m_hitActors );
+        return;
+      case 112:
+        if( !m_hitActors.empty() ) Dragoon::land( *owner, nullptr, 10.f );
+        break;
+      case 145: owner->setAutoattack( false ); break;
+      case 3615: case 2890: case 2871:
+      case 162:
+        if( m_pTarget )
+        {
+          auto main = std::find( m_hitActors.begin(), m_hitActors.end(), m_pTarget );
+          if( main != m_hitActors.end() ) std::iter_swap( main, m_hitActors.begin() );
+        }
+        break;
+      case 165: case 170: case 180:
+        // The 3.3 Summon effect is 0x1D, directed at the caster.
+        m_actionResultBuilder->startCombo( m_pSource, getId() );
+        m_actionResultBuilder->sendActionResults( { m_pSource } );
+        return;
+      case 184:
+        owner->summon().execute( *owner, getId(), m_pTarget );
+        m_actionResultBuilder->sendActionResults( m_hitActors );
+        return;
+      case 3587:
+        owner->summon().execute( *owner, getId(), m_pTarget );
+        Arcanist::grant( *owner, *m_actionResultBuilder, Arcanist::Flow );
+        break;
+    }
+  }
+  if( m_pSource->isPlayer() && ( getId() == 174 || getId() == 3585 ) )
+  {
+    if( m_pTarget )
+      m_actionResultBuilder->setMainTarget( m_pTarget->getId() );
+    if( m_pTarget && getId() == 3585 )
+      Arcanist::deploy( *this, m_pSource, m_pTarget );
+    else if( m_pTarget && Arcanist::spread( *this, *m_pSource, *m_pTarget ) )
+      Arcanist::grant( *m_pSource, *m_actionResultBuilder, Arcanist::Trail );
+    m_actionResultBuilder->sendActionResults( m_hitActors );
+    return;
+  }
+  if( m_pSource->isPlayer() && ( getId() == 179 || getId() == 188 || getId() == 3639 ) )
+  {
+    // The persistent field owns the ticks. Never apply the area potency on placement.
+    m_actionResultBuilder->setCastPosition( m_pos, Common::Util::floatToUInt16Rot( m_rot ) );
+    m_pSource->removeStatusEffectById( { 190, 298, 749 } );
+    handleStatusEffects();
+    m_actionResultBuilder->sendActionResults( { m_pSource } );
+    return;
+  }
+  if( auto player = m_pSource->getAsPlayer(); player && !m_hitActors.empty() )
+  {
+    switch( getId() )
+    {
+      case 166:
+        Arcanist::grant( *player, *m_actionResultBuilder, Arcanist::Flow );
+        break;
+      case 181:
+        m_lutEntry.potency = Arcanist::fester( *player, *getHitChara() );
+        if( !m_lutEntry.potency )
+          break;
+        [[fallthrough]];
+      case 167: case 3578:
+        if( std::any_of( m_hitActors.begin(), m_hitActors.end(), [&]( const auto& enemy ) {
+              return player->isHostile( *enemy ) && enemy->getInvincibilityType() != Common::InvincibilityIgnoreDamage;
+            } ) )
+          Arcanist::grant( *player, *m_actionResultBuilder, Arcanist::Trail );
+        break;
+      case 26: case 28: // Oaths replace one another. Reusing the active oath cancels it.
+      {
+        const bool cancel = player->hasStatusEffect( getId() == 26 ? 78 : 79 );
+        player->removeStatusEffectById( { 78, 79 } );
+        if( cancel )
+        {
+          m_actionResultBuilder->sendActionResults( m_hitActors );
+          return;
+        }
+        break;
+      }
+      case 43: // Holmgang also anchors the caster against an immovable boss.
+      {
+        const auto victim = getHitChara()->getAsBNpc();
+        if( victim && !victim->getRank() && !victim->hasFlag( Entity::Immobile ) )
+          drawIn( *player, *victim );
+        else
+          m_lutEntry.statuses.target.clear();
+        break;
+      }
+      case 48: case 3548:
+        if( Warrior::toggle( *player, *this ) )
+        {
+          m_actionResultBuilder->sendActionResults( m_hitActors );
+          return;
+        }
+        break;
+      case 52:
+        Warrior::onAction( *player, *this );
+        m_actionResultBuilder->sendActionResults( m_hitActors );
+        return;
+      case 38: case 44: case 3551:
+        Warrior::onAction( *player, *this );
+        break;
+      case 3552:
+        if( player->hasStatusEffect( Deliverance ) )
+        {
+          m_lutEntry.curePotency = 0;
+          m_lutEntry.restoreTP = 200;
+        }
+        break;
+      case 130:
+        for( const auto& enemy : player->getHateList() )
+          if( auto npc = enemy ? enemy->getAsBNpc() : nullptr )
+            npc->hateListUpdate( m_pSource, -static_cast< int32_t >( npc->hateListGetValue( m_pSource ) / 2 ) );
+        break;
+      case 140: // Benediction has no potency or critical roll.
+      {
+        auto recipient = getHitChara();
+        m_actionResultBuilder->heal( recipient, recipient, recipient->getMaxHp(), TypeRecoverHp );
+        m_actionResultBuilder->sendActionResults( m_hitActors );
+        return;
+      }
+    }
+  }
+  if( m_pSource->isPlayer() && getId() == Dragoon::ElusiveJump )
+  {
+    Dragoon::retreat( *m_pSource->getAsPlayer() );
+    m_actionResultBuilder->sendActionResults( m_hitActors );
+    return;
+  }
+  const auto missingSections = resolveMonoliths( *this );
 
   // A target can disappear or become untargetable during the cast (e.g. a closing clam).
   // Single-target damage scripts expect getHitChara() to return a live target.
@@ -724,16 +1349,39 @@ void Action::Action::buildActionResults()
   const bool surge = isWeaponskill() && m_lutEntry.potency && m_pSource->hasStatusEffect( LifeSurge );
   const bool applyAdditionalEffects = !m_lutEntry.potency || !isComboAction() || combo;
   auto potency = combo ? m_lutEntry.comboPotency : m_lutEntry.potency;
+  if( auto player = m_pSource->getAsPlayer() )
+    Dragoon::onHit( *player, *this, potency );
+  if( missingSections )
+    potency += potency * missingSections / 16;
   if( m_lutEntry.potencyStatus && m_pSource->hasStatusEffect( m_lutEntry.potencyStatus ) )
   {
     potency = m_lutEntry.enhancedPotency;
     m_pSource->removeSingleStatusEffectById( m_lutEntry.potencyStatus );
   }
 
+  bool reassembled = false;
+  if( auto player = m_pSource->getAsPlayer(); player && Machinist::shot( getId() ) )
+    reassembled = Machinist::fire( *player, getId(), m_lutEntry, m_targetId, potency );
+  const bool assize = getId() == 3571 && m_pSource->isPlayer();
+  uint16_t holyTargets = 0;
   for( auto& pTarget : m_hitActors )
   {
+    if( assize && pTarget->isPlayer() )
+    {
+      const auto heal = calcHealing( m_lutEntry.curePotency );
+      m_actionResultBuilder->heal( pTarget, pTarget, heal.first, heal.second );
+      continue;
+    }
     if( m_lutEntry.potency )
     {
+      // Both Dzemael Eyes deal a fixed amount per victim. Crystal Veil
+      // has a different reduction for ordinary attacks.
+      if( ( getId() == 951 || getId() == 1114 ) && m_pSource->isBattleNpc() &&
+          m_pSource->getAsBNpc()->getBNpcNameId() == 1397 && m_pSource->getTerritoryTypeId() == 171 )
+      {
+        m_actionResultBuilder->fixedDamage( pTarget, pTarget->hasStatusEffect( 322 ) ? 101 : 1001 );
+        continue;
+      }
       // 100 Needles and 1000 Needles share a fixed total among actual hits.
       if( ( getId() == 502 || getId() == 503 ) && m_pSource->isBattleNpc() )
       {
@@ -741,10 +1389,21 @@ void Action::Action::buildActionResults()
         continue;
       }
       auto hitPotency = potency;
-      if( getId() == 651 && m_pSource->isBattleNpc() ) // Geocrush
+      if( getId() == 2890 && m_pSource->isPlayer() )
+        hitPotency = ( pTarget == m_pTarget ? 100 : 0 ) + 200 / m_hitActors.size();
+      if( ( getId() == 139 || getId() == 162 || getId() == 3615 ) && m_pSource->isPlayer() )
+        hitPotency = potency * ( 10 - std::min< uint16_t >( 5, holyTargets++ ) ) / 10;
+      if( getId() == 29 && m_pSource->isPlayer() )
+        hitPotency = potency * m_pSource->getHp() / std::max( 1u, m_pSource->getMaxHp() );
+      if( ( getId() == 651 || getId() == 4999 ) && m_pSource->isBattleNpc() ) // Geocrush and Meteor Impact
       {
         const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
         hitPotency = static_cast< uint32_t >( potency * ( 1.f - std::min( distance / 30.f, 0.65f ) ) );
+      }
+      else if( getId() == 1112 && m_pSource->isBattleNpc() ) // Bottomless Desert, before the pull
+      {
+        const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
+        hitPotency = static_cast< uint32_t >( potency * ( 1.f - 0.3f * std::min( distance / 22.f, 1.f ) ) );
       }
       if( m_lutEntry.frontPotency || m_lutEntry.flankPotency || m_lutEntry.rearPotency )
       {
@@ -754,8 +1413,51 @@ void Action::Action::buildActionResults()
         if( positional > m_lutEntry.potency )
           hitPotency += positional - m_lutEntry.potency;
       }
-      const auto damage = calcDamage( hitPotency, surge );
+      const bool bootshine = getId() == 53 && m_pSource->isPlayer() &&
+        ( m_pSource->hasStatusEffect( Monk::Opo ) || m_pSource->hasStatusEffect( Monk::Balance ) ) &&
+        facingFrom( pTarget->getPos(), pTarget->getRot(), m_pSource->getPos() ) == Facing::Rear;
+      const auto damage = calcDamage( hitPotency, surge || bootshine || ( reassembled && pTarget == m_hitActors.front() ) );
       m_actionResultBuilder->damage( m_pSource, pTarget, damage.first, damage.second );
+      if( m_pSource->isPlayer() && ( ( getId() == 3641 && darkArts ) ||
+          ( getId() == 3632 && combo && m_pSource->hasStatusEffect( DarkKnight::Grit ) ) ) )
+      {
+        auto drain = std::min( damage.first, pTarget->getHp() );
+        if( getId() == 3632 && m_pSource->getEffectiveLevel() < 48 ) drain /= 2;
+        if( drain && pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+          m_actionResultBuilder->heal( pTarget, m_pSource, drain, TypeRecoverHp, ActionResultFlag::EffectOnSource );
+      }
+      if( getId() == 3566 && m_pSource->isPlayer() )
+        for( int strike = 1; strike < 3; ++strike )
+        {
+          const auto extra = calcDamage( hitPotency );
+          m_actionResultBuilder->damage( m_pSource, pTarget, extra.first, extra.second );
+        }
+      if( getId() == 72 && m_pSource->isPlayer() && damage.first )
+        for( const auto& [ slot, status ] : pTarget->getStatusEffectMap() )
+        {
+          const auto flags = status->getFlag();
+          if( ( flags & static_cast< uint32_t >( StatusEffectFlag::BuffCategory ) ) &&
+              ( flags & static_cast< uint32_t >( StatusEffectFlag::CanDispel ) ) )
+          {
+            pTarget->removeStatusEffect( slot );
+            break;
+          }
+        }
+      if( getId() == 167 && m_pSource->isPlayer() && damage.first &&
+          pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+      {
+        const auto siphon = traitLevel( *m_pSource, ClassJob::Arcanist ) >= 36 ? 200 : 100;
+        m_actionResultBuilder->heal( pTarget, m_pSource, std::min( damage.first, pTarget->getHp() ) / 2,
+                                     TypeRecoverHp, ActionResultFlag::EffectOnSource );
+        m_actionResultBuilder->restoreMP( pTarget, m_pSource,
+          Math::CalcStats::calcMpRefresh( siphon, m_pSource->getEffectiveLevel() ), ActionResultFlag::EffectOnSource );
+      }
+      if( getId() == 7 && m_pSource->isPlayer() && m_pSource->hasStatusEffect( 78 ) && damage.first )
+      {
+        const auto extra = Math::CalcStats::calcActionDamage( *m_pSource, 50, BaseParam::Strength,
+                                                              m_pSource->getPhysicalWeaponDamage() );
+        m_actionResultBuilder->damage( m_pSource, pTarget, static_cast< uint32_t >( extra.first ), extra.second );
+      }
       if( ( surge || m_lutEntry.drain ) && pTarget == m_hitActors.front() )
       {
         const auto drain = std::min( { damage.first, pTarget->getHp(), m_pSource->getMaxHp() / 10 } );
@@ -766,13 +1468,18 @@ void Action::Action::buildActionResults()
       }
       if( m_lutEntry.knockback && damage.first && pTarget->isPlayer() )
         m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
+      if( damage.first && ( ( getId() == 2888 && m_pSource->isPlayer() ) ||
+          ( ( getId() == 638 || getId() == 793 ) && m_pSource->isBattleNpc() &&
+            Entity::SummonedPet::identify( *m_pSource->getAsBNpc() ) ) ) )
+        if( auto mob = pTarget->getAsBNpc(); mob && !mob->getRank() && !mob->hasFlag( Entity::Immobile ) )
+          mob->knockback( m_pSource->getPos(), 15.f );
       if( !applyAdditionalEffects )
         continue;
 
       if( combo && pTarget == m_hitActors.front() )
         m_actionResultBuilder->comboSucceed( m_pSource );
 
-      if( m_lutEntry.curePotency )
+      if( m_lutEntry.curePotency && !assize )
       {
         const auto heal = calcHealing( m_lutEntry.curePotency );
         m_actionResultBuilder->heal( pTarget, m_pSource, heal.first, heal.second, ActionResultFlag::EffectOnSource );
@@ -788,26 +1495,27 @@ void Action::Action::buildActionResults()
     }
 
     // Only the first target carries the caster's resource recovery.
+    if( pTarget == m_hitActors.front() && m_lutEntry.restoreTP )
+      m_actionResultBuilder->restoreTP( pTarget, m_lutEntry.restoreTP );
     if( m_lutEntry.cleanse && pTarget->isAlive() )
       pTarget->removeSingleStatusEffectByFlag( Common::StatusEffectFlag::CanDispel );
 
-    if( m_lutEntry.interruptCast && pTarget->isBattleNpc() )
-    {
-      auto pCast = pTarget->getCurrentAction();
-      // The ranked Void Soulcounter's Enthunder is interruptible.
-      if( pCast && pCast->getCastTimeRest() && !pCast->isInterrupted() &&
-          ( !pTarget->getAsBNpc()->getRank() || pCast->getId() == 430 ) )
-        pCast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
-    }
-
-    if( pTarget == m_hitActors.front() && m_lutEntry.restoreMPPercentage )
-    {
-      const auto amount = m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100;
-      m_actionResultBuilder->restoreMP( pTarget, m_pSource, amount, ActionResultFlag::EffectOnSource );
-    }
+  }
+  if( m_pSource->isPlayer() && !m_hitActors.empty() )
+    Monk::finishStrike( *m_pSource->getAsPlayer(), getId(), *m_actionResultBuilder );
+  if( m_pSource->isPlayer() && !m_hitActors.empty() )
+    BlackMagic::transition( m_pSource, getId(), m_actionResultBuilder );
+  if( m_pSource->isPlayer() && ( getId() == 185 || getId() == 186 ) )
+    m_pSource->removeSingleStatusEffectById( 792 );
+  if( m_pSource->isPlayer() && getId() == 3582 )
+    m_pSource->removeSingleStatusEffectById( Arcanist::Trance );
+  if( m_lutEntry.restoreMPPercentage && ( assize || applyAdditionalEffects ) )
+  {
+    const auto amount = m_pSource->getMaxMp() * m_lutEntry.restoreMPPercentage / 100;
+    m_actionResultBuilder->restoreMP( m_hitActors.front(), m_pSource, amount, ActionResultFlag::EffectOnSource );
   }
 
-  if( !m_castOrigin && getHitChara()->isHostile( *m_pSource ) )
+  if( !m_castOrigin && !m_hitActors.empty() && getHitChara()->isHostile( *m_pSource ) )
     m_pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnSuccessfulHit );
 
   handleStatusEffects();
@@ -824,6 +1532,23 @@ void Action::Action::buildActionResults()
 
 void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEntry& status, bool toSource )
 {
+  if( m_pSource->isPlayer() )
+  {
+    const bool balance = m_pSource->hasStatusEffect( Monk::Balance );
+    if( toSource && status.id >= Monk::Opo && status.id <= Monk::Coeurl && balance ) return;
+    if( getId() == 2258 && facingFrom( target->getPos(), target->getRot(), m_pSource->getPos() ) != Facing::Rear ) return;
+  }
+  if( m_pSource->isPlayer() && target->isBattleNpc() && !toSource &&
+      ( m_lutEntry.interruptCast || status.id == 2 || status.id == 3 || status.id == 7 ||
+        status.id == 13 || status.id == 14 || status.id == 240 || status.id == 9 ) )
+  {
+    auto cast = target->getCurrentAction();
+    if( cast && resistsCastControl( cast->getId() ) )
+      return;
+    // The ranked Void Soulcounter's Enthunder is interruptible.
+    if( target->getAsBNpc()->getRank() && ( !m_lutEntry.interruptCast || !cast || cast->getId() != 430 ) )
+      return;
+  }
   if( status.requiresHit && m_hitActors.empty() )
     return;
 
@@ -899,15 +1624,18 @@ void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEn
   ground.radius = m_effectRange;
   if( toSource && ( status.flag & static_cast< uint32_t >( StatusEffectFlag::GroundTarget ) ) && ground.vfxId )
   {
-    const auto potency = ground.aoeType == GroundAOEType::Damage ? m_lutEntry.potency : m_lutEntry.curePotency;
+    // Razed Earth ticks for 20 independently of Earthen Fury's 200 potency impact.
+    const auto potency = status.id == 312 && getId() == 791 ? 20u :
+                         ground.aoeType == GroundAOEType::Damage ? m_lutEntry.potency : m_lutEntry.curePotency;
     m_pSource->createAreaObject( getId(), potency, ground.vfxId, m_effectRange, m_pos );
   }
 
+  const uint8_t param = getId() == 2270 && m_pSource->hasStatusEffect( Ninja::Kassatsu ) ? 1 : 0;
   if( replace )
-    m_actionResultBuilder->replaceStatusEffect( pExisting, target, status.id, duration, 0, status.modifiers,
+    m_actionResultBuilder->replaceStatusEffect( pExisting, target, status.id, duration, param, status.modifiers,
                                                 status.flag, toSource, ground );
   else
-    m_actionResultBuilder->applyStatusEffect( target, status.id, duration, 0, status.modifiers, status.flag,
+    m_actionResultBuilder->applyStatusEffect( target, status.id, duration, param, status.modifiers, status.flag,
                                               toSource, policy != StatusRefreshPolicy::Stack, ground );
 }
 
@@ -928,11 +1656,117 @@ void Action::Action::handleStatusEffects()
 
 bool Action::Action::checkCast() const
 {
+  if( auto player = m_pSource->getAsPlayer() )
+  {
+    if( !BlackMagic::canCast( *player, getId() ) || !Monk::canUse( *player, getId() ) ||
+        !Ninja::canUse( *player, getId() ) || !DarkKnight::canUse( *player, getId() ) ||
+        !Machinist::canUse( *player, getId() ) || !Astrologian::canUse( *player, getId(), m_pTarget ) ) return false;
+    switch( getId() )
+    {
+      case 36: // Mercy Stroke
+      case 2875:
+      case 103: case 2246:
+        if( !m_pTarget || !m_pTarget->isAlive() || !player->isHostile( *m_pTarget ) ||
+            5ull * m_pTarget->getHp() >= m_pTarget->getMaxHp() ) return false;
+        break;
+      case 105:
+        if( player->isInCombat() || player->hasStatusEffect( 135 ) ||
+            player->hasStatusEffect( 137 ) || player->hasStatusEffect( 139 ) ) return false;
+        break;
+      case 112:
+        if( player->hasStatusEffectByFlag( StatusEffectFlag::LockMovement ) ) return false;
+        break;
+      case 114: case 115: case 116:
+        if( !player->getMp() ) return false;
+        break;
+      case 3611: case 3612:
+      case 155: case 160: case 2249: case 3564: case 3565:
+        if( !m_pTarget || m_pTarget == m_pSource || !m_pTarget->isPlayer() || !player->getPartyId() ||
+            player->getPartyId() != m_pTarget->getAsPlayer()->getPartyId() ||
+            Common::Util::distance( player->getPos(), m_pTarget->getPos() ) > m_range + m_pTarget->getRadius() ) return false;
+        if( getId() == 155 && player->hasStatusEffectByFlag( StatusEffectFlag::LockMovement ) ) return false;
+        if( getId() == 160 && ( m_pTarget->hasStatusEffect( 170 ) || m_pTarget->hasStatusEffect( 171 ) ) ) return false;
+        if( getId() == 3564 && ( m_pTarget->hasStatusEffect( 788 ) || m_pTarget->hasStatusEffect( 787 ) ||
+                                  player->hasStatusEffect( 787 ) || player->hasStatusEffect( 788 ) ) ) return false;
+        break;
+      case 2864: case 2865: case 3639:
+        if( !Dragoon::destination( *player, m_pos, getId() == 3639 ? 15.f : 25.f ) ) return false;
+        break;
+      case 2262:
+        if( !Dragoon::destination( *player, m_pos ) ) return false;
+        break;
+      case 3640: case 2890: case 3615: case 2871:
+      case 71: case 2250: case 2258: case 2265: case 2266: case 2267: case 2268: case 2271: case 3543: case 3547:
+        if( !m_pTarget || !player->isHostile( *m_pTarget ) ||
+            Common::Util::distance( player->getPos(), m_pTarget->getPos() ) > m_range + m_pTarget->getRadius() + player->getRadius() )
+          return false;
+        break;
+      case 3558: case 3560:
+        if( !player->hasStatusEffect( TheWanderersMinuetStatus ) ) return false;
+        break;
+      case 3561:
+        if( !m_pTarget || ( m_pTarget != m_pSource &&
+            !( m_pTarget->isPlayer() && player->getPartyId() && player->getPartyId() == m_pTarget->getAsPlayer()->getPartyId() ) &&
+            !( m_pTarget->isBattleNpc() && m_pTarget->getAsBNpc()->getBuddyOwner() == player ) ) ) return false;
+        break;
+      case 165: case 170: case 171: case 176: case 180: case 183: case 184: case 3587:
+        if( !player->summon().canCast( *player, getId(), m_pTarget ) ) return false;
+        break;
+      case 166: case 3581: case 3586:
+        if( m_pTarget != m_pSource ) return false;
+        if( getId() == 3581 && ( player->hasStatusEffect( Arcanist::Trance ) ||
+            !Arcanist::spend( *player, Arcanist::Trail, false ) ) ) return false;
+        break;
+      case 169:
+        if( !m_pTarget || !player->isHostile( *m_pTarget ) || m_pTarget->hasStatusEffect( 182 ) ||
+            m_pTarget->hasStatusEffect( 410 ) ) return false;
+        break;
+      case 174: case 181:
+        if( !m_pTarget || !player->isHostile( *m_pTarget ) || !Arcanist::fester( *player, *m_pTarget ) ) return false;
+        break;
+      case 175: case 3585:
+        if( !m_pTarget || !m_pTarget->isPlayer() || m_pTarget == m_pSource || !player->getPartyId() ||
+            m_pTarget->getAsPlayer()->getPartyId() != player->getPartyId() ) return false;
+        break;
+      case 179: case 188:
+        if( !std::isfinite( m_pos.x ) || !std::isfinite( m_pos.y ) || !std::isfinite( m_pos.z ) ||
+            Common::Util::distance( player->getPos(), m_pos ) > m_range + player->getRadius() ) return false;
+        break;
+      case 3582:
+        if( !Arcanist::attunes( *player ) || !player->hasStatusEffect( Arcanist::Trance ) ) return false;
+        break;
+      case 27:
+        if( !m_pTarget || !m_pTarget->isPlayer() || m_pTarget == m_pSource || !player->getPartyId() ||
+            player->getPartyId() != m_pTarget->getAsPlayer()->getPartyId() || m_pTarget->hasStatusEffect( 81 ) ||
+            Common::Util::distance( player->getPos(), m_pTarget->getPos() ) >= 10.f )
+          return false;
+        break;
+      case 43:
+        if( !m_pTarget || !m_pTarget->isBattleNpc() || !player->isHostile( *m_pTarget ) )
+          return false;
+        break;
+      case 49: case 50: case 51:
+        if( !player->hasStatusEffect( Defiance ) ) return false;
+        break;
+      case 3549: case 3550:
+        if( !player->hasStatusEffect( Deliverance ) ) return false;
+        break;
+      case 52: case 3552:
+        if( !player->hasStatusEffect( Defiance ) && !player->hasStatusEffect( Deliverance ) ) return false;
+        break;
+      case 120: case 135: case 131: // Validate the recipient before spending a Cure proc.
+      case 140:
+        if( !m_pTarget || !m_pTarget->isAlive() || player->isHostile( *m_pTarget ) ) return false;
+        break;
+    }
+  }
   if( getId() == 191 && m_pSource->isPlayer() && m_pSource->getAsPlayer()->isInCombat() ) // Stoneskin II
     return false;
-  if( m_pSource->isPlayer() && ( m_pSource->hasStatusEffectByFlag( StatusEffectFlag::LockActions ) ||
-                                ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
-                                ( isWeaponskill() && m_pSource->hasStatusEffect( 6 ) ) ) )
+  if( auto player = m_pSource->getAsPlayer(); player && !Dragoon::canUse( *player, getId() ) )
+    return false;
+  if( !m_castOrigin && ( m_pSource->hasStatusEffectByFlag( StatusEffectFlag::LockActions ) ||
+                         ( isSpell() && m_pSource->hasStatusEffect( 7 ) ) ||
+                         ( isWeaponskill() && m_pSource->hasStatusEffect( 6 ) ) ) )
     return false;
   if( m_canTargetDead && !m_pTarget )
     return false;
@@ -966,6 +1800,8 @@ bool Action::Action::preCheck()
 
 bool Action::Action::playerPreCheck( Entity::Player& player )
 {
+  if( ( Ninja::sign( getId() ) || Ninja::result( getId() ) ) && player.getRecastGroup( Ninja::MudraSlot ) > 0.f )
+    return false;
   return player.isAlive() && checkCast() && hasResources();
 }
 
@@ -997,11 +1833,45 @@ bool Action::Action::isComboAction() const
 
 bool Action::Action::primaryCostCheck( bool subtractCosts )
 {
+  // Resolve these status costs after damage so Tornado Kick still benefits
+  // from the third tier and each ninjutsu uses the validated sequence.
+  if( m_pSource->isPlayer() )
+  {
+    if( Astrologian::card( getId() ) ) return Astrologian::canUse( *m_pSource->getAsPlayer(), getId(), m_pTarget );
+    if( ( getId() == 3628 && m_pSource->hasStatusEffect( DarkKnight::Darkside ) ) ||
+        ( getId() == 3629 && m_pSource->hasStatusEffect( DarkKnight::Grit ) ) ) return true;
+    if( getId() == 3621 && m_pSource->hasStatusEffect( DarkKnight::UnleashReady ) )
+    {
+      if( subtractCosts ) m_pSource->removeSingleStatusEffectById( DarkKnight::UnleashReady );
+      return true;
+    }
+  }
+  if( m_pSource->isPlayer() && ( getId() == 3543 || Ninja::result( getId() ) ) )
+    return Monk::canUse( *m_pSource->getAsPlayer(), getId() ) && Ninja::canUse( *m_pSource->getAsPlayer(), getId() );
+  if( m_category == ActionCategory::LimitBreak )
+    return canLimitBreak() && ( !subtractCosts || ( m_limitTier && endLimitBreak( true ) ) );
   // 3.3 marks Pod Burst and Sand Pillar (959) as type 2 with zero
   // cost. Rejecting that combination cancels the hit after the telegraph.
   if( m_pSource->isBattleNpc() && static_cast< uint8_t >( m_primaryCostType ) == 2 && !m_primaryCost )
     return true;
 
+  if( m_pSource->isPlayer() && getId() == 158 )
+  {
+    const auto cost = std::max( 1u, m_pSource->getMaxHp() / 5 );
+    if( m_pSource->getHp() <= cost ) return false;
+    if( subtractCosts ) m_pSource->setHp( m_pSource->getHp() - cost );
+    return true;
+  }
+  if( m_pSource->isPlayer() && getId() == 162 )
+  {
+    if( m_pSource->getMp() < Math::CalcStats::calculateMpCost( *m_pSource, m_primaryCost ) ) return false;
+    if( subtractCosts ) m_pSource->setMp( 0 );
+    return true;
+  }
+  if( m_pSource->isPlayer() && !hasCastTime() && !m_swiftcast && BlackMagic::freeCast( *m_pSource, getId() ) )
+    return true;
+  if( m_pSource->isPlayer() && getId() == 3581 )
+    return Arcanist::spend( *m_pSource, Arcanist::Trail, subtractCosts );
   switch( m_primaryCostType )
   {
     case Common::ActionPrimaryCostType::TacticsPoints:
@@ -1010,11 +1880,13 @@ bool Action::Action::primaryCostCheck( bool subtractCosts )
     {
       auto curTp = m_pSource->getTp();
 
-      if( curTp < m_primaryCost )
+      const auto tpCost = isWeaponskill() && m_pSource->hasStatusEffect( DarkKnight::Weapon ) ?
+                          m_primaryCost * 80 / 100 : m_primaryCost;
+      if( curTp < tpCost )
         return false;
 
       if( subtractCosts )
-        m_pSource->setTp( curTp - m_primaryCost );
+        m_pSource->setTp( curTp - tpCost );
 
       return true;
     }
@@ -1023,24 +1895,46 @@ bool Action::Action::primaryCostCheck( bool subtractCosts )
     {
       auto curMp = m_pSource->getMp();
       
-      auto cost = Math::CalcStats::calculateMpCost( *m_pSource, m_primaryCost );
+      if( m_pSource->isPlayer() && getId() == 186 && m_pSource->hasStatusEffect( 166 ) )
+      {
+        if( subtractCosts )
+          m_pSource->removeSingleStatusEffectById( 166 );
+        return true;
+      }
+      const auto cheapRuin = getId() == 3579 && m_pSource->isPlayer() && m_pSource->hasStatusEffect( Arcanist::Trance );
+      auto cost = Math::CalcStats::calculateMpCost( *m_pSource, cheapRuin ? 2 : m_primaryCost );
+      if( isSpell() && m_pSource->hasStatusEffect( 841 ) ) cost = cost * 75 / 100;
 
       // Elemental aspect cost modifiers.
       // Modifier order is the same as the action aspect order, so we can just add the action aspect to the enum value of the first modifier to get the correct one.
       auto modifier = static_cast< Common::ParamModifier >( static_cast< uint16_t >( Common::ParamModifier::ElementalNoneMpCostPercent ) + static_cast< uint8_t >( m_aspect ) );
       cost *=  m_pSource->getModifier( modifier );
 
+      const bool freecure = getId() == 135 && m_pSource->hasStatusEffect( 155 ) &&
+                            traitLevel( *m_pSource, ClassJob::Conjurer ) >= 32;
+      const bool overcure = getId() == 131 && m_pSource->hasStatusEffect( 156 ) &&
+                            traitLevel( *m_pSource, ClassJob::Conjurer ) >= 44;
+      if( freecure ) cost = 0;
+      if( overcure ) cost /= 2;
       if( curMp < static_cast< uint32_t >( cost ) )
         return false;
 
       if( subtractCosts )
-        m_pSource->setMp( curMp - static_cast< uint32_t >( cost ) );
+      {
+        // Medica must be affordable at full price. Only a completed cast rolls the discount.
+        if( getId() == 124 && traitLevel( *m_pSource, ClassJob::Conjurer ) >= 16 && Arcanist::roll( 20 ) )
+          cost /= 2;
+        m_pSource->setMp( curMp - cost );
+        if( freecure || overcure ) m_pSource->removeSingleStatusEffectById( freecure ? 155 : 156 );
+      }
 
       return true;
     }
 
     case Common::ActionPrimaryCostType::StatusEffect:
     {
+      if( m_primaryCost == Arcanist::Flow && m_pSource->isPlayer() )
+        return Arcanist::spend( *m_pSource, Arcanist::Flow, subtractCosts );
       if( !m_pSource->hasStatusEffect( m_primaryCost ) )
         return false;
 
@@ -1164,24 +2058,25 @@ namespace
   class MonolithCover final : public World::Util::ActorFilter
   {
     Common::Vector3 m_origin;
+    Monoliths m_rocks;
 
   public:
-    explicit MonolithCover( Common::Vector3 origin ) : m_origin( origin ) {}
+    MonolithCover( Common::Vector3 origin, const Entity::BNpc& source ) :
+      m_origin( origin ), m_rocks( getMonoliths( source ) ) {}
 
     bool conditionApplies( Entity::GameObject& actor ) override { return contains( actor.getPos() ); }
     bool contains( const Common::Vector3& target ) const override
     {
-      static const Common::Vector3 pillars[] = {
-        { -4.87f, -1.84f, 5.02f }, { 7.91f, -1.81f, 6.31f },
-        { -6.37f, -1.83f, -6.36f }, { 5.83f, -1.86f, -5.60f }
-      };
       const auto dx = target.x - m_origin.x;
       const auto dz = target.z - m_origin.z;
       const auto length2 = dx * dx + dz * dz;
       if( length2 < 0.001f )
         return true;
-      for( const auto& pillar : pillars )
+      for( const auto& rock : m_rocks )
       {
+        if( !rock || !rock->isAlive() )
+          continue;
+        const auto& pillar = rock->getPos();
         const auto x = pillar.x - m_origin.x;
         const auto z = pillar.z - m_origin.z;
         const auto t = ( dx * x + dz * z ) / length2;
@@ -1198,7 +2093,7 @@ void Action::Action::addDefaultActorFilters()
   const auto origin = m_castOrigin.value_or( m_pSource->getPos() );
   if( ( getId() == 660 || getId() == 661 ) && m_pSource->isBattleNpc() &&
       m_pSource->getAsBNpc()->getBNpcNameId() == 1644 )
-    addActorFilter( std::make_shared< MonolithCover >( origin ) );
+    addActorFilter( std::make_shared< MonolithCover >( origin, *m_pSource->getAsBNpc() ) );
   if( auto npc = m_pSource->getAsBNpc(); npc && m_castType != CastType::SingleTarget )
   {
     auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
@@ -1216,7 +2111,7 @@ void Action::Action::addDefaultActorFilters()
   }
   auto aim = m_pos;
   const auto distance = std::hypot( aim.x - origin.x, aim.z - origin.z );
-  const auto heading = m_castOrigin ? m_rot : m_pSource->getRot();
+  const auto heading = ( m_castOrigin || getId() == 650 ) ? m_rot : m_pSource->getRot();
   Common::Vector3 direction{ std::sin( heading ), 0.f, std::cos( heading ) };
   if( distance > 0.001f )
   {
@@ -1250,7 +2145,10 @@ void Action::Action::addDefaultActorFilters()
     }
     case Common::CastType::Box:
     {
-      auto filter = std::make_shared< World::Util::ActorFilterBox >( origin, direction, m_effectWidth, m_effectRange + m_pSource->getRadius() );
+      // Cauterize starts at the edge of the arena. Its omen spans exactly
+      // 48 yalms, independent of the dragon's hitbox.
+      const auto length = getId() == 1026 ? m_effectRange : m_effectRange + m_pSource->getRadius();
+      auto filter = std::make_shared< World::Util::ActorFilterBox >( origin, direction, m_effectWidth, length );
       addActorFilter( filter );
       break;
     }
@@ -1301,6 +2199,23 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
 
   auto pChara = actor.getAsChara();
   auto pSrc = m_pSource->getAsChara();
+  // A battle companion shares its owner's engagements. Its cones must
+  // not pull nearby neutral monsters, and Medica only heals the party.
+  if( auto bird = pSrc->getAsBNpc(); bird && bird->getBuddyOwner() )
+  {
+    auto owner = bird->getBuddyOwner();
+    if( !pChara->isAlive() || !pSrc->canResolveAction( *pChara ) )
+      return false;
+    if( m_lutEntry.targetFilter == Common::TargetFilter::Allies )
+      return pChara == pSrc || pChara == owner || ( actor.isPlayer() && owner->getPartyId() &&
+             actor.getAsPlayer()->getPartyId() == owner->getPartyId() );
+    auto enemy = pChara->getAsBNpc();
+    const bool ordered = owner->summon().actorId() == bird->getId() &&
+                         ( pChara->getId() == m_targetId || ( m_targetId == bird->getId() && pChara->getId() == bird->getTargetId() ) ) &&
+                         owner->isHostile( *pChara );
+    if( !enemy || ( !ordered && !owner->hateListHasEntry( *enemy ) ) || enemy->hasFlag( Entity::Invisible | Entity::Untargetable ) )
+      return false;
+  }
   // The gaol absorbs Titan's attacks, including Landslide's knockback.
   if( actor.isPlayer() && pSrc->isBattleNpc() && pSrc->getAsBNpc()->getBNpcNameId() == 1801 &&
       pChara->hasStatusEffect( 292 ) )
@@ -1318,6 +2233,20 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
     return false;
 
   bool actorApplicable = false;
+  if( getId() == 3585 && pSrc->isPlayer() )
+  {
+    auto member = pChara->getAsPlayer();
+    return member && member->isAlive() && member->getPartyId() &&
+           member->getPartyId() == pSrc->getAsPlayer()->getPartyId() && pSrc->canResolveAction( *member );
+  }
+  if( getId() == 3571 && pSrc->isPlayer() )
+  {
+    if( !pChara->isAlive() || !pSrc->canResolveAction( *pChara ) )
+      return false;
+    if( auto member = pChara->getAsPlayer() )
+      return pChara == pSrc || ( member->getPartyId() && member->getPartyId() == pSrc->getAsPlayer()->getPartyId() );
+    return pSrc->isHostile( *pChara );
+  }
   switch( m_lutEntry.targetFilter )
   {
     case Common::TargetFilter::All:

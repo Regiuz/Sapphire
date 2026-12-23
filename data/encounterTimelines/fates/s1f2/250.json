@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "CavingIn",
+  "name": "Caving In",
+  "arena": {"type": "cylinder", "center": [275.101, 70.8169, -201.987], "radius": 50.4092, "height": 20.3177},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 250,
+    "level": 7,
+    "syncLevel": 12,
+    "rangeId": 4126263,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 595,
+    "gil": 14,
+    "seals": 42
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CaveBat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3767694,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 119,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 7,
+      "baseId": 38,
+      "nameId": 364
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Caving In",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CaveBat",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[274.187, 73.499, -235.512], [282.131, 73.969, -250.52]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

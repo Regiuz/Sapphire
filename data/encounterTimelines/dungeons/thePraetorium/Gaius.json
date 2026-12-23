@@ -1,0 +1,31 @@
+{
+  "version": 31,
+  "key": "Gaius",
+  "name": "Gaius van Baelsar",
+  "arena": {"type": "cylinder", "center": [-569.53, -268.0, 220.07], "radius": 28, "height": 20},
+  "completion": {"type": "allRequiredDefeated"},
+  "linkParticipants": true,
+  "useEnemySkills": true,
+  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Npc4305650",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4305650,
+      "hp": 62000,
+      "flags": ["NoRoam"],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "eobjs": [],
+  "actions": [],
+  "selectors": [],
+  "mechanics": {}
+}

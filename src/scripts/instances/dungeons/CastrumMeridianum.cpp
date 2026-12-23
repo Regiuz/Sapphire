@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
 
@@ -155,37 +156,14 @@ public:
 
     pEObj = instance.addEObj( "unknown_15", 2001206, 0, 4333775, 4, { 104.233803f, 66.103699f, 68.343483f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_16", 2001205, 0, 4333776, 4, { 95.566910f, 66.188728f, 101.984398f }, 1.000000f, 0.000000f, 0 ); 
-
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    pEObj = instance.addEObj( "unknown_16", 2001205, 0, 4333776, 4, { 95.566910f, 66.188728f, 101.984398f }, 1.000000f, 0.000000f, 0 );
+    instance.getDungeon().load( "castrumMeridianum" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( CastrumMeridianum );

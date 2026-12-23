@@ -81,9 +81,11 @@ namespace Sapphire::World::Action
     j.at( "rearPotency" ).get_to( action.rearPotency );
     j.at( "curePotency" ).get_to( action.curePotency );
     j.at( "restorePercentage" ).get_to( action.restoreMPPercentage );
+    action.restoreTP = j.value( "restoreTP", 0u );
     action.cleanse = j.value( "cleanse", false );
     action.interruptCast = j.value( "interruptCast", false );
     action.knockback = j.value( "knockback", 0u );
+    action.drawIn = j.value( "drawIn", false );
     j.at( "nextCombo" ).get_to( action.nextCombo );
     j.at( "targetFilter" ).get_to( action.targetFilter );
     j.at( "aggroModifier" ).get_to( action.aggroModifier );

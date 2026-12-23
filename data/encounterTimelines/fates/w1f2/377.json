@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "OrobonPartTwoTheSpawning",
+  "name": "Orobon Part Two: The Spawning",
+  "arena": {"type": "cylinder", "center": [361.934, -19.4379, -105.95], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 377,
+    "level": 14,
+    "syncLevel": 19,
+    "rangeId": 4105925,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1190,
+    "gil": 28,
+    "seals": 84
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Orobon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3749193,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 336,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 14,
+      "baseId": 302,
+      "nameId": 308
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Orobon Part Two: The Spawning",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Orobon",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [353.62, -19.718, -109.616],
+                    [371.776, -19.718, -104.968],
+                    [359.257, -19.718, -116.558],
+                    [346.291, -19.718, -105.268]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

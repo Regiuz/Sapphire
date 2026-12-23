@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TheRoadMoreTraveled320",
+  "name": "The Road More Traveled",
+  "arena": {"type": "cylinder", "center": [507.886, -3.1, 159.379], "radius": 60.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 320,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 4314346,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MamoolJaExecutioner",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126143,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 344,
+      "nameId": 413
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Road More Traveled",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MamoolJaExecutioner",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[539.0, -3.1, 152.828], [545.0, -3.1, 152.828], [536.0, -3.1, 157.828], [536.0, -3.1, 147.828]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

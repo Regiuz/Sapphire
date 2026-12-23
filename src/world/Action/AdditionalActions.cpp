@@ -100,6 +100,9 @@ namespace Sapphire::World::Action::AdditionalActions
       return false;
 
     const auto& action = pAction->data();
+    // The party gauge checks the exact ClassJob row and charged tier at cast start.
+    if( action.Category == static_cast< uint8_t >( Common::ActionCategory::LimitBreak ) )
+      return true;
     if( action.UseClassJob <= 0 )
       return true;
 

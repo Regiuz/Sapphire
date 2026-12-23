@@ -75,7 +75,8 @@ void MoveTerritoryTask::execute()
   const auto destination = pZone->getTerritoryTypeId();
   const auto battle = pCurrent ? pCurrent->getAsQuestBattle() : nullptr;
   auto warpStart = makeWarpStart( pPlayer->getId(), m_warpInfo.m_warpType, destination,
-                                  battle && battle->getState() == Sapphire::Event::Director::DutyFinished );
+                                  battle && tagQuestExit( battle->getQuestBattleId(), destination,
+                                                          battle->getState() == Sapphire::Event::Director::DutyFinished ) );
   server.queueForPlayer( pPlayer->getCharacterId(), warpStart );
   server.queueForPlayers( inRangePlayerIds, makeActorControl( pPlayer->getId(), ActorDespawnEffect, warpStart->data().param1,
                                                              destination, 0, 0, m_warpInfo.m_warpType == WARP_TYPE_TELEPO ? 1 : 0 ) );

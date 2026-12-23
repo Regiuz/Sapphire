@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "PeepingJa",
+  "name": "Peeping Ja",
+  "arena": {"type": "cylinder", "center": [352.239, -3.05277, 75.4743], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4321583},
+  "fate": {
+    "start": "immediate",
+    "id": 331,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4321582,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ScarfaceBugaalJa",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4321583,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 15180,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Peeping Ja",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "ScarfaceBugaalJa"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

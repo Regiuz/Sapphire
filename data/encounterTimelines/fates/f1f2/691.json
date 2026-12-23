@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "AWrenchInTheWorks",
+  "name": "A Wrench in the Works",
+  "arena": {"type": "cylinder", "center": [396.75, -8.0475, -1.32364], "radius": 40.8983, "height": 30.0911},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4507109},
+  "fate": {
+    "start": "immediate",
+    "id": 691,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4507107,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ProtoArmor",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4507109,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 23100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Wrench in the Works",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "ProtoArmor"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

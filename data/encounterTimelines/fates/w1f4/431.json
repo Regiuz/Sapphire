@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "HuntersAndTheHunted431",
+  "name": "Hunters and the Hunted",
+  "arena": {"type": "cylinder", "center": [122.827, 9.21211, 303.571], "radius": 50.9371, "height": 25.9802},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 431,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4322742,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AmaljAaHunter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4140417,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 737,
+      "nameId": 250
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Hunters and the Hunted",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaHunter",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[124.653, 8.458, 313.739], [129.299, 7.76, 330.73]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

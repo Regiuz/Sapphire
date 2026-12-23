@@ -31,6 +31,21 @@ namespace Sapphire::World
     return m_checkpoint;
   }
 
+  std::optional< Common::Vector3 > Dungeon::entranceGoal() const
+  {
+    if( m_steps.empty() )
+      return std::nullopt;
+    // Keep the initial heading stable even after the party clears a step.
+    const auto& first = m_steps.front();
+    if( !first.encounters.empty() )
+      if( auto fight = m_instance.getEncounter( first.encounters.front() ) )
+        return fight->getArenaCenter();
+    if( !first.objects.empty() )
+      if( auto object = m_instance.getEObjByName( first.objects.front() ) )
+        return object->getPos();
+    return std::nullopt;
+  }
+
   void Dungeon::load( const std::string& name )
   {
     const auto path = "dungeons/" + name + "/";
@@ -230,6 +245,13 @@ namespace Sapphire::World
       if( auto pShortcut = m_instance.getEObjByName( "Shortcut" ) )
         pShortcut->setPermissionInvisibility( 0 );
     }
+    // An encounter can end on a different floor from the next fight.
+    // Object destinations remain individual, repeatable interactions.
+    if( step.destination && !step.encounters.empty() )
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+        if( m_instance.isPlayerBound( id ) && player->isAlive() )
+          Common::Service< Manager::WarpMgr >::ref().requestWarp( *player, Common::WARP_TYPE_NORMAL_POS,
+                                                                  *step.destination, player->getRot() );
     ++m_step;
     beginStep();
   }
@@ -241,7 +263,10 @@ namespace Sapphire::World
     if( m_instance.getInstanceContentId() == 8 && m_completed.count( "RunstopGutgate" ) )
       updatePathfinders();
     if( m_instance.getInstanceContentId() == 13 )
+    {
       updateTerminals( tickCount );
+      updateDarkhold( tickCount );
+    }
     for( auto it = m_optional.begin(); it != m_optional.end(); )
     {
       auto fight = m_instance.getEncounter( *it );
@@ -260,6 +285,12 @@ namespace Sapphire::World
         auto pEncounter = m_instance.getEncounter( key );
         updateObjectives( key, tickCount );
         pEncounter->update( tickCount );
+        if( m_instance.getInstanceContentId() == 37 && key == "Tioman" )
+          updateTioman( tickCount );
+        if( m_instance.getInstanceContentId() == 11 && key == "Isgebind" )
+          updateIsgebind( tickCount );
+        if( m_instance.getInstanceContentId() == 12 && key == "GiantTunnelWorm" )
+          updateTunnelWorm( tickCount );
         if( m_instance.getInstanceContentId() == 1 && key == "Graffias" )
           updateGraffias( tickCount );
         if( m_instance.getInstanceContentId() == 6 && key == "Amandine" )
@@ -384,6 +415,16 @@ namespace Sapphire::World
       if( lift.floor && m_step == lift.step )
         finishStep();
     }
+  }
+
+  bool Dungeon::finalEncounterActive() const
+  {
+    if( m_step + 1 != m_steps.size() )
+      return false;
+    for( const auto& key : m_steps[ m_step ].encounters )
+      if( auto fight = m_instance.getEncounter( key ); fight && fight->getStatus() == Encounter::EncounterStatus::ACTIVE )
+        return true;
+    return false;
   }
 
   bool Dungeon::isCurrentObjective( const std::string& name ) const

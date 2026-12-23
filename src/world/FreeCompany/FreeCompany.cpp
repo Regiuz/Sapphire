@@ -1,15 +1,18 @@
 #include "FreeCompany.h"
 
 #include <utility>
+#include <ctime>
 
 using namespace Sapphire;
 
-FreeCompany::FreeCompany( uint64_t id, std::string name, std::string tag, uint64_t masterId, uint64_t chatChannelId ) :
+FreeCompany::FreeCompany( uint64_t id, std::string name, std::string tag, uint64_t masterId, uint64_t chatChannelId,
+                          std::optional< uint64_t > rosterOwnerId ) :
   m_id( id ),
   m_name( std::move( name ) ),
   m_tag( std::move( tag ) ),
   m_chatChannelId( chatChannelId ),
-  m_masterCharacterId( masterId )
+  m_masterCharacterId( masterId ),
+  m_rosterOwnerId( rosterOwnerId.value_or( masterId ) )
 {
 
 }
@@ -205,11 +208,34 @@ std::set< uint64_t >& FreeCompany::getMemberIdList()
   return m_memberIds;
 }
 
+uint8_t FreeCompany::getHierarchyType( uint64_t characterId ) const
+{
+  // master id is always canonical rank 0
+  if( characterId == m_masterCharacterId )
+    return 0;
+
+  const auto it = m_memberDetails.find( characterId );
+  return it != m_memberDetails.end() && it->second.hierarchyId != 0 && m_ranks.exists( it->second.hierarchyId ) ? it->second.hierarchyId : 2;
+}
+
 void FreeCompany::addMember( uint64_t memberId, uint8_t hierarchyId, uint32_t lastLogout )
 {
   FcMember member{ memberId, hierarchyId, lastLogout };
   m_memberDetails[ memberId ] = member;
   m_memberIds.insert( memberId );
+}
+
+uint32_t FreeCompany::getMemberLastLogout( uint64_t characterId ) const
+{
+  const auto it = m_memberDetails.find( characterId );
+  if( it != m_memberDetails.end() && it->second.lastLogout != 0u )
+    return it->second.lastLogout;
+
+  // Older saves with no recorded logout can only date membership back to founding.
+  if( m_createDate != 0u )
+    return m_createDate;
+
+  return static_cast< uint32_t >( std::time( nullptr ) );
 }
 
 void FreeCompany::removeMember( uint64_t memberId )

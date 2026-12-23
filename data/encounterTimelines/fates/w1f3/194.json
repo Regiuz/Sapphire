@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "AttackOnHighbridgeActIii",
+  "name": "Attack on Highbridge: Act III",
+  "arena": {"type": "cylinder", "center": [116.715, -11.8147, 109.005], "radius": 59.6661, "height": 30.0335},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4083528},
+  "fate": {
+    "start": "immediate",
+    "id": 194,
+    "level": 26,
+    "syncLevel": 31,
+    "rangeId": 3997260,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2210,
+    "gil": 52,
+    "seals": 156
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "NayokkRoh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4083528,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 10140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Attack on Highbridge: Act III",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "NayokkRoh"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "DefaceTheFacts344",
+  "name": "Deface the Facts",
+  "arena": {"type": "cylinder", "center": [-94.5155, 52.7887, 262.202], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 344,
+    "level": 8,
+    "syncLevel": 13,
+    "rangeId": 4098196,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 680,
+    "gil": 16,
+    "seals": 48
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4148771,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 1680,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "GoblinMugger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927256,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 144,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 8,
+      "baseId": 769,
+      "nameId": 283
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Deface the Facts",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoblinMugger",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-80.645, 52.402, 258.589], [-89.645, 52.402, 263.589], [-89.645, 52.402, 253.589]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -5,9 +5,9 @@
   "arena": {
     "type": "cylinder",
     "center": [
-      -145,
-      -5,
-      154
+      -144.507095,
+      -4.900004,
+      153.311005
     ],
     "radius": 32,
     "height": 25
@@ -44,6 +44,32 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "SandPillar",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4272319,
+      "hp": 1,
+      "flags": [ "Untargetable", "PassiveObject", "Invincible" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "BottomlessDesert",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4272320,
+      "hp": 1,
+      "flags": [ "Untargetable", "PassiveObject", "Invincible" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
     }
   ],
   "eobjs": [
@@ -62,37 +88,19 @@
     {
       "nameId": 1589,
       "actionId": 1111,
-      "initialDelayMs": 4100,
-      "cooldownMs": 9200,
+      "initialDelayMs": 10000,
+      "cooldownMs": 17000,
       "range": 50,
-      "fallbackPotency": 115,
+      "fallbackPotency": 190,
       "target": "randomPlayer"
     },
     {
       "nameId": 1589,
-      "actionId": 528,
-      "initialDelayMs": 8500,
-      "cooldownMs": 12100,
+      "actionId": 529,
+      "initialDelayMs": 6000,
+      "cooldownMs": 13000,
       "range": 8,
       "fallbackPotency": 145,
-      "targetSelf": true
-    },
-    {
-      "nameId": 1589,
-      "actionId": 1112,
-      "initialDelayMs": 16000,
-      "cooldownMs": 32000,
-      "range": 65,
-      "fallbackPotency": 75,
-      "targetSelf": true
-    },
-    {
-      "nameId": 1589,
-      "actionId": 531,
-      "initialDelayMs": 19000,
-      "cooldownMs": 32000,
-      "range": 11,
-      "fallbackPotency": 220,
       "targetSelf": true
     }
   ],

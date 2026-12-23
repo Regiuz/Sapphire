@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheEnemyOfMyEnemy610",
+  "name": "The Enemy of My Enemy",
+  "arena": {"type": "cylinder", "center": [307.541, -0.863869, -21.844], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 610,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4323043,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SylpheedSigh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1162484,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2184,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 42,
+      "baseId": 763,
+      "nameId": 68
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Enemy of My Enemy",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SylpheedSigh",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [333.638, -4.044, -37.919],
+                    [306.118, -6.239, 11.614],
+                    [344.534, -4.776, -14.875],
+                    [332.661, -4.733, -51.06]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

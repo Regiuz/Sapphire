@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "BrickByBrick666",
+  "name": "Brick by Brick",
+  "arena": {"type": "cylinder", "center": [274.381, 70.9089, -204.029], "radius": 50.0, "height": 22.4374},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 666,
+    "level": 7,
+    "syncLevel": 12,
+    "rangeId": 4509087,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 595,
+    "gil": 14,
+    "seals": 42
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "EarthenBrickman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3767694,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 119,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 7,
+      "baseId": 2310,
+      "nameId": 2220
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Brick by Brick",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "EarthenBrickman",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[274.187, 73.499, -235.512], [282.131, 73.969, -250.52]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

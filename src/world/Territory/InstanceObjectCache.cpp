@@ -242,6 +242,39 @@ Sapphire::InstanceObjectCache::PopRangePtr
   return m_popRangeCache.get( 0, popRangeId );
 }
 
+std::optional< float > Sapphire::InstanceObjectCache::getEntranceDirection( uint16_t zoneId, const Common::Vector3& entrance )
+{
+  auto ranges = m_popRangeCache.getAll( zoneId );
+  if( !ranges )
+    return std::nullopt;
+
+  // The player spawn can sit beside the starting barrier (7.1y at Haukke).
+  // Avoid unrelated shortcut and mechanic destinations on the same map.
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  float nearest = 8.f;
+  std::optional< float > direction;
+  for( const auto& [ id, range ] : *ranges )
+  {
+    const auto& row = range->header;
+    if( row.popType != PopTypePC && row.popType != PopTypeContent )
+      continue;
+    const auto& pos = row.Transformation.Translation;
+    const auto distance = Common::Util::distance( entrance, Common::Vector3{ pos.x, pos.y, pos.z } );
+    if( distance >= nearest )
+      continue;
+    if( row.popType == PopTypePC )
+    {
+      auto level = exd.getRow< Excel::Level >( id );
+      if( !level || level->data().TerritoryType != zoneId || level->data().eAssetType != eAssetType::PopRange )
+        continue;
+    }
+    const auto& rot = row.Transformation.Rotation;
+    direction = Common::Util::eulerToDirection( { rot.x, rot.y, rot.z } );
+    nearest = distance;
+  }
+  return direction;
+}
+
 std::shared_ptr< TreasureEntry >
   Sapphire::InstanceObjectCache::getTreasure( uint16_t zoneId, uint32_t layoutId )
 {

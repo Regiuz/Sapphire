@@ -15,9 +15,17 @@ namespace Sapphire::World::Action
   public:
     explicit ActionResult( Entity::CharaPtr source, Entity::CharaPtr target );
 
-    void damage( uint32_t amount, Common::CalcResultType hitType, uint8_t hitEffect, Common::ActionResultFlag flag = Common::ActionResultFlag::None, float aggroModifier = 1.0f );
-    void heal( uint32_t amount, Common::CalcResultType hitType, uint8_t hitEffect, Common::ActionResultFlag flag = Common::ActionResultFlag::None, float aggroModifier = 1.0f );
+    void damage( uint32_t amount, Common::CalcResultType hitType, uint8_t hitEffect,
+                 Common::ActionResultFlag flag = Common::ActionResultFlag::None, float aggroModifier = 1.0f,
+                 uint8_t element = 0, uint32_t actionId = 0 );
+    void heal( uint32_t amount, Common::CalcResultType hitType, uint8_t hitEffect, Common::ActionResultFlag flag = Common::ActionResultFlag::None,
+               float aggroModifier = 1.0f, uint16_t recoveryBonus = 0 );
     void restoreMP( uint32_t amount, Common::ActionResultFlag flag = Common::ActionResultFlag::None );
+    void setHealingSpell( uint32_t action, bool emergency )
+    {
+      m_healingSpell = action;
+      m_emergencyTactics = emergency;
+    }
     void startCombo( uint16_t actionId );
     void knockback( uint32_t kbExdKey, float offset );
 
@@ -48,6 +56,10 @@ namespace Sapphire::World::Action
 
     Common::CalcResultParam m_result;
     float m_aggroModifier;
+    uint16_t m_recoveryBonus{};
+    uint32_t m_damageAction{};
+    uint32_t m_healingSpell{};
+    bool m_emergencyTactics{};
     float m_knockbackAngle{ 0.f };
     bool m_applyStatusAggro { false };
     bool m_bShouldOverride { false };

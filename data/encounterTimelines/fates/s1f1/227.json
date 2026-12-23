@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "OnTheLamb",
+  "name": "On the Lamb",
+  "arena": {"type": "cylinder", "center": [69.6234, 51.6609, 135.905], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 227,
+    "level": 3,
+    "syncLevel": 8,
+    "rangeId": 4101397,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 255,
+    "gil": 6,
+    "seals": 18
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LostLamb",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929379,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 39,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 3,
+      "baseId": 338,
+      "nameId": 392
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "On the Lamb",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "LostLamb",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[76.585, 46.653, 118.364], [87.449, 46.439, 122.393], [39.963, 44.738, 148.119], [105.394, 46.639, 146.96]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

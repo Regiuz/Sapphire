@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class EscapefromCastrumCentri : public Sapphire::ScriptAPI::QuestBattleScript
+class EscapefromCastrumCentri : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_1_BIGGS = 4278226;
@@ -61,11 +61,12 @@ private:
   static constexpr auto DEF_WEATHER_SUNY = 2;
 
 public:
-  EscapefromCastrumCentri() : Sapphire::ScriptAPI::QuestBattleScript( 65 )
+  EscapefromCastrumCentri() : Sapphire::ScriptAPI::TimelineQuestBattle( 65, "EscapefromCastrumCentri", { -409.604f, -1.419f, -274.943f }, 5, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2001710, 4265606, 4265604, 5, { 562.363892f, -9.311770f, -685.115173f }, 0.991760f, 0.000048f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "unknown_0", 2002013, 0, 4265645, 4, { 558.403503f, -9.602775f, -748.115723f }, 0.991760f, -0.847763f, 0); 
@@ -217,6 +218,16 @@ public:
     instance.addEObj( "unknown_47", 2000608, 3969541, 4324087, 4, { -459.065613f, -3.216822f, -221.368500f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Workshopexit", 2002502, 0, 4321649, 4, { 0.747620f, -156.908997f, 16.294350f }, 0.991760f, 0.000048f, 0); 
 
+  }
+
+  void onDutyComplete( QuestBattle& instance, Entity::Player& player ) override
+  {
+    auto quest = player.getQuest( instance.getQuestId() );
+    if( !quest || quest->getSeq() != 5 )
+      return;
+    // The following scene starts at the Ul'dah airship landing.
+    player.setInstanceReturn( 4103351 );
+    TimelineQuestBattle::onDutyComplete( instance, player );
   }
 
   void onUpdate( QuestBattle& instance, uint64_t tickCount ) override

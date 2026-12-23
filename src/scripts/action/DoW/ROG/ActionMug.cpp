@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -14,7 +15,7 @@ using namespace Sapphire::World::Action;
 class ActionMug : public Sapphire::ScriptAPI::ActionScript
 {
 public:
-  ActionMug() : Sapphire::ScriptAPI::ActionScript( 2256 )
+  ActionMug() : Sapphire::ScriptAPI::ActionScript( 2248 )
   {
   }
 
@@ -26,13 +27,16 @@ public:
     auto pTarget = action.getHitChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    auto dmg = action.calcDamage( Potency );
-    auto absorb = 0.2f * dmg.first;
-
-    if( ( pSource->getClass() == Common::ClassJob::Rogue || pSource->getClass() == Common::ClassJob::Ninja ) && pSource->getLevel() >= 40 && pSource->hasStatusEffect( KissOfTheViperStatus ) )
-      pSource->heal( absorb );
-
-      pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
+    if( !pTarget || !pActionBuilder )
+      return;
+    const auto dmg = action.calcDamage( Potency );
+    pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
+    if( !dmg.first || pTarget->getInvincibilityType() == Common::InvincibilityIgnoreDamage ) return;
+    if( traitLevel( *pSource, Common::ClassJob::Rogue ) >= 40 && pSource->hasStatusEffect( KissOfTheViperStatus ) )
+      pActionBuilder->heal( pTarget, pSource, std::min( dmg.first, pTarget->getHp() ) / 2,
+                            Common::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
+    else if( auto enemy = pTarget->getAsBNpc() )
+      enemy->markMugged();
   }
 };
 

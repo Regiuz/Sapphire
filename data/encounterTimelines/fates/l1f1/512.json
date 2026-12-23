@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TollCollector512",
+  "name": "Toll Collector",
+  "arena": {"type": "cylinder", "center": [-141.404, 2.79187, -641.944], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 512,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4308399,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Nix",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4295491,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2475,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 45,
+      "baseId": 27,
+      "nameId": 27
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Toll Collector",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Nix",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-103.714, -0.833, -642.948], [-156.229, -1.918, -604.694], [-172.409, 4.991, -671.229]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

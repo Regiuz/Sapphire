@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "BetweenAurochs310",
+  "name": "Between Aurochs",
+  "arena": {"type": "cylinder", "center": [419.784, -7.42226, 226.076], "radius": 62.2314, "height": 35.5732},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 310,
+    "level": 15,
+    "syncLevel": 20,
+    "rangeId": 4142248,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1275,
+    "gil": 30,
+    "seals": 90
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LargeBuffalo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3970135,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 375,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 15,
+      "baseId": 322,
+      "nameId": 1313
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Between Aurochs",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "LargeBuffalo",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[412.728, -9.469, 205.054], [416.984, -8.647, 202.035]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

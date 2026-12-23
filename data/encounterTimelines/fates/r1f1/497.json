@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "IfThisWallCouldTalk",
+  "name": "If This Wall Could Talk",
+  "arena": {"type": "cylinder", "center": [-449.109, 226.972, -147.046], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 497,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4285259,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IceSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299610,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 132,
+      "nameId": 114
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "If This Wall Could Talk",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IceSprite",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-477.837, 228.009, -122.481], [-483.587, 226.185, -125.49], [-423.545, 240.253, -111.315]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

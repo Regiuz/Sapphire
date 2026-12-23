@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "SweeterThanHoney562",
+  "name": "Sweeter than Honey",
+  "arena": {"type": "cylinder", "center": [-258.003, 34.2158, 300.655], "radius": 50.1005, "height": 25.7974},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001057,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 189, "request": 191, "empty": 190, "extra": 193, "complete": 192},
+    "object": 2001207,
+    "nodes": [
+      {"layoutId": 4322373, "position": [-257.718, 39.7214, 285.298]},
+      {"layoutId": 4322375, "position": [-278.129, 46.9728, 266.881]},
+      {"layoutId": 4322376, "position": [-286.474, 42.5414, 320.363]},
+      {"layoutId": 4322390, "position": [-240.303, 39.151, 331.52]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 562,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4322369,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198,
+    "startLayout": 4322401
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Kedtrap",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967003,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 23,
+      "nameId": 23
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4322401,
+      "hp": 792,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Sweeter than Honey",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Kedtrap",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-235.382, 34.214, 291.121],
+                    [-276.173, 44.724, 328.084],
+                    [-273.564, 43.724, 334.224],
+                    [-250.814, 43.444, 254.456]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

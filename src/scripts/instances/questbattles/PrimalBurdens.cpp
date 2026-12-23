@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class PrimalBurdens : public Sapphire::ScriptAPI::QuestBattleScript
+class PrimalBurdens : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_MITRA_01 = 4302956;
@@ -19,11 +19,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3676;
 
 public:
-  PrimalBurdens() : Sapphire::ScriptAPI::QuestBattleScript( 82 )
+  PrimalBurdens() : Sapphire::ScriptAPI::TimelineQuestBattle( 82, "PrimalBurdens", { 483.036f, -0.850f, -794.068f }, 3, 4 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2001710, 4265606, 4265604, 5, { 562.363892f, -9.311770f, -685.115173f }, 0.991760f, 0.000048f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "unknown_0", 2002013, 0, 4265645, 4, { 558.403503f, -9.602775f, -748.115723f }, 0.991760f, -0.847763f, 0); 

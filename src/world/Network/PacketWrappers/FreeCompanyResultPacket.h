@@ -53,8 +53,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       LandAutoRemove = 0x25,
       HouseBuild = 0x26,
       HouseRemove = 0x27,
-      SetFcMemo = 0x28,
-      HouseLock = 0x29,
+      // 3.3 requests GetFcMemo on 0x29. The former HouseLock mapping was unverified.
+      SetFcMemo = 0x29,
       HouseUnlock = 0x2A,
       AddJoinRequest = 0x2B,
       RemoveJoinRequest = 0x2C,
@@ -93,8 +93,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.Result = result;
       m_data.UpdateStatus = updateStatus;
       m_data.Arg = arg;
-      strcpy( m_data.FreeCompanyName, fcName.c_str() );
-      strcpy( m_data.TargetName, targetName.c_str() );
+      m_data.FreeCompanyName[ fcName.copy( m_data.FreeCompanyName, sizeof( m_data.FreeCompanyName ) - 1 ) ] = '\0';
+      m_data.TargetName[ targetName.copy( m_data.TargetName, sizeof( m_data.TargetName ) - 1 ) ] = '\0';
     };
   };
   template< typename... Args >

@@ -29,6 +29,7 @@ namespace Sapphire::World::Action
                     Common::ActionResultFlag flag = Common::ActionResultFlag::None );
 
     void fixedDamage( Entity::CharaPtr& target, uint32_t amount );
+    void restoreTP( Entity::CharaPtr& effectTarget, uint16_t amount );
 
     void damage( Entity::CharaPtr& effectTarget, Entity::CharaPtr& damagingTarget, uint32_t amount,
                  Common::CalcResultType hitType = Common::CalcResultType::TypeDamageHp,
@@ -55,12 +56,12 @@ namespace Sapphire::World::Action
 
     void sendActionResults( const std::vector< Entity::CharaPtr >& targetList );
 
-  private:
-    void addResultToActor( Entity::CharaPtr& chara, ActionResultPtr result );
-
+    // Consumes one packet's results and schedules their impact tasks.
     Network::Packets::FFXIVPacketBasePtr createActionResultPacket( const std::vector< Entity::CharaPtr >& targetList );
 
   private:
+    void addResultToActor( Entity::CharaPtr& chara, ActionResultPtr result );
+
     uint32_t m_actionId;
     uint32_t m_itemKey{};
     float m_aggroModifier;

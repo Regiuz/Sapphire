@@ -138,6 +138,7 @@
       "actors": [
         3877515
       ],
+      "exposePart": true,
       "spawnAtSource": true
     }
   ],

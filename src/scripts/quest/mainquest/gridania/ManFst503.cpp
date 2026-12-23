@@ -95,7 +95,9 @@ public:
       }
       case Actor5:
       {
-        if( quest.getSeq() == SeqFinish )
+        if( quest.getSeq() == Seq3 )
+          Scene00012( quest, player );
+        else if( quest.getSeq() == SeqFinish )
           Scene00013( quest, player );
         break;
       }
@@ -104,7 +106,6 @@ public:
 
   void onEnterTerritory( World::Quest& quest, Entity::Player& player, uint16_t param1, uint16_t param2 ) override
   {
-    //Probably? onEnterTeritory wasn't firing
     if( quest.getSeq() == Seq3 )
       Scene00012( quest, player );
   }
@@ -151,7 +152,6 @@ private:
   {
     eventMgr().sendEventNotice( player, getId(), 0, 0 );
     quest.setSeq( Seq2 );
-    //TODO: Unlock Ultima Weapon
   }
 
   //////////////////////////////////////////////////////////////////////

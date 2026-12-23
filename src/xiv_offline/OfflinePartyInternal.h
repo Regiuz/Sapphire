@@ -28,6 +28,7 @@ namespace Sapphire::World::OfflinePartyDetail
     CompanionGear gear;
     uint64_t nextAction = 0;
     uint64_t nextSwing = 0;
+    uint64_t knockbackUntil = 0;
     std::weak_ptr< Entity::BNpc > pAttackTarget;
     uint64_t attackAt = 0;
     uint64_t nextAttackCheck = 0;
@@ -54,7 +55,6 @@ namespace Sapphire::World::OfflinePartyDetail
   struct GuestParty {
     OfflineRoster::Lineup members{};
     std::array< uint16_t, OfflineRoster::suggestions.size() > identities{};
-    std::array< std::string, OfflineRoster::suggestions.size() > tags{};
   };
   bool matchGuests( Entity::Player& owner, GuestParty& guests, unsigned tanks, unsigned healers, unsigned damage, unsigned level );
   void rememberGuests( Entity::Player& owner, const GuestParty& guests );

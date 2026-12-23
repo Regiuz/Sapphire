@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "BadHairDay542",
+  "name": "Bad Hair Day",
+  "arena": {"type": "cylinder", "center": [296.592, -17.5268, 130.061], "radius": 45.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 542,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4287420,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Aeetes",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4017981,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 23100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 42,
+      "baseId": 203,
+      "nameId": 1503
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bad Hair Day",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "Aeetes", "count": 1, "maxCount": 1, "positions": [[300.514, -17.991, 137.022]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

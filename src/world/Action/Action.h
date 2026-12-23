@@ -60,6 +60,7 @@ namespace Sapphire::World::Action
     uint32_t getCastTime() const;
     uint32_t getDisplayedCastTime() const;
     void setCastTime( uint32_t castTime );
+    void prepareSpellCast();
 
     uint32_t getAdditionalData() const;
     void setAdditionalData( uint32_t data );
@@ -201,6 +202,11 @@ namespace Sapphire::World::Action
     bool preFilterActor( Entity::GameObject& actor ) const;
 
     bool checkCast() const;
+    bool canLimitBreak() const;
+    bool beginLimitBreak();
+    bool endLimitBreak( bool spend );
+    void buildLimitBreakResults();
+    uint8_t m_limitTier{};
 
     uint32_t m_id{};
     uint8_t m_actionKind{};
@@ -214,6 +220,8 @@ namespace Sapphire::World::Action
     uint64_t m_startTime{};
     uint64_t m_castTimeRestMs{};
     uint32_t m_castTimeMs{};
+    bool m_swiftcast{};
+    bool m_surecast{};
     uint32_t m_recastTimeMs{};
     uint8_t m_cooldownGroup{};
     int8_t m_range{};
@@ -222,7 +230,7 @@ namespace Sapphire::World::Action
     uint8_t m_xAxisModifier{};
     Common::ActionAspect m_aspect;
     Common::CastType m_castType;
-    Common::ActionCategory m_category;
+    Common::ActionCategory m_category{};
 
     uint32_t m_additionalData{};
 

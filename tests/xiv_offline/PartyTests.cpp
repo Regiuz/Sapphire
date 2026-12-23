@@ -62,6 +62,7 @@
 #include "Notifications/PlayerEvents.h"
 #include "Actor/EventObject.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
+#include "Network/PacketWrappers/ActorCastPacket.h"
 #include "Network/PacketWrappers/HateListPacket.h"
 #include "Manager/ChatChannelMgr.h"
 #include "Manager/EventMgr.h"
@@ -77,6 +78,11 @@
 #include "Network/PacketWrappers/ModelEquipPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
 #include "Network/PacketWrappers/PlayerSpawnPacket.h"
+#include "Network/PacketWrappers/InspectPacket.h"
+#include "CompanyChecks.h"
+#include "CompanyRosterTests.h"
+#include "CompanyLifecycleTests.h"
+#include <cstdlib>
 #include "Network/Util/PacketUtil.h"
 #include "Territory/Territory.h"
 #include "WorldServer.h"
@@ -145,7 +151,7 @@ namespace Sapphire::World
   public:
     using OfflineParty::refreshStats;
     static bool testAdventurerGear();
-    static bool testLightParty( uint32_t content, bool testFall = false );
+    static bool testLightParty( uint32_t content, bool testFall = false, bool testBreaks = false );
     static bool testDungeonParty( InstanceContent& area, const Entity::PlayerPtr& owner, const Entity::PlayerPtr& tank,
                              SimulationClock::Scope& clock );
     static bool run( const Common::Vector3& start );
@@ -261,7 +267,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( auto nav = area.getNaviProvider() )
         nav->update( 0.1f );
       for( auto layout : { 3656529, 3862492, 3656506, 3877515, 3632946, 3632947, 3632940, 3632944, 3632945,
-                           4102303, 4107077, 3977798, 4145900, 4249552, 4002746, 70000901, 4312326, 70000902,
+                           4102303, 4107077, 3977798, 4145900, 4249552, 4002746, 70000901, 4312326,
                            4003474, 4003475, 4003480, 4295752, 4323645, 4323648, 4323653, 4323654, 4246290, 4246291 } )
         if( auto add = fight->getBNpc( layout ) )
           adds[ layout ] = add;
@@ -282,6 +288,11 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       dungeon.update( now );
       if( pull.layout == 3992765 )
       {
+        // The entry barrier seals after 15s. Ranged followers need the
+        // inside margin during the countdown, while the exit is walkable.
+        if( !fight->isLocked() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE &&
+            fight->getSafeRadius() != 20.f )
+          return false;
         auto bird = fight->getBNpc( 4102260 );
         whistled |= bird && bird != firstBird;
       }
@@ -323,10 +334,31 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       const bool captive = fight->isCaptive( *owner );
       if( content == 20002 )
       {
+        std::set< Entity::GameObjectPtr > party{ owner };
+        OfflineParty::addActionTargets( *owner, party, false, false );
+        for( const auto& actor : party )
+        {
+          auto player = actor->getAsPlayer();
+          if( !player )
+            continue;
+          const bool trapped = fight->isCaptive( *player );
+          if( trapped != player->hasCondition( Common::PlayerCondition::StatusAffliction20 ) ||
+              trapped != player->hasStatusEffect( 292 ) )
+            return false;
+          if( !trapped )
+            continue;
+          auto gaol = fight->getBNpc( 4249552 );
+          if( !gaol || !player->hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) ||
+              !player->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+              Common::Util::distance( player->getPos(), gaol->getPos() ) > 0.1f )
+            return false;
+        }
         if( auto gaol = fight->getBNpc( 4249552 ); gaol && gaol->isAlive() )
         {
           sepulchre |= gaol->getCurrentAction() && gaol->getCurrentAction()->getId() == 1477;
-          if( fight->isCaptive( *tank ) || !fight->isPriorityTarget( *gaol ) )
+          if( fight->isCaptive( *tank ) || !fight->isPriorityTarget( *gaol ) ||
+              !gaol->hasFlag( Entity::TurningDisabled ) || !gaol->hasFlag( Entity::Immobile ) ||
+              gaol->getAgentId() != -1 )
             return false;
           if( killed.count( 4145900 ) )
             laterGaol = true;
@@ -362,9 +394,15 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       }
       else if( !captive && distance > reach && ( pull.layout != 3977791 || elapsed >= 2000 ) )
         owner->setPos( here + ( target->getPos() - here ) * ( 0.6f / distance ), false );
+      // With the full STR tiers the party can clear before the second gaol.
+      // Hold the leader's attacks on Titan at low HP until the test sees it.
+      const bool waitForGaol = content == 20002 && target == boss && killed.count( 4145900 ) &&
+                               !laterGaol && boss->getHp() * 5 <= boss->getMaxHp();
+      if( content == 20002 && killed.count( 4145900 ) && !captive )
+        owner->setAutoattack( !waitForGaol );
       owner->Chara::update( now );
       players.onUpdate( *owner, now );
-      if( !captive && elapsed % 2500 == 2000 && distance <= reach && boss->isAlive() && owner->isAlive() )
+      if( !waitForGaol && !captive && elapsed % 2500 == 2000 && distance <= reach && boss->isAlive() && owner->isAlive() )
       {
         owner->face( target->getPos() );
         actions.handleTargetedAction( *owner, 75, target->getId(), 0 );
@@ -420,8 +458,15 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     }
     if( content == 20002 )
     {
-      if( !heartGaol || !laterGaol || !sepulchre || !weight || !killed.count( 4249552 ) || owner->hasStatusEffect( 292 ) )
+      if( !heartGaol || !laterGaol || !sepulchre || !weight || !killed.count( 4249552 ) || owner->hasStatusEffect( 292 ) ||
+          owner->hasCondition( Common::PlayerCondition::StatusAffliction20 ) ||
+          area.getDirectorVar( 0 ) != 0x27 || area.getDirectorVar( 1 ) )
+      {
+        Logger::error( "Titan heart gaol={} later gaol={} Sepulchre={} Weight={} gaol killed={} floor={} transition={}",
+                       heartGaol, laterGaol, sepulchre, weight, killed.count( 4249552 ),
+                       area.getDirectorVar( 0 ), area.getDirectorVar( 1 ) );
         return false;
+      }
     }
     else if( content == 20003 )
     {
@@ -431,7 +476,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     else if( content == 9 )
     {
       if( ( pull.layout == 4002742 && ( !doom || owner->hasStatusEffect( 210 ) ) ) ||
-          ( pull.layout == 4002814 && ( !killed.count( 4312326 ) || !killed.count( 70000902 ) ) ) ||
+          ( pull.layout == 4002814 && !killed.count( 4312326 ) ) ||
           ( pull.layout == 4002827 && !use( "TheScalesofJudgment" ) ) )
         return false;
     }
@@ -505,20 +550,52 @@ static bool testLandslide( InstanceContent& area, const Entity::PlayerPtr& owner
   auto& players = Common::Service< Manager::PlayerMgr >::ref();
   auto& actions = Common::Service< Manager::ActionMgr >::ref();
   auto fight = area.getEncounter( "Titan" );
-  auto boss = fight->getBNpc( 4039257 );
+  const bool hard = area.getInstanceContentId() == 20005;
+  auto boss = fight->getBNpc( hard ? 4145873 : 4039257 );
+  area.movePlayerToEntrance( *owner );
+  clock.advance( 200 );
+  players.onUpdate( *owner, Common::Util::getTimeMs() );
+  for( const auto& member : { owner, tank, archer, healer } )
+    if( std::cos( member->getRot() ) > -0.99f )
+    {
+      Logger::error( "Titan entrance facing failed for {} at {}", member->getId(), member->getRot() );
+      return false;
+    }
   owner->setPos( { 5, 0, 0 }, false );
   fight->onEnterRange( owner );
   owner->addInRangeActor( boss );
   boss->addInRangeActor( owner );
+  {
+    using namespace Sapphire::Network::Packets;
+    Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    FFXIVARR_PACKET_RAW packet{};
+    const auto header = sizeof( FFXIVARR_IPC_HEADER );
+    packet.data.resize( header + 40 );
+    packet.data[ 2 ] = 0x78;
+    packet.data[ 3 ] = 0x02;
+    const Common::Vector3 step{ 6, 0, 0 };
+    std::memcpy( packet.data.data() + header + 16, &step, sizeof( step ) );
+    owner->addStatusEffect( StatusEffect::make_StatusEffect( 292, boss, owner, 0, 3000 ) );
+    connection.moveHandler( packet, *owner );
+    if( owner->getPos().x != 5.f )
+      return false;
+    owner->removeSingleStatusEffectById( 292 );
+    connection.moveHandler( packet, *owner );
+    if( owner->getPos().x != step.x )
+      return false;
+    Logger::info( "Titan Fetters blocked instance movement and released the player" );
+  }
   for( int i = 0; i < 20; ++i )
   {
     clock.advance( 100 );
     players.onUpdate( *owner, Common::Util::getTimeMs() );
   }
   boss->aggro( owner );
-  boss->setHp( boss->getMaxHp() * 3 / 4 );
+  boss->setOwner( owner );
+  const auto claim = boss->getFirstAttack();
+  boss->setHp( boss->getMaxHp() * ( hard ? 90 : 80 ) / 100 );
   fight->update( Common::Util::getTimeMs() );
-  if( fight->outsidePlatform( { 0, 0, 26 } ) || fight->getSafeRadius() != 25.f )
+  if( fight->outsidePlatform( { 0, 0, 24 } ) || fight->getSafeRadius() || !boss->hasFlag( Entity::Untargetable ) )
     return false;
   auto advance = [&]( int ticks ) {
     while( ticks-- )
@@ -529,9 +606,43 @@ static bool testLandslide( InstanceContent& area, const Entity::PlayerPtr& owner
       tasks.update( now );
     }
   };
-  advance( 40 );
-  fight->update( Common::Util::getTimeMs() );
-  if( !fight->outsidePlatform( { 0, 0, 26 } ) || fight->outsidePlatform( { 0, 0, 25 } ) )
+  auto fly = [&]( int ticks ) {
+    while( ticks-- )
+    {
+      advance( 1 );
+      fight->update( Common::Util::getTimeMs() );
+    }
+  };
+  const auto launch = boss->getPos();
+  const auto spawnId = owner->getSpawnIdForActorId( boss->getId() );
+  auto sameActor = [&] {
+    const auto current = boss->getFirstAttack();
+    return owner->hasSpawnedActor( boss->getId() ) && owner->getSpawnIdForActorId( boss->getId() ) == spawnId &&
+           claim.type && current.type == claim.type && current.id == claim.id && boss->hateListHasActor( owner );
+  };
+  fly( 5 );
+  if( !sameActor() || boss->hasFlag( Entity::Invisible ) || Common::Util::distance( boss->getPos(), launch ) > 0.1f )
+    return false;
+  fly( 1 );
+  if( !sameActor() || !boss->hasFlag( Entity::Invisible ) || Common::Util::distance( boss->getPos(), launch ) > 0.1f )
+    return false;
+  fly( 24 );
+  if( !sameActor() || !boss->hasFlag( Entity::Invisible ) || fight->getSafeRadius() != 23.f ||
+      !boss->getCurrentAction() || boss->getCurrentAction()->getId() != 651 )
+    return false;
+  fly( 29 );
+  // No early model at the center, even during the last tick of the cast.
+  if( !sameActor() || !boss->hasFlag( Entity::Invisible ) || !boss->hasFlag( Entity::Untargetable ) ||
+      !boss->getCurrentAction() || Common::Util::distance( boss->getPos(), fight->getPos() ) > 0.1f ||
+      std::abs( boss->getCurrentAction()->getPos().y - fight->getPos().y ) > 0.1f )
+    return false;
+  fly( 3 );
+  if( !sameActor() || boss->hasFlag( Entity::Invisible | Entity::Untargetable ) ||
+      !boss->hasFlag( Entity::Immobile ) || boss->getCurrentAction() )
+    return false;
+  fly( 17 );
+  if( !sameActor() || !fight->outsidePlatform( { 0, 0, 24 } ) ||
+      fight->outsidePlatform( { 0, 0, 23 } ) )
     return false;
 
   boss->setPos( { 0, 0, 0 } );
@@ -539,21 +650,53 @@ static bool testLandslide( InstanceContent& area, const Entity::PlayerPtr& owner
   tank->Chara::setPos( { 0, 0, 3 }, false );
   archer->Chara::setPos( { 0, 0, 5.2f }, false );
   healer->Chara::setPos( { 6, 0, 12 }, false );
-  boss->face( archer->getPos() );
+  boss->setRot( 1.5f ); // Aim from the selected player even when Titan was facing elsewhere.
   const auto hp = owner->getHp();
+  Action::ActionResult stun( tank, boss );
+  stun.applyStatusEffect( 2, 6000, *tank, 0, false, false );
   if( !actions.handleTargetedAction( *boss, 650, archer->getId(), 0 ) )
     return false;
-  advance( 40 );
-  // No encounter AI or navigation tick between impact and this assertion.
+  auto line = boss->getCurrentAction();
+  stun.execute();
+  if( !line || line->isInterrupted() || boss->hasStatusEffect( 2 ) ||
+      CompanionCombat::interruptAction( *tank, *boss, {}, Common::Util::getTimeMs() ) )
+    return false;
+  if( line->getTargetId() != boss->getId() ||
+      Common::Util::distance( line->getPos(), boss->getPos() ) > 0.01f ||
+      !line->coversPosition( { 0, 0, 0.1f } ) || line->coversPosition( { 0, 0, -0.1f } ) ||
+      !line->coversPosition( { 2.99f, 0, 8 } ) || line->coversPosition( { 3.01f, 0, 8 } ) )
+    return false;
+  const auto omen = ActorCastPacket( *line ).data();
+  if( omen.Target != boss->getId() || std::abs( omen.Dir ) > 0.001f ||
+      omen.TargetPos[ 0 ] != Common::Util::floatToUInt16( boss->getPos().x ) ||
+      omen.TargetPos[ 2 ] != Common::Util::floatToUInt16( boss->getPos().z ) )
+    return false;
+  for( int i = 0; i < 40 && owner->getHp() == hp; ++i )
+    advance( 1 );
+  if( healer->getPos().x != 6.f )
+    return false;
+  // Run real party movement during the slide. Navigation must not snap
+  // either actor back onto the old path or drop the archer mid-slide.
+  for( int i = 0; i < 6; ++i )
+  {
+    fly( 1 );
+    OfflineParty::update( *owner, Common::Util::getTimeMs() );
+  }
   Logger::info( "Titan platform Landslide check, tank z={} archer z={} alive={} owner z={} hp={}/{}",
                 tank->getPos().z, archer->getPos().z, archer->isAlive(), owner->getPos().z, owner->getHp(), hp );
   if( !tank->isAlive() || std::abs( tank->getPos().z - 23.f ) > 0.3f ||
-      archer->isAlive() || std::abs( archer->getPos().z - 25.2f ) > 0.1f ||
-      Action::Resurrection::canTarget( *healer, *archer ) || healer->getPos().x != 6.f ||
+      !archer->isAlive() || std::abs( archer->getPos().z - 25.2f ) > 0.1f ||
+      std::abs( archer->getPos().y ) > 0.1f ||
       owner->getHp() >= hp || owner->getPos().z != 4.f )
     return false;
-  // The client reports its own movement. Simulate a step off the edge.
+  // The same horizontal endpoint can mean a collision or a fall. The client
+  // reports height, while the virtual archer needs server-side gravity.
   owner->setPos( { 0, 0, 25.2f }, false );
+  fly( 7 );
+  if( !owner->isAlive() || !tank->isAlive() || archer->isAlive() || !fight->belowPlatform( archer->getPos() ) ||
+      Action::Resurrection::canTarget( *healer, *archer ) )
+    return false;
+  owner->setPos( { 0, -4.f, 25.2f }, false );
   fight->update( Common::Util::getTimeMs() );
   if( owner->isAlive() )
     return false;
@@ -561,7 +704,7 @@ static bool testLandslide( InstanceContent& area, const Entity::PlayerPtr& owner
   return !fight->outsidePlatform( archer->getPos() );
 }
 
-bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall )
+bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall, bool testBreaks )
 {
   SimulationClock::Scope clock( Common::Util::getTimeMs() );
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
@@ -590,7 +733,7 @@ bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall )
   owner->setLookAt( Common::CharaLook::Tribe, 1 );
   owner->setClassJob( Common::ClassJob::Lancer );
   owner->setLevel( content == 1 ? 24 : content == 6 ? 28 : content == 8 ? 32 :
-                   content == 20002 ? 34 : content == 20003 ? 44 : content == 9 ? 35 : 20 );
+                   content == 20002 ? 34 : content == 20003 ? 44 : content == 20005 ? 50 : content == 9 ? 35 : 20 );
   owner->setTp( 1000 );
   owner->setIsLogin( false );
   owner->setConnected( true );
@@ -616,6 +759,86 @@ bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall )
   owner->setPos( boss ? boss->getPos() + Common::Vector3{ -3, 0, 0 } : trial->getEObjByName( "Entrance" )->getPos(), false );
   trial->pushActor( owner );
   trial->setState( InstanceContentState::DutyInProgress );
+  if( testBreaks )
+  {
+    clock.advance( 200 );
+    players.onUpdate( *owner, Common::Util::getTimeMs() );
+    owner->addInRangeActor( boss );
+    boss->addInRangeActor( owner );
+    fight->onEnterRange( owner );
+    trial->onUpdate( Common::Util::getTimeMs() );
+    auto gauge = trial->getLimitBreak( *owner );
+    auto failBreak = []( int line ) {
+      Logger::error( "Party Limit Break failed at line {}", line );
+      return false;
+    };
+    if( !gauge || gauge->members.size() != 4 || trial->getLimitBreak( *archer ) != gauge ||
+        actions.handleTargetedAction( *owner, 200, boss->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    gauge->amount = 10000;
+    if( actions.handleTargetedAction( *owner, 201, boss->getId(), 0 ) ||
+        actions.handleTargetedAction( *owner, 4238, boss->getId(), 0 ) ||
+        !actions.handleTargetedAction( *owner, 200, boss->getId(), 0 ) ||
+        gauge->caster != owner->getId() || actions.handleTargetedAction( *archer, 4238, boss->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    auto cast = owner->getCurrentAction();
+    if( !cast || cast->getId() != 200 )
+      return failBreak( __LINE__ );
+    cast->interrupt();
+    owner->setCurrentAction( nullptr );
+    if( gauge->caster || gauge->amount != 10000 || !actions.handleTargetedAction( *owner, 200, boss->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    cast = owner->getCurrentAction();
+    cast->execute();
+    owner->setCurrentAction( nullptr );
+    if( gauge->caster || gauge->amount || cast->getHitCharas().size() != 1 || cast->getHitCharas().front() != boss )
+      return failBreak( __LINE__ );
+    owner->setClassJob( Common::ClassJob::Thaumaturge );
+    gauge->amount = 10000;
+    if( actions.handleTargetedAction( *owner, 203, boss->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    actions.handlePlacedAction( *owner, 203, boss->getPos(), 0 );
+    cast = owner->getCurrentAction();
+    if( !cast || cast->getId() != 203 )
+      return failBreak( __LINE__ );
+    cast->execute();
+    owner->setCurrentAction( nullptr );
+    if( gauge->amount || cast->getHitCharas().empty() )
+      return failBreak( __LINE__ );
+    owner->setClassJob( Common::ClassJob::Archer );
+    gauge->amount = 10000;
+    if( !actions.handleTargetedAction( *owner, 4238, boss->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    cast = owner->getCurrentAction();
+    cast->execute();
+    owner->setCurrentAction( nullptr );
+    if( gauge->amount || cast->getHitCharas().empty() )
+      return failBreak( __LINE__ );
+    owner->setClassJob( Common::ClassJob::Conjurer );
+    gauge->amount = 10000;
+    if( !actions.handleTargetedAction( *owner, 206, owner->getId(), 0 ) )
+      return failBreak( __LINE__ );
+    cast = owner->getCurrentAction();
+    cast->execute();
+    owner->setCurrentAction( nullptr );
+    if( gauge->amount || cast->getHitCharas().size() != 4 )
+      return failBreak( __LINE__ );
+    owner->setClassJob( Common::ClassJob::Gladiator );
+    gauge->amount = 10000;
+    if( !actions.handleTargetedAction( *owner, 197, owner->getId(), 0 ) || gauge->amount || gauge->caster )
+      return failBreak( __LINE__ );
+    tasks.update( Common::Util::getTimeMs() ); // Move newly queued hits out of the deferred list.
+    clock.advance( 5000 );
+    tasks.update( Common::Util::getTimeMs() );
+    if( !owner->hasStatusEffect( 194 ) || !archer->hasStatusEffect( 194 ) )
+      return failBreak( __LINE__ );
+    logout( *owner );
+    trial->removeActor( owner );
+    players.m_playerMapById.erase( owner->getId() );
+    mgr.removeTerritoryInstance( trial->getGuId() );
+    Logger::info( "Shared Limit Break reservation, interruption and five role actions passed" );
+    return true;
+  }
   if( content != 20001 )
   {
     const bool passed = testFall ? testLandslide( *trial, owner, tank, archer, healer, clock ) :
@@ -1071,37 +1294,62 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   const auto original = partyFolder;
   partyFolder = "../../../build/party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
   fs::create_directories( partyFolder );
-  if( !testLightParty( 20002, true ) )
+  PartyLimitBreak gauge;
+  gauge.members = { 1, 2, 3, 4 };
+  gauge.update( 0, true, false, false );
+  gauge.update( 2999, true, false, false );
+  if( gauge.bars != 1 || gauge.amount || !gauge.update( 3000, true, false, false ) || gauge.amount != 75 )
     return false;
-  // Recheck the gaol releases and healer positioning that previously caused losses.
-  for( const auto seed : { 16956u, 16963u, 17015u } )
+  gauge.update( 6000, false, false, false );
+  gauge.update( 9000, true, true, false );
+  if( gauge.bars != 2 || gauge.amount != 75 || !gauge.update( 12000, true, true, false ) || gauge.amount != 255 )
+    return false;
+  gauge.update( 420000, true, true, false );
+  if( gauge.amount != 20000 || !gauge.update( 420001, false, false, false ) || gauge.amount != 10000 )
+    return false;
+  gauge.members.insert( { 5, 6, 7, 8 } );
+  gauge.update( 420002, true, true, false );
+  if( gauge.bars != 3 || !gauge.reserve( 1, 0 ) || gauge.release( 1, 1, true ) )
+    return false;
+  gauge.update( 420003, false, false, true );
+  if( gauge.amount || gauge.caster )
+    return false;
+  if( !std::getenv( "XIV_FC_TEST_ONLY" ) && !std::getenv( "XIV_ACTION_TEST_ONLY" ) )
   {
-    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testLightParty( 20002 ) )
+    if( !testLightParty( 20002, true ) || !testLightParty( 20005, true ) )
+      return false;
+    // Recheck the gaol releases and healer positioning that previously caused losses.
+    for( const auto seed : { 16956u, 16963u, 17015u } )
     {
-      Logger::error( "Titan party regression failed for seed {}", seed );
+      Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+      if( !testLightParty( 20002 ) )
+      {
+        Logger::error( "Titan party regression failed for seed {}", seed );
+        return false;
+      }
+    }
+    for( unsigned seed = 200010; seed < 200015; ++seed )
+    {
+      Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+      if( !testLightParty( 20001 ) )
+        return false;
+    }
+    for( unsigned seed = 16901; seed <= 16903; ++seed )
+    {
+      Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+      if( !testLightParty( 20002 ) || !testLightParty( 9 ) || !testLightParty( 20003 ) )
+        return false;
+      Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
+      if( !testLightParty( 1 ) || !testLightParty( 6 ) || !testLightParty( 8 ) )
+        return false;
+    }
+    if( !testLightParty( 20001, false, true ) )
+      return false;
+    if( !testAdventurerGear() )
+    {
+      Logger::error( "Visitor gear validation failed" );
       return false;
     }
-  }
-  for( unsigned seed = 200010; seed < 200015; ++seed )
-  {
-    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testLightParty( 20001 ) )
-      return false;
-  }
-  for( unsigned seed = 16901; seed <= 16903; ++seed )
-  {
-    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testLightParty( 20002 ) || !testLightParty( 9 ) || !testLightParty( 20003 ) )
-      return false;
-    Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
-    if( !testLightParty( 1 ) || !testLightParty( 6 ) || !testLightParty( 8 ) )
-      return false;
-  }
-  if( !testAdventurerGear() )
-  {
-    Logger::error( "Visitor gear validation failed" );
-    return false;
   }
 
   auto pOwner = Entity::make_Player();
@@ -1137,6 +1385,471 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( InitZonePacket( *pOwner, *pCity ).data().Flag || InitZonePacket( *pOwner, *pZone ).data().Flag )
     return false;
   Logger::info( "Play Guide login and subsequent area-change flags passed" );
+
+  {
+    TestEnemy enemy;
+    const auto& letters = pOwner->getActorIdToHateSlotMap();
+    for( uint32_t i = 0; i < 27; ++i )
+    {
+      enemy.setId( 0x4fffff00 + i );
+      pOwner->hateListAdd( enemy );
+      pOwner->hateListAdd( enemy );
+      if( letters.at( enemy.getId() ) != i )
+        return false;
+    }
+    enemy.setId( 0x4fffff01 );
+    pOwner->hateListRemove( enemy );
+    enemy.setId( 0x4fffff1a );
+    pOwner->hateListLetterUpdate( enemy );
+    if( letters.at( enemy.getId() ) != 1 )
+      return false;
+    pOwner->resetEnemyLetters();
+    for( uint32_t i = 0; i < 55; ++i )
+    {
+      enemy.setId( 0x4fffff00 + i );
+      pOwner->hateListAdd( enemy );
+      if( letters.at( enemy.getId() ) != i % 26 )
+        return false;
+      pOwner->hateListRemove( enemy );
+    }
+    pOwner->resetEnemyLetters();
+    if( !letters.empty() )
+      return false;
+    Logger::info( "Enemy letters across pulls, overflow, reuse and transfer reset passed" );
+  }
+  {
+    using Buddy = Entity::BattleBuddy;
+    Buddy::Progress training;
+    if( training.train( 0 ) || training.feed( 8166 ) || training.feed( 7799 ) ||
+        !training.gain( 99 ) || training.rank || training.points() || !training.gain( 1 ) ||
+        training.rank != 1 || training.exp || training.points() != 1 || !training.train( Buddy::Attack ) ||
+        training.train( Buddy::Attack ) || training.train( 3 ) || training.train( UINT32_MAX ) )
+      return false;
+    if( !training.gain( 4000 + 38000 + 7 ) || training.rank != 3 || training.exp != 7 ||
+        training.points() != 5 || !training.train( Buddy::Attack ) || !training.train( Buddy::Attack ) ||
+        training.points() || training.train( Buddy::Healing ) )
+      return false;
+    if( !training.gain( UINT32_MAX ) || training.rank != 10 || training.exp || training.gain( 1 ) ||
+        !training.feed( 7799 ) || training.points() != 55 || training.feed( 7799 ) )
+      return false;
+    for( unsigned i = 11; i <= 20; ++i )
+    {
+      const auto available = training.points();
+      if( !training.feed( 8166 ) || training.feed( 8166 ) || training.cap != i ||
+          !training.gain( UINT32_MAX ) || training.rank != i || training.exp ||
+          training.points() != available + ( i <= 16 ? 10 : i - 6 ) )
+        return false;
+    }
+    if( training.points() != 165 || training.feed( 8166 ) || training.gain( 1 ) )
+      return false;
+    for( unsigned line = 0; line < 3; ++line )
+    {
+      for( unsigned level = 1; level <= 10; ++level )
+        if( !training.train( line ) || training.skills[ line ] != level )
+          return false;
+      if( training.train( line ) )
+        return false;
+    }
+    if( training.points() )
+      return false;
+    Buddy loaded;
+    loaded.restore( training );
+    if( loaded.progress().rank != 20 || loaded.progress().skills != training.skills || loaded.progress().points() )
+      return false;
+    loaded.restore( { UINT32_MAX, 1, 0, { 255, 0, 0 } } );
+    if( loaded.progress().cap != 10 || loaded.progress().points() != 1 || loaded.progress().exp != 3999 )
+      return false;
+    Logger::info( "Chocobo rank thresholds, skill points, training, reset and onion gates passed" );
+    auto& buddy = pOwner->battleBuddy();
+    if( buddy.summon( *pOwner ) )
+      return false;
+    pOwner->setRewardFlag( static_cast< Common::UnlockEntry >( 18 ) );
+    pOwner->setTerritoryId( pCity->getGuId() );
+    if( buddy.summon( *pOwner ) )
+      return false;
+    pOwner->setTerritoryId( pZone->getGuId() );
+    if( !buddy.summon( *pOwner ) || buddy.summon( *pOwner ) || buddy.stance() != Entity::BattleBuddy::Free )
+      return false;
+    auto bird = pZone->getActiveBNpcByEntityId( buddy.actorId() );
+    if( !bird || bird->getBuddyOwner() != pOwner || bird->getBNpcBaseId() != 952 || bird->getBNpcNameId() != 780 ||
+        bird->getLevel() != pOwner->getEffectiveLevel() || pOwner->getPartyId() )
+      return false;
+    for( uint32_t command : { 3u, 5u, 6u, 7u, 4u } )
+    {
+      buddy.handleCommand( *pOwner, command );
+      buddy.update( *pOwner, Common::Util::getTimeMs() );
+      if( buddy.stance() != command || buddy.actorId() != bird->getId() )
+        return false;
+    }
+    buddy.handleCommand( *pOwner, 258 );
+    if( !buddy.active() )
+      return false;
+    auto preyInfo = std::make_shared< Common::BNpcCacheEntry >();
+    preyInfo->BaseId = 32;
+    preyInfo->NameId = 32;
+    preyInfo->Level = pOwner->getLevel();
+    preyInfo->x = bird->getPos().x + 1.f;
+    preyInfo->y = bird->getPos().y;
+    preyInfo->z = bird->getPos().z;
+    auto prey = std::make_shared< Entity::BNpc >( 0x4ffffff8, preyInfo, *pZone, 10000, Common::Enemy );
+    pZone->pushActor( prey );
+    const auto tick = Common::Util::getTimeMs() + 1500;
+    pOwner->setTargetId( prey->getId() );
+    buddy.update( *pOwner, tick );
+    if( bird->getTargetId() == prey->getId() )
+      return false;
+    prey->hateListAdd( pOwner, 1 );
+    buddy.handleCommand( *pOwner, Entity::BattleBuddy::Follow );
+    buddy.update( *pOwner, tick + 300 );
+    if( bird->getTargetId() == prey->getId() )
+      return false;
+    buddy.handleCommand( *pOwner, Entity::BattleBuddy::Attacker );
+    buddy.update( *pOwner, tick + 600 );
+    resolveHits();
+    Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+    if( bird->getTargetId() != prey->getId() || prey->getHp() >= 10000 )
+    {
+      Logger::error( "Buddy assist failed, target {}, enemy HP {}", bird->getTargetId(), prey->getHp() );
+      return false;
+    }
+    const auto initialExp = pOwner->getCurrentExp();
+    playerMgr.onMonsterKill( *pOwner, *prey, 0 );
+    playerMgr.onMonsterKill( *pOwner, *prey, 292 );
+    playerMgr.onMonsterKill( *pOwner, *prey, 292 );
+    playerMgr.onMonsterKill( *pOwner, *prey, 292 );
+    // The smoke fixture scales each kill to 250% before applying its chain bonus.
+    constexpr uint32_t chainAward = 730 + 876 + 912;
+    if( buddy.progress().rank != 1 || buddy.progress().exp != chainAward - 100 ||
+        pOwner->getCurrentExp() != initialExp + chainAward )
+    {
+      Logger::error( "Shared EXP chain failed, player {}, buddy {}", pOwner->getCurrentExp(), buddy.progress().exp );
+      return false;
+    }
+    pOwner->setCurrentExp( initialExp );
+    pOwner->expChain() = {};
+    const auto savedProgress = buddy.progress();
+    pOwner->setLevel( 60 );
+    pOwner->setLevelSync( 20 );
+    playerMgr.onMonsterKill( *pOwner, *prey, 100 );
+    playerMgr.onMonsterKill( *pOwner, *prey, 100 );
+    if( pOwner->getCurrentExp() || buddy.progress().exp != savedProgress.exp + 250 + 300 )
+    {
+      Logger::error( "Synced capped owner failed to share chain with companion" );
+      return false;
+    }
+    buddy.restore( savedProgress );
+    pOwner->setLevelSync( 0 );
+    pOwner->setLevel( 20 );
+    pOwner->setCurrentExp( initialExp );
+    pOwner->expChain() = {};
+    Logger::info( "Shared player and chocobo EXP chain awards passed" );
+    buddy.onKill( *pOwner, *prey, 4100 - chainAward );
+    if( buddy.progress().rank != 2 || buddy.progress().exp || !buddy.train( *pOwner, Buddy::Attack ) ||
+        !buddy.train( *pOwner, Buddy::Attack ) || buddy.train( *pOwner, Buddy::Defense ) )
+      return false;
+    buddy.onKill( *pOwner, *prey, UINT32_MAX );
+    for( auto line : { Buddy::Attack, Buddy::Defense, Buddy::Healing } )
+      while( buddy.progress().skills[ line ] < 4 )
+        if( !buddy.train( *pOwner, line ) )
+          return false;
+    if( bird->getMaxHp() != pOwner->getMaxHp() * 120 / 100 )
+      return false;
+    auto useSkill = [&]( Buddy::Command command, uint64_t delay ) {
+      buddy.handleCommand( *pOwner, command );
+      buddy.update( *pOwner, tick + delay );
+      auto action = bird->getCurrentAction();
+      if( action )
+      {
+        action->execute();
+        bird->setCurrentAction( nullptr );
+      }
+      resolveHits();
+      Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+    };
+    useSkill( Buddy::Attacker, 4000 );
+    if( !prey->hasStatusEffect( 236 ) || prey->hasStatusEffect( 9 ) )
+    {
+      Logger::error( "Attacker stance failed to isolate Choco Beak" );
+      return false;
+    }
+    useSkill( Buddy::Defender, 8000 );
+    if( !prey->hasStatusEffect( 9 ) )
+    {
+      Logger::error( "Defender stance failed to apply Choco Kick" );
+      return false;
+    }
+    bird->setHp( 20 );
+    useSkill( Buddy::Follow, 12000 );
+    if( bird->getHp() != 20 )
+      return false;
+    useSkill( Buddy::Healer, 16000 );
+    if( bird->getHp() <= 20 || bird->getTargetId() == prey->getId() )
+    {
+      Logger::error( "Healer stance failed to use Choco Cure" );
+      return false;
+    }
+    bird->setHp( bird->getMaxHp() * 8 / 10 );
+    useSkill( Buddy::Free, 20000 );
+    if( !bird->hasStatusEffect( 237 ) )
+    {
+      Logger::error( "Free stance failed to use Choco Regen" );
+      return false;
+    }
+    buddy.restore( { 0, 20, 20, { 10, 10, 10 } } );
+    prey->setTargetId( bird->getId() );
+    useSkill( Buddy::Defender, 24000 );
+    if( !bird->hasStatusEffect( 195 ) )
+    {
+      Logger::error( "Defender stance failed to use Choco Guard" );
+      return false;
+    }
+    bird->setHp( bird->getMaxHp() * 8 / 10 );
+    useSkill( Buddy::Healer, 28000 );
+    if( !bird->hasStatusEffect( 238 ) )
+    {
+      Logger::error( "Healer stance failed to use Choco Surge" );
+      return false;
+    }
+    pOwner->addInRangeActor( bird );
+    bird->addInRangeActor( pOwner );
+    pOwner->setHp( 60 );
+    bird->setHp( 72 );
+    useSkill( Buddy::Healer, 32000 );
+    if( pOwner->getHp() <= 60 || bird->getHp() <= 72 )
+    {
+      Logger::error( "Choco Medica failed, owner HP {}, bird HP {}", pOwner->getHp(), bird->getHp() );
+      return false;
+    }
+    pOwner->setHp( 100 );
+    bird->removeInRangeActor( *pOwner );
+    pOwner->removeInRangeActor( *bird );
+    Logger::info( "Chocobo training, traits and stance abilities passed" );
+    buddy.handleCommand( *pOwner, 2 );
+    buddy.restore( {} );
+    if( prey->hateListHasActor( bird ) )
+      return false;
+    prey->hateListClear();
+    pZone->removeActor( prey );
+    pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
+    pOwner->resetEnemyLetters();
+    buddy.handleCommand( *pOwner, 2 );
+    buddy.handleCommand( *pOwner, 4 );
+    if( buddy.active() || pZone->getActiveBNpcByEntityId( bird->getId() ) || !buddy.summon( *pOwner ) )
+      return false;
+    const auto second = buddy.actorId();
+    buddy.leave( *pOwner, *pZone );
+    if( buddy.active() || pZone->getActiveBNpcByEntityId( second ) )
+      return false;
+    const auto now = Common::Util::getTimeMs();
+    buddy.update( *pOwner, now + 500 );
+    if( !buddy.active() )
+      return false;
+    buddy.update( *pOwner, now + 1800001 );
+    if( buddy.active() || buddy.stance() != Entity::BattleBuddy::Withdraw )
+      return false;
+    Logger::info( "Chocobo unlock, field summon, commands, withdrawal, transfer and expiry passed" );
+  }
+
+  {
+    using Pet = Entity::SummonedPet;
+    auto summoner = Entity::make_Player();
+    summoner->setId( FIRST_COMPANION_ID - 2 );
+    summoner->m_characterId = 127;
+    std::strcpy( summoner->m_name, "Pet Tester" );
+    summoner->initInventory();
+    summoner->setLookAt( Common::CharaLook::Race, 1 );
+    summoner->setLookAt( Common::CharaLook::Tribe, 1 );
+    summoner->setTerritoryId( pZone->getGuId() );
+    summoner->setTerritoryTypeId( pZone->getTerritoryTypeId() );
+    summoner->setPos( start, false );
+    summoner->setIsLogin( false );
+    summoner->setTp( 1000 );
+    summoner->setConnected( true );
+    summoner->setLoadingComplete( true );
+    auto& pets = summoner->summon();
+    summoner->setClassJob( Common::ClassJob::Arcanist );
+    summoner->setLevel( 60 );
+    Tests::equipAdventurer( *summoner, { 2143 } ); // Leather Grimoire
+    const auto fail = []( int line ) {
+      Logger::error( "Summoned pet regression at line {}", line );
+      return false;
+    };
+    const auto cast = [&]( uint16_t spell, uint64_t target = 0 ) {
+      summoner->resetMp();
+      Action::Action skill( summoner->getAsChara(), spell, 0 );
+      skill.setTargetId( target ? target : summoner->getId() );
+      const auto initialized = skill.init();
+      if( !initialized || !skill.preCheck() || !skill.consumeResources() )
+      {
+        Logger::error( "Pet spell {} failed, init={}, HP={}, MP={}, level={}, target={}, pet check={}, self visible={}",
+                       spell, initialized, summoner->getHp(), summoner->getMp(), summoner->getEffectiveLevel(),
+                       !!skill.getTargetChara(), pets.canCast( *summoner, spell, skill.getTargetChara() ),
+                       summoner->canResolveAction( *summoner ) );
+        return false;
+      }
+      skill.buildActionResults();
+      resolveHits();
+      Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+      return true;
+    };
+    // At level 60 the NPC threat value is 215. Check the owner's 30% tier
+    // on both damage and healing before any Rouse or Spur effects.
+    const auto checkPetTraits = [&]( const Entity::BNpcPtr& actor ) {
+      if( !actor || actor->getLevel() != 60 ) return false;
+      const auto hit = Math::CalcStats::calcActionDamage( *actor, 1100, Common::BaseParam::Intelligence, 1.f, 0, false, false );
+      const auto cure = Math::CalcStats::calcActionHealing( *actor, 1100, 1.f );
+      const auto heal = cure.second == Common::TypeCriticalRecoverHp ?
+                        cure.first / Math::CalcStats::criticalHitBonus( *actor ) : cure.first;
+      constexpr float expected = 215.f * 2.25f * 10.f * 1.30f;
+      return std::abs( hit.first - expected ) <= expected * 0.05f + 1.f &&
+             std::abs( heal - expected ) <= expected * 0.05f + 1.f;
+    };
+    if( pets.canCast( *summoner, 171, summoner ) || !cast( 165 ) || pets.kind() != Pet::Emerald )
+      return fail( __LINE__ );
+    auto first = pets.actor( *summoner );
+    if( !checkPetTraits( first ) ) return fail( __LINE__ );
+    if( !first || Pet::identify( *first ) != Pet::Emerald || !pets.command( *summoner, Pet::Stay, 0 ) ||
+        !pets.command( *summoner, Pet::Steady, 0 ) || pets.command( *summoner, Pet::Place, 0 ) ||
+        pets.command( *summoner, 32, summoner->getId() ) || pets.command( *summoner, 637, summoner->getId() ) ||
+        !cast( 170 ) || pets.kind() != Pet::Topaz || pZone->getActiveBNpcByEntityId( first->getId() ) )
+      return fail( __LINE__ );
+    auto pet = pets.actor( *summoner );
+    summoner->addInRangeActor( pet );
+    pet->addInRangeActor( summoner );
+    if( !cast( 171 ) || !pet->hasStatusEffect( 184 ) || !cast( 176 ) || !pet->hasStatusEffect( 187 ) ||
+        summoner->hasStatusEffect( 184 ) || summoner->hasStatusEffect( 187 ) )
+      return fail( __LINE__ );
+    pet->setHp( pet->getMaxHp() / 2 );
+    const auto injured = pet->getHp();
+    pet->getStatusEffectById( 184 )->onTick();
+    if( pet->getHp() != injured + pet->getMaxHp() * 8 / 100 || pet->getHp() == injured )
+      return fail( __LINE__ );
+    pets.leave( *summoner, *pZone );
+    pets.update( *summoner, Common::Util::getTimeMs() + 1000 );
+    if( !pets.actor( *summoner ) || pet == pets.actor( *summoner ) || pets.kind() != Pet::Topaz )
+      return fail( __LINE__ );
+    summoner->setClassJob( Common::ClassJob::Summoner );
+    if( pets.kind() || !cast( 180 ) || pets.kind() != Pet::Ifrit || pets.command( *summoner, 31, 0 ) )
+      return fail( __LINE__ );
+    summoner->updateQuestsCompleted( 1092 );
+    summoner->updateQuestsCompleted( 1095 );
+    if( !cast( 170 ) || pets.kind() != Pet::Titan || !cast( 165 ) || pets.kind() != Pet::Garuda )
+      return fail( __LINE__ );
+    pet = pets.actor( *summoner );
+    if( !checkPetTraits( pet ) ) return fail( __LINE__ );
+    summoner->addInRangeActor( pet );
+    pet->addInRangeActor( summoner );
+    auto info = std::make_shared< Common::BNpcCacheEntry >();
+    info->BaseId = info->NameId = 32;
+    info->Level = 60;
+    info->x = pet->getPos().x + 1.f;
+    info->y = pet->getPos().y;
+    info->z = pet->getPos().z;
+    auto dummy = std::make_shared< Entity::BNpc >( pZone->getNextActorId(), info, *pZone, 10000, Common::Enemy );
+    pZone->pushActor( dummy );
+    summoner->addInRangeActor( dummy );
+    dummy->addInRangeActor( summoner );
+    pet->addInRangeActor( dummy );
+    dummy->addInRangeActor( pet );
+    if( !cast( 183 ) || !pet->hasStatusEffect( 192 ) || !pets.command( *summoner, Pet::Obey, dummy->getId() ) ||
+        !cast( 184, dummy->getId() ) || pets.canCast( *summoner, 184, dummy ) )
+      return fail( __LINE__ );
+    pets.update( *summoner, Common::Util::getTimeMs() + 1000 );
+    resolveHits();
+    Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+    if( dummy->getHp() >= 10000 || !dummy->hateListHasActor( pet ) || !dummy->hateListHasActor( summoner ) )
+      return fail( __LINE__ );
+    if( !pets.command( *summoner, Pet::Away, 0 ) || pets.actor( *summoner ) || dummy->hateListHasActor( pet ) )
+      return fail( __LINE__ );
+    for( const auto spell : { 170, 180 } )
+    {
+      if( !cast( spell ) ) return fail( __LINE__ );
+      pet = pets.actor( *summoner );
+      pet->addInRangeActor( dummy );
+      dummy->addInRangeActor( pet );
+      const auto hp = dummy->getHp();
+      if( !cast( 184, dummy->getId() ) ) return fail( __LINE__ );
+      pets.update( *summoner, Common::Util::getTimeMs() + 1000 );
+      resolveHits();
+      Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+      if( dummy->getHp() >= hp ) return fail( __LINE__ );
+      if( spell == 170 && ( !pet->getAreaObject() || !pet->hasStatusEffect( 312 ) || dummy->hasStatusEffect( 312 ) ) )
+        return fail( __LINE__ );
+      if( spell == 180 && !dummy->hasStatusEffect( 314 ) ) return fail( __LINE__ );
+      pets.dismiss( *summoner );
+      if( pet->getAreaObject() ) return fail( __LINE__ );
+    }
+    dummy->hateListClear();
+    pZone->removeActor( dummy );
+    summoner->resetEnemyLetters();
+    summoner->removeQuestsCompleted( 1092 );
+    summoner->removeQuestsCompleted( 1095 );
+    summoner->setClassJob( Common::ClassJob::Scholar );
+    if( !cast( 165 ) || pets.kind() != Pet::Eos || !pets.command( *summoner, Pet::Obey, 0 ) ||
+        !pets.command( *summoner, 802, summoner->getId() ) )
+      return fail( __LINE__ );
+    pet = pets.actor( *summoner );
+    if( !checkPetTraits( pet ) ) return fail( __LINE__ );
+    Logger::info( "Maim and Mend on Carbuncle, Garuda and Eos passed" );
+    summoner->addInRangeActor( pet );
+    pet->addInRangeActor( summoner );
+    summoner->setHp( 20 );
+    pets.update( *summoner, Common::Util::getTimeMs() + 1000 );
+    if( auto action = pet->getCurrentAction() )
+    {
+      action->execute();
+      pet->setCurrentAction( nullptr );
+    }
+    resolveHits();
+    Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+    if( summoner->getHp() <= 20 || !cast( 170 ) || pets.kind() != Pet::Selene )
+      return fail( __LINE__ );
+    if( !cast( 3587 ) || pets.kind() || !summoner->hasStatusEffect( 791 ) || !summoner->hasStatusEffect( 304 ) ||
+        pets.canCast( *summoner, 165, summoner ) )
+      return fail( __LINE__ );
+    summoner->removeSingleStatusEffectById( 791 );
+    Logger::info( "Summoned pet lifecycle, orders, support skills, fairy healing and Dissipation passed" );
+    summoner->setClassJob( Common::ClassJob::Machinist );
+    summoner->setLevel( 60 );
+    summoner->calculateStats();
+    summoner->resetMp();
+    auto turretDummy = std::make_shared< Entity::BNpc >( pZone->getNextActorId(), info, *pZone, 10000, Common::Enemy );
+    pZone->pushActor( turretDummy );
+    summoner->addInRangeActor( turretDummy );
+    turretDummy->addInRangeActor( summoner );
+    for( auto id : { 2864, 2865 } )
+    {
+      Action::Action place( summoner->getAsChara(), id, 0 );
+      place.setPos( start );
+      if( !place.init() || !place.preCheck() ) return fail( __LINE__ );
+      place.buildActionResults();
+      pet = pets.actor( *summoner );
+      if( !pet || Pet::identify( *pet ) != ( id == 2864 ? Pet::Rook : Pet::Bishop ) ||
+          !pet->hasFlag( Entity::Immobile ) || pets.command( *summoner, Pet::Heel, 0 ) ) return fail( __LINE__ );
+      summoner->addInRangeActor( pet );
+      pet->addInRangeActor( summoner );
+      if( !cast( 2885 ) || !pet->hasStatusEffect( 688 ) || !cast( 2889 ) || !pet->hasStatusEffect( 852 ) )
+        return fail( __LINE__ );
+      summoner->setTp( 500 );
+      const auto before = summoner->getMp();
+      pets.update( *summoner, Common::Util::getTimeMs() + 3100 );
+      if( ( id == 2864 && ( summoner->getTp() != 560 || summoner->getMp() >= before ) ) ||
+          !cast( 2889 ) || pet->hasStatusEffect( 852 ) ) return fail( __LINE__ );
+      pet->addInRangeActor( turretDummy );
+      turretDummy->addInRangeActor( pet );
+      pets.aim( turretDummy->getId() );
+      const auto hpBefore = turretDummy->getHp();
+      pets.update( *summoner, Common::Util::getTimeMs() + 6300 );
+      resolveHits();
+      Common::Service< Manager::TaskMgr >::ref().update( Common::Util::getTimeMs() + 2000 );
+      if( turretDummy->getHp() >= hpBefore || !turretDummy->hasStatusEffect( id == 2864 ? 493 : 494 ) )
+        return fail( __LINE__ );
+    }
+    if( !cast( 3487 ) || pets.kind() || pets.actor( *summoner ) ) return fail( __LINE__ );
+    turretDummy->hateListClear();
+    pZone->removeActor( turretDummy );
+    Logger::info( "Rook and Bishop deployment, Promotion, Hypercharge and retrieval passed" );
+  }
 
   {
     using namespace Sapphire::Network::Packets;
@@ -1321,6 +2034,43 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     Logger::error( "Visitor population failed at {}, {}, {}", start.x, start.y, start.z );
     return false;
   }
+  auto inspected = LivingWorld::inspect( *pOwner, pScout->getId() );
+  if( LivingWorld::findByCharacterId( *pOwner, pScout->getCharacterId() ) != pScout ||
+      LivingWorld::findByCharacterId( *pOther, pScout->getCharacterId() ) ||
+      LivingWorld::findByCharacterId( *pOwner, pScout->getCharacterId() ^ ( 1ull << 40 ) ) ||
+      LivingWorld::findByCharacterId( *pOwner, 0 ) )
+    return false;
+  if( inspected != pScout || LivingWorld::inspect( *pOther, pScout->getId() ) )
+    return false;
+  if( !AdventurerLife::testCompanySocial() || !testCompanies() )
+    return false;
+  for( size_t i = 0; i < 3; ++i )
+  {
+    auto actor = LivingWorld::visitor( *pOwner, i );
+    if( !actor || !validateCompanyProfile( *pOwner, actor, static_cast< uint16_t >( actor->getId() - 0x1ffe0000u + 1 ) ) ||
+        makeCompanyProfile( *pOther, actor->getId(), 0 )->data().FreeCompanyID )
+      return false;
+  }
+  InspectPacket examination( *pOwner, inspected );
+  const auto& info = examination.data();
+  if( !info.Equipment[ Common::MainHand ].CatalogId || info.Name != pScout->getName() ||
+      info.MainWeaponModelId != pScout->getModelMainWeapon() )
+    return false;
+  for( uint16_t slot = 0; slot <= Common::SoulCrystal; ++slot )
+  {
+    auto item = pScout->getItemAt( Common::GearSet0, slot );
+    const auto& entry = info.Equipment[ slot ];
+    if( entry.CatalogId != ( item ? item->getId() : 0 ) )
+      return false;
+    if( !item )
+      continue;
+    if( entry.Pattern != item->getPattern() || entry.Stain != item->getStain() || entry.HQ != item->isHq() )
+      return false;
+    for( size_t j = 0; j < item->materia.size(); ++j )
+      if( entry.Materia[ j ].Type != item->materia[ j ].type || entry.Materia[ j ].Grade != item->materia[ j ].grade )
+        return false;
+  }
+  Logger::info( "Visitor Examine matched gear, persistent company profiles and personal ranks" );
   // The 3.3 client suppresses Online on nameplates, but displays Offline as an icon.
   static_assert( offsetof( FFXIVIpcPlayerSpawn, OnlineStatus ) == 0x7C );
   const auto online = static_cast< uint8_t >( Common::OnlineStatus::Online );
@@ -1353,7 +2103,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     travelled = std::max( travelled, Common::Util::distance( initial, pScout->getPos() ) );
   }
   LivingWorld::logout( *pOwner );
-  if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) )
+  if( travelled < 3.f || LivingWorld::visitor( *pOwner, 0 ) || LivingWorld::inspect( *pOwner, pScout->getId() ) ||
+      LivingWorld::findByCharacterId( *pOwner, pScout->getCharacterId() ) )
     return false;
   LivingWorld::simulate( *pOwner, 32000, { 0, 1, false } );
   auto pHunter = LivingWorld::visitor( *pOwner, 0 );
@@ -1707,6 +2458,35 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       return false;
     if( cycle == 0 )
     {
+      const auto savedLevel = pOwner->getLevel();
+      const auto savedGc = pOwner->getGc();
+      pOwner->setGrandCompany( 1 );
+      pOwner->setLevel( 25 );
+      auto other = Entity::make_Player();
+      other->m_characterId = 0x7ffb000000000123ULL;
+      other->setId( FIRST_COMPANION_ID - 2 );
+      std::strcpy( other->m_name, "Petition Test" );
+      std::vector< std::string > companionNames;
+      std::vector< uint32_t > companionActorIds;
+      for( size_t i = 0; i < 3; ++i )
+      {
+        const auto& companion = rosters.at( 123 ).companions[ i ];
+        if( !companion.visible || !companion.pActor )
+          return false;
+        companionNames.push_back( companion.pActor->getName() );
+        companionActorIds.push_back( companion.pActor->getId() );
+      }
+      if( !playerMgr.m_playerMapByCharacterId.emplace( pOwner->getCharacterId(), pOwner ).second )
+        return false;
+      const bool fcPassed = testFreeCompany( *pOwner, *other, companionNames, companionActorIds );
+      playerMgr.m_playerMapByCharacterId.erase( pOwner->getCharacterId() );
+      pOwner->setGrandCompany( savedGc );
+      pOwner->setLevel( savedLevel );
+      if( !fcPassed )
+      {
+        Logger::error( "Free Company lifecycle failed" );
+        return false;
+      }
       auto rider = find( FIRST_COMPANION_ID + 6 );
       if( !rider )
         return false;
@@ -1720,6 +2500,14 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
         if( !companion.pActor || companion.pActor->getCurrentMount() ||
             companion.pActor->getStatus() != Common::ActorStatus::Idle )
           return false;
+      if( std::getenv( "XIV_FC_TEST_ONLY" ) )
+      {
+        logout( *pOwner );
+        playerMgr.m_playerMapById.erase( pOwner->getId() );
+        partyFolder = original;
+        Logger::info( "Free Company focused test passed" );
+        return true;
+      }
       Logger::info( "Vparty chocobo summon, cast interruption, regroup, mounted spawn and dismount passed" );
     }
     handleCommand( *pOwner, "!vparty dismiss all" );
@@ -2587,15 +3375,37 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->m_customize[ Common::CharaLook::Race ] = 1;
   pOwner->m_customize[ Common::CharaLook::Gender ] = 0;
   pOwner->m_customize[ Common::CharaLook::Tribe ] = 1;
+  // Earlier damage can leave the leader marked dead even after resetHp().
+  // Start this independent knockout alive so die() performs the full transition.
+  pOwner->setStatus( Common::ActorStatus::Idle );
   refreshStats( *pOwner, ownerGear );
+  // Isolate leader rescue from the earlier area damage and level sync.
+  // The healer prioritizes critically wounded survivors over Raise.
+  pMedic->resetHp();
+  pReplacement->resetHp();
   pOwner->die();
-  if( Action::Resurrection::accept( *pOwner ) )
+  if( pOwner->isAlive() || pOwner->getStatus() != Common::ActorStatus::Dead ||
+      Action::Resurrection::accept( *pOwner ) )
     return false;
+  Logger::info( "Leader rescue eligibility before update: {}, range {}, spell {}, dead {}, pending {}, between areas {}, level {}",
+                Action::Resurrection::canTarget( *pMedic, *pOwner ), Common::Util::distance( pMedic->getPos(), pOwner->getPos() ),
+                Action::Resurrection::getSpell( *pMedic ), pOwner->getStatus() == Common::ActorStatus::Dead,
+                pOwner->hasStatusEffect( Action::Resurrection::PendingRaise ),
+                pOwner->hasCondition( Common::PlayerCondition::BetweenAreas ), pMedic->getEffectiveLevel() );
   update( *pOwner, 26000 );
   auto pRescue = pMedic->getCurrentAction();
   if( !pRescue || pRescue->getId() != Action::Resurrection::Raise || pRescue->getTargetId() != pOwner->getId() )
   {
-    Logger::error( "No raise for KO leader, healer cast {}", pRescue ? pRescue->getId() : 0 );
+    Logger::error( "Leader rescue after update: range {}, spell {}, dead {}, alive {}, pending {}, between areas {}, level {}, same zone {}, same encounter {}",
+                   Common::Util::distance( pMedic->getPos(), pOwner->getPos() ), Action::Resurrection::getSpell( *pMedic ),
+                   pOwner->getStatus() == Common::ActorStatus::Dead, pOwner->isAlive(),
+                   pOwner->hasStatusEffect( Action::Resurrection::PendingRaise ),
+                   pOwner->hasCondition( Common::PlayerCondition::BetweenAreas ), pMedic->getEffectiveLevel(),
+                   pMedic->getTerritoryId() == pOwner->getTerritoryId(), pMedic->getBoundEncounterId() == pOwner->getBoundEncounterId() );
+    Logger::error( "No raise for KO leader, cast {}, healer HP {}/{}, tank HP {}/{}, MP {}, eligible {}",
+                   pRescue ? pRescue->getId() : 0, pMedic->getHp(), pMedic->getMaxHp(),
+                   pReplacement->getHp(), pReplacement->getMaxHp(), pMedic->getMp(),
+                   Action::Resurrection::canTarget( *pMedic, *pOwner ) );
     return false;
   }
   pRescue->execute();
@@ -2606,12 +3416,83 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     return false;
   pOwner->removeSingleStatusEffectById( Action::Resurrection::Weakness );
   Logger::info( "Companion rescue of KO leader and single-use raise offer passed" );
+  {
+    const auto original = pOwner->getClass();
+    const auto savedHp = pOwner->getHp();
+    const auto savedMp = pOwner->getMp();
+    pOwner->setClassJob( Common::ClassJob::Ninja );
+    const auto oldLevel = pOwner->getLevel();
+    const auto oldSync = pOwner->getLevelSync();
+    pOwner->setLevelSync( 0 );
+    pOwner->setLevel( 60 );
+    pOwner->calculateStats();
+    const auto support = [&]( uint32_t id ) {
+      const auto accepted = actionMgr.handleTargetedAction( *pOwner, id, pMedic->getId(), 0 );
+      resolveHits();
+      return accepted;
+    };
+    const auto oldTp = pMedic->getTp();
+    pMedic->setTp( 500 );
+    if( !support( 2249 ) || !pMedic->hasStatusEffect( 495 ) || !support( 3565 ) ||
+        !pMedic->hasStatusEffect( 789 ) || !support( 3564 ) || !pMedic->hasStatusEffect( 787 ) ||
+        !pOwner->hasStatusEffect( 788 ) || support( 3564 ) )
+    {
+      Logger::error( "Party support targeting failed for Goad {}, Smoke Screen {}, Silhouette {}, Shadewalker {}",
+        pMedic->hasStatusEffect( 495 ), pMedic->hasStatusEffect( 789 ), pMedic->hasStatusEffect( 787 ), pOwner->hasStatusEffect( 788 ) );
+      return false;
+    }
+    pMedic->getStatusEffectById( 495 )->onTick();
+    const auto ownerHate = pHostile->hateListGetValue( pOwner );
+    const auto medicHate = pHostile->hateListGetValue( pMedic );
+    pHostile->onActionHostile( pOwner, 100 );
+    if( pMedic->getTp() != 530 || Math::CalcStats::calcAggro( *pMedic, 100, 1.f ) != 50 ||
+        pHostile->hateListGetValue( pOwner ) != ownerHate + 20 ||
+        pHostile->hateListGetValue( pMedic ) != medicHate + 80 )
+    {
+      Logger::error( "Ninja support regression, TP {}, Smoke {}, hate gained {} / {}", pMedic->getTp(),
+        Math::CalcStats::calcAggro( *pMedic, 100, 1.f ), pHostile->hateListGetValue( pOwner ) - ownerHate,
+        pHostile->hateListGetValue( pMedic ) - medicHate );
+      return false;
+    }
+    pMedic->removeStatusEffectById( { 495, 787, 789 } );
+    pMedic->setTp( oldTp );
+    pOwner->setLevel( oldLevel );
+    pOwner->setClassJob( original );
+    pOwner->setLevelSync( oldSync );
+    pOwner->calculateStats();
+    pOwner->setHp( savedHp );
+    pOwner->setMp( savedMp );
+    Logger::info( "Party Goad recovery, Smoke Screen and Shadewalker hate split passed" );
+  }
   logout( *pOwner );
   if( pHostile->getHateList().size() != 1 || pHostile->hateListGetHighest() != pOwner )
     return false;
   if( !testActionRules( *pOwner, *pHostile ) )
     return false;
+  // A separate enemy lets us resolve lethal damage without killing the shared fixture.
+  {
+    auto victim = std::make_shared< Entity::BNpc >( 0x4fffffea, pInfo, *pZone, 1000, Common::Enemy );
+    auto actor = victim->getAsChara();
+    auto source = pOwner->getAsChara();
+    const auto oldHp = pOwner->getHp();
+    pOwner->setHp( 1 );
+    victim->setHp( 10 );
+    const auto strike = [&] {
+      Action::ActionResultBuilder builder( source, 36, 1.f, 0, 0 );
+      builder.damage( source, actor, 6, Common::TypeDamageHp );
+      builder.sendActionResults( { actor } );
+      resolveHits();
+    };
+    strike();
+    if( !victim->isAlive() || pOwner->getHp() != 1 ) return false;
+    strike();
+    if( victim->isAlive() || pOwner->getHp() != 1 + pOwner->getMaxHp() / 5 ) return false;
+    pOwner->setHp( oldHp );
+    Logger::info( "Mercy Stroke restored HP only on the killing blow" );
+  }
   pHostile->hateListClear();
+  if( std::getenv( "XIV_ACTION_TEST_ONLY" ) )
+    return true;
 
   // Go through the same StateCombat path as a field spawn. Keep the sprite outside
   // melee reach to catch a regression to the old inReach-only decision point.
@@ -2851,7 +3732,9 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   // Both direct and periodic kills should grant the +100% Armoury bonus once.
   if( pOwner->getLevel() != 15 || pOwner->getLevelForClass( Common::ClassJob::Conjurer ) <= 15 )
     return false;
-  const auto killExp = 2 * OfflineRules::scale( base, OfflineRules::get().monsterExp );
+  pOwner->expChain() = {};
+  const auto scaledExp = OfflineRules::scale( base, OfflineRules::get().monsterExp );
+  const auto killExp = 2 * scaledExp;
   const auto lethal = left->getHp();
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
   Entity::applyCombatDamage( *left, pOwner, lethal, lethal, false );
@@ -2869,9 +3752,16 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   right->setInvincibilityType( Common::InvincibilityNone );
   Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
   Entity::applyCombatDamage( *right, pOwner, 1, 1, true, true );
-  if( right->isAlive() || pOwner->getCurrentExp() != beforeTick + killExp )
+  // The second eligible kill earns chain one, including on periodic damage.
+  // The repeated hit on the dead target must award neither EXP nor gil.
+  const auto chainedExp = OfflineRules::scale( scaledExp, 240 );
+  if( right->isAlive() || pOwner->getCurrentExp() != beforeTick + chainedExp ||
+      pOwner->getCurrency( Common::CurrencyType::Gil ) != 2 * OfflineRules::get().monsterGil )
+  {
+    Logger::error( "Periodic chain kill expected {} EXP, gained {}", chainedExp, pOwner->getCurrentExp() - beforeTick );
     return false;
-  Logger::info( "Periodic kill respected stay-alive and awarded EXP once" );
+  }
+  Logger::info( "Periodic kill respected stay-alive and awarded chained EXP once" );
   for( const auto& add : { left, right } )
   {
     add->hateListClear();

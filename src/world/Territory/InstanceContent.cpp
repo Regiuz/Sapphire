@@ -25,16 +25,22 @@
 
 #include "InstanceContent.h"
 #include "Dungeon.h"
+#include "Manager/PartyMgr.h"
+#include "ContentFinder/GuildhestRewards.h"
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/OfflineMode.h"
 #include "Network/PacketWrappers/UpdateContentPacket.h"
+#include "Network/PacketWrappers/EventLogMessagePacket.h"
 #include "Action/Resurrection.h"
+#include "Action/Action.h"
 #include "InstanceObjectCache.h"
 
 #include <Encounter/Encounter.h>
 #include <Task/MoveTerritoryTask.h>
 
 #include "DatCategories/InstanceObjectParser.h"
+#include <algorithm>
+#include <cmath>
 
 
 using namespace Sapphire::Common;
@@ -108,7 +114,16 @@ void Sapphire::InstanceContent::onPlayerZoneIn( Entity::Player& player )
     return;
   }
 
-  player.setCondition( PlayerCondition::BoundByDuty );
+  // The 3.3 Duty Finder keeps both flags set inside party duties, including solo entry.
+  player.setConditions( { PlayerCondition::BoundByDuty, PlayerCondition::BoundByDuty48 } );
+  // The offline course uses server scoring. A native Frontline director waits
+  // for alliance setup for 45s. Keep the usual loading and cutscene gates.
+  if( Common::isOfflineSession() && m_instanceContentId == 50001 && isPlayerBound( player.getId() ) )
+  {
+    m_spawnedPlayers.insert( player.getId() );
+    player.setDirectorInitialized( true );
+    return;
+  }
   player.setDirectorInitialized( false );
   sendDirectorInit( player );
 }
@@ -118,11 +133,25 @@ void Sapphire::InstanceContent::onLeaveTerritory( Entity::Player& player )
   Logger::debug( "InstanceContent::onLeaveTerritory: Territory#{0}|{1}, Entity#{2}",
                  getGuId(), getTerritoryTypeId(), player.getId() );
 
+  if( getInstanceContentId() == 13 )
+    player.removeSingleStatusEffectById( 322 );
   // A wipe reloads the same territory. Keep the original reservation for that transfer.
   const bool resetting = m_state == InstanceContentState::DutyReset && player.getTerritoryId() == getGuId() &&
                          player.isConnected() && !m_exitingPlayers.count( player.getId() );
   if( !resetting )
   {
+    if( auto gauge = getLimitBreak( player ) )
+    {
+      Common::Service< World::WorldServer >::ref().queueForPlayer( player.getCharacterId(),
+          makeActorControlSelf( player.getId(), LimitBreakGauge, 0, 0 ) );
+      if( gauge->caster == player.getId() )
+      {
+        if( auto cast = player.getCurrentAction(); cast && cast->getResultId() == gauge->result )
+          cast->interrupt();
+        gauge->caster = 0;
+      }
+      gauge->members.erase( player.getId() );
+    }
     unbindPlayer( player.getId() );
     if( player.isConnected() )
     {
@@ -160,7 +189,9 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         auto pPlayer = it->second;
         if( !pPlayer->isLoadingComplete() ||
             !pPlayer->isDirectorInitialized() ||
-            pPlayer->isInCutscene() )
+            pPlayer->isInCutscene() ||
+            ( Common::isOfflineSession() && m_instanceContentId == 50001 &&
+              pPlayer->hasCondition( PlayerCondition::BetweenAreas ) ) )
           return;
       }
 
@@ -172,7 +203,8 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       else if( tickCount < m_instanceCommenceTime )
         return;
 
-      m_instanceExpireTime = Util::getTimeSeconds() + m_instanceConfiguration->data().Time * 60u;
+      m_instanceCommenceTime = tickCount;
+      setExpireValue( m_instanceConfiguration->data().Time * 60u );
       sendDutyCommence();
 
       if( m_pEntranceEObj )
@@ -220,9 +252,14 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
           // Suspend companions until the return warp has completed.
           pPlayer->setCondition( Common::PlayerCondition::BetweenAreas );
           pPlayer->removeSingleStatusEffectById( World::Action::Resurrection::PendingRaise );
-          pPlayer->resetHp();
-          pPlayer->resetMp();
-          pPlayer->setStatus( Common::ActorStatus::Idle );
+          // A local return needs the dead state until FINISH_LOADING so
+          // WarpMgr can restore HP and send the revival flag with Appear.
+          if( !Common::isOfflineSession() || pPlayer->getStatus() != Common::ActorStatus::Dead )
+          {
+            pPlayer->resetHp();
+            pPlayer->resetMp();
+            pPlayer->setStatus( Common::ActorStatus::Idle );
+          }
 
           movePlayerToEntrance( *pPlayer );
           World::OfflineParty::resetDuty( *pPlayer );
@@ -236,7 +273,8 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
           {
             // Return inside this duty. Re-entering the territory would clear
             // the director, replay coffer notifications and wait for a new init.
-            Network::Util::Packet::sendHudParam( *pPlayer );
+            if( pPlayer->isAlive() )
+              Network::Util::Packet::sendHudParam( *pPlayer );
             warpMgr.requestWarp( *pPlayer, WarpType::WARP_TYPE_EXIT_RANGE, pPlayer->getPos(), pPlayer->getRot() );
           }
           else
@@ -266,6 +304,7 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
       if( m_pEntranceEObj )
         m_pEntranceEObj->setHidden( true );
       sendForward();
+      updateDutyClock( tickCount, true );
 
       setState( InstanceContentState::DutyInProgress );
 
@@ -276,21 +315,70 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
 
     case InstanceContentState::DutyInProgress:
     {
-      // Offline companions cannot vote. The 3.3 client displays an abandon
-      // vote result if it receives this update without an active ballot.
-      if( !getVoteState() && m_instanceCommenceTime + 900000 < tickCount && !Common::isOfflineSession() )
-        setVoteState( true );
-
-      if( getExpireValue() == 0 )
+      if( getExpireValue() == 0 &&
+          !( Common::isOfflineSession() && m_instanceContentId == 50001 ) )
       {
         terminate( TerminateReason::TimeExpired );
         return;
       }
+      updateDutyClock( tickCount );
 
       if( !getInstancePlayerCount() )
       {
         m_instanceTerminate = true;
         return;
+      }
+
+      if( Common::isOfflineSession() && m_instanceContentId == 50001 )
+      {
+        bool playerActive = false;
+        for( auto id : m_boundPlayerIds )
+        {
+          auto it = m_playerMap.find( id );
+          if( it == m_playerMap.end() || !it->second->isConnected() ||
+              !it->second->isLoadingComplete() || !it->second->isAlive() ||
+              m_exitingPlayers.count( id ) || ( m_frontline.playerId && m_frontline.playerId != id ) )
+            continue;
+
+          playerActive = true;
+          auto player = it->second;
+
+          if( !m_frontline.playerId )
+          {
+            Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage,
+              "Offline Secure: hold a point for 4s, then switch. From here A is 37y south, B 19y east and C 19y west. "
+              "Capture 2/3/4 in 4 min for third/second/first." );
+            m_frontline.playerId = id;
+            setExpireValue( World::Frontline::Match::DURATION_MS / 1000 );
+            updateDutyClock( tickCount );
+          }
+
+          const int previous = m_frontline.captures;
+          m_frontline.update( tickCount, player->getPos().x, player->getPos().y, player->getPos().z );
+
+          if( m_frontline.captures > previous && m_frontline.lastPoint >= 0 )
+          {
+            Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage,
+              "Captured " + std::string( World::Frontline::Match::NAMES[ m_frontline.lastPoint ] ) +
+              " (" + std::to_string( m_frontline.captures ) + "). Move to another point!" );
+          }
+        }
+
+        // Inactivity: no valid bound player -> terminate without clearing.
+        if( !playerActive )
+        {
+          terminate( TerminateReason::TimeExpired );
+          return;
+        }
+
+        if( m_frontline.done )
+        {
+          if( m_frontline.rank > 0 )
+            setState( InstanceContentState::DutyFinished );
+          else
+            terminate( TerminateReason::TimeExpired );
+          return;
+        }
       }
 
       // Companions have no session in m_playerMap. Allow time for a Raise cast
@@ -342,6 +430,15 @@ void Sapphire::InstanceContent::updateState( uint64_t tickCount )
         return;
       }
 
+      // The loot window ends with a normal exit, never a failure scene.
+      if( !getExpireValue() )
+      {
+        for( auto& [ id, player ] : m_playerMap )
+          if( isPlayerBound( id ) && !m_exitingPlayers.count( id ) )
+            playerMgr().onExitInstance( *player );
+      }
+      else
+        updateDutyClock( tickCount );
       break;
     }
 
@@ -370,6 +467,84 @@ Sapphire::World::Dungeon& Sapphire::InstanceContent::getDungeon()
   return *m_pDungeon;
 }
 
+Sapphire::World::PartyLimitBreak* Sapphire::InstanceContent::getLimitBreak( const Entity::Player& player )
+{
+  auto it = m_limitBreaks.find( player.getPartyId() );
+  if( it == m_limitBreaks.end() || !it->second.members.count( player.getId() ) )
+    return nullptr;
+  return &it->second;
+}
+
+void Sapphire::InstanceContent::syncLimitBreak( const World::PartyLimitBreak& gauge, uint32_t buildType )
+{
+  auto& server = Common::Service< World::WorldServer >::ref();
+  for( const auto& [ id, player ] : m_playerMap )
+    if( gauge.members.count( id ) )
+      server.queueForPlayer( player->getCharacterId(), makeActorControlSelf( id, LimitBreakGauge, gauge.bars, gauge.amount, buildType ) );
+}
+
+void Sapphire::InstanceContent::sendLimitBreakCast( const World::PartyLimitBreak& gauge, uint32_t caster, uint32_t action, bool start )
+{
+  for( const auto& [ id, player ] : m_playerMap )
+    if( gauge.members.count( id ) )
+      for( auto member : gauge.members )
+        Network::Util::Packet::sendActorControl( *player, member, start ? LimitbreakStart : LimitbreakPartyStart,
+                                                 action, member == caster ? 0 : 1 );
+}
+
+void Sapphire::InstanceContent::updateLimitBreaks( uint64_t now )
+{
+  if( now < m_nextPartyCheck && m_state == DutyInProgress )
+    return;
+  m_nextPartyCheck = now + 250;
+  const bool boss = m_state == DutyInProgress &&
+                    ( ( m_pDungeon && m_pDungeon->finalEncounterActive() ) ||
+                      ( m_pControllerEncounter && m_pControllerEncounter->getStatus() == World::Encounter::EncounterStatus::ACTIVE ) );
+  std::set< uint64_t > parties;
+  for( const auto& [ id, player ] : m_playerMap )
+  {
+    const auto partyId = player->getPartyId();
+    if( !partyId || !parties.insert( partyId ).second )
+      continue;
+    auto party = Common::Service< World::Manager::PartyMgr >::ref().getParty( partyId );
+    if( !party )
+      continue;
+    auto& gauge = m_limitBreaks[ partyId ];
+    std::set< uint32_t > members;
+    bool combat = false;
+    for( auto memberId : party->MemberId )
+    {
+      const auto it = m_playerMap.find( memberId );
+      auto member = it != m_playerMap.end() ? it->second : World::OfflineParty::find( memberId );
+      if( !member || member->getPartyId() != partyId || member->getTerritoryId() != getGuId() )
+        continue;
+      members.insert( memberId );
+      combat |= member->isInCombat();
+    }
+    // Close the party cast on a wipe or loss of the caster before replacing
+    // the roster, while its original recipients can still be notified.
+    if( gauge.caster )
+    {
+      auto caster = m_playerMap.find( gauge.caster );
+      auto cast = caster != m_playerMap.end() ? caster->second->getCurrentAction() : nullptr;
+      if( !cast || cast->getResultId() != gauge.result )
+        gauge.caster = 0;
+      else if( m_state != DutyInProgress || !members.count( gauge.caster ) || !caster->second->isAlive() ||
+               members.size() < 4 || ( gauge.bars == 3 && members.size() < 8 ) || ( !boss && gauge.bars > ( members.size() >= 8 ? 2u : 1u ) ) )
+        cast->interrupt();
+    }
+    const bool changed = members != gauge.members;
+    gauge.members = std::move( members );
+    if( gauge.update( now, combat && m_state == DutyInProgress, boss, m_state == DutyReset ) || changed )
+      syncLimitBreak( gauge );
+  }
+  for( auto it = m_limitBreaks.begin(); it != m_limitBreaks.end(); )
+    if( !parties.count( it->first ) )
+      it = m_limitBreaks.erase( it );
+    else
+      ++it;
+}
+
 void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
 {
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
@@ -383,6 +558,9 @@ void Sapphire::InstanceContent::onUpdate( uint64_t tickCount )
   else if( m_pDungeon && m_state != InstanceContentState::Terminate )
     m_pDungeon->updateLoot( tickCount );
 
+  if( m_state == DutyInProgress || m_state == DutyFinished || m_state == DutyReset )
+    updateLimitBreaks( tickCount );
+
   // A scripted victory can enable the exit immediately. Apply credit before the next player request.
   if( m_state == InstanceContentState::DutyFinished && !m_completionSent )
     updateState( tickCount );
@@ -395,6 +573,15 @@ void Sapphire::InstanceContent::onEventHandlerOrder( Entity::Player& player, uin
 {
   if( arg0 == getDirectorId() )
   {
+    // Pulling Poison Posies and both level 25 guildhests send order zero after DutyComplete.
+    // Leave is a separate AbortContent order. Do not replay credit or force an exit.
+    if( !arg1 && !arg2 && !arg3 && !arg4 && m_completionSent && m_state == InstanceContentState::DutyFinished &&
+        isPlayerBound( player.getId() ) &&
+        ( m_instanceContentId == 10005 || m_instanceContentId == 10007 || m_instanceContentId == 10008 ) )
+    {
+      Logger::debug( "[{}] Guildhest {} post-completion order zero", player.getId(), m_instanceContentId );
+      return;
+    }
     switch( arg1 )
     {
       case EventHandlerOrderId::SheetDataReady:
@@ -571,12 +758,42 @@ void Sapphire::InstanceContent::sendInvalidateTodoList()
   }
 }
 
+void Sapphire::InstanceContent::updateDutyClock( uint64_t now, bool restart )
+{
+  const auto remaining = getExpireValue();
+  if( !remaining )
+    return;
+  // Availability changes are independent of ballots and their results.
+  const auto elapsed = m_instanceCommenceTime && now > m_instanceCommenceTime ? now - m_instanceCommenceTime : 0;
+  const uint8_t available = m_completionSent ? 0 : elapsed >= 900000 ? 2 : elapsed >= 300000 ? 1 : 0;
+  const bool sync = restart || remaining <= m_nextTimerSync;
+  if( !sync && available == m_dutyAvailability )
+    return;
+  for( const auto& [ id, player ] : m_playerMap )
+  {
+    if( !isPlayerBound( id ) || m_exitingPlayers.count( id ) )
+      continue;
+    for( uint8_t index = restart ? 0 : m_dutyAvailability; index < available; ++index )
+      Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), DutyAvailability, index, 1 );
+    if( sync )
+      Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), SyncDutyTimer, remaining - 1 );
+  }
+  m_dutyAvailability = available;
+  if( sync )
+    m_nextTimerSync = ( remaining - 1 ) / 300 * 300;
+}
+
 void Sapphire::InstanceContent::sendDutyComplete()
 {
   if( m_completionSent || m_state != InstanceContentState::DutyFinished )
     return;
 
   m_completionSent = true;
+  // Offline Secure has no loot or native results window. Return after the payout message.
+  const bool offlineShortExit = m_instanceContentId == 50001 && Common::isOfflineSession();
+  setExpireValue( offlineShortExit ? 10 : 600 );
+  m_dutyAvailability = 0;
+  m_nextTimerSync = offlineShortExit ? 10 : 300;
   auto& server = Common::Service< World::WorldServer >::ref();
   for( const auto& playerIt : m_playerMap )
   {
@@ -584,9 +801,46 @@ void Sapphire::InstanceContent::sendDutyComplete()
     if( !isPlayerBound( player->getId() ) || m_exitingPlayers.count( player->getId() ) )
       continue;
 
-    server.queueForPlayer( player->getCharacterId(), makeActorControlSelf( player->getId(), DirectorUpdate, getDirectorId(),
-                                                                           DirectorEventId::DutyComplete, m_instanceConfiguration->data().ClearMusic, 0 ) );
-    if( player->getDutyProgress().complete( *player, m_instanceContentId ) )
+    if( offlineShortExit && player->isConnected() && m_frontline.done &&
+        m_frontline.playerId == player->getId() )
+    {
+      const auto amount = World::Frontline::Match::marks( m_frontline.rank );
+      if( amount > 0 )
+      {
+        const auto earned = player->addEarnedCurrency( Common::CurrencyType::WolfMark, amount, 20000 );
+        Network::Util::Packet::sendChat( *player, Common::ChatType::SystemMessage,
+          "Offline Secure placement " + std::to_string( m_frontline.rank ) +
+          ". Earned " + std::to_string( earned ) + " Wolf Marks. Leaving in 10 seconds." );
+      }
+    }
+
+    const auto id = player->getId();
+    server.queueForPlayer( player->getCharacterId(), makeUpdateContent( id, getTerritoryTypeId(), 4 ) );
+    Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), DutyComplete );
+    auto& progress = player->getDutyProgress();
+    const bool firstClear = progress.complete( *player, m_instanceContentId );
+    for( uint32_t index : { 0u, 1u } )
+      Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), DutyAvailability, index, 0 );
+    // The seven commendation slots are content IDs. Offline allies have no eligible account.
+    server.queueForPlayer( player->getCharacterId(), makeZonePacket< FFXIVIpcMIPMemberList >( id ) );
+    Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), SyncDutyTimer, 599 );
+    // The local client clears objectives on 03. It needs 02 separately
+    // for the victory banner and the duty's ClearMusic.
+    Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), DutyClearPresentation,
+                                               m_instanceConfiguration->data().ClearMusic );
+    if( m_instanceContentId >= 10001 && m_instanceContentId <= 10014 && progress.isUnlocked( m_instanceContentId ) )
+    {
+      // GuildOrder stores the full first-time and repeat payouts. Generic
+      // InstanceContent reward fields are empty for all fourteen ARR hests.
+      auto order = Common::Service< Data::ExdData >::ref().getRow< Excel::GuildOrder >( m_instanceContentId - 10000 );
+      if( !order )
+        continue;
+      const auto& reward = order->data().Reward;
+      const size_t index = World::claimGuildhestBonus( *player, m_instanceContentId ) ? 0 : 1;
+      playerMgr().onGainExp( *player, reward.Exp[ index ] );
+      player->addCurrency( Common::CurrencyType::Gil, reward.Gil[ index ] );
+    }
+    else if( firstClear )
     {
       // TotalExp and TotalGil include the rest of the instance. Only pay the first-clear bonus here.
       const auto& reward = m_instanceConfiguration->data().Reward;
@@ -596,6 +850,9 @@ void Sapphire::InstanceContent::sendDutyComplete()
       }
       if( reward.BeginnerBonusGil )
         player->addCurrency( Common::CurrencyType::Gil, reward.BeginnerBonusGil );
+      if( reward.BeginnerBonusExp || reward.BeginnerBonusGil )
+        server.queueForPlayer( player->getCharacterId(), makeEventLogMessage( id, getDirectorId(), 2163,
+                               { reward.BeginnerBonusExp, reward.BeginnerBonusGil } ) );
     }
   }
 }
@@ -603,11 +860,15 @@ void Sapphire::InstanceContent::sendDutyComplete()
 void Sapphire::InstanceContent::sendDutyCommence()
 {
   auto& server = Common::Service< World::WorldServer >::ref();
+  const auto remaining = getExpireValue();
+  m_nextTimerSync = remaining ? ( remaining - 1 ) / 300 * 300 : 0;
   for( const auto& playerIt : m_playerMap )
   {
     auto player = playerIt.second;
     server.queueForPlayer( player->getCharacterId(), makeActorControlSelf( player->getId(), DirectorUpdate, getDirectorId(),
-                                                                              DirectorEventId::DutyCommence, getExpireValue() ) );
+                                                                              DirectorEventId::DutyCommence, remaining ) );
+    if( remaining )
+      Network::Util::Packet::sendActorControlSelf( *player, player->getId(), DirectorUpdate, getDirectorId(), SyncDutyTimer, remaining - 1 );
   }
 }
 
@@ -651,7 +912,7 @@ void Sapphire::InstanceContent::sendStringendoMode( uint16_t mode )
   {
     auto player = playerIt.second;
     server.queueForPlayer( player->getCharacterId(), makeActorControlSelf( player->getId(), DirectorUpdate, getDirectorId(),
-                                                                              DirectorEventId::SetStringendoMode, mode ) );
+                                                                              DirectorEventId::DutyComplete, mode ) );
   }
 }
 
@@ -676,6 +937,8 @@ void Sapphire::InstanceContent::setState( InstanceContentState state )
 
 std::pair< Sapphire::Common::Vector3, float > Sapphire::InstanceContent::getEntrancePosition() const
 {
+  if( Common::isOfflineSession() && m_instanceContentId == 50001 )
+    return { { 0.f, -15.f, -200.f }, 0.f };
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto& instanceObjectCache = Common::Service< InstanceObjectCache >::ref();
   auto contentInfo = exdData.getRow< Excel::InstanceContent >( m_instanceContentId );
@@ -689,8 +952,59 @@ std::pair< Sapphire::Common::Vector3, float > Sapphire::InstanceContent::getEntr
     pos = { transform.Translation.x, transform.Translation.y, transform.Translation.z };
     rot = Util::eulerToDirection( { transform.Rotation.x, transform.Rotation.y, transform.Rotation.z } );
   }
-  if( m_pEntranceEObj )
-    pos = m_pEntranceEObj->getPos();
+  if( !m_pEntranceEObj )
+    return { pos, rot };
+
+  const auto rectPos = pos;
+  pos = m_pEntranceEObj->getPos();
+  if( auto direction = instanceObjectCache.getEntranceDirection( getTerritoryTypeId(), pos ) )
+    return { pos, *direction };
+
+  std::optional< Common::Vector3 > goal;
+  if( m_pControllerEncounter )
+    goal = m_pControllerEncounter->getArenaCenter();
+  else if( m_pDungeon )
+    goal = m_pDungeon->entranceGoal();
+
+  // Trials and guildhests usually have no EntranceRect. Face the opening
+  // arena, including arenas offset from the world origin.
+  if( !rect && !goal )
+  {
+    auto exit = m_eventObjectMap.find( "Exit" );
+    if( exit != m_eventObjectMap.end() && Common::Util::distance( pos, exit->second->getPos() ) <= 60.f )
+      goal = exit->second->getPos();
+  }
+  if( goal && m_pNaviProvider && m_pNaviProvider->hasNaviMesh() &&
+      ( rect || Common::Util::distance( pos, *goal ) > 40.f ) )
+  {
+    // The first objective can be several turns away. Look down the first
+    // stretch of the corridor, past the starting barrier.
+    const auto path = m_pNaviProvider->findFollowPath( pos, *goal );
+    auto ahead = std::find_if( path.begin(), path.end(), [&]( const auto& point ) {
+      return std::hypot( point.x - pos.x, point.z - pos.z ) >= 10.f;
+    } );
+    if( ahead != path.end() )
+      goal = *ahead;
+    else if( rect )
+      goal.reset();
+  }
+  if( rect && !goal )
+  {
+    // For blocked corridors a nearby intro trigger marks the approach
+    // from behind. Ignore distant triggers on shared maps.
+    const auto offset = pos - rectPos;
+    const auto distance = std::hypot( offset.x, offset.z );
+    if( distance >= 4.f && distance <= 32.f )
+      goal = pos + offset;
+  }
+  if( goal )
+  {
+    const auto delta = *goal - pos;
+    const auto distance = std::hypot( delta.x, delta.z );
+    // Preserve authored directions already pointing along the approach.
+    if( distance > 0.1f && ( !rect || std::sin( rot ) * delta.x + std::cos( rot ) * delta.z < 0.85f * distance ) )
+      rot = std::atan2( delta.x, delta.z );
+  }
   return { pos, rot };
 }
 
@@ -782,15 +1096,23 @@ Sapphire::InstanceContent::onEnterTerritory( Entity::Player& player, uint32_t ev
     eventMgr.playScene( player, getDirectorId(), DirectorSceneId::SetupEventArgsOnStart, NO_DEFAULT_CAMERA | CONDITION_CUTSCENE |
                         HIDE_HOTBAR | SILENT_ENTER_TERRI_BGM | SILENT_ENTER_TERRI_SE | SILENT_ENTER_TERRI_ENV |
                         DISABLE_STEALTH | 0x00100000 | LOCK_HUD | LOCK_HOTBAR | DISABLE_CANCEL_EMOTE,
-                       { 0/*bgm*/, 0/*StringendoMode*/, 0/*Unknown*/, 0/*Option param*/, 0/*Unknown*/,
-                        getOptionFlags()/*Option bitFlag*/ } );
+                        getEntrySceneParams( false ) );
   }
   else
   {
     eventMgr.playScene( player, getDirectorId(), DirectorSceneId::SetupEventArgsInProgress, NO_DEFAULT_CAMERA | HIDE_HOTBAR,
-                        { getCurrentBGM()/*bgm*/, 0/*StringendoMode*/, 0/*Unknown*/, 0/*Option param*/,
-                        0/*Unknown*/, getOptionFlags(),/*Option bitFlag*/ getExpireValue() /*Time remaining*/ } );
+                        getEntrySceneParams( true ) );
   }
+}
+
+std::vector< uint32_t > Sapphire::InstanceContent::getEntrySceneParams( bool inProgress )
+{
+  // 3.3 scene 1 has seven arguments. A zero music override leaves the
+  // territory's own BGM in control. Scene 2 appends the remaining time.
+  std::vector< uint32_t > params{ getCurrentBGM(), 0, 14400, 0, 0, 0, getOptionFlags() };
+  if( inProgress )
+    params.push_back( getExpireValue() );
+  return params;
 }
 
 void Sapphire::InstanceContent::setCurrentBGM( uint16_t bgmIndex )
@@ -879,15 +1201,13 @@ void Sapphire::InstanceContent::clearDirector( Entity::Player& player )
 
   player.setDirectorInitialized( false );
   player.removeCondition( PlayerCondition::BoundByDuty );
+  player.removeCondition( PlayerCondition::BoundByDuty48 );
 }
 
 uint32_t Sapphire::InstanceContent::getExpireValue()
 {
   auto timeNow = Util::getTimeSeconds();
-  auto remain = m_instanceExpireTime - timeNow;
-  if( remain > static_cast< uint32_t >( m_instanceConfiguration->data().Time * 60 ) )
-    return 0;
-  return remain;
+  return m_instanceExpireTime > timeNow ? m_instanceExpireTime - timeNow : 0;
 }
 
 uint32_t Sapphire::InstanceContent::getOptionFlags()
@@ -949,6 +1269,7 @@ void Sapphire::InstanceContent::sendDutyFailed( bool force )
 void Sapphire::InstanceContent::setExpireValue( uint32_t value )
 {
   m_instanceExpireTime = Util::getTimeSeconds() + value;
+  m_nextTimerSync = value;
 }
 
 size_t Sapphire::InstanceContent::getInstancePlayerCount() const

@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "RevengeOfTheWorms455",
+  "name": "Revenge of the Worms",
+  "arena": {"type": "cylinder", "center": [-343.354, 7.73563, 438.0], "radius": 50.1239, "height": 23.0215},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 455,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 4142254,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sandworm",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4132390,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 357,
+      "nameId": 290
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Revenge of the Worms",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Sandworm",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-337.354, 7.736, 438.0], [-346.354, 7.736, 443.0], [-346.354, 7.736, 433.0]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

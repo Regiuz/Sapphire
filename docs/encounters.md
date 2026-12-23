@@ -2,6 +2,12 @@
 
 The instance creates its event objects, then registers an `EncounterDefinition::load` path relative to `data/encounterTimelines`, without the JSON extension. The instance decides when to initialize each encounter and ticks it through `Encounter::update`. The Bowl of Embers uses a single controller encounter. Sastasha registers four fights and a territory timeline called Reef. The director reports events and advances objectives. Timelines own encounter spawns, attacks, animation and retreat. Reconfigure CMake after changing data to refresh the runtime copy.
 
+## Duty music
+
+The director starts with the duty's `InstanceContent.Music` value. The 3.3 entry scene takes seven arguments, with the current music ID first and option flags last. Rejoining adds the remaining time as an eighth argument. Keep the third argument at `14400`, as observed in the 3.3 captures.
+
+An override of zero lets the client use the territory music. Sastasha starts this way. The Bowl of Embers supplies track 120 and the Navel supplies 157. The Navel's territory alone resolves to silence, so test the entry music after skipping the cutscene as well as during combat. Rejoining after a music change should use the current override.
+
 ## Version 31
 
 The examples in [Sastasha](../data/encounterTimelines/dungeons/sastasha) and [Ifrit Normal](../data/encounterTimelines/trials/IfritNormal.json) are the reference files for this fork's interpretation of the supplied version 31 example. The version 30 timeline reader remains available for scripts with C++ definitions.
@@ -25,9 +31,17 @@ A single-actor wave can specify captiveStatus to restrain an eligible player oth
 
 Actions accept inclusive `hpMin` and `hpMax` limits. Set `once` for one cast per spawn. Wave numbers start at one. Use `afterWave` to enable a rule when that wave ends and `untilWave` to retire it at that point. Separate rules give each phase its own initial delay and cooldown.
 
-On a cylindrical arena, `arenaRadius` on a one-time action sets the lethal outer boundary when the cast finishes. Companions plan against the new radius while the old floor is still safe. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
+On a cylindrical arena, `arenaRadius` on a one-time action sets the supported floor radius for companions when the cast finishes. Companions plan against the new radius while the old floor is still safe. Player falls use reported height below the deck. The radius resets on a wipe. See [Titan](../data/encounterTimelines/dungeons/navel/Titan.json).
 
 A wave with `spawnAtSource`, `protectors` and `exposePart` keeps the boss stationary and untargetable while it continues attacking. The party targets the exposed part. Setting both `takeoffAction` and `landingAction` on a shield wave makes the boss jump for `staggerMs` when the shield breaks, then land at the center without shrinking the arena. Without the jump actions the boss remains vulnerable during the stagger.
+
+Each exposed part must match a slot in the boss's `BNpcParts` row. For normal Titan, base 246 refers to row 3. Slot 0 identifies base 1507 and the `atr_parts_heart` attribute on model m0098b0001. The target keeps its own HP. The client attaches it to the animated chest while the server uses the scaled horizontal offset (2.25 yalms forward) for combat.
+
+Without `protectors`, `exposePart` attaches all actors in the wave and preserves the body's default appearance, movement and targetability. [Graffias](../data/encounterTimelines/dungeons/totorak/Graffias.json) (base 259) uses row 1, slot 0 for its tail (base 266). Model m0001b0003 shows `atr_parts_tail` by default. At 50% HP the tail becomes a separate target and follows Graffias with zero horizontal offset. Breaking it hides the tail for the rest of the pull.
+
+The [Temple Guardian](../data/encounterTimelines/dungeons/theSunkenTempleofQarn/TempleGuardian.json) uses `regeneratePart` for one repeating shield wave. Its Soulstone exists before the pull. The body stays mobile and selectable while shielded. Base 1755 refers to row 6, slot 0, base 2042 and `atr_parts_breast` on m0021b0001. The scaled offset is one yalm forward. When the part breaks, the Guardian can die during the stagger. A surviving Guardian restores the same slot with a fresh actor and full part HP.
+
+The 3.3 Create payload uses object subtype 1 and the parent's entity ID for a targetable part. Byte 0x27F holds the slot index on the child and starts four model state bytes on the parent. Actor control 0x1E updates the parent as the part becomes visible (1) or breaks (2). The break includes the child ID for the effect and battle log. A fresh Titan starts at the model default (0).
 
 ## Navigation and cover
 

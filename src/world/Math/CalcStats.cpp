@@ -7,10 +7,12 @@
 #include <Service.h>
 
 #include "Actor/Chara.h"
+#include "Actor/BNpc.h"
 #include "Actor/Player.h"
 #include "Util/UtilMath.h"
 
 #include "Inventory/Item.h"
+#include "StatusEffect/StatusEffect.h"
 
 #include "CalcStats.h"
 
@@ -368,7 +370,10 @@ float CalcStats::getPrimaryPower( const Sapphire::Entity::Chara& chara, Common::
 
 float CalcStats::attackPower( const Sapphire::Entity::Chara& chara )
 {
-  return calcAttackPower( chara, chara.getStatValue( Common::BaseParam::AttackPower ) );
+  auto power = chara.getStatValue( Common::BaseParam::AttackPower );
+  if( chara.isPlayer() && chara.getPrimaryStat() == Common::BaseParam::Dexterity )
+    power = static_cast< uint32_t >( power * chara.getModifier( Common::ParamModifier::DexterityPercent ) );
+  return calcAttackPower( chara, power );
 }
 
 float CalcStats::magicAttackPower( const Sapphire::Entity::Chara& chara )
@@ -436,10 +441,24 @@ uint32_t CalcStats::actionTimeMs( const Entity::Chara& chara, Common::ActionCate
     return baseMs;
 
   // Slow affects both the displayed cast and the recast sent by Action::start.
-  if( chara.getStatusEffectById( 9 ) )
-    baseMs += baseMs / 5;
+  if( auto arrow = chara.getStatusEffectById( 831 ) ) baseMs = baseMs * ( 100 - arrow->getParam() ) / 100;
+  if( chara.getStatusEffectById( 839 ) ) baseMs = baseMs * 95 / 100;
+  if( chara.getStatusEffectById( 742 ) ) baseMs = baseMs * 90 / 100;
+  if( auto slow = chara.getStatusEffectById( 9 ) )
+    baseMs += baseMs / ( slow->getParam() == 5 ? 20 : 5 );
+  if( chara.getStatusEffectById( 157 ) ) // Presence of Mind
+    baseMs = baseMs * 80 / 100;
+  if( chara.getStatusEffectById( 799 ) ) // Fey Wind
+    baseMs = baseMs * 97 / 100;
+  if( chara.getStatusEffectById( 500 ) || chara.getStatusEffectById( 113 ) ) baseMs = baseMs * 85 / 100;
+  else if( chara.getStatusEffectById( 112 ) ) baseMs = baseMs * 90 / 100;
+  else if( chara.getStatusEffectById( 111 ) ) baseMs = baseMs * 95 / 100;
+  if( category == Common::ActionCategory::Spell && chara.getStatusEffectById( 738 ) )
+    baseMs = baseMs * 85 / 100;
   const auto param = category == Common::ActionCategory::Spell ? Common::BaseParam::SpellSpeed : Common::BaseParam::SkillSpeed;
-  const auto rating = static_cast< int32_t >( chara.getStatValue( param ) );
+  auto rating = static_cast< int32_t >( chara.getStatValue( param ) );
+  if( category == Common::ActionCategory::Spell && chara.getStatusEffectById( 294 ) )
+    rating = rating * 120 / 100;
   const auto divisor = levelTable[ level ][ Common::LevelTableEntry::DIV ];
   if( rating <= 0 || !divisor )
     return baseMs;
@@ -481,7 +500,13 @@ uint32_t CalcStats::calcBNpcDamageTaken( const Entity::Chara& source, const Enti
   const auto type = static_cast< Common::ActionType >( attackType );
   const auto defence = type == Common::ActionType::Magical ? magicDefence( target ) : physicalDefence( target );
   const auto taken = target.getModifier( Common::ParamModifier::DamageTakenPercent );
-  return static_cast< uint32_t >( damage * levelModifier[ difference ] * std::max( 0.f, 1.f - defence ) *
+  // NPC potency has no weapon stat. Resolve Virus against the actual attack type.
+  float virus = 1.f;
+  if( type == Common::ActionType::Magical )
+    virus = source.getModifier( Common::ParamModifier::IntelligencePercent );
+  else if( type >= Common::ActionType::Slashing && type <= Common::ActionType::Blunt )
+    virus = source.getModifier( Common::ParamModifier::StrengthPercent );
+  return static_cast< uint32_t >( damage * virus * levelModifier[ difference ] * std::max( 0.f, 1.f - defence ) *
                                   std::max( 0.f, taken ) );
 }
 
@@ -499,10 +524,24 @@ float CalcStats::blockStrength( const Sapphire::Entity::Chara& chara )
 Sapphire::Common::CalcResultType CalcStats::resolvePhysicalHit( const Entity::Chara& source, Entity::Player& target,
                                                                 uint32_t& damage, float blockRoll, float parryRoll )
 {
+  // Raw Intuition guarantees frontal parries and exposes the other directions.
+  if( damage && target.hasStatusEffect( 735 ) )
+  {
+    if( target.isFacingTarget( source, 0.f ) )
+    {
+      damage = damage * 80 / 100;
+      return Common::TypeParry;
+    }
+    if( !target.hasStatusEffect( 73 ) )
+    {
+      damage = static_cast< uint32_t >( damage * criticalHitBonus( source ) );
+      return Common::TypeCriticalDamageHp;
+    }
+  }
   // Only frontal physical attacks may be blocked or parried. A block takes priority.
   if( damage && target.isFacingTarget( source, 0.f ) )
   {
-    if( blockRoll < blockProbability( target ) && blockStrength( target ) > 0.f )
+    if( ( target.hasStatusEffect( 728 ) || blockRoll < blockProbability( target ) ) && blockStrength( target ) > 0.f )
     {
       damage = static_cast< uint32_t >( damage * ( 1.f - blockStrength( target ) ) );
       return Common::TypeGuard;
@@ -562,17 +601,59 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcAutoAttackDa
   return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
+// The higher trait replaces the lower tier. Direct actions and periodic ticks
+// both use the same potency calculation before critical hits and variance.
+static float actionTraitMultiplier( const Chara& actor, bool healing )
+{
+  using Sapphire::Common::ClassJob;
+  const auto level = actor.getEffectiveLevel();
+  switch( actor.getClass() )
+  {
+    case ClassJob::Conjurer: case ClassJob::Whitemage:
+    case ClassJob::Arcanist: case ClassJob::Summoner: case ClassJob::Scholar:
+    case ClassJob::Thaumaturge: case ClassJob::Blackmage:
+      return level >= 40 ? 1.30f : level >= 20 ? 1.10f : 1.f;
+    case ClassJob::Astrologian:
+      return level >= 40 ? 1.30f : level >= 32 ? 1.10f : 1.f;
+    case ClassJob::Archer: case ClassJob::Bard: case ClassJob::Machinist:
+      return healing ? 1.f : level >= 40 ? 1.20f : level >= 20 ? 1.10f : 1.f;
+    default: return 1.f;
+  }
+}
+
 // BNpcs have no equipped weapon. Use the same level-based potency scale for damage and healing.
 // Estimate a normal swing from the threat curve, calibrated to unarmoured hits of 111 at Lv46 and 151 at Lv48.
 // https://jp.finalfantasyxiv.com/lodestone/character/3228464/blog/998907/
 // https://jp.finalfantasyxiv.com/lodestone/character/3744274/blog/733490/
-static float calcBNpcPotency( const Chara& chara, uint32_t potency )
+static float calcBNpcPotency( const Chara& chara, uint32_t potency, bool healing = false )
 {
   const auto base = levelTable[ chara.getLevel() ][ Sapphire::Common::LevelTableEntry::THREAT ];
-  return base * 2.25f * potency / CalcStats::AUTO_ATTACK_POTENCY;
+  auto amount = base * 2.25f * potency / CalcStats::AUTO_ATTACK_POTENCY;
+  // Ordinary NPC potency ignores attributes. Apply trained strength or
+  // mind to both initial hits and periodic effects from the companion.
+  const auto* npc = dynamic_cast< const BNpc* >( &chara );
+  if( auto owner = npc ? npc->getBuddyOwner() : nullptr )
+  {
+    if( SummonedPet::identify( *npc ) )
+    {
+      // Summons have their own buffs and never receive chocobo skill bonuses.
+      // Only a summoned actor inherits its owner's tier. Turrets use
+      // Machinist's damage-only bonus, while fairies also inherit healing.
+      amount *= actionTraitMultiplier( *owner, healing );
+      if( npc->getStatusEffectById( 187 ) ) amount *= 1.4f;
+      if( !healing && npc->getStatusEffectById( 192 ) ) amount *= 1.4f;
+      return amount;
+    }
+    const auto& skill = owner->battleBuddy().progress().skills;
+    const auto def = skill[ BattleBuddy::Defense ], atk = skill[ BattleBuddy::Attack ], heal = skill[ BattleBuddy::Healing ];
+    const int bonus = healing ? ( heal >= 2 ) * 10 + ( heal >= 8 ) * 15 :
+        ( def >= 2 ) * 5 + ( def >= 8 ) * 5 + ( atk >= 2 ) * 5 + ( atk >= 8 ) * 10;
+    amount *= 1.f + bonus / 100.f;
+  }
+  return amount;
 }
 
-std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage( const Sapphire::Entity::Chara& chara, uint32_t ptc, Common::BaseParam calcStat, float wepDmg, uint8_t actionAspect, bool forceCritical )
+std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage( const Sapphire::Entity::Chara& chara, uint32_t ptc, Common::BaseParam calcStat, float wepDmg, uint8_t actionAspect, bool forceCritical, bool allowCritical )
 {
   // D = ⌊ f(pot) × f(wd) × f(ap) × f(det) × f(tnc) × traits ⌋
   // × f(chr) ⌋ × f(dhr) ⌋ × rand[ 0.95, 1.05 ] ⌋ buff_1 ⌋ × buff_1 ⌋ × buff... ⌋
@@ -582,6 +663,8 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   auto det = determination( chara );
   auto wd = weaponDamage( chara, calcStat, wepDmg );
   auto damageDealtMod = chara.getModifier( Common::ParamModifier::DamageDealtPercent );
+  if( calcStat == Common::BaseParam::Intelligence )
+    damageDealtMod *= chara.getModifier( Common::ParamModifier::MagicDamagePercent );
 
   float factor;
   if( chara.isBattleNpc() )
@@ -591,11 +674,12 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   else
   {
     factor = std::floor( std::floor( pot * ap * det ) / 1000 );
-    factor = std::floor( std::floor( factor * wd ) / 100 ); // todo: add traits
+    factor = std::floor( std::floor( factor * wd ) / 100 );
+    factor *= actionTraitMultiplier( chara, false );
   }
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeDamageHp;
 
-  if( forceCritical || criticalHitProbability( chara ) > getRandomNumber0To100() )
+  if( allowCritical && ( forceCritical || criticalHitProbability( chara ) > getRandomNumber0To100() ) )
   {
     factor *= criticalHitBonus( chara );
     hitType = Sapphire::Common::CalcResultType::TypeCriticalDamageHp;
@@ -617,20 +701,23 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionDamage
   return std::pair( std::max( 0.f, std::floor( factor ) ), hitType );
 }
 
-std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealing( const Sapphire::Entity::Chara& chara, uint32_t ptc, float wepDmg )
+std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealing( const Sapphire::Entity::Chara& chara, uint32_t ptc, float wepDmg, bool physical )
 {
   float factor;
   if( chara.isBattleNpc() )
   {
-    factor = calcBNpcPotency( chara, ptc );
+    factor = calcBNpcPotency( chara, ptc, true );
   }
   else
   {
     // Preserve fractional potency through the weapon and healing power stages.
-    const float power = healingMagicPower( chara );
-    const float weapon = weaponDamage( chara, Common::BaseParam::Mind, wepDmg );
+    const auto stat = physical ? ( chara.getPrimaryStat() == Common::BaseParam::Dexterity ?
+                                  Common::BaseParam::Dexterity : Common::BaseParam::Strength ) : Common::BaseParam::Mind;
+    const float power = physical ? getPrimaryPower( chara, stat ) : healingMagicPower( chara );
+    const float weapon = weaponDamage( chara, stat, wepDmg );
     const float adjusted = std::floor( ptc * power * determination( chara ) / 100000.f );
     factor = std::floor( adjusted * weapon / 100.f );
+    factor *= actionTraitMultiplier( chara, true );
   }
 
   Sapphire::Common::CalcResultType hitType = Sapphire::Common::CalcResultType::TypeRecoverHp;
@@ -647,7 +734,7 @@ std::pair< float, Sapphire::Common::CalcResultType > CalcStats::calcActionHealin
 
 int32_t CalcStats::calcAggro( const Sapphire::Entity::Chara& source, int32_t value, float actionAggroModifier )
 {
-  int32_t aggro = value * actionAggroModifier;
+  int32_t aggro = static_cast< int32_t >( value * actionAggroModifier * source.getModifier( Common::ParamModifier::EnmityPercent ) );
   auto aggroMod = 1 - ( source.getModifier( Common::ParamModifier::EnmityReduction ) / 100 );
   return aggro * aggroMod;
 }
@@ -656,7 +743,7 @@ int32_t CalcStats::calcStatusAggro( const Sapphire::Entity::Chara& source )
 {
   int32_t aggro = static_cast< int32_t >( levelTable[ source.getEffectiveLevel() ][ Common::LevelTableEntry::THREAT ] );
   auto aggroMod = 1 - ( source.getModifier( Common::ParamModifier::EnmityReduction ) / 100 );
-  return aggro * aggroMod;
+  return static_cast< int32_t >( aggro * aggroMod * source.getModifier( Common::ParamModifier::EnmityPercent ) );
 }
 
 uint32_t CalcStats::calcMpRefresh(uint32_t potency, uint8_t level)

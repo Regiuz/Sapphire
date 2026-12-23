@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheStormCaller",
+  "name": "The Storm Caller",
+  "arena": {"type": "cylinder", "center": [636.969, 298.205, -116.264], "radius": 50.507, "height": 25.272},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4514934},
+  "fate": {
+    "start": "immediate",
+    "id": 508,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4514932,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KozolNomotlTheTurbulent",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4514934,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 30380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Storm Caller",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "KozolNomotlTheTurbulent"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

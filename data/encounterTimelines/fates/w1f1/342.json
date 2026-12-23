@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "NeedlesToSlay",
+  "name": "Needles to Slay",
+  "arena": {"type": "cylinder", "center": [119.012, 51.6011, 222.107], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 342,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 4098136,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cactuar",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3926644,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 175,
+      "nameId": 287
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Needles to Slay",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Cactuar",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [128.719, 50.519, 195.652],
+                    [99.899, 49.256, 188.132],
+                    [156.664, 54.704, 236.652],
+                    [104.15, 56.064, 263.216]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

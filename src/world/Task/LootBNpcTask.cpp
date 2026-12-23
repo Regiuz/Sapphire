@@ -12,7 +12,8 @@
 using namespace Sapphire::World;
 using namespace Sapphire::World::Manager;
 
-LootBNpcTask::LootBNpcTask( Entity::Player& player, std::string lootTable, uint64_t delayTime ) : Task( delayTime )
+LootBNpcTask::LootBNpcTask( Entity::Player& player, std::string lootTable, uint64_t delayTime, bool mugged ) :
+  Task( delayTime ), m_mugged( mugged )
 {
   m_playerId = player.getId();
   m_lootTable = lootTable;
@@ -33,7 +34,9 @@ void LootBNpcTask::execute()
   if( !pPlayer )
     return;
 
-  const auto rolls = OfflineRules::get().lootRolls;
+  // One extra chance on the existing monster table, independent of repeated Mugs.
+  const auto base = OfflineRules::get().lootRolls;
+  const auto rolls = base + ( base && m_mugged ? 1u : 0u );
   for( uint32_t i = 0; i < rolls; ++i )
   {
     const auto lootResult = lootTableMgr.rollLoot( m_lootTable );

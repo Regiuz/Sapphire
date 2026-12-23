@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class FoolMeTwice : public Sapphire::ScriptAPI::QuestBattleScript
+class FoolMeTwice : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_CID = 4270049;
@@ -34,11 +34,12 @@ private:
   static constexpr auto BGM_BATTLE = 76;
 
 public:
-  FoolMeTwice() : Sapphire::ScriptAPI::QuestBattleScript( 63 )
+  FoolMeTwice() : Sapphire::ScriptAPI::TimelineQuestBattle( 63, "FoolMeTwice", { -125.101f, -2.749f, -628.706f }, 2, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2000182, 5021407, 5021409, 5, { 623.000000f, 23.872311f, 94.505638f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "Exit", 2000139, 0, 5022207, 4, { 623.000000f, 23.656260f, 61.956181f }, 1.000000f, 0.000000f, 0); 

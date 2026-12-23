@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheKillingFields291",
+  "name": "The Killing Fields",
+  "arena": {"type": "cylinder", "center": [659.087, 31.8434, 382.876], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 291,
+    "level": 10,
+    "syncLevel": 15,
+    "rangeId": 4127148,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 850,
+    "gil": 20,
+    "seals": 60
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WildWolf",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3969860,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 303,
+      "nameId": 1180
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Killing Fields",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildWolf",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [643.448, 23.635, 398.243],
+                    [634.964, 23.582, 394.616],
+                    [672.781, 40.218, 354.946],
+                    [635.004, 20.669, 404.58]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "AlmostParadise412",
+  "name": "Almost Paradise",
+  "arena": {"type": "cylinder", "center": [-379.074, -21.9236, -37.7474], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 412,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 4125796,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShoreSlug",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4013556,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 459,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 17,
+      "baseId": 39,
+      "nameId": 962
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Almost Paradise",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ShoreSlug",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-364.37, -19.974, -48.997],
+                    [-361.013, -20.157, -51.316],
+                    [-374.311, -24.947, -6.761],
+                    [-377.078, -24.935, -2.812]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

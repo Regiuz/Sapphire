@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "JustASip",
+  "name": "Just a Sip",
+  "arena": {"type": "cylinder", "center": [63.8502, 25.7349, 90.3659], "radius": 50.4578, "height": 20.5997},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 638,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317682,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "QuartzDoblyn",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143562,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 188,
+      "nameId": 275
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Just a Sip",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "QuartzDoblyn",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[88.121, 26.535, 85.466], [25.709, 31.163, 87.562], [81.315, 19.181, 136.797]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

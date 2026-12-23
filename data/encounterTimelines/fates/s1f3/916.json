@@ -1,0 +1,77 @@
+{
+  "version": 31,
+  "key": "ItCameFromBeneathTheDeep916",
+  "name": "It Came from Beneath the Deep",
+  "arena": {"type": "cylinder", "center": [528.189, 9.03402, 311.051], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 916,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 6043538,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TrainedThingFromTheDeep",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967002,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 12900,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 26,
+      "nameId": 4502
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "It Came from Beneath the Deep",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TrainedThingFromTheDeep",
+                  "count": 1,
+                  "maxCount": 1,
+                  "positions": [[534.189, 9.034, 311.051]]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

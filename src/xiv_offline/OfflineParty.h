@@ -22,7 +22,8 @@ namespace Sapphire::World
     static void endDuty( Entity::Player& owner );
     static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );
-    static void displace( Entity::Player& player, const Common::Vector3& destination );
+    static void displace( Entity::Player& player, const Common::Vector3& destination, bool knockback = false );
+    static void fall( Entity::Player& player, uint64_t now, float distance );
     static void rideLift( Entity::Player& owner, const Common::Vector3& destination );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );
@@ -38,6 +39,7 @@ namespace Sapphire::World
     friend class OfflinePartyTest;
     friend class LivingWorld;
 
+    static void setEnlistment( Entity::Player& member, uint16_t slot );
     static void setAppearance( Entity::Player& member, const std::string& name, uint8_t race, size_t variant );
     static Entity::PlayerPtr createAdventurer( Entity::Player& owner, uint32_t id, const std::string& name, uint8_t race, uint8_t job, uint8_t level );
     static std::vector< Entity::BNpcPtr > nearbyEnemies( const Entity::Player& owner );

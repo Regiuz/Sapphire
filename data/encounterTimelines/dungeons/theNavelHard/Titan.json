@@ -9,7 +9,7 @@
       0,
       0
     ],
-    "radius": 23,
+    "radius": 32,
     "height": 20
   },
   "completion": {
@@ -160,6 +160,8 @@
         "activation": "timeline"
       },
       "layoutId": 72000501,
+      "baseId": 1508,
+      "nameId": 1802,
       "hp": 5900,
       "flags": [
         "NoRoam",
@@ -213,8 +215,10 @@
       "fallbackPotency": 155,
       "targetSelf": true,
       "once": true,
-      "hpMax": 85,
-      "arenaRadius": 19
+      "hpMax": 90,
+      "arenaRadius": 23,
+      "takeoffAction": 654,
+      "landingAction": 655
     },
     {
       "nameId": 1801,
@@ -224,8 +228,23 @@
       "fallbackPotency": 170,
       "targetSelf": true,
       "once": true,
-      "hpMax": 60,
-      "arenaRadius": 16
+      "hpMax": 75,
+      "arenaRadius": 20,
+      "takeoffAction": 654,
+      "landingAction": 655
+    },
+    {
+      "nameId": 1801,
+      "actionId": 651,
+      "cooldownMs": 60000,
+      "range": 100,
+      "fallbackPotency": 170,
+      "targetSelf": true,
+      "once": true,
+      "hpMax": 55,
+      "arenaRadius": 16,
+      "takeoffAction": 654,
+      "landingAction": 655
     },
     {
       "nameId": 1801,
@@ -234,7 +253,7 @@
       "range": 35,
       "fallbackPotency": 195,
       "initialDelayMs": 4000,
-      "targetSelf": true
+      "target": "randomPlayer"
     },
     {
       "nameId": 1801,
@@ -293,7 +312,7 @@
       "source": 4145873
     },
     {
-      "hpMax": 51,
+      "hpMax": 55,
       "actors": [
         72000501
       ],
@@ -301,7 +320,10 @@
         72000501
       ],
       "holdSource": true,
-      "tetherProtectors": true,
+      "exposePart": true,
+      "takeoffAction": 654,
+      "landingAction": 655,
+      "staggerMs": 7500,
       "deadlineMs": 55000,
       "spawnAtSource": true,
       "source": 4145873

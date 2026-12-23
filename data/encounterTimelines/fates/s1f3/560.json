@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "9To5560",
+  "name": "9 to 5",
+  "arena": {"type": "cylinder", "center": [129.408, 80.0142, -47.1112], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 560,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 4305219,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MamoolJaMercenary",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967060,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 345,
+      "nameId": 676
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "9 to 5",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MamoolJaMercenary",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [121.581, 83.792, -63.093],
+                    [117.567, 75.28, -31.443],
+                    [116.941, 83.754, -66.031],
+                    [138.671, 88.429, -72.254]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

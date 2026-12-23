@@ -47,6 +47,14 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       memcpy( m_data.Aetheryte, player.getAetheryteArray().data(), sizeof( m_data.Aetheryte ) );
       memcpy( m_data.ChocoboTaxiStand, player.getChocoboTaxiStands().data(), sizeof( m_data.ChocoboTaxiStand ) );
       const auto& buddyName = player.getBuddyName();
+      const auto& progress = player.battleBuddy().progress();
+      m_data.Pet = player.summon().kind();
+      m_data.BuddyRank = progress.rank;
+      m_data.BuddyRankExceeded = progress.cap - 10;
+      m_data.BuddyExp = progress.exp;
+      m_data.BuddySkillPoint = progress.points();
+      m_data.BuddyCommand = player.battleBuddy().active() ? player.battleBuddy().stance() : Entity::BattleBuddy::Free;
+      std::copy( progress.skills.begin(), progress.skills.end(), m_data.BuddySkillLine );
       const auto length = buddyName.copy( m_data.BuddyName, sizeof( m_data.BuddyName ) - 1 );
       m_data.BuddyName[ length ] = '\0';
 

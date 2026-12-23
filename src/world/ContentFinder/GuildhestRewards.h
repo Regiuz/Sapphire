@@ -1,0 +1,39 @@
+#pragma once
+
+#include <Actor/Player.h>
+#include <Database/DatabaseDef.h>
+#include <Exd/ExdData.h>
+#include <Logging/Logger.h>
+#include <Service.h>
+
+namespace Sapphire::World
+{
+  // The world serializes duty completions for a character. Keep the bonus mask
+  // separate from the character-wide unlocks and from asynchronous EXP saves.
+  inline bool claimGuildhestBonus( const Entity::Player& player, uint32_t contentId )
+  {
+    if( contentId < 10001 || contentId > 10014 )
+      return false;
+    auto& exd = Common::Service< Data::ExdData >::ref();
+    const auto job = exd.getRow< Excel::ClassJob >( static_cast< uint8_t >( player.getClass() ) );
+    if( !job || job->data().WorkIndex < 0 )
+      return false;
+
+    const auto bit = 1u << ( contentId - 10001 );
+    const auto where = fmt::format( " WHERE CharacterId = {} AND ClassIdx = {}",
+                                    player.getCharacterId(), static_cast< int >( job->data().WorkIndex ) );
+    auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+    auto row = db.query( "SELECT GuildhestBonuses FROM characlass" + where );
+    if( !row || !row->next() )
+    {
+      Logger::warn( "No class record for guildhest {} bonus", contentId );
+      return false;
+    }
+    if( row->getUInt( 1 ) & bit )
+      return false;
+    row.reset();
+    db.directExecute( "UPDATE characlass SET GuildhestBonuses = GuildhestBonuses | " + std::to_string( bit ) + where );
+    row = db.query( "SELECT GuildhestBonuses FROM characlass" + where );
+    return row && row->next() && ( row->getUInt( 1 ) & bit );
+  }
+}

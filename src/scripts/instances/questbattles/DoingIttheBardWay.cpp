@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class DoingIttheBardWay : public Sapphire::ScriptAPI::QuestBattleScript
+class DoingIttheBardWay : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1_BOSS_IKU_01 = 4298952;
@@ -16,11 +16,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3665;
 
 public:
-  DoingIttheBardWay() : Sapphire::ScriptAPI::QuestBattleScript( 77 )
+  DoingIttheBardWay() : Sapphire::ScriptAPI::TimelineQuestBattle( 77, "DoingIttheBardWay", { 53.645f, -16.163f, 156.176f }, 1, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001217, 0, 3896009, 4, { 143.907898f, -26.213240f, 288.586304f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemfragment", 2001212, 0, 3920288, 4, { -233.827194f, -31.603571f, 363.483490f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Golemfragment_1", 2001212, 0, 3920291, 4, { -210.405304f, -30.263439f, 339.910309f }, 1.000000f, 0.000000f, 0); 

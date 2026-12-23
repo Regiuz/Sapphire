@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "Taken552",
+  "name": "Taken",
+  "arena": {"type": "cylinder", "center": [-149.719, 7.14596, -88.2676], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 552,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4314278,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TemperedOrator",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4140361,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2475,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 45,
+      "baseId": 369,
+      "nameId": 339
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Taken",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TemperedOrator",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-142.403, 11.52, -68.051],
+                    [-136.317, 10.89, -70.746],
+                    [-124.245, 6.485, -98.137],
+                    [-118.334, 6.485, -90.318]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

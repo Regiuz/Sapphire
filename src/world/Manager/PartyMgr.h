@@ -76,9 +76,7 @@ namespace Sapphire::World::Manager
 
     void onMemberRejoin( Entity::Player& joiningPlayer );
 
-    void onJoinBuddy( Entity::Player& buddyOwner, Party& party );
-
-    void onLeaveBuddy( Entity::Player& buddyOwner, Party& party );
+    void refreshBuddy( Entity::Player& owner );
 
     void onStartReadyCheck( Entity::Player& startingPlayer, Party& party );
 

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "BrickByBrick676",
+  "name": "Brick by Brick",
+  "arena": {"type": "cylinder", "center": [-279.738, -79.9143, 480.5], "radius": 50.0, "height": 8.41236},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 676,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 4510404,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "EarthenBrickman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1369194,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1064,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 28,
+      "baseId": 2310,
+      "nameId": 2220
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Brick by Brick",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "EarthenBrickman",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-267.105, -78.933, 492.746],
+                    [-297.824, -79.05, 481.553],
+                    [-298.085, -79.301, 470.146],
+                    [-302.236, -79.24, 463.035]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

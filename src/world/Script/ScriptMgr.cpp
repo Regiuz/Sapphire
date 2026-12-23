@@ -13,6 +13,7 @@
 #include "Actor/BNpc.h"
 #include "WorldServer.h"
 #include "Event/EventHandler.h"
+#include "Event/EventDefs.h"
 #include "Action/Action.h"
 
 #include "Manager/EventMgr.h"
@@ -239,11 +240,21 @@ bool Sapphire::Scripting::ScriptMgr::onTalk( Entity::Player& player, uint64_t ac
       if( !pQuest )
         return false;
       auto& row = pQuest->data();
+      std::string reason;
+      auto& maps = Common::Service< World::Manager::MapMgr >::ref();
+      if( maps.questOfferState( player, eventId, actor, row, &reason ) == Event::EventHandler::QuestAvailability::Locked )
+      {
+        PlayerMgr::sendServerNotice( player, "{}: {}", pQuest->getString( row.Text.Name ),
+                                     reason.empty() ? "Quest requirements not met." : reason );
+        // Show only the offer. Even a positive reply must not run the acceptance script.
+        pEventMgr.playQuestScene( player, eventId, 0, HIDE_HOTBAR | DISABLE_SKIP );
+        return true;
+      }
       // A talk packet can arrive with an old or missing map marker.
       if( eventId == World::QuestRequirements::SylphManagement || World::QuestRequirements::isJobUnlock( row ) ||
           ( row.ClassJobUnlock && ( row.ClassJob != 1 || row.ClassJobUnlockFlag == 4 ) ) )
       {
-        if( !Common::Service< World::Manager::MapMgr >::ref().canAcceptQuest( player, eventId, row ) )
+        if( !maps.canAcceptQuest( player, eventId, row ) )
           return false;
       }
       else if( row.ClassJob2 > 1 && !World::QuestRequirements::meetsClassLevel( row, player ) )

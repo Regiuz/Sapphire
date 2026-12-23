@@ -20,8 +20,7 @@ namespace Sapphire::ScriptAPI
     {
       auto pSource = action.getSourceChara();
       auto pTarget = action.getTargetChara();
-      return pSource->isPlayer() && pTarget && World::Action::Resurrection::getSpell( *pSource->getAsPlayer() ) == Spell &&
-             World::Action::Resurrection::canTarget( *pSource, *pTarget );
+      return pTarget && World::Action::Resurrection::canTarget( *pSource, *pTarget, Spell );
     }
 
     void onExecute( World::Action::Action& action ) override

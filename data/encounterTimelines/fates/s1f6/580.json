@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheOnlyWayIsUp",
+  "name": "The Only Way Is Up",
+  "arena": {"type": "cylinder", "center": [-215.001, 65.8652, -260.688], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 580,
+    "level": 34,
+    "syncLevel": 39,
+    "rangeId": 4314937,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2890,
+    "gil": 68,
+    "seals": 204
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BasaltGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126848,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1496,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 34,
+      "baseId": 30,
+      "nameId": 365
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Only Way Is Up",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "BasaltGolem",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-211.218, 67.209, -240.811],
+                    [-234.424, 64.164, -246.632],
+                    [-193.177, 71.634, -272.624],
+                    [-169.9, 78.435, -264.34]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

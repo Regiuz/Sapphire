@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "GoWespe",
+  "name": "Go Wespe",
+  "arena": {"type": "cylinder", "center": [-368.414, 18.4186, -332.573], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 222,
+    "level": 13,
+    "syncLevel": 18,
+    "rangeId": 4084958,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1105,
+    "gil": 26,
+    "seals": 78
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Wespe",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3931799,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 299,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 13,
+      "baseId": 385,
+      "nameId": 641
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Go Wespe",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Wespe",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-379.68, 13.37, -319.535],
+                    [-357.565, 16.983, -350.607],
+                    [-356.069, 13.626, -315.358],
+                    [-346.212, 15.915, -343.557]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

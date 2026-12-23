@@ -21,6 +21,7 @@ namespace Sapphire::World
     void load( const std::string& name );
     void meetPathfinder( Entity::Player& player );
     void update( uint64_t tickCount );
+    bool finalEncounterActive() const;
     void interact( Entity::Player& player, Entity::EventObject& object );
     std::string startBossTest( Entity::Player& player, const std::string& choice );
     bool isCurrentObjective( const std::string& name ) const;
@@ -35,6 +36,7 @@ namespace Sapphire::World
     std::string selectLoot( Entity::Player& player, uint32_t treasureId, uint32_t slot, uint8_t action );
     std::string vote( Entity::Player& player, const std::string& choice );
     const std::optional< Common::Vector3 >& getCheckpoint() const;
+    std::optional< Common::Vector3 > entranceGoal() const;
     const std::optional< Common::Vector3 >& partyDestination() const { return m_partyDestination; }
     void applyDoom( Entity::CharaPtr source, Entity::CharaPtr target );
     Entity::EventObjectPtr nearestLamp( const Common::Vector3& from ) const;
@@ -44,6 +46,9 @@ namespace Sapphire::World
       uint64_t expires;
     };
     const std::deque< Pool >& toxicPools() const { return m_toxicPools; }
+    const std::deque< Pool >& icePools() const { return m_icePools; }
+    const std::optional< Common::Vector3 >& sandPillar() const { return m_worm.pillar; }
+    const std::optional< Common::Vector3 >& earthbreak() const { return m_worm.breach; }
 
   private:
     struct Lift {
@@ -91,6 +96,16 @@ namespace Sapphire::World
 
     void beginStep();
     void finishStep();
+    void updateDarkhold( uint64_t now );
+    void movePatrolEye( uint64_t now );
+    struct Darkhold {
+      Entity::BNpcPtr patrol;
+      std::vector< Common::Vector3 > path;
+      size_t waypoint{ 0 };
+      bool returning{ false }, warned{ false };
+      uint64_t movedAt{ 0 }, pulseAt{ 0 }, changeAt{ 0 };
+      unsigned light{ 3 };
+    } m_darkhold;
     void initObjectives();
     bool interactObjective( Entity::Player& player, Entity::EventObject& object );
     void updateObjectives( const std::string& key, uint64_t now );
@@ -105,6 +120,39 @@ namespace Sapphire::World
     } m_breach;
     void updateBattrap( uint64_t now );
     void updateGraffias( uint64_t now );
+    void updateIsgebind( uint64_t now );
+    void updateTioman( uint64_t now );
+    struct TiomanFight {
+      uint32_t bossId{ 0 }, marked{ 0 };
+      uint64_t due{ 0 }, blastAt{ 0 }, cometAt{ 0 }, impactAt{ 0 }, volleyAt{ 0 };
+      unsigned step{ 0 }, volley{ 0 }, comet{ 0 };
+      bool wings{ false }, finalPhase{ false };
+      Common::Vector3 blast{};
+      std::vector< uint32_t > meteors;
+      Action::ActionPtr cast;
+    } m_tioman;
+    void updateTunnelWorm( uint64_t now );
+    struct WormBurrow {
+      enum class Phase { Ground, Charge, Vortex, Pull, Return, Breach, Recovery };
+      Phase phase{ Phase::Ground };
+      uint32_t bossId{ 0 }, addedFlags{ 0 };
+      uint64_t due{ 0 };
+      bool vortex{ false };
+      unsigned step{ 0 };
+      Common::Vector3 direction{};
+      std::set< uint32_t > struck;
+      std::optional< Common::Vector3 > pillar, breach;
+    } m_worm;
+    struct IsgebindFlight {
+      enum class Phase { Ground, Ice, Approach, Cauterize, Return, Touchdown, Recovery };
+      Phase phase{ Phase::Ground };
+      uint32_t bossId{ 0 }, addedFlags{ 0 };
+      uint64_t due{ 0 };
+      unsigned flight{ 0 }, volley{ 0 }, pass{ 0 }, side{ 0 };
+      Common::Vector3 landing{};
+      std::vector< Action::ActionPtr > sheets;
+    } m_isgebind;
+    std::deque< Pool > m_icePools;
     void updateAmandine( uint64_t now );
     void updateAiatar( uint64_t now );
     void updateBrayflox( const std::string& key, uint64_t now );

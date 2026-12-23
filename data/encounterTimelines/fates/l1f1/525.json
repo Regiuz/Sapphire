@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "ThatSWhatAdventurersAreFor",
+  "name": "That's What Adventurers Are For",
+  "arena": {"type": "cylinder", "center": [417.5, -16.2451, -348.694], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4259841},
+  "fate": {
+    "start": "immediate",
+    "id": 525,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4259840,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Dione",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4259841,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 27140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "That's What Adventurers Are For",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Dione"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

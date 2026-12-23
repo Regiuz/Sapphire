@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "SoulMan422",
+  "name": "Soul Man",
+  "arena": {"type": "cylinder", "center": [146.182, 10.2008, -448.968], "radius": 50.0, "height": 10.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000257,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 67, "request": 69, "empty": 68, "extra": 119, "complete": 118},
+    "object": 2001220,
+    "nodes": [
+      {"layoutId": 4164203, "position": [149.04, 10.3717, -425.419]},
+      {"layoutId": 4164204, "position": [132.823, 10.1014, -446.693]},
+      {"layoutId": 4164205, "position": [152.405, 11.09, -464.588]},
+      {"layoutId": 4164206, "position": [133.173, 10.9384, -468.908]},
+      {"layoutId": 4164207, "position": [132.747, 10.3717, -426.726]},
+      {"layoutId": 4164208, "position": [162.99, 11.09, -477.945]},
+      {"layoutId": 4164209, "position": [116.311, 10.2465, -438.123]},
+      {"layoutId": 4164210, "position": [119.132, 11.081, -470.372]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 422,
+    "level": 29,
+    "syncLevel": 34,
+    "rangeId": 4108098,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2465,
+    "gil": 58,
+    "seals": 174,
+    "startLayout": 4164006
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SandstoneGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4128255,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1131,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 29,
+      "baseId": 30,
+      "nameId": 280
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4164006,
+      "hp": 696,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Soul Man",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SandstoneGolem",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[137.876, 10.065, -451.167], [183.695, 14.216, -465.348]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

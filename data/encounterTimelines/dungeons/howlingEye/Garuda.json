@@ -54,7 +54,8 @@
       "layoutId": 4246290,
       "hp": 1280,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "AutoAttackDisabled"
       ],
       "completionRole": "supporting",
       "triggers": [],
@@ -73,13 +74,70 @@
       "layoutId": 4246291,
       "hp": 1280,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "AutoAttackDisabled"
       ],
       "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
       "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "Monolith1",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4246138,
+      "hp": 4,
+      "friendly": true,
+      "flags": [ "PassiveObject", "Untargetable" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Monolith2",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4246139,
+      "hp": 4,
+      "friendly": true,
+      "flags": [ "PassiveObject", "Untargetable" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Monolith3",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4246140,
+      "hp": 4,
+      "friendly": true,
+      "flags": [ "PassiveObject", "Untargetable" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Monolith4",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4246141,
+      "hp": 4,
+      "friendly": true,
+      "flags": [ "PassiveObject", "Untargetable" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
     }
   ],
   "eobjs": [],

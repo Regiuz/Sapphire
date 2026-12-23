@@ -50,8 +50,9 @@ namespace Sapphire::World::Manager
     void onUpdate( Sapphire::Entity::Player& player, uint64_t tickCount );
 
     enum class ExpSource { Reward, Monster, Fate, Trade };
+    void onMonsterKill( Entity::Player& player, const Entity::BNpc& enemy, uint32_t exp );
     uint32_t onGainExp( Sapphire::Entity::Player& player, uint32_t exp, ExpSource source = ExpSource::Reward,
-                        uint32_t sourceId = Common::INVALID_GAME_OBJECT_ID );
+                        uint32_t sourceId = Common::INVALID_GAME_OBJECT_ID, uint32_t chainBonus = 0 );
 
     void onDiscoverArea( Sapphire::Entity::Player& player, int16_t mapId, int16_t subId );
 

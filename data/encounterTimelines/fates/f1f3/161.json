@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "DefendingTheHive161",
+  "name": "Defending the Hive",
+  "arena": {"type": "cylinder", "center": [57.6031, 23.1368, -214.878], "radius": 71.4126, "height": 27.9365},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 161,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 3688712,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3688731,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 14400,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "RedbellyLookout",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2300030,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1344,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 84,
+      "nameId": 52
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Defending the Hive",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedbellyLookout",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[65.139, 22.807, -188.251], [56.139, 22.807, -183.251], [56.139, 22.807, -193.251]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

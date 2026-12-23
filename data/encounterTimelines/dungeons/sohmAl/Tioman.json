@@ -48,14 +48,14 @@
     },
     {
       "id": 2,
-      "name": "Tioman2",
+      "name": "Wing0",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "timeline"
       },
       "layoutId": 70003740,
-      "hp": 4300,
+      "hp": 17242,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -69,14 +69,14 @@
     },
     {
       "id": 3,
-      "name": "Tioman3",
+      "name": "Wing1",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "timeline"
       },
       "layoutId": 70003741,
-      "hp": 4300,
+      "hp": 17242,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -87,72 +87,46 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
+    },
+    {
+      "id": 4,
+      "name": "MeteorHelper",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial"
+      },
+      "layoutId": 5778003,
+      "hp": 10450,
+      "flags": [
+        "Untargetable",
+        "PassiveObject",
+        "Invincible"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [
+        { "name": "Impact0" },
+        { "name": "Impact1" },
+        { "name": "Impact2" },
+        { "name": "Impact3" },
+        { "name": "Impact4" },
+        { "name": "Impact5" },
+        { "name": "Impact6" },
+        { "name": "Impact7" },
+        { "name": "Impact8" },
+        { "name": "Impact9" },
+        { "name": "Impact10" },
+        { "name": "Impact11" },
+        { "name": "Impact12" },
+        { "name": "Impact13" },
+        { "name": "Impact14" },
+        { "name": "Impact15" }
+      ]
     }
   ],
-  "actions": [
-    {
-      "nameId": 3798,
-      "actionId": 3811,
-      "cooldownMs": 14000,
-      "range": 25,
-      "fallbackPotency": 200,
-      "initialDelayMs": 2000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 3798,
-      "actionId": 3813,
-      "cooldownMs": 34000,
-      "range": 100,
-      "fallbackPotency": 175,
-      "initialDelayMs": 9000,
-      "target": "randomPlayer",
-      "party": {
-        "response": "spread",
-        "radius": 4
-      }
-    },
-    {
-      "nameId": 3798,
-      "actionId": 3814,
-      "cooldownMs": 40000,
-      "range": 60,
-      "initialDelayMs": 26000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 3798,
-      "actionId": 3816,
-      "cooldownMs": 18000,
-      "range": 100,
-      "fallbackPotency": 195,
-      "initialDelayMs": 14000,
-      "target": "randomPlayer",
-      "party": {
-        "response": "spread",
-        "radius": 4
-      }
-    },
-    {
-      "nameId": 3798,
-      "actionId": 3812,
-      "cooldownMs": 21000,
-      "range": 50,
-      "fallbackPotency": 170,
-      "targetSelf": true,
-      "hpMax": 65
-    },
-    {
-      "nameId": 3798,
-      "actionId": 3815,
-      "cooldownMs": 60000,
-      "range": 3,
-      "fallbackPotency": 260,
-      "targetSelf": true,
-      "afterWave": 1,
-      "once": true
-    }
-  ],
+  "actions": [],
   "waves": [
     {
       "hpMax": 45,
@@ -165,9 +139,10 @@
         70003741
       ],
       "holdSource": true,
-      "tetherProtectors": true,
       "deadlineMs": 75000,
-      "source": 70003742
+      "source": 70003742,
+      "spawnAtSource": true,
+      "exposePart": true
     }
   ],
   "combatProfiles": [

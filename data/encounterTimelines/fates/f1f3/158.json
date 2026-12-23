@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TheNegotiators158",
+  "name": "The Negotiators",
+  "arena": {"type": "cylinder", "center": [228.285, 4.69291, 21.0041], "radius": 34.7864, "height": 10.9005},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 158,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 3877994,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CoeurlclawPoacher",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3879065,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1064,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 28,
+      "baseId": 79,
+      "nameId": 140
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Negotiators",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CoeurlclawPoacher",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[222.992, 6.175, 28.347], [218.93, 7.862, 25.101], [206.334, 12.854, 17.317], [219.145, 9.43, 43.395]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BaaBaaBlackSheep",
+  "name": "Baa Baa Black Sheep",
+  "arena": {"type": "cylinder", "center": [296.105, 254.121, 123.186], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4257953},
+  "fate": {
+    "start": "immediate",
+    "id": 463,
+    "level": 36,
+    "syncLevel": 41,
+    "rangeId": 4257948,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3060,
+    "gil": 72,
+    "seals": 216
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DownyDunstan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4257953,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 17640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Baa Baa Black Sheep",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "DownyDunstan"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

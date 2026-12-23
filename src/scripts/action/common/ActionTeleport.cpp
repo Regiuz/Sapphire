@@ -21,21 +21,14 @@ public:
     if( !pPlayer )
       return;
 
-    auto teleportQuery = pPlayer->getTeleportQuery();
-
-    if( pPlayer->getCurrency( Common::CurrencyType::Gil ) < teleportQuery.cost ||
-        teleportQuery.useAetheryteTicket && !pPlayer->removeItem( 7569 ) ||
-        teleportQuery.targetAetheryte == 0 )
-    {
+    if( !warpMgr().executeTeleportQuery( *pPlayer ) )
       action.interrupt();
-      return;
-    }
+  }
 
-    pPlayer->removeCurrency( Common::CurrencyType::Gil, teleportQuery.cost );
-
-    warpMgr().requestPlayerTeleport( *pPlayer, teleportQuery.targetAetheryte, 1 );
-
-    pPlayer->clearTeleportQuery();
+  void onInterrupt( Sapphire::World::Action::Action& action ) override
+  {
+    if( auto player = action.getSourceChara()->getAsPlayer() )
+      player->clearTeleportQuery();
   }
 };
 

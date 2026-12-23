@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "EnterBeastman264",
+  "name": "Enter Beastman",
+  "arena": {"type": "cylinder", "center": [498.739, 79.4948, -315.428], "radius": 51.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 264,
+    "level": 9,
+    "syncLevel": 14,
+    "rangeId": 4089340,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 765,
+    "gil": 18,
+    "seals": 54
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KoboldDustman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3768160,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 171,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 9,
+      "baseId": 752,
+      "nameId": 368
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Enter Beastman",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "KoboldDustman",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [499.223, 76.479, -297.575],
+                    [503.512, 77.082, -297.441],
+                    [527.257, 78.278, -291.082],
+                    [490.568, 72.273, -273.391]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

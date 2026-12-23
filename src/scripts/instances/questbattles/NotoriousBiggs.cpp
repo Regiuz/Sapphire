@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class NotoriousBiggs : public Sapphire::ScriptAPI::QuestBattleScript
+class NotoriousBiggs : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_01 = 4264062;
@@ -47,11 +47,12 @@ private:
   static constexpr auto LOC_BGM1 = 113;
 
 public:
-  NotoriousBiggs() : Sapphire::ScriptAPI::QuestBattleScript( 62 )
+  NotoriousBiggs() : Sapphire::ScriptAPI::TimelineQuestBattle( 62, "NotoriousBiggs", { -497.128f, 287.439f, 164.907f }, 2, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Pollencluster", 2000129, 0, 2315601, 4, { -154.833298f, -0.625671f, 171.099396f }, 1.144348f, 0.000048f, 0); 
     instance.addEObj( "unknown_0", 2000409, 0, 3715786, 4, { -151.751007f, 1.608049f, 145.860992f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Entrance", 2001710, 4138563, 4138562, 5, { -173.216400f, -3.430103f, 183.856796f }, 1.000000f, 0.000000f, 0); 

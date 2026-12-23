@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class IntotheDragonsMaw : public Sapphire::ScriptAPI::QuestBattleScript
+class IntotheDragonsMaw : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1_ESTINIAN_01 = 4287051;
@@ -29,11 +29,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3636;
 
 public:
-  IntotheDragonsMaw() : Sapphire::ScriptAPI::QuestBattleScript( 72 )
+  IntotheDragonsMaw() : Sapphire::ScriptAPI::TimelineQuestBattle( 72, "IntotheDragonsMaw", { 265.920f, 359.238f, -688.958f }, 1, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Exit", 2000139, 0, 4600303, 4, { 556.049377f, 348.102509f, -752.435730f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2000182, 4600289, 4600304, 5, { 523.532471f, 348.223389f, -736.685730f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 

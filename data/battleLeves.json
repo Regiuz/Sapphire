@@ -481,5 +481,101 @@
     "exp": 5928,
     "gil": 360,
     "turnIn": "Return to the levemete at Costa del Sol for your reward."
+  },
+  {
+    "quest": 65551,
+    "leve": 648,
+    "assignment": 3645035,
+    "name": "Blow-up Incubator",
+    "sequence": 1,
+    "territory": 147,
+    "level": 40,
+    "layout": 4143258,
+    "marker": 3633697,
+    "center": [
+      7.73933,
+      5.98697,
+      272.935
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "targets": [
+      {
+        "base": 188,
+        "enemy": 1741,
+        "level": 39,
+        "count": 2
+      },
+      {
+        "base": 17,
+        "enemy": 1742,
+        "level": 40,
+        "count": 2
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65553,
+    "leve": 655,
+    "assignment": 3643492,
+    "name": "We Can Dismember It for You Wholesale",
+    "sequence": 1,
+    "territory": 155,
+    "level": 40,
+    "layout": 4299249,
+    "marker": 3637501,
+    "center": [
+      -507.416,
+      211.579,
+      -158.617
+    ],
+    "seconds": 1200,
+    "count": 4,
+    "targets": [
+      {
+        "base": 644,
+        "enemy": 1762,
+        "level": 39,
+        "count": 2
+      },
+      {
+        "base": 182,
+        "enemy": 1759,
+        "level": 40,
+        "count": 2
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
+  },
+  {
+    "quest": 65554,
+    "leve": 661,
+    "assignment": 4258822,
+    "name": "A Toad Less Taken",
+    "sequence": 1,
+    "territory": 156,
+    "level": 45,
+    "layout": 4295755,
+    "marker": 4261624,
+    "center": [
+      117.7,
+      -10.7565,
+      -467.672
+    ],
+    "seconds": 1200,
+    "count": 3,
+    "targets": [
+      {
+        "base": 27,
+        "enemy": 2240,
+        "level": 45,
+        "count": 3
+      }
+    ],
+    "directions": "Go to the marked area and choose Initiate in Journal > Levequests.",
+    "turnIn": "Return to the levemete for your reward."
   }
 ]

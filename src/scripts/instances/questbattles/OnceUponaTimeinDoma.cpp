@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class OnceUponaTimeinDoma : public Sapphire::ScriptAPI::QuestBattleScript
+class OnceUponaTimeinDoma : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_OBORO_01 = 5045544;
@@ -47,11 +47,12 @@ private:
   static constexpr auto BNPC_SHUKUCHI_TARGET_09 = 5142538;
 
 public:
-  OnceUponaTimeinDoma() : Sapphire::ScriptAPI::QuestBattleScript( 97 )
+  OnceUponaTimeinDoma() : Sapphire::ScriptAPI::TimelineQuestBattle( 97, "OnceUponaTimeinDoma", { -571.268f, -1.450f, -10.730f }, 5, 6 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 

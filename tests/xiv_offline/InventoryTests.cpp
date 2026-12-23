@@ -1,7 +1,10 @@
 #include "TestSuites.h"
 
 #include <Actor/Player.h>
+#include <thread>
+#include <chrono>
 #include <Action/AdditionalActions.h>
+#include <Action/ActionResultBuilder.h>
 #include <Database/DatabaseDef.h>
 #include <Exd/ExdData.h>
 #include <Inventory/Item.h>
@@ -11,11 +14,22 @@
 #include <Manager/ItemMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Network/GameConnection.h>
+#include <Network/Hive.h>
+#include <Network/PacketDef/Zone/ClientZoneDef.h>
+#include <Network/PacketDef/Zone/ServerZoneDef.h>
+#include <Network/PacketWrappers/EffectPacket1.h>
+#include <Network/PacketWrappers/ModelEquipPacket.h>
+#include <Network/PacketWrappers/GearSetPackets.h>
 #include <Network/PacketWrappers/UpdateInventorySlotPacket.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Territory/Territory.h>
 #include <Service.h>
 #include <xiv_offline/Workshop.h>
+#include <xiv_offline/Wishlist.h>
+#include <Network/PacketWrappers/OfflineServicePackets.h>
+#include <Network/PacketWrappers/RetainerListPacket.h>
+#include <Network/PacketWrappers/ZoneInventoryPackets.h>
 #include <Util/Util.h>
 
 using namespace Sapphire;
@@ -25,6 +39,101 @@ namespace Sapphire::World::Tests
 {
   namespace
   {
+    bool checkOfflineServices()
+    {
+      using namespace Network::Packets::WorldPackets::Server;
+      const auto path = std::filesystem::temp_directory_path() /
+        ( "xiv-wishlist-" + std::to_string( Util::getTimeMs() ) );
+      constexpr uint32_t item = 13316;
+      const auto row = Service< Data::ExdData >::ref().getRow< Excel::Item >( item );
+      Wishlist list( path );
+      if( !row || !row->data().SearchCategory || row->data().DisablePassedOthers ||
+          list.change( 0, true ) || !list.change( item, true ) || !list.change( item, true ) )
+        return false;
+      Wishlist loaded( path );
+      auto add = makeWishlistResult( 1, item, true, true );
+      auto page = makeWishlistPage( 1, 2, loaded.items() );
+      const auto& first = page->data().CatalogList[ 0 ];
+      if( add->data().operation != 1 || add->data().item != item || add->data().result ||
+          loaded.items().size() != 1 || first.CatalogID != item || first.StockCount || first.RequestItemCount != 1 ||
+          page->data().RequestKey != 2 || page->data().NextIndex || !loaded.change( item, false ) )
+        return false;
+      auto removed = makeWishlistResult( 1, item, false, true );
+      auto empty = makeWishlistPage( 1, 3, Wishlist( path ).items() );
+      if( removed->data().operation != 2 || removed->data().item != item || empty->data().RequestKey != 3 )
+        return false;
+      for( const auto& entry : empty->data().CatalogList )
+        if( entry.CatalogID || entry.StockCount || entry.RequestItemCount )
+          return false;
+      for( uint32_t id = 1; id <= 10; ++id )
+        if( !loaded.change( id, true ) )
+          return false;
+      if( loaded.change( 11, true ) || !loaded.change( 10, true ) || Wishlist( path ).items().size() != 10 ||
+          !loaded.change( 1, false ) || !loaded.change( 11, true ) || Wishlist( path ).items().back() != 11 )
+        return false;
+      {
+        std::ofstream legacy( path );
+        for( uint32_t id = 1; id <= 20; ++id )
+          legacy << id << '\n';
+      }
+      Wishlist legacy( path );
+      if( legacy.items().size() != 20 || legacy.change( 21, true ) || !legacy.change( 20, false ) ||
+          Wishlist( path ).items().size() != 19 )
+        return false;
+      std::filesystem::remove( path );
+      auto roster = makeBellSummary( 1, 77 );
+      if( roster->data().context != 77 || roster->data().slots != 8 || roster->data().capacity != 2 )
+        return false;
+      for( uint8_t i = 0; i < roster->data().slots; ++i )
+      {
+        auto slot = makeEmptyBellSlot( 1, 77, i );
+        if( slot->data().context != 77 || slot->data().retainerId || slot->data().slot != i )
+          return false;
+      }
+      const auto currencies = makeCurrencySetup( 123 );
+      constexpr uint32_t expected[] = { 10308, 10309, 10310, 10311, 10307, 0, 0 };
+      if( currencies.size() != std::size( expected ) )
+        return false;
+      for( uint32_t i = 0; i < currencies.size(); ++i )
+      {
+        const auto& data = currencies[ i ]->data();
+        if( data.category != ( i < 5 ? 0x17A : 0x17B ) || data.param1 != ( i < 5 ? i : i - 5 ) ||
+            data.param2 != expected[ i ] || data.param3 || data.param4 || data.param5 || data.param6 )
+          return false;
+      }
+      constexpr uint64_t character = 0x0040000112345678ULL;
+      const auto known = makeNameReply( 123, character, "Local Test" );
+      const auto unknown = makeNameReply( 123, character + 1, "" );
+      const auto longName = makeNameReply( 123, character, std::string( 40, 'x' ) );
+      if( known->data().contentId != character || std::string( known->data().name ) != "Local Test" ||
+          unknown->data().contentId != character + 1 || longName->data().name[ 30 ] != 'x' || longName->data().name[ 31 ] )
+        return false;
+      for( const auto byte : unknown->data().name )
+        if( byte )
+          return false;
+      Logger::info( "Login currency slots and 64-bit character name replies passed" );
+      ZoneInventoryPackets zone( 123, 456 );
+      const auto& create = zone.handIn->data();
+      const auto& equip = zone.equipment->data();
+      const auto& end = zone.batch->data();
+      if( zone.message->data().contextId != UINT32_MAX || zone.message->data().operation != 3 ||
+          zone.message->data().storage != 1000 || create.contextId != 456 || create.operationType != 1 ||
+          create.srcEntity != 123 || create.srcStorageId != 2005 || create.srcContainerIndex != -1 ||
+          create.dstEntity != INVALID_GAME_OBJECT_ID || create.dstStorageId != UINT32_MAX ||
+          equip.contextId != 456 || equip.operationType != 19 || equip.srcEntity != 123 || equip.dstEntity != 123 ||
+          equip.srcStorageId != 1000 || equip.dstStorageId != 1000 || equip.dstContainerIndex != -1 ||
+          end.contextId != 456 || end.operationId != 456 || end.operationType != 5 || end.packetNum != 3 )
+        return false;
+      auto letters = makeEmptyLetterPage( 1, 0, 1 );
+      if( letters->data().RequestKey != 1 || letters->data().NextIndex || letters->data().Index )
+        return false;
+      for( const auto& letter : letters->data().LetterMessage )
+        if( letter.SenderCharacterID || letter.Date || letter.AppendItem.Gil.Stack )
+          return false;
+      Logger::info( "Wishlist add, reload, duplicate, removal, capacity and empty letter page passed" );
+      return true;
+    }
+
     bool checkConsumables( Entity::Player& player )
     {
       auto pZone = Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 148 );
@@ -53,6 +162,17 @@ namespace Sapphire::World::Tests
           player.allocateAttribute( job, 0, UINT32_MAX ) || !player.allocateAttribute( job, 0, 25 ) ||
           !player.allocateAttribute( job, 0, 5 ) || player.allocateAttribute( job, 2, 1 ) ||
           player.getStatValue( BaseParam::Strength ) != strengthBefore + 30 || player.getPhysicalBonus()[ 0 ] != 30 )
+        return false;
+      // Lancer and Dragoon share a work index. Archer has a separate budget.
+      player.setClassJob( ClassJob::Archer );
+      if( player.getPhysicalBonus()[ 0 ] )
+        return false;
+      player.setClassJob( ClassJob::Dragoon );
+      if( player.getPhysicalBonus()[ 0 ] != 30 )
+        return false;
+      player.setClassJob( ClassJob::Lancer );
+      player.calculateStats();
+      if( player.getStatValue( BaseParam::Strength ) != strengthBefore + 30 )
         return false;
       player.setHp( 1 );
       if( !player.addItem( 5881 ) )
@@ -150,6 +270,49 @@ namespace Sapphire::World::Tests
       if( player.getStatValue( BaseParam::Strength ) != strength )
         return false;
       Logger::info( "Potion quality, recovery caps, recasts, ether, elixir, meals and medicine passed" );
+      player.resetRecastGroups();
+      auto greens = player.addItem( 4868, 2 );
+      if( !greens )
+        return false;
+      use( 4868 );
+      if( greens->getStackSize() != 2 || player.battleBuddy().active() )
+        return false;
+      player.setRewardFlag( static_cast< UnlockEntry >( 18 ) );
+      use( 4868 );
+      if( greens->getStackSize() != 1 || !player.battleBuddy().active() )
+        return false;
+      player.resetRecastGroups();
+      const auto buddyId = player.battleBuddy().actorId();
+      use( 4868 );
+      if( greens->getStackSize() != 1 || buddyId != player.battleBuddy().actorId() )
+        return false;
+      player.battleBuddy().handleCommand( player, Entity::BattleBuddy::Withdraw );
+      use( 4868 );
+      if( !player.getSlotsOfItemsInInventory( 4868 ).empty() || !player.battleBuddy().active() )
+        return false;
+      auto& buddy = player.battleBuddy();
+      auto onions = player.addItem( 8166, 2 );
+      if( !onions || !player.addItem( 7799, 1 ) )
+        return false;
+      player.resetRecastGroups();
+      use( 8166 );
+      if( onions->getStackSize() != 2 || buddy.progress().cap != 10 )
+        return false;
+      buddy.restore( { 0, 10, 10, { 1, 2, 3 } } );
+      use( 8166 );
+      player.resetRecastGroups();
+      use( 8166 );
+      if( onions->getStackSize() != 1 || buddy.progress().cap != 11 )
+        return false;
+      use( 7799 );
+      if( !player.getSlotsOfItemsInInventory( 7799 ).empty() || buddy.progress().points() != 55 ||
+          buddy.progress().rank != 10 || buddy.progress().cap != 11 )
+        return false;
+      buddy.restore( {} );
+      Logger::info( "Chocobo rank cap and skill reset item consumption passed" );
+      player.battleBuddy().handleCommand( player, Entity::BattleBuddy::Withdraw );
+      player.resetRecastGroups();
+      Logger::info( "Gysahl Greens consumed only for successful summons passed" );
       return true;
     }
 
@@ -196,10 +359,25 @@ namespace Sapphire::World::Tests
       rows.reset();
       player.insertDbClass( index, player.getLevel() );
       const auto saved = player.getBorrowAction();
+      player.initInventory();
+      player.setLookAt( CharaLook::Race, 1 );
+      player.setLookAt( CharaLook::Tribe, 1 );
+      const bool allocated = player.allocateAttribute( static_cast< uint32_t >( ClassJob::Lancer ), 0, 7 );
+      player.updateDbClass();
       player.getBorrowAction().fill( 0 );
-      const bool loaded = player.loadClassData();
+      // Class updates use the async pool. Load a fresh actor once the write is visible.
+      auto fresh = Entity::make_Player();
+      fresh->setClassJob( ClassJob::Dragoon );
+      bool loaded = false;
+      for( int attempt = 0; attempt < 100 && !loaded; ++attempt )
+      {
+        loaded = fresh->loadClassData() && fresh->getPhysicalBonus()[ 0 ] == 7;
+        if( !loaded )
+          std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
+      }
+      const bool restored = player.loadClassData();
       db.directExecute( "DELETE FROM characlass" + where );
-      return loaded && player.getBorrowAction() == saved && update( player, 0, 9, 0 ) && !canUse( player, 59 );
+      return allocated && loaded && restored && player.getBorrowAction() == saved && update( player, 0, 9, 0 ) && !canUse( player, 59 );
     }
 
     bool checkAwards( Entity::Player& player )
@@ -592,7 +770,206 @@ namespace Sapphire::World::Tests
              player->getItemAt( bag, slot ) == copper && player->getItemAt( GearSet0, Ring1 ) == overflow;
     }
 
-    bool checkLegacyCrystals( Entity::Player& player )
+    bool checkGearSets()
+  {
+    using namespace Network::Packets;
+    using namespace Network::Packets::WorldPackets;
+    auto player = Entity::make_Player();
+    player->initInventory();
+    player->setId( 0x10000003 );
+    player->setLookAt( CharaLook::Race, 1 );
+    player->setLookAt( CharaLook::Tribe, 1 );
+    player->setClassJob( ClassJob::Pugilist );
+    player->setLevel( 20 );
+    player->setClassJob( ClassJob::Gladiator );
+    player->setLevel( 20 );
+    auto sword = player->createItem( 1601 );
+    auto shield = player->createItem( 2219 );
+    auto hora = player->createItem( 1680 );
+    auto ring = player->createItem( 4422 );
+    auto other = player->createItem( 4430 );
+    if( !sword || !shield || !hora || !ring || !other )
+      return false;
+    player->updateContainer( GearSet0, MainHand, sword );
+    player->updateContainer( GearSet0, OffHand, shield );
+    player->updateContainer( GearSet0, Ring1, ring );
+    player->updateContainer( GearSet0, Ring2, other );
+    player->updateContainer( ArmoryMain, 8, hora );
+
+    Network::GameConnection connection( std::make_shared< Network::Hive >(), nullptr );
+    Client::FFXIVIpcGearSetEquip set{};
+    const auto select = [&]( uint16_t slot, uint16_t tab, int16_t index ) {
+      set.storageId[ slot ] = tab;
+      set.containerIndex[ slot ] = index;
+    };
+    const auto equip = [&] {
+      FFXIVARR_IPC_HEADER header{};
+      header.type = Client::GearSetEquip;
+      FFXIVARR_PACKET_RAW packet{};
+      packet.data.resize( sizeof( header ) + sizeof( set ) );
+      std::memcpy( packet.data.data(), &header, sizeof( header ) );
+      std::memcpy( packet.data.data() + sizeof( header ), &set, sizeof( set ) );
+      connection.gearSetEquip( packet, *player );
+    };
+    // Already-equipped references are to the original set, even on a ring swap.
+    set.contextId = 254;
+    for( int16_t slot = MainHand; slot <= SoulCrystal; ++slot )
+      select( slot, GearSet0, slot );
+    select( Ring1, GearSet0, Ring2 );
+    select( Ring2, GearSet0, Ring1 );
+    equip();
+    if( player->getItemAt( GearSet0, Ring1 ) != other || player->getItemAt( GearSet0, Ring2 ) != ring )
+      return false;
+
+    Server::GearSetPackets swap( *player, { { { GearSet0, Ring1 }, ring }, { { GearSet0, Ring2 }, other } } );
+    if( swap.operations.size() != 1 || swap.operations.front()->data().operationType != ITEM_OPERATION_TYPE_SWAPITEM ||
+        swap.batch->data().packetNum != 2 || swap.batch->data().operationType != 0x13 )
+      return false;
+
+    // The full ring tab from checkRingSwaps forces both displaced rings into bags.
+    set.contextId = 1;
+    select( MainHand, ArmoryMain, 8 );
+    select( OffHand, 9999, -1 );
+    select( Ring1, 9999, -1 );
+    select( Ring2, 9999, -1 );
+    equip();
+    const auto hasFists = []( Entity::Player& p ) {
+      Server::ModelEquipPacket model( p );
+      return model.data().MainWeapon == 0x10009012dULL && model.data().SubWeapon == 0x10009015fULL &&
+             !p.getItemAt( GearSet0, OffHand ) && !p.getItemAt( GearSet0, Ring1 ) && !p.getItemAt( GearSet0, Ring2 ) &&
+             !p.getModelForSlot( ModelRing1 ) && !p.getModelForSlot( ModelRing2 );
+    };
+    const auto inBag = [&]( const ItemPtr& item ) {
+      for( const auto& [ tab, index ] : player->getSlotsOfItemsInInventory( item->getId() ) )
+        if( player->getItemAt( tab, index ) == item )
+          return true;
+      return false;
+    };
+    if( !hasFists( *player ) || player->getClass() != ClassJob::Pugilist || player->getEquippedWeapon() != hora ||
+        player->getItemAt( ArmoryOff, 0 ) != shield || !inBag( ring ) || !inBag( other ) )
+      return false;
+    Server::GearSetPackets removal( *player, { { { GearSet0, OffHand }, shield }, { { ArmoryOff, 0 }, nullptr } } );
+    if( removal.operations.size() != 1 )
+      return false;
+    const auto& move = removal.operations.front()->data();
+    if( move.operationType != ITEM_OPERATION_TYPE_MOVEITEM || move.srcStorageId != GearSet0 ||
+        move.srcContainerIndex != OffHand || move.srcCatalogId != shield->getId() || move.dstStorageId != ArmoryOff ||
+        move.dstCatalogId || move.contextId != removal.batch->data().operationId )
+      return false;
+
+    auto loaded = Entity::make_Player();
+    loaded->initInventory();
+    if( !hasFists( *loaded ) )
+      return false;
+
+    // Captured 0x146 puts the blunt, unaspected hit before the form change.
+    loaded->setId( 0x10000004 );
+    for( auto source : { player->getAsChara(), loaded->getAsChara() } )
+    {
+      auto target = source == player ? loaded->getAsChara() : player->getAsChara();
+      for( const auto [ action, form ] : { std::pair{ 7, 0 }, { 53, 108 }, { 54, 109 }, { 56, 107 } } )
+      {
+        Action::ActionResultBuilder builder( source, action, 1.f, 42, 17 );
+        builder.damage( source, target, 12 );
+        if( form )
+          builder.applyStatusEffectSelf( form, 10000, 0 );
+        auto packet = std::static_pointer_cast< Server::EffectPacket1 >( builder.createActionResultPacket( { target } ) );
+        source->invalidatePendingImpacts();
+        const auto& result = packet->data();
+        const auto& effects = result.CalcResult.CalcResultTg;
+        if( result.Action != action || result.ActionKey != action || result.RequestId != 17 ||
+            result.Target != target->getId() || effects[ 0 ].Type != TypeDamageHp ||
+            effects[ 0 ].Arg0 != 3 || effects[ 0 ].Arg1 != 7 ||
+            ( form && ( effects[ 1 ].Type != TypeSetStatusMe || effects[ 1 ].Value != form || effects[ 1 ].Flag != 0x80 ) ) )
+          return false;
+      }
+    }
+
+    // A stale request for a missing piece must not strip the current weapon.
+    select( MainHand, 9999, -1 );
+    equip();
+    if( player->getEquippedWeapon() != hora )
+      return false;
+    select( MainHand, GearSet0, MainHand );
+    select( Ring1, ArmoryRing, 0 );
+    select( Ring2, ArmoryRing, 0 );
+    equip();
+    if( !hasFists( *player ) || !player->getItemAt( ArmoryRing, 0 ) )
+      return false;
+    select( MainHand, ArmoryMain, 8 );
+    select( Ring1, 9999, -1 );
+    select( Ring2, 9999, -1 );
+    equip();
+    if( player->getEquippedWeapon() != sword || player->getModelSubWeapon() ||
+        player->getItemAt( ArmoryMain, 8 ) != hora || player->getClass() != ClassJob::Gladiator )
+      return false;
+
+    // Alternate complete requests without relogging. A stale off-hand
+    // reference must not carry a shield or its stats across a class change.
+    player->setLevel( 30 );
+    auto paladin = Service< Data::ExdData >::ref().getRow< Excel::ClassJob >( static_cast< uint8_t >( ClassJob::Paladin ) );
+    if( !paladin )
+      return false;
+    auto crystal = player->createItem( paladin->data().JobCrystalItemId );
+    if( !crystal )
+      return false;
+    player->updateContainer( ArmorySoulCrystal, 0, crystal );
+    for( int round = 0; round < 3; ++round )
+    {
+      select( MainHand, GearSet0, MainHand );
+      select( OffHand, ArmoryOff, 0 );
+      select( SoulCrystal, ArmorySoulCrystal, 0 );
+      equip();
+      if( player->getClass() != ClassJob::Paladin || player->getItemAt( GearSet0, SoulCrystal ) != crystal ||
+          player->getItemAt( GearSet0, OffHand ) != shield || player->getItemAt( ArmoryOff, 0 ) ||
+          !player->getModelSubWeapon() )
+        return false;
+
+      Server::GearSetPackets restored( *player, { { { GearSet0, MainHand }, sword }, { { GearSet0, OffHand }, nullptr },
+                                                  { { ArmoryOff, 0 }, shield } } );
+      if( restored.clears.size() != 1 || restored.clears.front()->data().item.storageId != ArmoryOff ||
+          restored.clears.front()->data().item.catalogId || restored.updates.size() != 3 ||
+          restored.updates.back()->data().item.catalogId != shield->getId() ||
+          restored.operations.size() != 2 || restored.batch->data().packetNum != 3 ||
+          restored.operations.front()->data().srcStorageId != GearSet0 ||
+          restored.operations.front()->data().dstStorageId != GearSet0 )
+        return false;
+
+      // Reapplying three retained pieces sends two updates per self-swap,
+      // one operation batch and one final GearSet0 snapshot.
+      select( OffHand, GearSet0, OffHand );
+      select( SoulCrystal, GearSet0, SoulCrystal );
+      const auto firstSequence = player->getNextInventorySequence() + 1;
+      equip();
+      if( player->getNextInventorySequence() != firstSequence + 8 || player->getClass() != ClassJob::Paladin )
+        return false;
+
+      select( MainHand, ArmoryMain, 8 );
+      equip();
+      if( !hasFists( *player ) || player->getItemAt( ArmoryOff, 0 ) != shield ||
+          player->getItemAt( GearSet0, SoulCrystal ) || player->getItemAt( ArmorySoulCrystal, 0 ) != crystal ||
+          player->getStatValue( BaseParam::BlockRate ) || player->getStatValue( BaseParam::BlockStrength ) )
+        return false;
+
+      select( OffHand, 9999, -1 );
+      select( SoulCrystal, 9999, -1 );
+      equip();
+      if( player->getEquippedWeapon() != sword || player->getItemAt( ArmoryMain, 8 ) != hora ||
+          player->getClass() != ClassJob::Gladiator || player->getModelSubWeapon() )
+        return false;
+    }
+
+    auto reloaded = Entity::make_Player();
+    reloaded->initInventory();
+    const auto stored = reloaded->getItemAt( ArmoryOff, 0 );
+    const auto storedCrystal = reloaded->getItemAt( ArmorySoulCrystal, 0 );
+    return stored && stored->getUId() == shield->getUId() && !reloaded->getItemAt( GearSet0, OffHand ) &&
+           storedCrystal && storedCrystal->getUId() == crystal->getUId() && !reloaded->getItemAt( GearSet0, SoulCrystal ) &&
+           !reloaded->getModelSubWeapon() && reloaded->getEquippedWeapon() &&
+           reloaded->getEquippedWeapon()->getUId() == sword->getUId();
+  }
+
+  bool checkLegacyCrystals( Entity::Player& player )
     {
       auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
       const auto fire = player.getItemAt( Crystal, 6 )->getUId();
@@ -631,9 +1008,14 @@ namespace Sapphire::World::Tests
 
   bool testInventory()
   {
+    if( !checkOfflineServices() )
+    {
+      Logger::error( "Offline wishlist or mail page failed" );
+      return false;
+    }
     if( !checkAdditionalActions() )
     {
-      Logger::error( "Cross-class eligibility, swap or database reload failed" );
+      Logger::error( "Cross-class eligibility, swap or attribute database reload failed" );
       return false;
     }
 
@@ -642,7 +1024,8 @@ namespace Sapphire::World::Tests
     // Reserve the unassigned character ID for this fixture only when it is unused.
     auto& db = Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
     auto pRows = db.query( "SELECT (SELECT COUNT(*) FROM charaglobalitem WHERE CharacterId = 0) + "
-                           "(SELECT COUNT(*) FROM charaiteminventory WHERE CharacterId = 0)" );
+                           "(SELECT COUNT(*) FROM charaitemgearset WHERE CharacterId = 0) + "
+                         "(SELECT COUNT(*) FROM charaiteminventory WHERE CharacterId = 0)" );
     if( pPlayer->getCharacterId() || !pRows || !pRows->next() || pRows->getUInt( 1 ) )
       return false;
 
@@ -715,7 +1098,16 @@ namespace Sapphire::World::Tests
       Logger::error( "Equipped ring swap, client slot update or full ring tab fallback failed" );
       passed = false;
     }
-    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3207, 3208, 3209, 3300, 3500)" );
+    if( passed )
+    {
+      db.directExecute( "INSERT INTO charaitemgearset (CharacterId, storageId) VALUES (0, 1000)" );
+      db.directExecute( "INSERT INTO charaiteminventory (CharacterId, storageId) VALUES (0, 3200), (0, 3400)" );
+      passed = checkGearSets();
+      if( !passed )
+        Logger::error( "Gearset switch, empty slots, paired weapon models or equipment reload failed" );
+      db.directExecute( "DELETE FROM charaitemgearset WHERE CharacterId = 0 AND storageId = 1000" );
+    }
+    db.directExecute( "DELETE FROM charaiteminventory WHERE CharacterId = 0 AND storageId IN (0, 2001, 3200, 3207, 3208, 3209, 3300, 3400, 3500)" );
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     if( passed )
       Logger::info( "Crystal stacks, legacy bag recovery, armoury categories, opt-out, overflow and inventory reload passed" );

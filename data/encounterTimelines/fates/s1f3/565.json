@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "LongWayHome565",
+  "name": "Long Way Home",
+  "arena": {"type": "cylinder", "center": [-194.695, 47.769, 502.417], "radius": 50.1645, "height": 18.1071},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 565,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4322470,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GrassRaptor",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967006,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 2,
+      "nameId": 411
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Long Way Home",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GrassRaptor",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-195.911, 47.776, 498.802], [-240.729, 45.134, 492.78]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

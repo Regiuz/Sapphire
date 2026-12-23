@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "TheOrangeBoxes229",
+  "name": "The Orange Boxes",
+  "arena": {"type": "cylinder", "center": [-14.5304, 55.0022, -292.985], "radius": 60.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 229,
+    "level": 9,
+    "syncLevel": 14,
+    "rangeId": 4083044,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 765,
+    "gil": 18,
+    "seals": 54
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4083171,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 1980,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "WharfRat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929359,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 171,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 9,
+      "baseId": 347,
+      "nameId": 417
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Orange Boxes",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WharfRat",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[7.403, 57.728, -302.581], [-1.597, 57.728, -297.581], [-1.597, 57.728, -307.581]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

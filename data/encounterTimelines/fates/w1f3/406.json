@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ManifestDestiny406",
+  "name": "Manifest Destiny",
+  "arena": {"type": "cylinder", "center": [183.815, 12.4967, -47.1472], "radius": 60.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 406,
+    "level": 27,
+    "syncLevel": 32,
+    "rangeId": 4106679,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2295,
+    "gil": 54,
+    "seals": 162
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AmaljAaJavelinier",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4013857,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 999,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 27,
+      "baseId": 735,
+      "nameId": 247
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Manifest Destiny",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaJavelinier",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [172.457, 13.025, -52.918],
+                    [194.934, 11.673, -34.257],
+                    [200.763, 12.344, -41.489],
+                    [180.407, 10.33, -23.087]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

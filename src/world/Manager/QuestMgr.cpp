@@ -18,6 +18,7 @@
 
 #include "Actor/Player.h"
 #include "Inventory/Crystal.h"
+#include "Inventory/UniqueItem.h"
 #include "Actor/BNpc.h"
 #include "Manager/TerritoryMgr.h"
 #include "Territory/Territory.h"
@@ -165,12 +166,18 @@ void QuestMgr::onCompleteQuest( Entity::Player& player, uint16_t questId )
   BattleLeve::onQuestChanged( player, questId, true );
 }
 
+// ClassLevel gates acceptance. The reward panel uses the quest's adjusted level.
+static uint32_t questRewardLevel( const Excel::Quest& quest )
+{
+  return quest.ClassLevel + quest.QuestLevelOffset;
+}
+
 bool QuestMgr::prepareQuestRewards( Entity::Player& player, uint16_t questId, uint32_t optionalChoice,
                                     std::map< uint32_t, uint32_t >& items )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto questInfo = exdData.getRow< Excel::Quest >( static_cast< uint32_t >( Event::EventHandler::EventHandlerType::Quest ) << 16 | questId );
-  if( !questInfo || !exdData.getRow< Excel::ParamGrow >( questInfo->data().ClassLevel ) )
+  if( !questInfo || !exdData.getRow< Excel::ParamGrow >( questRewardLevel( questInfo->data() ) ) )
     return false;
 
   items.clear();
@@ -179,6 +186,28 @@ bool QuestMgr::prepareQuestRewards( Entity::Player& player, uint16_t questId, ui
   {
     if( reward.Item[ i ] && reward.ItemNum[ i ] )
       items[ reward.Item[ i ] ] += reward.ItemNum[ i ];
+  }
+  // These ARR armor hunts put the original artifact pieces in script
+  // definitions. Grant any missing pieces alongside the normal turn-in
+  // rewards so inventory capacity is checked for the entire set.
+  switch( 65536u + questId )
+  {
+    case 65768: case 66588: case 66594: case 66601: case 66606:
+    case 66613: case 66618: case 66625: case 66630: case 66636:
+      for( const auto& def : questInfo->data().Define )
+      {
+        if( !def.Value )
+          continue;
+        const std::string key = questInfo->getString( def.Name );
+        if( key != "RITEM0" && key != "RITEM1" && key != "RITEM2" && key != "RITEM3" )
+          continue;
+        auto item = exdData.getRow< Excel::Item >( def.Value );
+        if( !item || !player.isValidInventoryContainer( Bag0 ) )
+          return false;
+        if( !Inventory::uniqueItemConflict( player, def.Value, item->data() ) )
+          items.emplace( def.Value, 1 );
+      }
+      break;
   }
   // Quest.CrystalType already holds Item IDs, not the one-based CrystalType enum.
   for( size_t i = 0; i < std::size( reward.CrystalType ); ++i )
@@ -211,11 +240,13 @@ bool QuestMgr::giveQuestRewards( Entity::Player& player, uint16_t questId, uint3
   if( !questInfo )
     return false;
 
-  auto paramGrowth = exdData.getRow< Excel::ParamGrow >( questInfo->data().ClassLevel );
+  auto paramGrowth = exdData.getRow< Excel::ParamGrow >( questRewardLevel( questInfo->data() ) );
   if( !paramGrowth )
     return false;
 
-  uint32_t exp = ( questInfo->data().Reward.ExpBonus * paramGrowth->data().BaseExp * paramGrowth->data().EventExpRate ) / 100;
+  const auto& growth = paramGrowth->data();
+  const auto exp = static_cast< uint32_t >( uint64_t( questInfo->data().Reward.ExpBonus ) *
+                                             growth.BaseExp * growth.EventExpRate / 100 );
   const auto& rules = World::OfflineRules::get();
   const auto gilReward = World::OfflineRules::scale( questInfo->data().Reward.Gil, rules.questGil );
 

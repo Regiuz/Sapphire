@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "DonTCallHimAFishback",
+  "name": "Don't Call Him a Fishback",
+  "arena": {"type": "cylinder", "center": [127.553, -15.67, 101.495], "radius": 57.8738, "height": 20.2823},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 298,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 4172426,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShelfclawReaver",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125250,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 459,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 17,
+      "baseId": 774,
+      "nameId": 345
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Don't Call Him a Fishback",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ShelfclawReaver",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [126.745, -15.23, 95.72],
+                    [148.926, -12.439, 99.62],
+                    [165.698, -14.725, 79.576],
+                    [134.623, -16.564, 55.533]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

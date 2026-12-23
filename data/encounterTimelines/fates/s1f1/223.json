@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "AMadMadMadSergeant223",
+  "name": "A Mad, Mad, Mad Sergeant",
+  "arena": {"type": "cylinder", "center": [-185.018, 29.9951, -672.022], "radius": 50.0, "height": 23.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 223,
+    "level": 14,
+    "syncLevel": 19,
+    "rangeId": 4086925,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1190,
+    "gil": 28,
+    "seals": 84
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4086961,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 3780,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "2NdCohortEques",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3930241,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 336,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 14,
+      "baseId": 62,
+      "nameId": 1823
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Mad, Mad, Mad Sergeant",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "2NdCohortEques",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-179.501, 31.165, -632.838], [-188.501, 31.165, -627.838], [-188.501, 31.165, -637.838]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

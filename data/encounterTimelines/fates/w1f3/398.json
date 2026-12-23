@@ -1,0 +1,134 @@
+{
+  "version": 31,
+  "key": "BadCamp",
+  "name": "Bad Camp",
+  "arena": {"type": "cylinder", "center": [-91.0351, -29.7808, 302.594], "radius": 62.3526, "height": 25.1474},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 398,
+    "level": 18,
+    "syncLevel": 23,
+    "rangeId": 4106224,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1530,
+    "gil": 36,
+    "seals": 108
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GlassjawNazaggGah",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4151893,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2790,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "AmaljAaSupplyCrate",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4153323,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 558,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "AmaljAaSupplyCrate3",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4153328,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 558,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "AmaljAaSupplyCrate4",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4153332,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 558,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "AmaljAaSupplyCrate5",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4153336,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 558,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "AmaljAaSupplyCrate6",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4153341,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 558,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bad Camp",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "GlassjawNazaggGah"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AmaljAaSupplyCrate"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AmaljAaSupplyCrate3"}},
+              {"id": 4, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AmaljAaSupplyCrate4"}},
+              {"id": 5, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AmaljAaSupplyCrate5"}},
+              {"id": 6, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AmaljAaSupplyCrate6"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

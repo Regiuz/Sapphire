@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ProtectingThePatch",
+  "name": "Protecting the Patch",
+  "arena": {"type": "cylinder", "center": [-153.353, -2.05464, 174.921], "radius": 53.4942, "height": 16.2558},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 152,
+    "level": 20,
+    "syncLevel": 25,
+    "rangeId": 3853721,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1700,
+    "gil": 40,
+    "seals": 120
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DiseasedTreant",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3726783,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 20,
+      "baseId": 24,
+      "nameId": 232
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Protecting the Patch",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "DiseasedTreant",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-141.375, -2.091, 175.006],
+                    [-138.537, -2.762, 180.468],
+                    [-134.112, -2.152, 175.158],
+                    [-172.93, -0.839, 164.965]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

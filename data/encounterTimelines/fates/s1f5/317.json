@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "Surprise317",
+  "name": "Surprise",
+  "arena": {"type": "cylinder", "center": [270.141, 27.809, -118.999], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 317,
+    "level": 34,
+    "syncLevel": 39,
+    "rangeId": 4315156,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2890,
+    "gil": 68,
+    "seals": 204
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [259.485, 26.393, -94.86]},
+      "layoutId": 4315174,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 15980,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 34
+    },
+    {
+      "id": 1,
+      "name": "KoboldPickman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126152,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1496,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 34,
+      "baseId": 329,
+      "nameId": 370
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Surprise",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "KoboldPickman",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[265.485, 26.393, -94.86], [256.485, 26.393, -89.86], [256.485, 26.393, -99.86]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

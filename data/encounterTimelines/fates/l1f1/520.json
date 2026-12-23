@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "StandingGuard",
+  "name": "Standing Guard",
+  "arena": {"type": "cylinder", "center": [-444.997, -12.8716, -450.889], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 520,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4259592,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "7ThCohortVanguard",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5045957,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2576,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 46,
+      "baseId": 3566,
+      "nameId": 3118
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Standing Guard",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "7ThCohortVanguard",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-455.33, -10.797, -446.42],
+                    [-445.975, -12.711, -466.362],
+                    [-471.58, -6.668, -449.912],
+                    [-431.194, -15.292, -426.212]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

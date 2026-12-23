@@ -43,6 +43,9 @@ void ActionMgr::handlePlacedAction( Entity::Chara& chara, uint32_t actionId, Com
 
   auto actionData = action->getActionData();
 
+  if( chara.isPlayer() && actionData->data().Category == static_cast< uint8_t >( Common::ActionCategory::LimitBreak ) &&
+      !actionData->data().SelectGround )
+    return;
   if( chara.isPlayer() )
     PlayerMgr::sendDebug( *chara.getAsPlayer(), "got aoe act: {0}", actionData->getString( actionData->data().Text.Name ) );
 
@@ -81,6 +84,9 @@ bool ActionMgr::handleTargetedAction( Entity::Chara& src, uint32_t actionId, uin
 
   auto actionData = action->getActionData();
 
+  if( src.isPlayer() && actionData->data().Category == static_cast< uint8_t >( Common::ActionCategory::LimitBreak ) &&
+      actionData->data().SelectGround )
+    return false;
   return bootstrapAction( src, action, actionData );
 }
 
@@ -140,7 +146,7 @@ void ActionMgr::handleMountAction( Entity::Player& player, uint16_t mountId,
 }
 
 bool ActionMgr::handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor, uint32_t actionId,
-                                      uint32_t targetId, const Common::Vector3& targetPos )
+                                      uint32_t targetId, const Common::Vector3& targetPos, uint16_t fallbackPotency )
 {
   if( actor.pAction )
     return false;
@@ -150,7 +156,7 @@ bool ActionMgr::handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor
   pAction->setCastOrigin( actor.pos, actor.actorId );
   pAction->setPos( targetPos );
   pAction->setRot( actor.rot );
-  if( !pAction->init() )
+  if( !pAction->init( fallbackPotency ) )
     return false;
 
   return bootstrapAction( src, pAction, pAction->getActionData(), &actor.pAction );
@@ -162,6 +168,9 @@ bool ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   scriptMgr.onBeforeBootstrap( *currentAction );
   if( currentAction->isInterrupted() )
+    return false;
+  if( src.isPlayer() && src.getCurrentAction() &&
+      actionData->data().Category == static_cast< uint8_t >( Common::ActionCategory::LimitBreak ) )
     return false;
 
   // re-enable this call but disable most of the old unfixed checks as scripts can override it with special checks.
@@ -187,6 +196,7 @@ bool ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
   }
   else
   {
+    currentAction->prepareSpellCast();
     // if we have a cast time we want to associate the action with the player so update is called
     if( currentAction->hasCastTime() )
     {
@@ -196,7 +206,6 @@ bool ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
         src.setCurrentAction( currentAction );
     }
 
-    // todo: what do in cases of swiftcast/etc? script callback?
     // The swing timer belongs to the auto-attack scheduler. Starting a weaponskill
     // must not postpone the next swing of a slower weapon.
     currentAction->start();

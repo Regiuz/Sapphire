@@ -221,7 +221,6 @@ private:
 
   void Scene00009Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Unlock Benediction
     player.finishQuest( getId() );
   }
 };

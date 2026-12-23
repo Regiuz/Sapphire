@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "MakeItRain",
+  "name": "Make It Rain",
+  "arena": {"type": "cylinder", "center": [182.371, 63.6333, -179.187], "radius": 45.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4306136},
+  "fate": {
+    "start": "immediate",
+    "id": 589,
+    "level": 41,
+    "syncLevel": 46,
+    "rangeId": 4306118,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3485,
+    "gil": 82,
+    "seals": 246
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Brounger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4306136,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 22140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Make It Rain",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Brounger"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

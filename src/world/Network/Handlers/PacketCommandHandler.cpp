@@ -1,5 +1,8 @@
 #include <Common.h>
 #include <xiv_offline/Workshop.h>
+#include <xiv_offline/Cactpot.h>
+#include <xiv_offline/JumboCactpot.h>
+#include <xiv_offline/LivingWorld.h>
 #include <Quest/BattleLeve.h>
 #include <Network/CommonNetwork.h>
 #include <Network/GamePacket.h>
@@ -17,6 +20,7 @@
 #include "Network/GameConnection.h"
 
 #include "Network/PacketWrappers/InspectPacket.h"
+#include "Network/PacketWrappers/OfflineServicePackets.h"
 #include "Network/PacketWrappers/EventOrderPacket.h"
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
@@ -391,12 +395,11 @@ const char* packetCommandToString( uint16_t commandId )
 void examineHandler( Sapphire::Entity::Player& player, uint32_t targetId )
 {
   using namespace Sapphire;
-  auto pPlayer = playerMgr().getPlayer( targetId );
-
+  auto pPlayer = World::LivingWorld::inspect( player, targetId );
   if( !pPlayer )
-    return;
+    pPlayer = playerMgr().findPlayer( targetId );
 
-  if( pPlayer->isActingAsGm() || pPlayer->getTerritoryTypeId() != player.getTerritoryTypeId() )
+  if( !pPlayer || pPlayer->isActingAsGm() || pPlayer->getTerritoryId() != player.getTerritoryId() )
     Network::Util::Packet::sendActorControl( player, player.getId(), ExamineError );
   else
     server().queueForPlayer( player.getCharacterId(), std::make_shared< InspectPacket >( player, pPlayer ) );
@@ -418,6 +421,18 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
 
   switch( data.Id )
   {
+    case PacketCommand::NAME:
+    {
+      static_assert( offsetof( FFXIVIpcClientTrigger, Target ) == 24 );
+      // PlayerMgr preloads saved characters. Visitors and virtual party
+      // members are scoped to this viewer and have separate 64-bit IDs.
+      const auto target = data.Target;
+      auto match = Service< PlayerMgr >::ref().findPlayer( target );
+      if( !match )
+        match = World::LivingWorld::findByCharacterId( player, target );
+      server().queueForPlayer( player.getCharacterId(), makeNameReply( player.getId(), target, match ? match->getName() : "" ) );
+      break;
+    }
     // 3.3 uses the 0x1B6 pair for self repair and 0x640 for the mender.
     case 0x1B6:
     case PacketCommand::REPAIR_ITEM:
@@ -448,6 +463,17 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
         pZone->getFateMgr()->handleCommand( player, data.Id, data.Arg0, data.Arg1 );
       break;
     }
+    case PacketCommand::BUDDY_INCREASE_SKILL_LINE:
+      player.battleBuddy().train( player, data.Arg0 );
+      break;
+
+    case PacketCommand::BUDDY_ACTION:
+      player.battleBuddy().handleCommand( player, data.Arg0 );
+      break;
+    case PacketCommand::PET_COMMAND:
+      player.summon().command( player, data.Arg0, data.Target );
+      break;
+
     case PacketCommand::DRAWN_SWORD:  // Toggle sheathe
     {
       player.setStance( data.Arg0 == 1 ? Stance::Active : Stance::Passive, data.Arg1 );
@@ -499,6 +525,8 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     }
     case PacketCommand::REQUEST_STATUS_RESET: // Remove status (clicking it off)
     {
+      if( data.Arg0 == 811 || ( ( data.Arg0 == 839 || data.Arg0 == 840 ) && player.isInCombat() ) )
+        break;
       // todo: check if status can be removed by client from exd
       player.removeSingleStatusEffectById( data.Arg0 );
       break;
@@ -677,11 +705,37 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
       Network::Util::Packet::sendAchievementList( player );
       break;
     }
+    case PacketCommand::TELEPO_CANCEL:
+      player.clearTeleportQuery();
+      break;
+    case PacketCommand::PACKET_COMMOND_JOURNAL_CONFIG:
+    {
+      // The observed 0x2BF requests have no immediate tracking response.
+      // Record the existing slot for comparison without changing the tracker.
+      if( data.Arg1 && data.Arg1 <= UINT16_MAX )
+      {
+        const auto slot = player.getQuestIndex( static_cast< uint16_t >( data.Arg1 ) );
+        bool visible = false;
+        for( uint8_t i = 0; slot >= 0 && i < 5; ++i )
+          visible |= player.getQuestTracking( i ) == slot;
+        Logger::info( "Journal config mode {} quest {} slot {} tracked {}", data.Arg0, data.Arg1,
+                      static_cast< int >( slot ), visible );
+      }
+      break;
+    }
+    case PacketCommand::TELEPO_INVITATION_ANSWER:
+      Logger::info( "Party teleport reply {} without pending invitation", data.Arg0 );
+      // Offline companions never originate invitations. An unsolicited reply
+      // must neither authorize travel nor consume a personal teleport quote.
+      break;
     case PacketCommand::TELEPO_INQUIRY: // Teleport
     {
       // data.Arg0 = aetheryte id
       // data.Arg1 = confirm or cancel if using aetheryte ticket
-      player.teleportQuery( static_cast< uint16_t >( data.Arg0 ), data.Arg1 == 1 );
+      if( data.Arg0 > UINT16_MAX )
+        player.clearTeleportQuery();
+      else
+        player.teleportQuery( static_cast< uint16_t >( data.Arg0 ), data.Arg1 == 1 );
       break;
     }
     case PacketCommand::DYE_ITEM: // Dye item
@@ -726,6 +780,10 @@ void Sapphire::Network::GameConnection::commandHandler( const Packets::FFXIVARR_
     case PacketCommand::EVENT_HANDLER:
     {
       if( !pZone )
+        break;
+      if( World::JumboCactpot::tryHistory( player, data.Arg0, data.Arg1 ) )
+        break;
+      if( World::Cactpot::tryOrder( player, data.Arg0, data.Arg1, data.Arg2, data.Arg3 ) )
         break;
       const auto duty = pZone->getAsInstanceContent();
       const auto instanceId = duty && duty->isPlayerBound( player.getId() ) ? duty->getInstanceContentId() : 0;

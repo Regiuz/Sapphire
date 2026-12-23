@@ -1,7 +1,4 @@
-// This is an automatically generated C++ script template
-// Content needs to be added by hand to make it function
-// In order for this script to be loaded, move it to the correct folder in <root>/scripts/
-
+#include <Event/EventHandler.h>
 #include <Actor/Player.h>
 #include "FreeCompany/FreeCompany.h"
 #include "Manager/EventMgr.h"
@@ -49,65 +46,81 @@ class ComDefFreeCompany : public Sapphire::ScriptAPI::EventScript
 
   void onYield( uint32_t eventId, uint16_t sceneId, uint8_t yieldId, Entity::Player& player, const std::string& resultString, uint64_t resultInt ) override
   {
-    if( sceneId == 0 )
-      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0,  0, 0, 0, 0, 1, 1, 1 } );
-    else if( sceneId == 5 && yieldId == 17 )
-    {
+    auto pEvent = player.getEvent( eventId );
+    if( !pEvent || !pEvent->acceptsReturn( sceneId ) )
+      return;
 
-    //  auto& pFcMgr = Common::Service< Sapphire::World::Manager::FreeCompanyMgr >::ref();
-    //  auto pFc = pFcMgr.createFreeCompany( resultString, resultString, player );
-    //  pFcMgr.writeFreeCompany( pFc->getId() );
-      /*
-       *   GetFcStatusResult
-            {
-              uint64_t FreeCompanyID;
-              uint64_t AuthorityList;
-              uint64_t ChannelID;
-              uint64_t CrestID;
-              uint64_t CharaFcState;
-              uint64_t CharaFcParam;
-              uint16_t Param;
-              uint8_t FcStatus;
-              uint8_t GrandCompanyID;
-              uint8_t HierarchyType;
-              uint8_t FcRank;
-              uint8_t IsCrest;
-              uint8_t IsDecal;
-              uint8_t IsFcAction;
-              uint8_t IsChestExt1;
-              uint8_t IsChestLock;
-            };*/
-      // { 3, 1, 3, 1234567290, 2444,   1, 0, 1, 1, 1, 0, 0, 0, 0, 0 } valid fc
-      // { 3, 2, 7, 1234567890, 111223, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0 } valid fc
-      // { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0 } not in company yet and able to get a petition
-      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
+    auto& pFcMgr = Common::Service< Manager::FreeCompanyMgr >::ref();
+
+    // yieldId == 17: status poll, valid in every scene (including 0)
+    if( yieldId == 17 )
+    {
+      const auto eligible = ( player.getLevel() >= 25 && player.getGc() != 0 ) ? 1 : 0;
+      auto pFc = pFcMgr.getPlayerFreeCompany( player.getCharacterId() );
+      if( !pFc )
+      {
+        // no FC: all zeros, hierarchy = 0
+        eventMgr().resumeScene( player, eventId, sceneId, yieldId,
+          { 0, 0, 0, 0, 0, static_cast< uint32_t >( eligible ),
+            0 /* hierarchy */, 0, 0, 0, 0, 0, 0, 0, 0 } );
+      }
+      else
+      {
+        eventMgr().resumeScene( player, eventId, sceneId, yieldId,
+          { static_cast< uint32_t >( pFc->getFcStatus() ), pFc->getGrandCompany(),
+            pFc->getMasterId() == player.getCharacterId() ? 0u : 2u,
+            static_cast< uint32_t >( pFc->getId() ), static_cast< uint32_t >( pFc->getId() >> 32 ),
+            static_cast< uint32_t >( eligible ), 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
+      }
+      return;
+    }
+
+    if( sceneId == 0 )
+    {
+      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0, 0, 0, 0, 0, 1, 1, 1 } );
+    }
+    else if( sceneId == 4 && yieldId == 19 )
+    {
+      auto pFc = pFcMgr.getPlayerFreeCompany( player.getCharacterId() );
+      if( !pFc || !pFcMgr.submit( player ) )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { InfoErrorGil } );
+      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0 } );
     }
     else if( sceneId == 5 && yieldId == 18 )
     {
-      // resultstring contains name and tag delimited by '|'
-      std::size_t splitPos( resultString.find( '|' ) );
-      std::string fcName( resultString.substr( 0, splitPos ) );
-      std::string fcTag( resultString.substr( splitPos + 1 ) );
+      auto pFc = pFcMgr.getPlayerFreeCompany( player.getCharacterId() );
+      if( pFc )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { FcErrGeneral } );
 
-      auto& pFcMgr = Common::Service< Sapphire::World::Manager::FreeCompanyMgr >::ref();
-      auto& playerMgr = Common::Service< Sapphire::World::Manager::PlayerMgr >::ref();
-      auto pFc = pFcMgr.createFreeCompany( fcName, fcTag, player );
-      // if no fc is returned, the name has been taken already
-      if( !pFc )
-      {
-        playerMgr.sendLogMessage( player, 3051 );
-        eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 3051 } );
-        return;
-      }
+      const auto splitPos = resultString.find( '|' );
+      if( splitPos == std::string::npos || splitPos == 0 || splitPos + 1 >= resultString.size() )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 4070 } );
+
+      const auto fcName = resultString.substr( 0, splitPos );
+      const auto fcTag = resultString.substr( splitPos + 1 );
+      if( fcName.empty() || fcTag.empty() || fcTag.find( '|' ) != std::string::npos )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 4070 } );
+
+      if( !pFcMgr.createFreeCompany( fcName, fcTag, player ) )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { InfoErrorSameName } );
+
       eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0 } );
       pFcMgr.sendFreeCompanyStatus( player );
     }
-    else if( sceneId == 6 && yieldId == 17 )
-      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
-    else if( sceneId == 7 && yieldId == 17 )
-      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
-    else if( sceneId == 8 && yieldId == 17 )
-      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 } );
+    else if( ( sceneId == 7 || sceneId == 8 ) && !resultString.empty() )
+    {
+      auto pFc = pFcMgr.getPlayerFreeCompany( player.getCharacterId() );
+      if( !pFc )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { FcErrGeneral } );
+      auto name = sceneId == 8 ? resultString : pFc->getName();
+      auto tag = sceneId == 7 ? resultString : pFc->getTag();
+      if( !pFcMgr.renameFreeCompany( pFc->getId(), name, tag, player ) )
+        return eventMgr().resumeScene( player, eventId, sceneId, yieldId, { FcErrGeneral } );
+      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { 0 } );
+    }
+
+    else
+      eventMgr().resumeScene( player, eventId, sceneId, yieldId, { FcErrGeneral } );
   }
 
 
@@ -123,10 +136,17 @@ class ComDefFreeCompany : public Sapphire::ScriptAPI::EventScript
 
   void Scene00000Return( Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
-      Scene00001( player );
-    else if( result.getResult( 0 ) == 5 )
-      Scene00005( player );
+    switch( result.getResult( 0 ) )
+    {
+      case 1: Scene00001( player ); break;
+      case 2: Scene00002( player ); break;
+      case 3: Scene00003( player ); break;
+      case 4: Scene00004( player ); break;
+      case 5: Scene00005( player ); break;
+      case 6: break; // exit
+      case 7: Scene00007( player ); break;
+      case 8: Scene00008( player ); break;
+    }
   }
 
   //////////////////////////////////////////////////////////////////////

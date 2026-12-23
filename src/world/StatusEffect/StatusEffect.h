@@ -39,6 +39,7 @@ public:
   uint32_t getId() const;
 
   uint32_t getDuration() const;
+  void setDuration( uint32_t duration ) { m_duration = duration; }
 
   uint32_t getTickRate() const;
 
@@ -61,6 +62,11 @@ public:
 
   void setParam( uint16_t param );
 
+  // Keep the full combat total on this particular application. The wire
+  // parameter only has 16 bits and is also used for the effect strength.
+  void accumulate( uint32_t amount ) { m_total += amount; }
+  uint64_t total() const { return m_total; }
+
   void setFlag( uint32_t flag );
 
   void registerTickEffect( Common::ParamModifier type, uint32_t param );
@@ -82,7 +88,8 @@ private:
   uint64_t m_startTime;
   uint32_t m_tickRate;
   uint64_t m_lastTick;
-  uint16_t m_param;
+  uint16_t m_param{};
+  uint64_t m_total{};
   uint32_t m_flag;
   std::string m_name;
   std::pair< Common::ParamModifier, uint32_t > m_currTickEffect;

@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "ThatWhichBindsUs180",
+  "name": "That Which Binds Us",
+  "arena": {"type": "cylinder", "center": [-208.162, -30.1406, 332.924], "radius": 92.5546, "height": 6.30834},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000253,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 14, "request": 13, "empty": 14, "extra": 13, "complete": 18},
+    "object": 2001212,
+    "nodes": [
+      {"layoutId": 3920288, "position": [-233.827, -31.6036, 363.483]},
+      {"layoutId": 3920291, "position": [-210.405, -30.2634, 339.91]},
+      {"layoutId": 3920292, "position": [-193.951, -32.5118, 287.437]},
+      {"layoutId": 3920297, "position": [-228.258, -26.7026, 296.408]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 180,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 3879486,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168,
+    "startLayout": 3879489
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ClayGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1144132,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1064,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 28,
+      "baseId": 30,
+      "nameId": 30
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3879489,
+      "hp": 672,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "That Which Binds Us",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ClayGolem",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-207.944, -30.04, 327.783],
+                    [-202.834, -30.7, 342.864],
+                    [-219.511, -30.548, 332.945],
+                    [-215.322, -30.288, 345.077]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

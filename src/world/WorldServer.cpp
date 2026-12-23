@@ -14,6 +14,7 @@
 
 #include "Actor/Player.h"
 #include "xiv_offline/OfflineParty.h"
+#include "xiv_offline/JumboCactpot.h"
 
 #include "Session.h"
 
@@ -581,6 +582,7 @@ void WorldServer::update( uint64_t tickCount )
   scriptMgr.update();
   contentFinder.update();
 
+  JumboCactpot::pollWeekly( currTime );
   DbKeepAlive( currTime );
 }
 

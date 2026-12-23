@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheKingSJustice",
+  "name": "The King's Justice",
+  "arena": {"type": "cylinder", "center": [-356.304, -41.2039, 657.138], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4305944},
+  "fate": {
+    "start": "immediate",
+    "id": 577,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4305941,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MantisKing",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4305944,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 21200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The King's Justice",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "MantisKing"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "HideAndSeek168",
+  "name": "Hide and Seek",
+  "arena": {"type": "cylinder", "center": [416.302, 1.73608, -9.74849], "radius": 67.7897, "height": 19.2902},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000251,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 7, "request": 8, "empty": 9, "extra": 8, "complete": 16},
+    "object": 2001213,
+    "nodes": [
+      {"layoutId": 3891752, "position": [394.645, -0.876246, 14.0639]},
+      {"layoutId": 3891753, "position": [416.254, -0.631977, 6.06435]},
+      {"layoutId": 3891754, "position": [441.281, -0.871319, 5.59145]},
+      {"layoutId": 3891755, "position": [444.054, -1.35435, -7.85849]},
+      {"layoutId": 3891756, "position": [427.091, 0.795383, -21.2115]},
+      {"layoutId": 3891757, "position": [428.099, -0.372076, -44.9367]},
+      {"layoutId": 3891758, "position": [388.528, 5.05571, -41.1589]},
+      {"layoutId": 3891759, "position": [369.975, 2.40931, -17.1153]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 168,
+    "level": 29,
+    "syncLevel": 34,
+    "rangeId": 3867062,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2465,
+    "gil": 58,
+    "seals": 174,
+    "startLayout": 3891751
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CoeurlclawHunter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2300068,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1131,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 29,
+      "baseId": 81,
+      "nameId": 139
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3891751,
+      "hp": 696,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Hide and Seek",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CoeurlclawHunter",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[435.724, -1.106, 3.908], [440.818, -1.144, -14.664], [403.433, -2.121, 16.251], [441.568, 0.783, -28.634]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

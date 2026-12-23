@@ -18,6 +18,10 @@ Each row uses ContentMemberType 2, one party of four. The four duties have no it
 
 ## Dungeon progression
 
+The entrance object sets the party's starting position. For facing, the server first looks within eight yalms for a player PopRange linked to the duty territory in Level, or a content PopRange. This uses the layout rotation without moving the group off the starting pad. Toto-Rak uses 1356465 and Haukke Manor uses 3633045.
+
+The Navel has no entrance PopRange in the 3.3 layout. Trials without one face the opening arena. For a winding route, the server looks about ten yalms along the path to the first objective. If a gate blocks that path, a nearby entrance trigger can indicate the approach. Companions copy the leader's heading when they spawn.
+
 `data/encounterTimelines/dungeons/<dungeon>/route.json` lists the objectives in order. A step can wait for one encounter, several independent encounters, or every named instance object in any order. Layouts are reserved when the instance loads. Each fight starts when its step becomes available. Completed objectives and shortcuts survive a party wipe. The exit and clear credit become available after the last step. Sastasha keeps its existing director script and uses the treasure section alone.
 
 Version 31 encounters can declare ordered `waves`. A wave without a source waits for the current required group to fall. An HP wave lists an initial source, a percentage and dormant actors. Only the listed protectors grant immunity. A device wave spawns a charge followed by any guards. The source must be in range when the detonation cast finishes. Required fragments count toward completion. Resets clear timers, adds and protection.
@@ -35,6 +39,8 @@ The offline equipment pools live in `data/lootTables/dungeons`. Each equipment c
 The server tests exercise route progression with simulated kills, object events, missed blasts, resets, completion and treasure. Live verification should cover lift landing positions, door collision, combat pacing, visual effects and director objectives. HP, action timings and drop weights are tuning data.
 
 ## Early guildhests
+
+Several duties share a field map. The object named `Entrance` determines where players start and return after a wipe. Enemy Strongholds uses layout 4138489, Stinging Back uses 4138602, All's Well uses 4138622 and Flicking Sticks uses 4138434. Under the Armor shares the last map and uses 4138424. Keep other entrance objects on those maps under distinct names. The route tests check the selected layout and both spawn paths.
 
 The three regional versions of Simply the Hest (65594–65596) open 10001. Each clear through 10013 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
 
@@ -55,9 +61,20 @@ The three regional versions of Simply the Hest (65594–65596) open 10001. Each 
 | 10013 | [Ward Up](https://ffxiv.consolegameswiki.com/wiki/Ward_Up) gives the party 25 seconds from the first Camio death to bring down all five before they revive. Also defeat the gargoyle. |
 | 10014 | [Solemn Trinity](https://ffxiv.consolegameswiki.com/wiki/Solemn_Trinity) sends four waves against the relics. Pull the enemies away from them. |
 
-Neither level 25 fight appears in the supplied captures. The client layouts supply levels, linked groups and positions. The route order, debuff actions, reinforcement order, bomb selection and combat tuning are approximations. Check the bomb warnings, barricade targeting, companion movement and first-clear rewards in the client.
+Neither level 25 fight appears in the supplied captures. The client layouts supply levels, linked groups and positions. The route order, debuff actions, reinforcement order, bomb selection and combat tuning are approximations. The [live client checks](capture-audit.md#21-december-live-client-checks) confirmed the local first and repeat payouts with scripted clears. The [22 December run](capture-audit.md#22-december-live-client-checks) confirmed the first barricade can be attacked from the stairs and opens when destroyed. Both upper barricades took damage. The server logged volleys of 3, 6, 9 and 12 bombs, then one large bomb with boss HP staged. During the [continuous retest](capture-audit.md#22-december-route-and-service-retest), the server cleared the opening two groups at the entrance. The player and three guests then passed all three gates and defeated Stikflix without further intervention. An outlaw stalled on the stairs until the player advanced. The opening lookout reset still needs a clean run.
 
-The guildhest capture covers the approach to Swarmpoint. Other HP values, skill choices, wave thresholds, Cure potency and poison timing are estimates. Ledgeleaper releases the four local yarzons in two groups at HP thresholds. Boulder destruction is not animated. The poison pool uses an existing ground effect. These duties use the shared first-clear reward system. There are no new chests or roulette rewards.
+The guildhest capture covers the approach to Swarmpoint. Other HP values, skill choices, wave thresholds, Cure potency and poison timing are estimates. Ledgeleaper releases the four local yarzons in two groups at HP thresholds. Boulder destruction is not animated. The poison pool uses an existing ground effect. There are no new chests or roulette rewards.
+
+### Guildhest completion rewards
+
+The installed 3.3 GuildOrder sheet contains the payouts for all 14 guildhests, indexed by instance ID minus 10000. Their generic InstanceContent reward fields are zero. The server uses the first pair of EXP and gil values as the full first payout and the second pair for repeats. The first pair is treated as an inclusive total pending a recorded clear.
+
+| Level 25 duty | First EXP | First gil | Repeat EXP | Repeat gil |
+| --- | ---: | ---: | ---: | ---: |
+| All's Well that Ends in the Well | 10,280 | 2,800 | 2,060 | 140 |
+| Flicking Sticks and Taking Names | 10,710 | 2,920 | 2,140 | 140 |
+
+[Patch 2.2](https://na.finalfantasyxiv.com/lodestone/topics/detail/250fa2fc9b3709d18dca7ee733c851473cb34da5) assigns bonuses by class. Jobs sharing a class share the claim. The GuildhestBonuses migration adds a bit mask to each characlass row, independent of character-wide duty unlocks. Existing saves start with no bonuses claimed because the earlier server awarded zero. The completion guard prevents duplicate payment within the same instance.
 
 ## Client evidence
 
@@ -109,29 +126,62 @@ The recruitment, Sylph, Laurentius, Little Ala Mhigo and boulder encounters use 
 | Haukke Manor | 6 | haukke | Keys, gates, Claviger, Steward and Jester, Amandine, candles, handmaidens and sentry |
 | Brayflox's Longstop | 8 | brayflox | Gates, Pelican, Inferno Drake, Tempest Biast, Hellbender, Queer Bubble and Aiatar |
 | The Navel | 20002 | navel | Landslide, Geocrush, heart deadline, Earthen Fury and gaol rescue |
+| The Navel (Hard) | 20005 | theNavelHard | Three Geocrush landings, Landslide, gaols, bombs and the heart phase |
 | The Sunken Temple of Qarn | 9 | theSunkenTempleofQarn | Doom, bees, Soulstone, seals, scales and Adjudicator |
 | Cutter's Cry | 12 | cuttersCry | Shifting sands, Princess, Giant Tunnel Worm and Chimera |
 | The Stone Vigil | 11 | stoneVigil | Chudo-Yudo, Koshchei, Bertha cannons and Isgebind |
 | Dzemael Darkhold | 13 | dzemaelDarkhold | Terminals, All-seeing Eye, Taulurd and Batraal |
 | The Howling Eye | 20003 | howlingEye | Monolith cover, Razor Plumes, Aerial Blast and Eye of the Storm |
 
+### Operation Archon through The Ultimate Weapon
+
+| Quest | Content | Unlock step | Clear step | Return territory |
+|---|---|---|---|---|
+| Operation Archon (66572) | Cape Westwind (20007) | 4 | 5 | Western Thanalan (140) |
+| Rock the Castrum (66672) | Castrum Meridianum (15) | 1 | 255 | Northern Thanalan (147) |
+| The Ultimate Weapon (66060) | The Praetorium (16) | 2 | 3 | The Waking Sands (212) |
+
+The two multi-floor duties use a reduced boss route. A completed encounter with a destination transfers living party members and sets the shortcut checkpoint. The two Livia phases and the two Ultima Weapon phases each share an arena. Exit appears after the last fight. The routes have no new treasure tables, vehicle sections or bespoke boss choreography. See the [progression audit](arr-progression.md) for verification limits.
+
 ### Company of Heroes through Garuda
 
-Lord of Crags opens the Navel at sequence 2. Compare the [first jump](https://www.youtube.com/watch?v=j0P3W9h02zE&t=117s) and [second landing and heart](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=166s). The server uses 80% and 50% HP thresholds and estimates the remaining radii at 25 and 20 yalms. Move away from the center for Geocrush but stay inside the new edge. The heart has a 60-second deadline. Break a gaol before Granite Sepulchre finishes its 15-second cast. The current penalty is 75% of the prisoner's maximum HP.
+Lord of Crags opens the Navel at sequence 2. Compare the [first jump](https://www.youtube.com/watch?v=j0P3W9h02zE&t=109s) and [second landing and heart](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=165s). At 80% and 50% HP, Titan lifts off where he stands. He moves to the center while hidden. The warning ring appears about three seconds after takeoff, then Geocrush lands after a three-second cast. Titan pauses for about 1.7 seconds before moving again. The remaining platform radii are 23 and 20 yalms, based on the s1fa phase 3 and 4 collision meshes. Move away from the center for Geocrush but stay inside the warning ring. The heart has a 60-second deadline. Granite Gaol applies Fetters (292), interrupts casting and holds the prisoner in place. Break the gaol before Granite Sepulchre finishes its 15-second cast. The current penalty is 75% of the prisoner's maximum HP.
 
-Only the heart is targetable during the shield phase. After the heart breaks, Titan leaves the platform for about 7.5 seconds and returns at the center for Earthen Fury. The floor stays the same size. The final rotation starts with Landslide, then Weight of the Land, two stomps and a gaol. Compare the [jump and final rotation](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=208s) and the [normal trial guide](https://ffxiv.consolegameswiki.com/wiki/The_Navel). The intervals, HP and potencies are estimates.
+Both trials open with *Weight of a Whisper* (157). Listen for the change to *Weight of His Will* (158) during the first Geocrush warning. [Normal](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=165s) goes straight to *Heartless* (160) on the second warning. [Hard](https://www.youtube.com/watch?v=2oF7b_YSKvg) adds *Weight of the World* (159) on the second warning and reaches *Heartless* on the third. The heart theme continues through Titan's return jump. *Under the Weight* (156) starts as he becomes targetable for Earthen Fury. Rejoining uses the current phase music. A wipe restores the opening track.
 
-Landslide uses action 650 with Knockback row 3, which gives a 20-yalm push in the 3.3 client. The client moves the local player. The server moves companions and checks the landing point before applying navigation. Crossing the live edge kills the actor. A player below the platform cannot be raised during the pull. Companions allow two yalms of steering room and walk across the platform without catch-up teleports.
+Both trials keep the same actor and party claim during Titan's jump. On the 3.3 DX11 client, timeline 1440 plays a short hop and timeline 140 can return to idle while the warning is still active. Timeline 4609 plays the full takeoff and holds Titan offscreen. The server moves him to center after lift-off. Timeline 4610 releases the airborne pose just before Geocrush (1437) takes over. After the heart breaks, 4610 supplies the landing on its own. Check that Titan leaves the platform once, stays out of sight until the landing animation, and returns with a red name.
 
-The heart and Graffias's tail use separate targetable actors based on the 3.3 BNpcParts rows. The client floor animation, attached model parts, knockback and fall presentation still need in-game verification. The party simulations use a Lancer with a Gladiator, Archer and Conjurer. They skip corridor travel. The simulated Lancer switches to the heart and gaols and sidesteps Landslide. A separate hit test holds two companions in the line and checks landings at 23 and 25.2 yalms on the first reduced platform. Companion movement and skill selection run through the normal party AI.
+Both trials use two bitmasks from the 3.3 Navel director. Byte 0 hides floor groups in the order of s1fa phases 1 through 5, followed by a combined copy of the first two. Start at `0x20` to hide the copy. Geocrush changes this to `0x23` and then `0x27`. Byte 1 lights the warning rings (`0x03` and `0x04`) and clears on landing. The two outer groups share the first ring. Both masks change in one director packet. A wipe restores the intact floor, and victory leaves the surviving floor in place.
+
+The [Hard trial](https://www.thonky.com/final-fantasy-xiv/duties/the-navel-hard) uses three Geocrush jumps. The [estimated HP thresholds](https://www.allgamestaff.it/final-fantasy-xiv-a-realm-reborn/primals-the-navel-hard/) are 90%, 75% and 55%. The last jump warns with `0x08` and leaves a 16-yalm platform with floor mask `0x2F`. The heart attaches to Titan's chest using BNpcBase 1508 on Hard and 1507 on Normal. Breaking it triggers a separate jump before Earthen Fury without removing another ring.
+
+Only the heart is targetable during the shield phase. After the heart breaks, Titan pauses for about 1.7 seconds, jumps and lands in the center about five seconds after the break. He braces for another 2.5 seconds before Earthen Fury. The floor stays the same size. The final rotation starts with Landslide, then Weight of the Land, two stomps and a gaol. Compare the [jump and final rotation](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=205s) and the [normal trial guide](https://ffxiv.consolegameswiki.com/wiki/The_Navel). The intervals, HP and potencies are estimates.
+
+[Landslide](https://www.youtube.com/watch?v=3_ihK8OyzjU&t=224s) locks its direction toward the chosen player when the cast starts. The warning, effect and rectangular hit area all start at Titan's feet. Landslide resists stun throughout the cast, including stuns that were already in flight. Action 650 uses Knockback row 3 for a 20-yalm push. The server sends the companion movement to the party leader and pauses navigation for the slide (estimated at 0.8 seconds). The client reports the player's position after collision. A grounded player survives contact with the rim. A drop of more than three yalms below the deck counts as a fall and prevents raising during the pull. That cutoff is an estimate. Companions use the reduced floor radius for support and simulate the descent because their navigation mesh still covers the outer rings.
+
+The heart and Graffias's tail use separate targetable actors based on the 3.3 BNpcParts rows. The client floor animation, attached model parts, knockback and fall presentation still need in-game verification. The party simulations use a Lancer with a Gladiator, Archer and Conjurer. They skip corridor travel. The simulated Lancer switches to the heart and gaols and sidesteps Landslide. Both trials have a separate test that checks the client spawn slot during takeoff and landing, then hits two companions with Landslide. With party movement running, one lands at 23 yalms and the other falls at 25.2 yalms on the first reduced platform. Companion movement and skill selection run through the normal party AI.
 
 In [Qarn](https://www.youtube.com/watch?v=q4GS1N9pMcI), step on the lit panel for Doom and interrupt Final Sting. Check the [Guardian and Adjudicator fights](https://www.youtube.com/watch?v=DKbGEtRC99k) for Soulstone respawns, heads on panels and Verge attacks. The route tests cover both choices at the scales. In [Cutter's Cry](https://www.icy-veins.com/ffxiv/cutters-cry-dungeon-guide), each sand passage remains usable after the first traveler. Move out for Ram's Voice and into the center for Dragon's Voice.
 
 In the Eyes of Gods and Men, The Heretic among Us and History Repeating use simplified solo waves. Failure keeps the entry sequence. In Pursuit of the Past opens the Stone Vigil at sequence 3. The [cannons](https://www.justpushstart.com/blog/2013/09/09/final-fantasy-xiv-guide-stone-vigil-overview/2/) each target one window. Lady of the Vortex opens the Howling Eye at sequence 2. The return scenes run in Gridania (132) and Ul'dah (130), respectively.
 
-Fort of Fear and Shadows Uncast provide independent paths to [Dzemael](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold). The client layout lacks stationary boss spawns, so the encounter uses local layout IDs 70001301–70001305 and the 3.3 model rows. Stay on a terminal for four seconds. Bring the Eye into the active light and break Batraal's crystals. [Garuda](https://ffxiv.guide/arr/garuda) uses four fixed cover positions until the transition at half health.
+The [Guardian pull](https://www.youtube.com/watch?v=q4GS1N9pMcI&t=265s) shows the body and Soulstone together. The [break and recovery](https://www.youtube.com/watch?v=aCcyJnOBxCE&t=446s) suggest a 20-second opening. The stone returns on recovery if the Guardian survives. Check the chest model while turning and after a second break.
 
-Health, damage and timings are estimates. The worm's underground movement, Isgebind's flight path, the Eye's corridor patrol and individual pillar damage are still simplified. Cutter's Cry, Stone Vigil and Dzemael use the four boss coffer locations from each 3.3 zone with estimated equal-weight gear pools. Side coffers and exact retail drops still need confirmation.
+Fort of Fear and Shadows Uncast provide independent paths to [Dzemael](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold). The client layout lacks stationary boss spawns, so the encounter uses local layout IDs 70001301–70001305 and the 3.3 model rows. Stay on a terminal for four seconds. Bring the Eye into the active light and break Batraal's crystals.
+
+In the normal [Howling Eye](https://finalfaninsider.com/game-guides/garuda-ffxiv-guide/), layouts 4246138–4246141 are passive monoliths. Model m0092b0001 has three section attributes and a base. Each hit from actions 656–661 or Featherlance removes one section inside the attack area. Mistral Song and Shriek check surviving cover before dealing damage to the monoliths. Aerial Blast gains 1/16 of its base potency per missing section, then destroys all remaining cover. Section damage, the two-yalm cover radius and the potency curve are estimates. Check the order of the three section breaks and the final collapse in the client.
+
+Isgebind uses the 3.3 takeoff (565), Cauterize (1026) and Touchdown (1027) animations. The [first two flights](https://www.youtube.com/watch?v=TDJLl3pUIyI&t=49s) cross one lane. In the [later flights](https://www.youtube.com/watch?v=TDJLl3pUIyI&t=174s), move out of two rounds of Sheet of Ice before dodging two perpendicular passes. Each lane is 20 yalms wide and 48 long. The dragon lands on the highest enmity target. The 85/60/40/20% thresholds, lane offsets, ice patch effect and 30-second lifetime are estimates. Check that the warning and flyby line up at the arena edges in the client.
+
+In Dzemael Darkhold the [corridor Eye](https://www.youtube.com/watch?v=DyEdHt0dN14&t=159s) uses layout 4000401 and walks server path 4235920 in both directions. It can take damage while crossing a light, but it keeps moving and survives until the gate opens. The [pre-rework mechanics](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold) give players in the light Crystal Veil (322), reducing ordinary incoming damage by 80%. Eyes on Me hits for 101 there and 1,001 outside. The seven nine-yalm zones use the centres of r1r1 gimmicks 4297121–4297127.
+
+Bring the boss into the lit area to remove Invincibility (325). The [dimming warning](https://www.youtube.com/watch?v=DyEdHt0dN14&t=805s) gives about 12 seconds to get ready to move. The first light switches about 68 seconds after the pull, then every 62 seconds. These timings, the order of the four lights, the patrol starting point and the pulse intervals are estimates. The boss starts at the end of path 4247131. All four lights return [after the kill](https://www.youtube.com/watch?v=DyEdHt0dN14&t=1003s). Check the glow and warning in the client when crossing to another light.
+
+In Cutter's Cry, cleanse Sludge after Sand Cyclone. The Giant Tunnel Worm dives after about 30 seconds on the surface. Step sideways out of the [Sand Pillar trail](https://www.youtube.com/watch?v=hmxpa6sFkbE&t=773s), then move away from the sand burst that marks Earthbreak. On the [Bottomless Desert dive](https://www.youtube.com/watch?v=hmxpa6sFkbE&t=816s), moving toward the rim reduces damage. Run back out after the pull before the worm emerges in the centre.
+
+The server alternates these dives. The order, path, damage and timings are estimates. Check the transition from dive timeline 1269 to Earthbreak (531) in the 3.3 client, especially the sand warning at the emergence point.
+
+Health, damage and timings are estimates. Cutter's Cry, Stone Vigil and Dzemael use the four boss coffer locations from each 3.3 zone with estimated equal-weight gear pools. Side coffers and exact retail drops still need confirmation.
 
 
 ### Haukke Manor and Brayflox's Longstop

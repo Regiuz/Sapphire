@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheBiggerTheyAre",
+  "name": "The Bigger They Are",
+  "arena": {"type": "cylinder", "center": [-400.48, 241.374, 238.87], "radius": 55.0, "height": 30.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4258395},
+  "fate": {
+    "start": "immediate",
+    "id": 490,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4258390,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Klythios",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4258395,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 27140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Bigger They Are",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Klythios"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

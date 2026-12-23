@@ -7,7 +7,7 @@
     "center": [
       0,
       0,
-      -252
+      -248
     ],
     "radius": 34,
     "height": 25
@@ -29,7 +29,7 @@
   "actors": [
     {
       "id": 1,
-      "name": "Npc4001014",
+      "name": "Isgebind",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -44,6 +44,24 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "AerialIce",
+      "type": "bnpc",
+      "binding": { "source": "definition", "activation": "initial" },
+      "layoutId": 4270034,
+      "hp": 1,
+      "flags": [ "Untargetable", "PassiveObject", "Invincible" ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [
+        { "name": "Sheet1" },
+        { "name": "Sheet2" },
+        { "name": "Sheet3" },
+        { "name": "Sheet4" }
+      ]
     }
   ],
   "eobjs": [
@@ -85,26 +103,6 @@
       "range": 100,
       "fallbackPotency": 92,
       "targetSelf": true
-    },
-    {
-      "nameId": 1680,
-      "actionId": 1026,
-      "initialDelayMs": 13000,
-      "cooldownMs": 19500,
-      "range": 48,
-      "fallbackPotency": 220,
-      "targetSelf": true,
-      "hpMax": 75
-    },
-    {
-      "nameId": 1680,
-      "actionId": 1024,
-      "initialDelayMs": 18000,
-      "cooldownMs": 17500,
-      "range": 55,
-      "fallbackPotency": 145,
-      "target": "randomPlayer",
-      "hpMax": 45
     }
   ],
   "selectors": [],

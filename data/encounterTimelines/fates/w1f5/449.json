@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "BoomGoesTheCeruleum",
+  "name": "Boom Goes the Ceruleum",
+  "arena": {"type": "cylinder", "center": [-185.065, 72.7937, -154.37], "radius": 50.5297, "height": 19.9818},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 449,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317574,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Grenade",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143576,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 327,
+      "nameId": 270
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Boom Goes the Ceruleum",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Grenade",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-197.894, 73.686, -155.962],
+                    [-175.616, 72.465, -175.525],
+                    [-197.626, 75.484, -186.585],
+                    [-171.069, 65.202, -114.244]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

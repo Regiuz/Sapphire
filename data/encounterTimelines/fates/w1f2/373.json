@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "LikeAnEftOutOfWater",
+  "name": "Like an Eft out of Water",
+  "arena": {"type": "cylinder", "center": [15.0742, -6.75, 113.16], "radius": 50.1774, "height": 9.33026},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 373,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 4104320,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Eft",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3748749,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 160,
+      "nameId": 289
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Like an Eft out of Water",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Eft",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[12.774, -6.75, 111.257], [9.593, -6.75, 107.837], [-15.651, -6.75, 122.21], [-6.179, -6.75, 138.765]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

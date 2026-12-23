@@ -21,14 +21,20 @@
 
 #include "Network/PacketWrappers/PlayerSetupPacket.h"
 #include "Network/PacketWrappers/RetainerListPacket.h"
+#include "Network/PacketWrappers/OfflineServicePackets.h"
+#include "Network/PacketWrappers/CompanyProfilePacket.h"
+#include "xiv_offline/Wishlist.h"
+#include <Exd/ExdData.h>
 #include "xiv_offline/OfflineMode.h"
+#include "ContentFinder/ContentFinder.h"
+#include "xiv_offline/Cactpot.h"
 #include "Network/PacketWrappers/PingPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
 #include "Network/PacketWrappers/ChatPacket.h"
 #include "Network/PacketWrappers/ActorControlPacket.h"
 #include "Network/PacketWrappers/ActorControlSelfPacket.h"
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
-#include "Network/PacketWrappers/UpdateInventorySlotPacket.h"
+#include "Network/PacketWrappers/GearSetPackets.h"
 #include "Network/Util/PacketUtil.h"
 
 #include "Manager/DebugCommandMgr.h"
@@ -47,6 +53,7 @@
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/Workshop.h"
 #include "Quest/BattleLeve.h"
+#include "Manager/FreeCompanyMgr.h"
 #include <ForwardsCommon.h>
 #include "DatCategories/InstanceObjectParser.h"
 
@@ -57,6 +64,18 @@ using namespace Sapphire::Network::Packets::WorldPackets::Client;
 using namespace Sapphire::Network::Packets::WorldPackets;
 using namespace Sapphire::Network::ActorControl;
 using namespace Sapphire::World::Manager;
+
+namespace Sapphire::World::Frontline
+{
+  bool handleCommand( Entity::Player& player, const std::string& command )
+  {
+    if( !Common::isOfflineSession() || command != "!frontline" )
+      return false;
+    Common::Service< ContentFinder >::ref().registerContentRequest( player, 376, 0 );
+    return true;
+  }
+}
+
 
 void Sapphire::Network::GameConnection::setProfileHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
@@ -120,19 +139,7 @@ void Sapphire::Network::GameConnection::getSearchCommentHandler( const Packets::
 void Sapphire::Network::GameConnection::reqExamineFcInfo( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
   auto targetId = *reinterpret_cast< const uint32_t* >( &inPacket.data[ 0x18 ] );
-  auto pPlayer = playerMgr().getPlayer( targetId );
-
-  Logger::debug( "reqExamineFcInfo: {0}", targetId );
-
-  if( !pPlayer || pPlayer->isActingAsGm() || pPlayer->getTerritoryTypeId() != player.getTerritoryTypeId() )
-    return;
-
-  // retail sends the requester's id as both (isForSelf)
-  auto examineFcInfoPacket = makeZonePacket< FFXIVIpcGetFcProfileResult >( player.getId() );
-  examineFcInfoPacket->data().TargetEntityID = targetId;
-  // todo: populate with fc info
-
-  server().queueForPlayer( player.getCharacterId(), examineFcInfoPacket );
+  server().queueForPlayer( player.getCharacterId(), makeCompanyProfile( player, targetId, 0 ) );
 }
 
 void Sapphire::Network::GameConnection::joinChatChannelHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
@@ -203,6 +210,15 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
   bool bPosChanged = true;
   if( data.pos.x == player.getPos().x && data.pos.y == player.getPos().y && data.pos.z == player.getPos().z )
     bPosChanged = false;
+
+  // The client may have sent a movement update before receiving Fetters.
+  // Keep the prisoner at the gaol until the encounter releases them.
+  if( player.hasStatusEffect( 292 ) )
+  {
+    if( bPosChanged )
+      player.setPos( player.getPos(), false, true );
+    return;
+  }
 
   //if( !bPosChanged && player.getRot() == data.rotation )
     //return;
@@ -477,7 +493,10 @@ void Sapphire::Network::GameConnection::chatHandler( const Packets::FFXIVARR_PAC
   if( data.message[ 0 ] == '!' )
   {
     std::string command( data.message, strnlen( data.message, sizeof( data.message ) ) );
-    if( World::BattleLeve::handleCommand( player, command ) || World::Workshop::handleCommand( player, command ) ||
+    if( Common::Service< World::Manager::FreeCompanyMgr >::ref().command( player, command ) ||
+      World::BattleLeve::handleCommand( player, command ) || World::Workshop::handleCommand( player, command ) ||
+      World::Frontline::handleCommand( player, command ) ||
+      World::Cactpot::handleCommand( player, command ) ||
         World::OfflineParty::handleCommand( player, command ) )
       return;
 
@@ -602,7 +621,10 @@ void Sapphire::Network::GameConnection::chatToChannelHandler( const Packets::FFX
   auto& chatChannelMgr = Common::Service< ChatChannelMgr >::ref();
 
   std::string message( data.message, strnlen( data.message, sizeof( data.message ) ) );
-  if( World::BattleLeve::handleCommand( player, message ) || World::Workshop::handleCommand( player, message ) ||
+  if( Common::Service< World::Manager::FreeCompanyMgr >::ref().command( player, message ) ||
+      World::BattleLeve::handleCommand( player, message ) || World::Workshop::handleCommand( player, message ) ||
+      World::Frontline::handleCommand( player, message ) ||
+      World::Cactpot::handleCommand( player, message ) ||
       World::OfflineParty::handleCommand( player, message ) )
     return;
 
@@ -630,66 +652,19 @@ void Sapphire::Network::GameConnection::catalogSearch( const Packets::FFXIVARR_P
 // Also used for recommended gear
 void Sapphire::Network::GameConnection::gearSetEquip( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
+  if( inPacket.data.size() < sizeof( FFXIVARR_IPC_HEADER ) + sizeof( Client::FFXIVIpcGearSetEquip ) )
+    return;
+
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcGearSetEquip >( inPacket );
-  const auto contextId = packet.data().contextId;
+  const auto& set = packet.data();
+  if( player.applyGearSet( set.contextId, set.storageId, set.containerIndex ) )
+    return;
 
-  // Loop over all slots
-  for( int slot = 0; slot < 14; ++slot )
-  {
-    const auto fromSlot = packet.data().containerIndex[ slot ];
-    const auto fromContainer = packet.data().storageId[ slot ];
-    
-    if ( fromContainer == Common::GearSet0 )
-      continue;
-
-    const auto fromItem = fromSlot == -1 ? nullptr : player.getItemAt( fromContainer, fromSlot );
-    const auto equippedItem = player.getItemAt( Common::GearSet0, slot );
-
-    if( fromItem && equippedItem )
-    {
-      const auto [ storage, index ] = player.swapItem( fromContainer, fromSlot, Common::GearSet0, slot );
-      if( index < 0 )
-        continue;
-      // Replacing gear from a bag can put the old item in the Armoury Chest.
-      if( storage != fromContainer )
-        server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, fromContainer, fromSlot, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, storage, index, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, Common::GearSet0, slot, contextId ) );
-    }
-    else if( fromItem && !equippedItem )
-    {
-      player.moveItem( fromContainer, fromSlot, Common::GearSet0, slot );
-      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, fromContainer, fromSlot, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), makeSlotUpdate( player, Common::GearSet0, slot, contextId ) );
-    }
-    else if( !fromItem && equippedItem )
-    {
-      auto containerId = World::Manager::ItemMgr::getCharaEquipSlotCategoryToArmoryId( static_cast< Common::EquipSlotCategory >( equippedItem->getSlot() ) );
-      auto freeContainerSlot = player.getFreeContainerSlot( containerId );
-      if( freeContainerSlot.second > -1 )
-        player.moveItem( Common::GearSet0, slot, freeContainerSlot.first, freeContainerSlot.second );
-      else
-      {
-        // TODO: show too little inventory space error
-        // TODO: the gearset handler shouldn't equip -anything- if there's ever too little inventory space
-        continue;
-      }
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), freeContainerSlot.second, freeContainerSlot.first, *equippedItem, contextId ) );
-      server().queueForPlayer( player.getCharacterId(), std::make_shared< UpdateInventorySlotPacket >( player.getId(), slot, Common::GearSet0, contextId ) );
-    }
-  }
-
-  // Send the gear inventory
+  Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage,
+                                   "Unable to equip gear set. Check the items and available inventory space." );
+  GearSetPackets rejected( player, {} );
+  server().queueForPlayer( player.getCharacterId(), rejected.batch );
   player.sendGearInventory();
-
-  if( packet.data().contextId < 0xFE )
-    Network::Util::Packet::sendActorControlSelf( player, player.getId(), GearSetEquipMsg, packet.data().contextId );
-
-  auto invTransFinPacket = makeZonePacket< FFXIVIpcItemOperationBatch >( player.getId() );
-  invTransFinPacket->data().contextId = contextId;
-  invTransFinPacket->data().operationId = contextId;
-  invTransFinPacket->data().operationType = ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_UPDATEITEM;
-  server().queueForPlayer( player.getCharacterId(), invTransFinPacket );
 }
 
 void Sapphire::Network::GameConnection::getRetainerList( const Packets::FFXIVARR_PACKET_RAW&, Entity::Player& player )
@@ -717,7 +692,35 @@ void Sapphire::Network::GameConnection::marketBoardRequestItemListings( const Pa
 }
 
 
-void Sapphire::Network::GameConnection::getRequestItemListHandler( const Sapphire::Network::Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
+void Sapphire::Network::GameConnection::wishlistHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
+  FFXIVARR_IPC_HEADER header{};
+  if( !Common::isOfflineSession() || !player.getCharacterId() || inPacket.data.size() != sizeof( header ) + 8 )
+    return;
+  std::memcpy( &header, inPacket.data.data(), sizeof( header ) );
+  const auto* body = inPacket.data.data() + sizeof( header );
+  World::Wishlist list( "../../../local/" + std::to_string( player.getCharacterId() ) + ".wishlist" );
+  if( header.type == Client::GetRequestItemList )
+  {
+    server().queueForPlayer( player.getCharacterId(), makeWishlistPage( player.getId(), body[ 0 ], list.items() ) );
+    return;
+  }
 
+  const bool add = header.type == Client::AddRequestItem;
+  if( !add && header.type != Client::RemoveRequestItem )
+    return;
+  uint32_t id;
+  std::memcpy( &id, body, sizeof( id ) );
+  const auto item = Common::Service< Data::ExdData >::ref().getRow< Excel::Item >( id );
+  const bool allowed = !add || ( item && item->data().SearchCategory && !item->data().DisablePassedOthers );
+  const bool saved = allowed && list.change( id, add );
+  server().queueForPlayer( player.getCharacterId(), makeWishlistResult( player.getId(), id, add, saved ) );
+}
+
+void Sapphire::Network::GameConnection::getLetterMessageHandler( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
+{
+  if( !Common::isOfflineSession() || inPacket.data.size() != sizeof( FFXIVARR_IPC_HEADER ) + 8 )
+    return;
+  const auto* body = inPacket.data.data() + sizeof( FFXIVARR_IPC_HEADER );
+  server().queueForPlayer( player.getCharacterId(), makeEmptyLetterPage( player.getId(), body[ 0 ], body[ 1 ] ) );
 }

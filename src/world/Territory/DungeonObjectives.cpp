@@ -13,8 +13,11 @@
 #include <AI/Controller/Controller.h>
 #include <Encounter/Encounter.h>
 #include <Manager/ActionMgr.h>
+#include <Navi/NaviProvider.h>
+#include <Network/CommonActorControl.h>
 #include <Network/Util/PacketUtil.h>
 #include <Service.h>
+#include <Random/RNGMgr.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Util/UtilMath.h>
 #include <xiv_offline/OfflineMode.h>
@@ -139,8 +142,32 @@ namespace Sapphire::World
     Network::Util::Packet::sendChat( player, Common::ChatType::SystemMessage, "You obtain a Runstop Headgate key." );
   }
 
+  // r1r1 gimmick volumes 4297121..4297127. Their horizontal centres
+  // differ from the crystal models. Use the floor height for movement.
+  namespace
+  {
+    constexpr float veilRadius = 9.f;
+    constexpr unsigned firstRoomLight = 3;
+    const Common::Vector3 crystalCenters[] = {
+      { 36.031f, 8.079f, 207.278f }, { 112.013f, -3.877f, 176.042f }, { 139.627f, -10.727f, 108.323f },
+      { 70.248f, -14.328f, 84.181f }, { 51.078f, -11.770f, 112.065f }, { 17.957f, -15.966f, 88.484f },
+      { 20.050f, -10.955f, 49.631f }
+    };
+
+    void setCrystal( InstanceContent& area, unsigned index, bool lit )
+    {
+      auto object = area.getEObjByName( index ? "sgvf_r1r1_b0173_" + std::to_string( index ) : "sgvf_r1r1_b0173" );
+      // vfbright_b_on / vfbright_b_off. The animation also goes to late joiners.
+      object->setAnimation( lit ? 5 : 6 );
+      object->setHidden( !lit );
+    }
+  }
+
   void Dungeon::initObjectives()
   {
+    if( m_instance.getInstanceContentId() == 13 )
+      for( unsigned i = 0; i < std::size( crystalCenters ); ++i )
+        setCrystal( m_instance, i, i <= firstRoomLight );
     if( m_instance.getInstanceContentId() == 8 )
     {
       for( const auto* name : { "RunstopHeadgate", "RunstopGutgate", "RunstopBackgate", "LongstopHeadgate", "LongstopGutgate" } )
@@ -830,6 +857,541 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::updateTunnelWorm( uint64_t now )
+  {
+    using Phase = WormBurrow::Phase;
+    auto fight = m_instance.getEncounter( "GiantTunnelWorm" );
+    auto boss = fight->getBNpc( 4090078 );
+    auto pillar = fight->getBNpc( 4272319 );
+    auto desert = fight->getBNpc( 4272320 );
+    auto& worm = m_worm;
+    if( !boss || !boss->isAlive() || !pillar || !desert || fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
+    {
+      worm = {};
+      return;
+    }
+    if( worm.bossId != boss->getId() )
+    {
+      worm = {};
+      worm.bossId = boss->getId();
+      worm.due = now + 30000;
+    }
+    if( now < worm.due )
+      return;
+
+    const auto center = boss->getSpawnPos();
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    auto partyPoint = [ & ] {
+      std::vector< Common::Vector3 > points;
+      for( const auto& actor : dungeonParty( m_instance ) )
+        if( auto player = actor->getAsPlayer(); player && player->isAlive() && fight->isPositionInside( player->getPos() ) )
+          points.push_back( player->getPos() );
+      if( points.empty() )
+        return center;
+      auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+      return points[ rng.getRandGenerator< int >( 0, static_cast< int >( points.size() ) - 1 ).next() ];
+    };
+    auto floorPoint = [ & ]( Common::Vector3 pos ) {
+      pos.y = center.y;
+      if( auto nav = m_instance.getNaviProvider(); nav && nav->hasNaviMesh() )
+      {
+        const auto floor = nav->findNearestPosition( pos.x, pos.y, pos.z );
+        if( Common::Util::distance( pos, floor ) < 3.f )
+          return floor;
+      }
+      return pos;
+    };
+    auto move = [ now ]( const Entity::BNpcPtr& actor, const Common::Vector3& pos ) {
+      actor->setPos( pos );
+      actor->sendPositionUpdate( now );
+    };
+    auto play = []( const Entity::BNpcPtr& actor, uint32_t timeline ) {
+      Network::Util::Packet::sendActorControl( actor->getInRangePlayerIds(), actor->getId(),
+                                               Network::ActorControl::PlayActionTimeline, timeline );
+    };
+
+    switch( worm.phase )
+    {
+      case Phase::Ground:
+        if( !boss->hateListGetHighest() || boss->getCurrentAction() || boss->isFacingLocked() )
+          return;
+        // The 3.3 warp-start timeline hides the model. Earthbreak's warp-end
+        // reveals the same actor, preserving its enmity through the dive.
+        play( boss, 1269 );
+        worm.addedFlags = ( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled |
+                            Entity::Untargetable ) & ~boss->getFlags();
+        boss->setFlag( worm.addedFlags );
+        boss->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+        worm.struck.clear();
+        worm.step = 0;
+        if( worm.vortex )
+          move( desert, center );
+        worm.phase = worm.vortex ? Phase::Vortex : Phase::Charge;
+        worm.due = now + 5500;
+        break;
+
+      case Phase::Charge:
+      {
+        // Aim once. The helper emits overlapping four-yalm eruptions,
+        // but crossing a single trail should only hit a player once.
+        if( worm.step == 0 )
+        {
+          const auto offset = partyPoint() - center;
+          const float angle = std::hypot( offset.x, offset.z ) > 0.1f ? std::atan2( offset.x, offset.z ) : boss->getRot();
+          worm.direction = { std::sin( angle ), 0.f, std::cos( angle ) };
+        }
+        const auto pos = floorPoint( center + worm.direction * ( 4.f * worm.step - 20.f ) );
+        move( boss, pos );
+        move( pillar, pos );
+        worm.pillar = pos;
+        struct FreshTarget final : Util::ActorFilter {
+          explicit FreshTarget( const std::set< uint32_t >& struck ) : hits( struck ) {}
+          const std::set< uint32_t >& hits;
+          bool conditionApplies( Entity::GameObject& actor ) override { return !hits.count( actor.getId() ); }
+        };
+        auto pulse = Action::make_Action( pillar, 1113, 0 );
+        pulse->setTargetId( pillar->getId() );
+        pulse->setPos( pos );
+        if( pulse->init( 360 ) )
+        {
+          pulse->addActorFilter( std::make_shared< FreshTarget >( worm.struck ) );
+          pulse->start();
+          for( const auto& hit : pulse->getHitCharas() )
+            worm.struck.insert( hit->getId() );
+        }
+        if( ++worm.step == 11 )
+        {
+          worm.phase = Phase::Return;
+          worm.due = now + 1000;
+        }
+        else
+          worm.due += 300;
+        break;
+      }
+      case Phase::Vortex:
+        move( boss, center );
+        play( desert, 1286 );
+        worm.phase = Phase::Pull;
+        worm.due = now + 1500;
+        break;
+
+      case Phase::Pull:
+        actions.handleTargetedAction( *desert, 1112, desert->getId(), 0 );
+        worm.breach = center;
+        worm.phase = Phase::Return;
+        worm.due = now + 2500;
+        break;
+
+      case Phase::Return:
+      {
+        worm.pillar.reset();
+        if( !worm.breach )
+        {
+          auto offset = partyPoint() - center;
+          const float distance = std::hypot( offset.x, offset.z );
+          if( distance > 18.f )
+            offset = offset * ( 18.f / distance );
+          worm.breach = floorPoint( center + offset );
+        }
+        move( boss, *worm.breach );
+        move( pillar, *worm.breach );
+        play( pillar, 2317 );
+        worm.phase = Phase::Breach;
+        worm.due = now + 2300;
+        break;
+      }
+      case Phase::Breach:
+        if( !actions.handleTargetedAction( *boss, 531, boss->getId(), 0, 550 ) )
+          play( boss, 1267 );
+        worm.breach.reset();
+        worm.phase = Phase::Recovery;
+        worm.due = now + 1000;
+        break;
+
+      case Phase::Recovery:
+        boss->removeFlag( worm.addedFlags );
+        boss->setInvincibilityType( Common::InvincibilityNone );
+        worm.vortex = !worm.vortex;
+        worm.phase = Phase::Ground;
+        worm.due = now + 30000;
+        break;
+    }
+  }
+
+  void Dungeon::updateTioman( uint64_t now )
+  {
+    auto fight = m_instance.getEncounter( "Tioman" );
+    if( !fight )
+      return;
+    auto boss = fight->getBNpc( 70003742 );
+    auto helper = fight->getBNpc( 5778003 );
+    auto& phase = m_tioman;
+    const bool active = boss && helper && boss->isAlive() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    auto marker = [&]( uint32_t id, uint32_t icon ) {
+      for( const auto& [ key, player ] : m_instance.getPlayers() )
+        Network::Util::Packet::sendActorControl( *player, id, icon ? Network::ActorControl::CombatIndicationShow : 0x24, icon );
+    };
+    auto clearMeteors = [&] {
+      for( auto id : phase.meteors )
+        marker( id, 0 );
+      phase.meteors.clear();
+    };
+    if( !active || phase.bossId != boss->getId() )
+    {
+      clearMeteors();
+      phase = {};
+      if( !active )
+        return;
+      phase.bossId = boss->getId();
+      phase.due = now + 4500;
+    }
+
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+    std::vector< Entity::PlayerPtr > party;
+    for( const auto& actor : dungeonParty( m_instance ) )
+      if( auto player = actor->getAsPlayer(); player && player->isAlive() && fight->isPositionInside( player->getPos() ) )
+        party.push_back( player );
+    if( party.empty() )
+      return;
+    auto randomTarget = [&] {
+      return party[ rng.getRandGenerator< int >( 0, static_cast< int >( party.size() ) - 1 ).next() ];
+    };
+    auto impact = [&]( uint32_t action, const Common::Vector3& pos, uint16_t potency, float rot = 0.f ) {
+      for( const auto& slot : helper->getSubActors() )
+      {
+        if( slot.pAction )
+          continue;
+        auto emitter = helper->getSubActor( slot.name );
+        emitter->pos = pos;
+        emitter->rot = rot;
+        const auto self = action == 3819 || action == 4999;
+        actions.handleSubActorAction( *helper, *emitter, action, self ? helper->getId() : 0, pos, potency );
+        return;
+      }
+    };
+    auto point = []( Common::Vector3 pos, float angle, float distance ) {
+      pos.x += distance * std::sin( angle );
+      pos.z += distance * std::cos( angle );
+      return pos;
+    };
+    constexpr float eighth = 0.78539816f;
+    const auto& parts = boss->getPartStates();
+    const auto visible = static_cast< uint8_t >( Entity::BNpc::PartState::Visible );
+    const bool wings = parts[ 0 ] == visible || parts[ 1 ] == visible;
+    if( wings && !phase.wings )
+    {
+      if( auto current = boss->getCurrentAction() )
+      {
+        current->interrupt();
+        boss->setCurrentAction( nullptr );
+      }
+      clearMeteors();
+      phase = {};
+      phase.bossId = boss->getId();
+      phase.wings = true;
+      phase.due = now;
+      actions.handleTargetedAction( *boss, 3815, boss->getId(), 0 );
+      Network::Util::Packet::sendActorControl( boss->getInRangePlayerIds(), boss->getId(), 0x1F, 89 );
+    }
+    else if( !wings && phase.wings )
+    {
+      Network::Util::Packet::sendActorControl( boss->getInRangePlayerIds(), boss->getId(), 0x1F, 0 );
+      phase.wings = false;
+      phase.finalPhase = true;
+      phase.due = now + 4500;
+    }
+
+    // A marked volley can still land after the last wing breaks.
+    if( phase.volleyAt && now >= phase.volleyAt )
+    {
+      for( const auto& player : party )
+        if( player->getId() == phase.marked )
+        {
+          const auto pos = player->getPos();
+          impact( 3817, pos, 65 );
+          const float angle = rng.getRandGenerator< int >( 0, 360 ).next() * 0.017453293f;
+          for( int i = 0; i < 4; ++i )
+            impact( 3818, point( pos, angle + i * 2 * eighth, 5.f ), 130 );
+        }
+      phase.volleyAt = 0;
+    }
+    if( wings )
+    {
+      if( now < phase.due || boss->getCurrentAction() )
+        return;
+      if( phase.volley == 3 )
+      {
+        if( actions.handleTargetedAction( *boss, 3812, boss->getId(), 0, 170 ) )
+        {
+          phase.volley = 0;
+          phase.due = now + 8000;
+        }
+        return;
+      }
+      phase.marked = randomTarget()->getId();
+      marker( phase.marked, 10 );
+      phase.volleyAt = now + 3100;
+      phase.due = now + 5300;
+      ++phase.volley;
+      return;
+    }
+
+    // Schedule follow-ups only after the parent cast actually resolves.
+    if( phase.cast && phase.cast != boss->getCurrentAction() )
+    {
+      if( !phase.cast->isInterrupted() && !phase.cast->getCastTimeRest() )
+      {
+        if( phase.cast->getId() == 3813 )
+        {
+          phase.blast = phase.cast->getPos();
+          phase.blastAt = now + 1200;
+        }
+        else
+        {
+          phase.comet = 0;
+          phase.cometAt = now + 2000;
+        }
+      }
+      phase.cast.reset();
+    }
+    if( phase.blastAt && now >= phase.blastAt )
+    {
+      const auto heading = std::atan2( boss->getPos().x - phase.blast.x, boss->getPos().z - phase.blast.z );
+      for( int i = 0; i < 8; ++i )
+        impact( 3819, phase.blast, 100, std::remainder( heading + eighth * i, 8.f * eighth ) );
+      for( const auto& player : party )
+        impact( 3816, player->getPos(), 150 );
+      phase.blastAt = 0;
+    }
+    if( phase.cometAt && now >= phase.cometAt )
+    {
+      if( !phase.comet )
+      {
+        const auto tank = boss->hateListGetHighest();
+        for( const auto& player : party )
+          if( player != tank || party.size() == 1 )
+            phase.meteors.push_back( player->getId() );
+        while( phase.meteors.size() > ( phase.finalPhase ? 3u : 2u ) )
+          phase.meteors.erase( phase.meteors.begin() + rng.getRandGenerator< int >( 0, static_cast< int >( phase.meteors.size() ) - 1 ).next() );
+        for( auto id : phase.meteors )
+          marker( id, 7 );
+        phase.impactAt = now + 8000;
+      }
+      // Two runs of small circles with a pause between them.
+      const float angle = rng.getRandGenerator< int >( 0, 7 ).next() * eighth;
+      const float radius = rng.getRandGenerator< int >( 0, 3 ).next() * 8.f;
+      impact( 3816, point( fight->getPos(), angle, radius ), 150 );
+      ++phase.comet;
+      phase.cometAt = phase.comet == 14 ? 0 : now + ( phase.comet == 8 ? 1500 : 500 );
+    }
+    if( phase.impactAt && now >= phase.impactAt )
+    {
+      for( const auto& player : party )
+        if( std::find( phase.meteors.begin(), phase.meteors.end(), player->getId() ) != phase.meteors.end() )
+          impact( 4999, player->getPos(), 320 );
+      clearMeteors();
+      phase.impactAt = 0;
+    }
+
+    if( now < phase.due || boss->getCurrentAction() || boss->isFacingLocked() )
+      return;
+    auto tank = boss->hateListGetHighest();
+    if( !tank )
+      return;
+    // Timings are relative to each successful cast start. A slow tick cannot
+    // release a backlog of attacks, and a wipe starts a fresh rotation.
+    struct Step { uint32_t action, delay; uint16_t potency; };
+    static constexpr Step opening[] = { {3811, 5000, 200}, {3813, 9500, 175}, {3811, 7000, 200}, {3814, 19000, 0} };
+    static constexpr Step final[] = { {3811, 5000, 200}, {3813, 7200, 175}, {3813, 9000, 175},
+                                      {3811, 7000, 200}, {3814, 19000, 0}, {3811, 7000, 200}, {3812, 9000, 170} };
+    const auto& step = phase.finalPhase ? final[ phase.step % std::size( final ) ] : opening[ phase.step % std::size( opening ) ];
+    if( step.action == 3811 )
+      boss->face( tank->getPos() );
+    const auto target = step.action == 3813 ? randomTarget()->getId() : boss->getId();
+    if( actions.handleTargetedAction( *boss, step.action, target, 0, step.potency ) )
+    {
+      if( step.action == 3813 || step.action == 3814 )
+        phase.cast = boss->getCurrentAction();
+      phase.due = now + step.delay;
+      ++phase.step;
+    }
+  }
+
+  void Dungeon::updateIsgebind( uint64_t now )
+  {
+    using Phase = IsgebindFlight::Phase;
+    auto fight = m_instance.getEncounter( "Isgebind" );
+    auto boss = fight->getBNpc( 4001014 );
+    auto helper = fight->getBNpc( 4270034 );
+    auto& flight = m_isgebind;
+    const bool active = boss && boss->isAlive() && helper && fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    const bool reset = !active || flight.bossId != boss->getId();
+    while( !m_icePools.empty() && ( reset || now >= m_icePools.front().expires ) )
+    {
+      m_instance.removeActor( m_icePools.front().actor );
+      m_icePools.pop_front();
+    }
+    if( reset )
+    {
+      flight = {};
+      if( !active )
+        return;
+      flight.bossId = boss->getId();
+    }
+
+    // Both versions of Sheet of Ice leave a patch at the original marker.
+    // Wait for resolution so a cancelled cast never creates a hazard.
+    auto current = boss->getCurrentAction();
+    if( current && current->getId() == 1023 && ( flight.sheets.empty() || flight.sheets.back() != current ) )
+      flight.sheets.push_back( current );
+    for( auto it = flight.sheets.begin(); it != flight.sheets.end(); )
+    {
+      const auto& cast = *it;
+      // At the exact cast deadline the timer can read zero while the slot
+      // still owns the cast. Only create a patch after the slot releases it.
+      const auto& slots = helper->getSubActors();
+      if( current == cast || std::any_of( slots.begin(), slots.end(), [&]( const auto& slot ) { return slot.pAction == cast; } ) )
+      {
+        ++it;
+        continue;
+      }
+      if( !cast->isInterrupted() && !cast->getCastTimeRest() )
+      {
+        auto pool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), cast->getId(), 30, 127,
+                                                           5.f, boss, cast->getPos() );
+        m_instance.pushActor( pool );
+        m_icePools.push_back( { pool, now + 30000 } );
+      }
+      it = flight.sheets.erase( it );
+    }
+    if( !m_icePools.empty() )
+      for( const auto& actor : dungeonParty( m_instance ) )
+      {
+        auto player = actor->getAsPlayer();
+        if( !player || !player->isAlive() || player->hasStatusEffect( 268 ) )
+          continue;
+        for( const auto& pool : m_icePools )
+          if( onPanel( player->getPos(), pool.actor->getPos(), 5.f ) )
+          {
+            auto frost = StatusEffect::make_StatusEffect( 268, boss, player, 6000, 3000 );
+            frost->registerTickEffect( Common::ParamModifier::TickDamage, pool.actor->getActionPotency() );
+            player->addStatusEffect( frost );
+            break;
+          }
+      }
+
+    if( now < flight.due || current )
+      return;
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+    switch( flight.phase )
+    {
+      case Phase::Ground:
+      {
+        static constexpr unsigned thresholds[] = { 85, 60, 40, 20 };
+        if( flight.flight >= std::size( thresholds ) || boss->getHpPercent() > thresholds[ flight.flight ] ||
+            !boss->hateListGetHighest() || boss->isFacingLocked() )
+          return;
+        // The dragon's own timeline lifts it out of view. Leave the actor
+        // in combat but take it off the navmesh for the whole flight.
+        if( !actions.handleTargetedAction( *boss, 565, boss->getId(), 0 ) )
+          return;
+        flight.landing = boss->getPos();
+        flight.addedFlags = ( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled |
+                              Entity::Untargetable ) & ~boss->getFlags();
+        boss->setFlag( flight.addedFlags );
+        boss->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+        ++flight.flight;
+        flight.pass = flight.volley = 0;
+        flight.side = rng.getRandGenerator< int >( 0, 3 ).next();
+        const bool late = flight.flight >= 3;
+        flight.phase = late ? Phase::Ice : Phase::Approach;
+        flight.due = now + ( late ? 4000 : 5000 );
+        break;
+      }
+      case Phase::Ice:
+      {
+        // The helper has four separate client cast slots. Snapshot the
+        // party again for the second volley, including offline companions.
+        size_t slot = 0;
+        for( const auto& actor : dungeonParty( m_instance ) )
+        {
+          auto player = actor->getAsPlayer();
+          if( !player || !player->isAlive() || !fight->isPositionInside( player->getPos() ) )
+            continue;
+          auto sheet = helper->getSubActor( "Sheet" + std::to_string( ++slot ) );
+          if( !sheet )
+            break;
+          if( actions.handleSubActorAction( *helper, *sheet, 1024, 0, player->getPos() ) && sheet->pAction )
+            flight.sheets.push_back( sheet->pAction );
+        }
+        if( ++flight.volley == 2 )
+          flight.phase = Phase::Approach;
+        flight.due = now + 4000;
+        break;
+      }
+      case Phase::Approach:
+      {
+        // The 3.3 mon_sp019 animation carries the dragon across the lane.
+        // Set the origin before RequestCast so the client omen, animation
+        // and damage all use the same heading. Never chase the victim.
+        static const Common::Vector3 inward[] = { { 0, 0, 1 }, { -1, 0, 0 }, { 0, 0, -1 }, { 1, 0, 0 } };
+        const auto dir = inward[ flight.side ];
+        const float lane = 16.f * rng.getRandGenerator< int >( -1, 1 ).next();
+        auto origin = fight->getPos() - dir * 24.f;
+        origin.x += dir.z * lane;
+        origin.z -= dir.x * lane;
+        boss->setPos( origin );
+        boss->setRot( std::atan2( dir.x, dir.z ) );
+        boss->sendPositionUpdate( now );
+        flight.phase = Phase::Cauterize;
+        flight.due = now + 500;
+        break;
+      }
+      case Phase::Cauterize:
+        if( !actions.handleTargetedAction( *boss, 1026, boss->getId(), 0 ) )
+          return;
+        if( ++flight.pass == 1 && flight.flight >= 3 )
+        {
+          flight.side = ( flight.side + 1 ) % 4;
+          flight.phase = Phase::Approach;
+          flight.due = now + 6000;
+        }
+        else
+        {
+          flight.phase = Phase::Return;
+          flight.due = now + 8000;
+        }
+        break;
+      case Phase::Return:
+      {
+        auto tank = boss->hateListGetHighest();
+        if( tank && tank->isAlive() && fight->isPositionInside( tank->getPos() ) )
+          flight.landing = tank->getPos();
+        boss->setPos( flight.landing );
+        boss->sendPositionUpdate( now );
+        flight.phase = Phase::Touchdown;
+        flight.due = now + 500;
+        break;
+      }
+      case Phase::Touchdown:
+        if( !actions.handleTargetedAction( *boss, 1027, boss->getId(), 0 ) )
+          return;
+        flight.phase = Phase::Recovery;
+        flight.due = now + 2000;
+        break;
+      case Phase::Recovery:
+        boss->removeFlag( flight.addedFlags );
+        boss->setInvincibilityType( Common::InvincibilityNone );
+        flight.phase = Phase::Ground;
+        // A large hit can cross several thresholds. Give the party a
+        // ground phase between flights even when another one is already due.
+        flight.due = now + 10000;
+        break;
+    }
+  }
+
   void Dungeon::updateGraffias( uint64_t now )
   {
     auto fight = m_instance.getEncounter( "Graffias" );
@@ -890,17 +1452,12 @@ namespace Sapphire::World
 
     if( !exposed )
       m_deadlyThrust.reset();
-    else
+    else if( resolved( m_deadlyThrust, tail, 702 ) && !m_poisonPool )
     {
-      if( Common::Util::distance( tail->getPos(), boss->getPos() ) > 1.f )
-        tail->setPos( boss->getPos() );
-      if( resolved( m_deadlyThrust, tail, 702 ) && !m_poisonPool )
-      {
-        m_poisonPool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), 703, 45, 196,
-                                                               6.f, tail, boss->getPos() );
-        m_instance.pushActor( m_poisonPool );
-        m_nextPool = now + 15000;
-      }
+      m_poisonPool = std::make_shared< Entity::AreaObject >( m_instance.getNextActorId(), 703, 45, 196,
+                                                             6.f, tail, boss->getPos() );
+      m_instance.pushActor( m_poisonPool );
+      m_nextPool = now + 15000;
     }
     if( m_poisonPool )
     {
@@ -1004,17 +1561,17 @@ namespace Sapphire::World
     {
       auto gate = m_instance.getEObjByName( name );
       const auto& actors = m_instance.getBNpcs();
-      const bool closed = std::any_of( actors.begin(), actors.end(), [ & ]( const auto& entry ) {
+      const auto crate = std::find_if( actors.begin(), actors.end(), [ & ]( const auto& entry ) {
         const auto& npc = entry.second;
         return npc->getBoundInstanceId() == gate->getBoundInstanceId() && npc->isAlive() &&
                fight->getBNpc( npc->getLayoutId() ) == npc;
       } );
+      const bool closed = crate != actors.end();
       const uint8_t state = closed ? 13 : 8;
       if( gate->getState() != state )
-      {
-      gate->setState( state );
-      gate->setBarrier( closed );
-      }
+        gate->setState( state );
+      // Allow attacks on the current crate while it still blocks targets behind it.
+      gate->setBarrier( closed, closed ? crate->second->getId() : 0 );
     }
     if( fight->getStatus() != Encounter::EncounterStatus::ACTIVE )
     {
@@ -1380,6 +1937,160 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::movePatrolEye( uint64_t now )
+  {
+    auto& state = m_darkhold;
+    auto& eye = state.patrol;
+    if( !eye )
+    {
+      // The corridor Eye is a separate, non-aggressive layout. Its controller
+      // already converted server path 4235920 into world coordinates.
+      eye = m_instance.createBNpcFromLayoutIdNoPush( 4000401, 20400, Common::BNpcType::Enemy );
+      if( !eye )
+        return;
+      state.path = eye->getController()->getPath().m_points;
+      if( state.path.size() < 2 )
+        throw std::runtime_error( "Missing All-seeing Eye patrol path 4235920" );
+      eye->setFlag( Entity::PassiveObject | Entity::StayAlive );
+      eye->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+      eye->setPos( state.path.back(), false );
+      state.returning = true;
+      state.waypoint = state.path.size() - 2;
+      state.movedAt = now;
+      state.pulseAt = now + 8000;
+      m_instance.pushActor( eye );
+    }
+
+    // Follow the authored 3D path in both directions. The normal roaming
+    // controller would break off to chase the tank after a hit in the light.
+    auto pos = eye->getPos();
+    float remaining = now > state.movedAt ? eye->getWalkSpeed() * ( now - state.movedAt ) / 1000.f : 0.f;
+    state.movedAt = now;
+    while( remaining > 0.f )
+    {
+      const auto target = state.path[ state.waypoint ];
+      const auto delta = target - pos;
+      const float distance = Common::Util::distance( pos, target );
+      eye->setRot( std::atan2( delta.x, delta.z ) );
+      if( distance > remaining )
+      {
+        pos = pos + delta * ( remaining / distance );
+        break;
+      }
+      pos = target;
+      remaining -= distance;
+      if( !state.waypoint )
+        state.returning = false;
+      if( state.waypoint + 1 == state.path.size() )
+        state.returning = true;
+      state.waypoint = state.returning ? state.waypoint - 1 : state.waypoint + 1;
+    }
+    eye->setPos( pos );
+    eye->sendPositionUpdate( now );
+  }
+
+  void Dungeon::updateDarkhold( uint64_t now )
+  {
+    using Encounter::EncounterStatus;
+    auto fight = m_instance.getEncounter( "AllSeeingEye" );
+    auto boss = fight->getBNpc( 70001301 );
+    auto& state = m_darkhold;
+    const bool cleared = fight->getStatus() == EncounterStatus::SUCCESS;
+    const bool active = boss && boss->isAlive() && fight->getStatus() == EncounterStatus::ACTIVE;
+    if( !boss && !cleared && m_instance.getState() == InstanceContentState::DutyInProgress )
+      movePatrolEye( now );
+    else if( state.patrol )
+    {
+      state.patrol->removeSingleStatusEffectById( 325 );
+      m_instance.removeActor( state.patrol );
+      state.patrol.reset();
+    }
+
+    m_partyDestination.reset();
+    const auto previous = state.light;
+    if( !active )
+    {
+      // Victory relights all four crystals, including the transporter.
+      state.light = cleared ? std::size( crystalCenters ) : firstRoomLight;
+      state.changeAt = 0;
+      state.warned = false;
+    }
+    else
+    {
+      // The first dimming warning comes about 56 seconds after the pull.
+      // Subsequent lights last about a minute, even at unchanged HP.
+      if( !state.changeAt )
+        state.changeAt = now + 68000;
+      if( now >= state.changeAt )
+      {
+        if( ++state.light == std::size( crystalCenters ) )
+          state.light = firstRoomLight;
+        state.changeAt = now + 62000;
+        state.warned = false;
+      }
+      if( !state.warned && now + 12000 >= state.changeAt )
+      {
+        for( const auto& [ id, player ] : m_instance.getPlayers() )
+          m_instance.sendEventLogMessage( *player, m_instance, 2127 );
+        state.warned = true;
+      }
+      m_partyDestination = crystalCenters[ state.light ];
+    }
+    if( previous != state.light )
+      for( unsigned i = firstRoomLight; i < std::size( crystalCenters ); ++i )
+        if( cleared || previous == i || state.light == i )
+          setCrystal( m_instance, i, cleared || state.light == i );
+
+    auto lightAt = [&]( const Common::Vector3& pos ) -> const Common::Vector3* {
+      for( unsigned i = 0; i < std::size( crystalCenters ); ++i )
+        if( ( cleared || i < firstRoomLight || i == state.light ) && onPanel( pos, crystalCenters[ i ], veilRadius ) )
+          return &crystalCenters[ i ];
+      return nullptr;
+    };
+    for( const auto& actor : dungeonParty( m_instance ) )
+    {
+      auto player = actor->getAsPlayer();
+      if( !player )
+        continue;
+      auto light = player->isAlive() ? lightAt( player->getPos() ) : nullptr;
+      if( light && !player->hasStatusEffect( 322 ) )
+      {
+        auto veil = StatusEffect::make_StatusEffect( 322, player, player, 9999000, 3000 );
+        veil->setFlag( veil->getFlag() | static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ) );
+        veil->setModifier( Common::ParamModifier::DamageTakenPercent, -80 );
+        player->addStatusEffect( veil );
+      }
+      else if( !light && player->hasStatusEffect( 322 ) )
+        player->removeSingleStatusEffectById( 322 );
+      if( state.patrol && light && !OfflineParty::isCompanion( player->getId() ) )
+        m_partyDestination = *light;
+    }
+
+    auto eye = boss ? boss : state.patrol;
+    if( !eye || !eye->isAlive() || cleared )
+      return;
+    const bool lit = lightAt( eye->getPos() ) != nullptr;
+    const bool wasLit = eye->getInvincibilityType() != Common::InvincibilityIgnoreDamage;
+    if( !lit && !eye->hasStatusEffect( 325 ) )
+      eye->addStatusEffect( StatusEffect::make_StatusEffect( 325, eye, eye, 9999000, 3000 ) );
+    else if( lit && eye->hasStatusEffect( 325 ) )
+      eye->removeSingleStatusEffectById( 325 );
+    // Removing status 325 clears invincibility. Protect the patrol's last
+    // HP afterwards so a corridor hit cannot complete the boss encounter.
+    eye->setInvincibilityType( !lit ? Common::InvincibilityIgnoreDamage :
+                               boss ? Common::InvincibilityNone : Common::InvincibilityStayAlive );
+    if( lit != wasLit )
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+        if( boss || Common::Util::distance( player->getPos(), eye->getPos() ) < 50.f )
+          m_instance.sendEventLogMessage( *player, m_instance, lit ? 2087 : 2088, { eye->getBNpcNameId() } );
+
+    if( state.patrol && now >= state.pulseAt )
+    {
+      Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *eye, 1114, eye->getId(), 0, 1001 );
+      state.pulseAt = now + 10000;
+    }
+  }
+
   void Dungeon::updateTerminals( uint64_t now )
   {
     if( m_step >= m_steps.size() || m_instance.getState() != InstanceContentState::DutyInProgress )
@@ -1414,37 +2125,14 @@ namespace Sapphire::World
   void Dungeon::updateObjectives( const std::string& key, uint64_t now )
   {
     const auto content = m_instance.getInstanceContentId();
-    if( content == 13 && key == "AllSeeingEye" )
-    {
-      auto fight = m_instance.getEncounter( key );
-      auto eye = fight->getBNpc( 70001301 );
-      if( eye && eye->isAlive() && fight->getStatus() == Encounter::EncounterStatus::ACTIVE )
-      {
-        // The tank brings the Eye into the light. Use the same positions
-        // for its damage gate and the party's movement instruction.
-        const char* lights[] = { "sgvf_r1r1_b0173_4", "sgvf_r1r1_b0173_3", "sgvf_r1r1_b0173_5" };
-        const int phase = eye->getHpPercent() > 66 ? 0 : eye->getHpPercent() > 33 ? 1 : 2;
-        for( int i = 0; i < 3; ++i )
-        {
-          auto light = m_instance.getEObjByName( lights[ i ] );
-          if( ( light->getPermissionInvisibility() == 0 ) != ( i == phase ) )
-            light->setHidden( i != phase );
-          if( i == phase )
-            m_partyDestination = light->getPos();
-        }
-        const bool lit = Common::Util::distance( eye->getPos(), *m_partyDestination ) < 10.f;
-        eye->setInvincibilityType( lit ? Common::InvincibilityNone : Common::InvincibilityIgnoreDamage );
-      }
-      else
-        m_partyDestination.reset();
-    }
     if( content == 20003 && key == "Garuda" )
     {
-      auto boss = m_instance.getEncounter( key )->getBNpc( 4246177 );
-      const bool gone = boss && boss->getHpPercent() <= 50;
+      auto fight = m_instance.getEncounter( key );
       for( int i = 0; i < 4; ++i )
       {
         auto rock = m_instance.getEObjByName( i ? "sgbg_r1fa_a_rockcol_" + std::to_string( i ) : "sgbg_r1fa_a_rockcol" );
+        auto monolith = fight->getBNpc( 4246138 + i );
+        const bool gone = !monolith || !monolith->isAlive();
         if( ( rock->getPermissionInvisibility() != 0 ) != gone )
           rock->setHidden( gone );
       }

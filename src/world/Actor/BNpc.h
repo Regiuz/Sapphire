@@ -8,6 +8,7 @@
 #include "ForwardsZone.h"
 #include "Npc.h"
 #include "SubActor.h"
+#include <array>
 #include <limits>
 #include <map>
 #include <queue>
@@ -88,6 +89,14 @@ namespace Sapphire::Entity
     uint32_t getChannelingTarget() const { return m_channelingTarget; }
     void setDisplayFlags( uint32_t flags ) { m_displayFlags = flags; }
     uint32_t getDisplayFlags() const { return m_displayFlags; }
+    enum class PartState : uint8_t { Default, Visible, Broken };
+    bool attachPart( const BNpc& parent );
+    void updatePartPosition( const BNpc& parent, bool broadcastUpdate = true );
+    uint32_t getPartParentId() const { return m_partParentId; }
+    uint8_t getPartIndex() const { return m_partIndex; }
+    const auto& getPartStates() const { return m_partStates; }
+    void setPartState( const BNpc& part, PartState state );
+    void setModelPartState( uint8_t index, PartState state, uint32_t target = Common::INVALID_GAME_OBJECT_ID );
     size_t getSubActorCount() const { return m_subActors.size(); }
 
     void init();
@@ -131,6 +140,7 @@ namespace Sapphire::Entity
     bool moveTo( const Entity::Chara& targetChara, float targetReachedDist = std::numeric_limits< float >::max() );
 
     void sendPositionUpdate( uint64_t tickCount );
+    void warpTo( const Common::Vector3& destination );
     bool isFacingLocked() const;
     void finishDirectionalCast( uint32_t actionId );
 
@@ -186,8 +196,17 @@ namespace Sapphire::Entity
     };
 
     void setOwner( const CharaPtr& pChara );
+    void markMugged() { m_mugged = true; }
     FirstAttack getFirstAttack() const;
     void setQuestOwner( Player& player );
+    void setBuddyOwner( const PlayerPtr& player ) { m_buddyOwner = player; }
+    void setBuddyMaxHp( uint32_t maxHp )
+    {
+      if( m_hp && m_maxHp )
+        m_hp = std::max< uint32_t >( 1, static_cast< uint64_t >( m_hp ) * maxHp / m_maxHp );
+      m_maxHp = maxHp;
+    }
+    PlayerPtr getBuddyOwner() const { return m_buddyOwner.lock(); }
     bool isQuestEnemy() const;
     void setQuestTriggerId( uint32_t id ) { m_questTriggerId = id; }
     uint32_t getQuestTriggerId() const { return m_questTriggerId; }
@@ -209,6 +228,9 @@ namespace Sapphire::Entity
     void calculateStats() override;
 
     uint32_t getRank() const;
+
+    uint32_t stunDurationMs( uint32_t baseMs, uint64_t now ) const;
+    void recordStun( uint64_t now );
 
     Common::BNpcType getBNpcType() const;
 
@@ -246,6 +268,8 @@ namespace Sapphire::Entity
     uint32_t m_autoAttackId{ 7 };
     uint32_t m_autoAttackIntervalMs{ 2500 };
     uint64_t m_facingLockedUntil{ 0 };
+    uint64_t m_stunResistanceUntil{};
+    uint8_t m_stunCount{};
     uint32_t m_channelingTarget{ Common::INVALID_GAME_OBJECT_ID };
     float m_combatRange{ 3.f };
     uint64_t m_weaponMain;
@@ -256,6 +280,11 @@ namespace Sapphire::Entity
     uint8_t m_pose;
     uint16_t m_modelChara;
     uint32_t m_displayFlags;
+    uint32_t m_partParentId{ Common::INVALID_GAME_OBJECT_ID };
+    uint8_t m_partIndex{ 0 };
+    float m_partX{ 0.f };
+    float m_partZ{ 0.f };
+    std::array< uint8_t, 4 > m_partStates{};
     uint8_t m_level;
     uint32_t m_levelId;
     uint32_t m_rank;
@@ -263,6 +292,7 @@ namespace Sapphire::Entity
     uint32_t m_layoutId;
     uint32_t m_triggerOwnerId{ 0 };
     std::weak_ptr< Player > m_questOwner;
+    std::weak_ptr< Player > m_buddyOwner;
     uint32_t m_questTriggerId{ 0 };
 
     uint32_t m_flags;
@@ -300,6 +330,7 @@ namespace Sapphire::Entity
     Common::Vector3 m_naviTarget;
 
     CharaPtr m_pOwner;
+    bool m_mugged{};
     FirstAttack m_firstAttack{};
     World::AI::GambitPackPtr m_pGambitPack;
 

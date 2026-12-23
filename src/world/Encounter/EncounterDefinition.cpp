@@ -342,8 +342,9 @@ namespace Sapphire::World::Encounter
       }
       if( actor.contains( "baseId" ) || actor.contains( "nameId" ) )
       {
-        require( ( def.fate.id || data.contains( "waves" ) ) && binding.at( "activation" ) == "timeline",
-                 "Only wave templates may override a BNpc" );
+        const bool positioned = def.fate.id && npc.level && binding.contains( "position" );
+        require( positioned || ( ( def.fate.id || data.contains( "waves" ) ) && binding.at( "activation" ) == "timeline" ),
+                 "Only positioned FATE actors and wave templates may override a BNpc" );
         npc.baseId = positive( actor.at( "baseId" ) );
         npc.nameId = positive( actor.at( "nameId" ) );
       }
@@ -483,8 +484,13 @@ namespace Sapphire::World::Encounter
         require( !wave.tetherProtectors || !wave.protectors.empty(), "Tethers require wave protectors" );
         wave.spawnAtSource = entry.value( "spawnAtSource", false );
         wave.exposePart = entry.value( "exposePart", false );
-        require( !wave.exposePart || ( wave.source && wave.spawnAtSource && !wave.protectors.empty() ),
-                 "An exposed part needs a protector at the boss position" );
+        require( !wave.exposePart || ( wave.source && wave.spawnAtSource ),
+                 "An exposed part must spawn at its boss" );
+        wave.regeneratePart = entry.value( "regeneratePart", false );
+        require( !wave.regeneratePart || ( wave.exposePart && wave.staggerMs && !wave.takeoffAction &&
+                 !wave.tetherProtectors && !wave.holdSource && wave.hpMax == 100 && waves.size() == 1 &&
+                 entry.at( "actors" ).size() == 1 && wave.protectors.size() == 1 ),
+                 "A regenerating part needs one shield at full health and a recovery time" );
         if( entry.contains( "deadlineMs" ) )
           wave.deadlineMs = positive( entry.at( "deadlineMs" ) );
         if( entry.contains( "captiveStatus" ) )
@@ -580,7 +586,11 @@ namespace Sapphire::World::Encounter
         collection.extra = positive( dialogue.at( "extra" ) );
         collection.complete = positive( dialogue.at( "complete" ) );
         const auto& nodes = completion.at( "nodes" );
-        require( nodes.is_array() && nodes.size() > FateCollectionDefinition::HistorySize, "Not enough collection nodes to allow reuse" );
+        if( completion.contains( "reuseSeconds" ) )
+          collection.reuseSeconds = positive( completion.at( "reuseSeconds" ) );
+        require( nodes.is_array() && ( collection.reuseSeconds ? nodes.size() == 1 :
+                                       nodes.size() > FateCollectionDefinition::HistorySize ),
+                 "Provide a timed single pickup or enough collection nodes to allow reuse" );
         for( const auto& node : nodes )
         {
           const auto layout = positive( node.at( "layoutId" ) );

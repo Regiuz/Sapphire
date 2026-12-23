@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Player.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -39,7 +40,7 @@ public:
       pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnSuccessfulHit );
     }
 
-    if( pPlayer && pPlayer->getLevel() >= 24 )
+    if( pPlayer && Sapphire::World::Action::traitLevel( *pPlayer, Common::ClassJob::Archer ) >= 24 )
       pActionBuilder->applyStatusEffect( pTarget, VenomousBiteStatus, 18000, 0, {}, Flags, false, true );
     else
       pActionBuilder->applyStatusEffect( pTarget, VenomousBiteStatus, 9000, 0, {}, Flags, false, true );

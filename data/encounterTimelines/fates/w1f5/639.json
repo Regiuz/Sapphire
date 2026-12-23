@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "EastMeetsWorst",
+  "name": "East Meets Worst",
+  "arena": {"type": "cylinder", "center": [67.4047, 18.4674, 162.439], "radius": 50.3396, "height": 32.5515},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 639,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317690,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ahriman",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143601,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 183,
+      "nameId": 242
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "East Meets Worst",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Ahriman",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[72.805, 17.212, 188.128], [81.315, 19.181, 136.797], [102.546, 20.68, 134.92], [91.296, 17.013, 203.566]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

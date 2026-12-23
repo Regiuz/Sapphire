@@ -97,7 +97,7 @@ namespace Sapphire::World::Manager
     const auto now = Common::Util::getTimeMs();
     const auto baseline = territory.getBNpcs().size();
 
-    for( uint16_t area : { 134, 135, 137, 138, 139, 140, 141, 145, 146, 152, 153, 154, 180 } )
+    for( uint16_t area : { 134, 135, 137, 138, 139, 140, 141, 145, 146, 147, 152, 153, 154, 155, 156, 180 } )
     {
       auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByTypeId( area );
       auto pRotation = pZone ? pZone->getFateMgr() : nullptr;
@@ -107,20 +107,113 @@ namespace Sapphire::World::Manager
       const auto count = pZone->getBNpcs().size();
       for( auto& [ id, fate ] : pRotation->m_fates )
       {
-        if( !fate.config().trackHpLayout )
-          continue;
         Logger::info( "Testing regional FATE {} in {}", id, area );
         pRotation->activate( fate, now );
-        auto pBoss = fate.pEncounter ? fate.pEncounter->getBNpc( fate.config().trackHpLayout ) : nullptr;
-        if( !pBoss || pBoss->getFateId() != id || !pBoss->isAlive() )
+        if( !fate.pEncounter )
           return false;
-        pPlayer->setPos( pBoss->getPos(), false );
-        if( !fate.inRange( *pPlayer ) )
-          return false;
-        pRotation->onDeath( *pBoss );
-        if( fate.progress != 100 )
+        Entity::BNpcPtr defender;
+        for( const auto& actor : fate.definition.participants )
+          if( actor.onDefeat.type == Encounter::FateDefeat::Type::Fail )
+          {
+            defender = fate.pEncounter->getBNpc( actor.layoutId );
+            if( !defender || !defender->isAlive() || ( actor.level && defender->getLevel() != actor.level ) )
+              return false;
+            pPlayer->setPos( defender->getPos(), false );
+            if( !fate.inRange( *pPlayer ) )
+              return false;
+          }
+        if( auto collection = fate.config().collection )
+        {
+          auto collector = fate.pEncounter->getBNpc( fate.config().startLayout );
+          if( !collector || !collector->getLevel() || fate.status != Common::FateStatus::Preparing )
+            return false;
+          auto gatherer = std::make_shared< TestPlayer >();
+          gatherer->setId( 0x10000124 );
+          gatherer->setTerritoryId( pZone->getGuId() );
+          gatherer->setTerritoryTypeId( area );
+          gatherer->initInventory();
+          gatherer->setClassJob( Common::ClassJob::Gladiator );
+          gatherer->setLevel( 1 );
+          gatherer->setLoadingComplete( true );
+          gatherer->setPos( collector->getPos(), false );
+          pRotation->updatePlayer( fate, *gatherer );
+          pRotation->handleCommand( *gatherer, PacketCommand::FATE_INIT_RETURN, id, 0 );
+          pRotation->start( fate, now );
+          if( fate.objects.size() != collection->positions.size() || fate.objects.empty() ||
+              gatherer->getFateId() != id )
+            return false;
+          auto node = fate.objects.begin();
+          for( uint32_t n = 0; n < fate.config().goal; ++n )
+          {
+            gatherer->setPos( node->second->getPos(), false );
+            const auto time = now + n * collection->reuseSeconds * 1000ULL;
+            fate.collect( *gatherer, node->first, time );
+            if( collection->reuseSeconds )
+            {
+              fate.collect( *gatherer, node->first, time + collection->reuseSeconds * 1000ULL - 1 );
+              if( fate.participants.at( gatherer->getId() ).itemCount != n + 1 )
+                return false;
+            }
+            if( ++node == fate.objects.end() )
+              node = fate.objects.begin();
+          }
+          gatherer->setPos( collector->getPos(), false );
+          if( !fate.deliver( *gatherer, collector->getId(), collection->item, fate.config().goal, now ) )
+            return false;
+          pRotation->clearPlayer( *gatherer );
+        }
+        else if( auto layout = fate.config().trackHpLayout )
+        {
+          auto pBoss = fate.pEncounter->getBNpc( layout );
+          if( !pBoss || pBoss->getFateId() != id || !pBoss->isAlive() )
+            return false;
+          if( defender && !pBoss->hateListHasActor( defender ) )
+            return false;
+          pPlayer->setPos( pBoss->getPos(), false );
+          if( !fate.inRange( *pPlayer ) )
+            return false;
+          pRotation->onDeath( *pBoss );
+        }
+        else
+        {
+          // Exercise both fixed groups and replenishing waves. Remove each
+          // defeated actor before ticking the director to free its spawn slot.
+          for( uint32_t wave = 0; wave < fate.config().goal && fate.progress < 100; ++wave )
+          {
+            std::vector< Entity::BNpcPtr > enemies;
+            for( const auto& [ entityId, npc ] : pZone->getBNpcs() )
+              if( npc->getFateId() == id && npc->getBNpcType() == Common::BNpcType::Enemy )
+                enemies.push_back( npc );
+            if( enemies.empty() )
+              return false;
+            for( const auto& npc : enemies )
+            {
+              if( defender && !npc->hateListHasActor( defender ) )
+                return false;
+              pPlayer->setPos( npc->getPos(), false );
+              if( !npc->isAlive() || !fate.inRange( *pPlayer ) )
+                return false;
+              pRotation->onDeath( *npc );
+              pZone->removeActor( npc );
+            }
+            if( fate.progress < 100 )
+              fate.pEncounter->update( now + ( wave + 1 ) * 30000 );
+          }
+        }
+        if( fate.progress != 100 || fate.failed )
           return false;
         pRotation->remove( fate );
+        if( defender )
+        {
+          pRotation->activate( fate, now );
+          auto guard = fate.pEncounter->getBNpc( defender->getLayoutId() );
+          if( !guard || !guard->isAlive() )
+            return false;
+          pRotation->onDeath( *guard );
+          if( !fate.failed || fate.progress )
+            return false;
+          pRotation->remove( fate );
+        }
         if( pZone->getBNpcs().size() != count )
           return false;
       }
@@ -283,6 +376,27 @@ namespace Sapphire::World::Manager
       fate.nextStart = 0;
     }
     Logger::info( "Central Shroud FATE timeline smoke tests passed" );
+
+    // Force a roll in Central Shroud and verify another territory observes it.
+    auto east = Common::Service< TerritoryMgr >::ref().getTerritoryByTypeId( 152 )->getFateMgr();
+    auto& easternSite = east->m_fates.at( 198 );
+    auto& centralSite = pMgr->m_fates.at( 196 );
+    for( auto& [ id, fate ] : pMgr->m_fates )
+      fate.nextStart = id == 196 ? 0 : now + 1;
+    pMgr->m_nextRoll = 0;
+    pMgr->roll( now, 0 );
+    if( !centralSite.pEncounter )
+      return false;
+    auto odin = centralSite.pEncounter->getBNpc( centralSite.config().trackHpLayout );
+    const auto expiresAt = now + centralSite.config().cooldown * 1000ULL;
+    if( !odin || odin->getBNpcNameId() != 887 || odin->getLevel() != 50 ||
+        east->eligible( easternSite, expiresAt - 1 ) || !east->eligible( easternSite, expiresAt ) )
+      return false;
+    pMgr->remove( centralSite );
+    for( auto& [ id, fate ] : pMgr->m_fates )
+      fate.nextStart = 0;
+    pMgr->m_nextRoll = 0;
+    Logger::info( "Steel Reign shared rotation cooldown passed" );
 
     // Simulate the client handshake and one kill without writing currency to a character database.
     auto& boss = pMgr->m_fates.at( 123 );

@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "LightningStrikesAnubysAssault655",
+  "name": "Lightning Strikes - Anubys Assault",
+  "arena": {"type": "cylinder", "center": [263.725, -17.841, -475.228], "radius": 52.3273, "height": 31.6658},
+  "completion": {"type": "defeatCount", "count": 3},
+  "fate": {
+    "start": "immediate",
+    "id": 655,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4378050,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Anubys",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4378052,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Anubys2",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4378053,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Anubys3",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4378054,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 8700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Lightning Strikes - Anubys Assault",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Anubys"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Anubys2"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Anubys3"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

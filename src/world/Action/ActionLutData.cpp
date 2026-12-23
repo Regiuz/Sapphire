@@ -66,6 +66,7 @@ std::unordered_map< std::string, Common::ParamModifier > ActionLutData::m_modifi
   { "EXPBonus", Common::ParamModifier::EXPBonus },
   { "Regen", Common::ParamModifier::Regen },
   { "Refresh", Common::ParamModifier::Refresh },
+  { "TpRefresh", Common::ParamModifier::TpRefresh },
   { "MainAttribute", Common::ParamModifier::MainAttribute },
   { "SecondaryAttribute", Common::ParamModifier::SecondaryAttribute },
   { "SlowResistance", Common::ParamModifier::SlowResistance },

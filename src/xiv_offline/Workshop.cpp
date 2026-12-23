@@ -1,4 +1,6 @@
 #include "Workshop.h"
+#include "Spiritbond.h"
+#include "FreeCompany/FcBonuses.h"
 #include "OfflineMode.h"
 #include "OfflineRules.h"
 
@@ -214,6 +216,7 @@ namespace Sapphire::World::Workshop
           state.depleted[ nearest ] = now + 60000;
         }
         state.ready = now + 2500;
+        player.gainSpiritbond( Spiritbond::Activity::Gather, level );
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
           OfflineRules::scale( level * 20, OfflineRules::get().gatheringExp ), Manager::PlayerMgr::ExpSource::Trade );
         return;
@@ -350,6 +353,7 @@ namespace Sapphire::World::Workshop
           return reply( player, "Synthesis cancelled." );
         }
         recordRecipe( player, state, id );
+        player.gainSpiritbond( Spiritbond::Activity::Craft, pProduct->data().Level );
         state.ready = now + 3000;
         Common::Service< Manager::PlayerMgr >::ref().onGainExp( player,
           OfflineRules::scale( level * 45, OfflineRules::get().craftingExp ), Manager::PlayerMgr::ExpSource::Trade );
@@ -684,12 +688,13 @@ namespace Sapphire::World::Workshop
     if( !Common::isOfflineSession() || !player.isConnected() )
       return;
     bool changed = false;
+    const auto wearAmount = World::FcBonuses::reduce( 300, World::FcBonuses::value( player, World::FcBonuses::GearWear ) );
     for( uint16_t slot = 0; slot < Common::SoulCrystal; ++slot )
     {
       auto pPiece = player.getItemAt( Common::GearSet0, slot );
       if( !pPiece || !pPiece->getDurability() )
         continue;
-      pPiece->setDurability( pPiece->getDurability() > 300 ? pPiece->getDurability() - 300 : 0 );
+      pPiece->setDurability( pPiece->getDurability() > wearAmount ? pPiece->getDurability() - wearAmount : 0 );
       player.writeItem( pPiece );
       changed = true;
     }

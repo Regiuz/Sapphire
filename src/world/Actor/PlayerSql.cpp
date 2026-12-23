@@ -1,6 +1,7 @@
 #include <set>
 
 #include <Common.h>
+#include <xiv_offline/OfflineMode.h>
 #include <Logging/Logger.h>
 #include <Exd/ExdData.h>
 #include <Database/DatabaseDef.h>
@@ -71,11 +72,6 @@ bool Player::loadFromDb( uint64_t characterId )
   if( custom.size() != sizeof( m_customize ) )
     Logger::error( "Invalid Customize blob size for character#{}", m_characterId );
 
-  m_modelMainWeapon = res->getUInt64( "ModelMainWeapon" );
-
-  auto modelEq = res->getBlobVector( "ModelEquip" );
-  memcpy( reinterpret_cast< char* >( m_modelEquip ), modelEq.data(), modelEq.size() );
-
   // Minimal info
 
   m_guardianDeity = res->getUInt8( "GuardianDeity" );
@@ -134,6 +130,9 @@ bool Player::loadFromDb( uint64_t characterId )
   memcpy( reinterpret_cast< char* >( m_aetheryte.data() ), aetheryte.data(), aetheryte.size() );
 
   m_buddyName = res->getString( "BuddyName" );
+  const auto buddyByte = [&]( const char* field ) { return static_cast< uint8_t >( res->getUInt( field ) ); };
+  m_battleBuddy.restore( { res->getUInt( "BuddyExp" ), buddyByte( "BuddyRank" ), buddyByte( "BuddyCap" ),
+                            { buddyByte( "BuddyDefender" ), buddyByte( "BuddyAttacker" ), buddyByte( "BuddyHealer" ) } } );
   const auto stands = res->getBlobVector( "ChocoboTaxiStands" );
   if( stands.size() == m_chocoboTaxiStands.size() )
     std::copy( stands.begin(), stands.end(), m_chocoboTaxiStands.begin() );
@@ -205,7 +204,6 @@ bool Player::loadFromDb( uint64_t characterId )
   m_maxHp = getMaxHp();
   m_maxMp = getMaxMp();
 
-  m_modelSubWeapon = 0;
   m_lastTickTime = 0;
 
   calculateStats();
@@ -438,7 +436,7 @@ void Player::updateDbChara() const
   "EquippedMannequin 44, ConfigFlags 45, QuestCompleteFlags 46, OpeningSequence 47, "
   "QuestTracking 48, GrandCompany 49, GrandCompanyRank 50, Discovery 51, GMRank 52, Unlocks 53, "
   "CFPenaltyUntil 54, Pose 55, DutyUnlocks 56, DutyClears 57, ChocoboTaxiStands 58, "
-  "LeveJournal 59, LeveHistory 60, LeveRefresh 61, LeveAllowances 62, BuddyName 63"*/
+  "LeveJournal 59, LeveHistory 60, LeveRefresh 61, LeveAllowances 62, BuddyName 63, buddy progress 64-69"*/
 
   auto stmt = db.getPreparedStatement( Db::CHARA_UP );
 
@@ -558,7 +556,13 @@ void Player::updateDbChara() const
   stmt->setUInt( 61, m_leveJournal.lastRefresh );
   stmt->setUInt( 62, m_leveJournal.allowances );
   stmt->setString( 63, m_buddyName );
-  stmt->setUInt64( 64, m_characterId );
+  const auto& buddy = m_battleBuddy.progress();
+  stmt->setUInt( 64, buddy.exp );
+  stmt->setUInt( 65, buddy.rank );
+  stmt->setUInt( 66, buddy.cap );
+  for( size_t i = 0; i < buddy.skills.size(); ++i )
+    stmt->setUInt( 67 + i, buddy.skills[ i ] );
+  stmt->setUInt64( 70, m_characterId );
 
   db.execute( stmt );
 }
@@ -913,7 +917,6 @@ bool Player::loadInventory()
         continue;
 
       m_storageMap[ storageId ]->getItemMap()[ i - 1 ] = pItem;
-      //equipItem( static_cast< GearSetSlot >( i - 1 ), pItem, false );
     }
   }
 
@@ -1005,7 +1008,8 @@ bool Player::loadInventory()
       auto slot = i - 1;
       auto currItem = m_storageMap[ Currency ]->getItem( slot );
 
-      if( money == 0 )
+      // A paid ticket can survive logout with exactly zero MGP left.
+      if( money == 0 && !( Common::isOfflineSession() && static_cast< Common::CurrencyType >( i ) == Common::CurrencyType::Mgp ) )
         continue;
 
       if( !currItem )

@@ -59,6 +59,8 @@ namespace Sapphire::Db
 
     void directExecute( std::shared_ptr< PreparedStatement > stmt );
 
+    bool directExecuteTransaction( const std::vector< std::shared_ptr< PreparedStatement > >& stmts );
+
     std::shared_ptr< Mysql::ResultSet >
     query( const std::string& sql, std::shared_ptr< T > connection = nullptr, bool streaming = DbConnection::DEFAULT_STREAMING );
 

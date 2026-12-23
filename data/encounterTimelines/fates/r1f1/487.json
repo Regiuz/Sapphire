@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TurnOffYourHearthlight487",
+  "name": "Turn Off Your Hearthlight",
+  "arena": {"type": "cylinder", "center": [-81.894, 210.371, 434.663], "radius": 50.0, "height": 15.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 487,
+    "level": 47,
+    "syncLevel": 50,
+    "rangeId": 4283641,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3995,
+    "gil": 94,
+    "seals": 282
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GiantLugger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299873,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2679,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 47,
+      "baseId": 722,
+      "nameId": 786
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Turn Off Your Hearthlight",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GiantLugger",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-98.786, 213.591, 426.873],
+                    [-92.786, 213.591, 426.873],
+                    [-101.786, 213.591, 431.873],
+                    [-101.786, 213.591, 421.873]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

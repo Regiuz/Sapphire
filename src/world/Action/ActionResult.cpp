@@ -1,5 +1,9 @@
 #include "ActionResult.h"
+#include "NpcTiming.h"
 #include "Resurrection.h"
+#include "Job/Arcanist.h"
+#include "Job/DarkKnight.h"
+#include "Job/Astrologian.h"
 #include <Exd/ExdData.h>
 #include <xiv_offline/OfflineParty.h>
 #include <cmath>
@@ -7,10 +11,16 @@
 
 #include <Service.h>
 #include <Manager/PlayerMgr.h>
+#include <Manager/TerritoryMgr.h>
+#include "Territory/InstanceContent.h"
 #include <Manager/StatusEffectMgr.h>
 #include <Random/RNGMgr.h>
 
 #include "Actor/Chara.h"
+#include "Actor/BNpc.h"
+#include "Action.h"
+#include <Util/Util.h>
+#include <Util/UtilMath.h>
 #include "Actor/CombatDamage.h"
 #include "Actor/Player.h"
 #include "StatusEffect/StatusEffect.h"
@@ -42,18 +52,23 @@ Entity::CharaPtr ActionResult::getTarget() const
   return m_target;
 }
 
-void ActionResult::damage( uint32_t amount, CalcResultType hitType, uint8_t hitEffect, ActionResultFlag flag, float aggroModifier )
+void ActionResult::damage( uint32_t amount, CalcResultType hitType, uint8_t hitEffect, ActionResultFlag flag,
+                           float aggroModifier, uint8_t element, uint32_t actionId )
 {
+  m_damageAction = actionId;
   const auto clamped = std::min< uint32_t >( amount, static_cast< uint32_t >( std::numeric_limits< int16_t >::max() ) );
   m_result.Arg0 = hitEffect;
+  m_result.Arg1 = element;
   m_result.Value = static_cast< int16_t >( clamped );
   m_result.Flag = static_cast< uint8_t >( flag );
   m_result.Type = hitType;
   m_aggroModifier = aggroModifier;
 }
 
-void ActionResult::heal( uint32_t amount, CalcResultType hitType, uint8_t hitEffect, ActionResultFlag flag, float aggroModifier )
+void ActionResult::heal( uint32_t amount, CalcResultType hitType, uint8_t hitEffect, ActionResultFlag flag,
+                         float aggroModifier, uint16_t recoveryBonus )
 {
+  m_recoveryBonus = recoveryBonus;
   const auto clamped = std::min< uint32_t >( amount, static_cast< uint32_t >( std::numeric_limits< int16_t >::max() ) );
   m_result.Arg0 = hitEffect;
   m_result.Value = static_cast< int16_t >( clamped );
@@ -194,6 +209,50 @@ const Sapphire::StatusEffect::StatusEffectPtr ActionResult::getStatusEffect() co
   return m_pStatus;
 }
 
+static void awardLimitBreak( Entity::Chara& target, uint32_t unitsPerBar, uint32_t type )
+{
+  auto player = target.getAsPlayer();
+  if( !player || !player->getPartyId() )
+    return;
+  auto zone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( player->getTerritoryId() );
+  auto duty = zone ? zone->getAsInstanceContent() : nullptr;
+  auto gauge = duty ? duty->getLimitBreak( *player ) : nullptr;
+  if( !gauge || duty->getState() != DutyInProgress || gauge->amount >= gauge->bars * gauge->Bar )
+    return;
+  gauge->amount = std::min( gauge->bars * gauge->Bar, gauge->amount + unitsPerBar * gauge->bars );
+  duty->syncLimitBreak( *gauge, type );
+}
+
+namespace
+{
+  void triggerVeil( const Entity::CharaPtr& source, const Entity::CharaPtr& target )
+  {
+    auto paladin = target->getAsPlayer();
+    auto healer = source->getAsPlayer();
+    if( !paladin || !healer || !paladin->hasStatusEffect( 726 ) ||
+        ( healer != paladin && ( !paladin->getPartyId() || healer->getPartyId() != paladin->getPartyId() ) ) )
+      return;
+    paladin->removeSingleStatusEffectById( 726 );
+    if( !paladin->getPartyId() )
+      return;
+    auto& effects = Service< World::Manager::StatusEffectMgr >::ref();
+    const auto barrier = static_cast< int32_t >( paladin->getMaxHp() / 10 );
+    for( const auto& actor : paladin->getActionTargets( false ) )
+    {
+      auto member = actor->getAsPlayer();
+      if( !member || member == paladin || !member->isAlive() || member->getPartyId() != paladin->getPartyId() ||
+          !paladin->canResolveAction( *member ) || Common::Util::distance( member->getPos(), paladin->getPos() ) > 15.f )
+        continue;
+      member->removeSingleStatusEffectById( 727 );
+      const auto flags = static_cast< uint32_t >( StatusEffectFlag::BuffCategory ) |
+                         static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath );
+      effects.applyStatusEffect( target, member, 727, 30000, 0, {}, flags, false );
+      if( auto shield = member->getStatusEffectById( 727 ) )
+        shield->setModifier( ParamModifier::DamageBarrier, barrier );
+    }
+  }
+}
+
 void ActionResult::execute()
 {
   const bool revival = m_result.Type == CalcResultType::TypeRevival;
@@ -201,8 +260,23 @@ void ActionResult::execute()
       ( m_source && !m_source->canResolveAction( *m_target, revival ) ) )
     return;
 
+  if( m_source && m_source->isBattleNpc() && ( m_result.Type == TypeCriticalDamageHp || m_result.Type == TypeCriticalRecoverHp ) )
+  {
+    auto pet = m_source->getAsBNpc();
+    if( auto owner = pet->getBuddyOwner(); owner && owner->summon().actorId() == pet->getId() &&
+        owner->getEffectiveLevel() >= 24 && Arcanist::roll( 20 ) )
+      Service< World::Manager::StatusEffectMgr >::ref().applyStatusEffectSelf( owner, 294, 8000, 0, {}, Arcanist::buff, true );
+  }
   switch( m_result.Type )
   {
+    case CalcResultType::TypeCombo:
+      if( m_source == m_target && m_source->isPlayer() &&
+          ( m_result.Value == 165 || m_result.Value == 170 || m_result.Value == 180 ) )
+      {
+        auto owner = m_source->getAsPlayer();
+        owner->summon().execute( *owner, m_result.Value, m_target );
+      }
+      break;
     case CalcResultType::TypeKnockBack:
     {
       // The client moves its own actor from the effect packet and reports the
@@ -226,7 +300,7 @@ void ActionResult::execute()
         auto pos = m_target->getPos();
         pos.x += std::sin( m_knockbackAngle ) * distance;
         pos.z += std::cos( m_knockbackAngle ) * distance;
-        OfflineParty::displace( *m_target->getAsPlayer(), pos );
+        OfflineParty::displace( *m_target->getAsPlayer(), pos, true );
       }
       break;
     }
@@ -234,7 +308,7 @@ void ActionResult::execute()
     case CalcResultType::TypeRevival:
     {
       if( m_source )
-        Resurrection::offer( *m_source, *m_target );
+        Resurrection::offer( *m_source, *m_target, m_healingSpell );
       break;
     }
 
@@ -244,20 +318,34 @@ void ActionResult::execute()
     case CalcResultType::TypeCriticalDamageHp:
     {
       auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-      auto statusEffects( m_target->getStatusEffectMap() );
-      for( auto& status : statusEffects )
-      {
-        scriptMgr.onPlayerHit( m_target, *status.second );
-      }
+      const auto statusEffects = m_target->getStatusEffectMap();
 
       // Resolve barriers at impact. A cancelled action must not spend a shield.
       auto damage = static_cast< uint32_t >( m_result.Value );
+      // Untyped fixed damage and scripted deaths bypass tank cooldowns.
+      const bool ordinary = m_target->isPlayer() && m_source->isBattleNpc() && m_result.Arg0 != 0;
+      if( ordinary && m_target->hasStatusEffect( 82 ) )
+        damage = 0;
+      if( ordinary && m_result.Type == TypeGuard && m_target->hasStatusEffect( 728 ) )
+      {
+        m_target->removeSingleStatusEffectById( 728 );
+        m_target->restoreMP( m_target->getMaxMp() / 10 );
+      }
       const bool magical = m_result.Arg0 == static_cast< uint8_t >( Common::ActionType::Magical );
+      if( ordinary && magical && ( m_target->hasStatusEffect( 746 ) || m_target->hasStatusEffect( 812 ) ) )
+        damage = damage * ( m_target->hasStatusEffect( 812 ) ? 70 : 85 ) / 100;
+      if( ordinary && m_result.Type == TypeParry ) DarkKnight::parry( *m_target->getAsPlayer() );
+      if( magical && m_target->hasStatusEffect( 170 ) )
+        damage = damage * 80 / 100;
+      if( auto pet = m_target->getAsBNpc(); pet && Entity::SummonedPet::identify( *pet ) )
+        damage = static_cast< uint32_t >( damage * pet->getModifier( ParamModifier::DamageTakenPercent ) );
       for( const auto& [ slot, pEffect ] : statusEffects )
       {
         if( !damage )
           break;
         const auto& modifiers = pEffect->getModifiers();
+        if( ( pEffect->getId() == 169 || pEffect->getId() == 488 ) && ( m_result.Arg0 < 1 || m_result.Arg0 > 3 ) )
+          continue;
         auto it = modifiers.find( Common::ParamModifier::DamageBarrier );
         if( magical && it == modifiers.end() )
           it = modifiers.find( Common::ParamModifier::MagicBarrier );
@@ -275,7 +363,38 @@ void ActionResult::execute()
       }
       int32_t aggro = Sapphire::Math::CalcStats::calcAggro( *m_source, m_result.Value, m_aggroModifier );
       const auto hp = m_target->getHp();
+      if( ordinary && hp && m_target->hasStatusEffect( 409 ) )
+        damage = std::min( damage, hp - 1 );
+      if( ordinary && hp && damage >= hp ) DarkKnight::survive( m_target, damage );
       Entity::applyCombatDamage( *m_target, m_source, damage, aggro, false );
+      if( ordinary && damage && m_target->isAlive() && m_target->hasStatusEffect( DarkKnight::Price ) )
+        DarkKnight::restore( *m_target, 5 );
+      if( damage && hp > m_target->getHp() && m_source->isPlayer() && m_target->isBattleNpc() &&
+          m_result.Flag != static_cast< uint8_t >( ActionResultFlag::Reflected ) )
+      {
+        // Mercy Stroke rewards the actual killing blow after absorption and invulnerability.
+        if( m_damageAction == 36 && !m_target->isAlive() && m_source->isAlive() )
+          m_source->heal( m_source->getMaxHp() / 5 );
+        if( m_result.Arg0 >= 1 && m_result.Arg0 <= 3 && m_source->hasStatusEffect( DarkKnight::Weapon ) )
+          DarkKnight::restore( *m_source, 3 );
+        if( auto fire = Arcanist::owned( *m_source, *m_target, 861 ) )
+          fire->accumulate( hp - m_target->getHp() );
+      }
+      if( damage && m_source->isBattleNpc() && m_source->isAlive() && m_result.Arg0 >= 1 && m_result.Arg0 <= 3 &&
+          m_result.Flag != static_cast< uint8_t >( ActionResultFlag::Reflected ) && m_target->hasStatusEffect( 313 ) )
+      {
+        const auto counter = Math::CalcStats::calcActionDamage( *m_target, 50, Common::BaseParam::Strength,
+                                                               m_target->getPhysicalWeaponDamage() );
+        Entity::applyCombatDamage( *m_source, m_target, static_cast< uint32_t >( counter.first ), 1, true );
+      }
+      if( ordinary && damage && m_source->isAlive() && m_target->hasStatusEffect( 185 ) && Arcanist::roll( 20 ) )
+      {
+        auto& effects = Service< World::Manager::StatusEffectMgr >::ref();
+        effects.applyStatusEffect( m_target, m_source, 186, 20000, 0,
+          { { ParamModifier::DamageDealtPercent, -10 } }, 32770, true );
+      }
+      if( hp && damage >= hp && m_target->getHp() == 1 && m_target->getInvincibilityType() == InvincibilityStayAlive )
+        awardLimitBreak( *m_target, 500, 3 );
       // The integrity packet reports the original defender's HP. A return hit
       // changes the attacker's HP in the same packet group.
       if( m_result.Flag == static_cast< uint8_t >( ActionResultFlag::Reflected ) && m_target->getHp() < hp )
@@ -293,15 +412,43 @@ void ActionResult::execute()
           Service< World::Manager::StatusEffectMgr >::ref().applyStatusEffect( m_source, m_target, 2, 2000, 0, {}, flags, false );
         }
       }
-      if( m_target->getHp() < hp && m_target->hasStatusEffect( 3 ) )
+      if( m_target->getHp() < hp && m_target->isAlive() )
+      {
+        for( const auto& [ slot, status ] : statusEffects )
+          if( m_target->getStatusEffectById( status->getId() ) == status )
+            scriptMgr.onPlayerHit( m_target, *status );
         m_target->removeSingleStatusEffectById( 3 );
+      }
       break;
     }
 
     case CalcResultType::TypeRecoverHp:
     case CalcResultType::TypeCriticalRecoverHp:
     {
+      const auto hp = m_target->getHp();
       m_target->heal( m_result.Value, false );
+      if( hp && m_target->isAlive() && m_source->isPlayer() && m_healingSpell >= 3594 && m_healingSpell <= 3610 )
+        Astrologian::healed( m_source, m_target, m_healingSpell, m_result.Value );
+      if( ( m_healingSpell == 185 || m_healingSpell == 186 ) && hp && m_target->isAlive() )
+      {
+        const auto criticalAdlo = m_healingSpell == 185 && m_result.Type == TypeCriticalRecoverHp;
+        const auto amount = m_result.Value * ( criticalAdlo ? 2 : 1 );
+        if( m_emergencyTactics )
+          m_target->heal( amount, false );
+        else
+          Arcanist::shield( m_source, m_target, amount, 30000 );
+      }
+      if( m_healingSpell && m_target->getHp() > hp )
+      {
+        triggerVeil( m_source, m_target );
+        if( m_healingSpell == 3541 && m_source != m_target && m_source->isPlayer() && m_target->isPlayer() &&
+            m_source->getAsPlayer()->getPartyId() &&
+            m_source->getAsPlayer()->getPartyId() == m_target->getAsPlayer()->getPartyId() )
+          m_source->heal( ( m_target->getHp() - hp ) / 2 );
+      }
+      if( m_recoveryBonus && m_target->isPlayer() && hp && hp <= m_target->getMaxHp() / 10 && m_target->getHp() > hp &&
+          m_source->getAsPlayer()->getPartyId() == m_target->getAsPlayer()->getPartyId() )
+        awardLimitBreak( *m_target, m_recoveryBonus, 1 );
 
       if( m_aggroModifier != 0 )
       {
@@ -310,6 +457,10 @@ void ActionResult::execute()
       }
       break;
     }
+
+    case CalcResultType::TypeRecoverTp:
+      m_target->setTp( m_target->getTp() + m_result.Value );
+      break;
 
     case CalcResultType::TypeRecoverMp:
     {
@@ -320,6 +471,45 @@ void ActionResult::execute()
     case CalcResultType::TypeSetStatus:
     case CalcResultType::TypeSetStatusMe:
     {
+      if( m_target->isBattleNpc() && m_target->hasStatusEffect( 187 ) )
+        switch( m_result.Value )
+        {
+          case 2: case 3: case 13: case 14: case 17: case 181: case 240: return;
+        }
+      // Resolve control at impact. A cancelled attack cannot interrupt a
+      // cast or consume resistance, and two simultaneous hits share one stun.
+      const bool control = m_result.Value == 2 || m_result.Value == 3 || m_result.Value == 7;
+      auto enemy = m_target->getAsBNpc();
+      if( control && enemy && ( m_source->isPlayer() ||
+          ( m_source->isBattleNpc() && m_source->getAsBNpc()->getBuddyOwner() ) ) )
+      {
+        if( !enemy->isAlive() || enemy->hasStatusEffect( m_result.Value ) )
+          break;
+        const auto cast = enemy->getCurrentAction();
+        // A stun launched before Landslide can arrive during the windup.
+        if( ( cast && resistsCastControl( cast->getId() ) ) ||
+            ( enemy->getRank() && ( !cast || cast->getId() != 430 ) ) )
+          break;
+        const auto now = Common::Util::getTimeMs();
+        if( m_result.Value == 2 )
+        {
+          const auto duration = enemy->stunDurationMs( m_pStatus->getDuration(), now );
+          if( !duration )
+            break;
+          m_pStatus->setDuration( duration );
+        }
+        enemy->addStatusEffectById( m_pStatus );
+        if( enemy->getStatusEffectById( m_result.Value ) != m_pStatus )
+          break;
+        if( m_result.Value == 2 )
+          enemy->recordStun( now );
+        if( cast && cast->getCastTimeRest() && !cast->isInterrupted() &&
+            ( m_result.Value != 7 || cast->isSpell() || cast->getId() == 430 ) )
+          cast->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
+        if( m_applyStatusAggro )
+          enemy->onActionHostile( m_source, Sapphire::Math::CalcStats::calcStatusAggro( *m_source ) );
+        break;
+      }
       // Several Seedlings can strike before the first integrity task runs.
       // Resolve Burrs against the live stack, including hits from other casters.
       if( m_result.Value == 303 && m_source->isBattleNpc() )
@@ -338,7 +528,26 @@ void ActionResult::execute()
           m_pStatus->registerTickEffect( tick.first, tick.second * stacks );
         break;
       }
-      if( m_bShouldOverride )
+      // Thunder ranks share one DoT slot per caster. Other casters keep their ticks.
+      if( m_source->isPlayer() && m_target->isBattleNpc() && m_result.Value >= 161 && m_result.Value <= 163 )
+        for( auto id : { 161, 162, 163 } )
+          if( id != m_result.Value )
+            if( auto old = Arcanist::owned( *m_source, *m_target, id ) )
+              m_target->removeStatusEffect( old->getSlot() );
+      // Re-resolve the caster's slot at impact. A spread DoT can have a different
+      // potency from a direct application, even when its status ID is identical.
+      const bool handledDot = m_source->isPlayer() && ( ( m_result.Value >= 161 && m_result.Value <= 163 ) ||
+          m_result.Value == 106 || m_result.Value == 244 || m_result.Value == 246 || m_result.Value == 492 || m_result.Value == 508 ||
+          m_result.Value == 124 || m_result.Value == 129 || m_result.Value == 179 || m_result.Value == 180 ||
+          m_result.Value == 188 || m_result.Value == 189 ) && m_target->isBattleNpc();
+      if( handledDot )
+      {
+        if( auto current = Arcanist::owned( *m_source, *m_target, m_result.Value ) )
+          m_target->replaceSingleStatusEffect( current->getSlot(), m_pStatus );
+        else
+          m_target->addStatusEffectById( m_pStatus );
+      }
+      else if( m_bShouldOverride )
       {
         for( auto const& entry : m_target->getStatusEffectMap() )
         {
@@ -368,12 +577,15 @@ void ActionResult::execute()
       }
 
       // The slot captured at cast time may now hold an entirely different effect.
-      if( m_pOldStatus && m_target->getStatusEffectById( m_pOldStatus->getId() ) == m_pOldStatus )
-        m_target->replaceSingleStatusEffect( m_pOldStatus->getSlot(), m_pStatus );
-      else if( !m_bShouldOverride )
-        m_target->addStatusEffectByIdIfNotExist( m_pStatus );
-      else
-        m_target->addStatusEffectById( m_pStatus );
+      if( !handledDot )
+      {
+        if( m_pOldStatus && m_target->getStatusEffectById( m_pOldStatus->getId() ) == m_pOldStatus )
+          m_target->replaceSingleStatusEffect( m_pOldStatus->getSlot(), m_pStatus );
+        else if( !m_bShouldOverride )
+          m_target->addStatusEffectByIdIfNotExist( m_pStatus );
+        else
+          m_target->addStatusEffectById( m_pStatus );
+      }
 
       if( m_applyStatusAggro )
       {

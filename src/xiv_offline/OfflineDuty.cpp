@@ -28,11 +28,13 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
     return "Unknown duty.";
   const auto& condition = pCondition->data();
   auto pType = exd.getRow< Excel::ContentMemberType >( condition.ContentMemberType );
-  if( !pType || !pType->data().PartyMemberCount || pType->data().PartyMemberCount > 8 || pType->data().PartyCount != 1 )
+  const bool soloAlliance = condition.InstanceContentId == 50001;
+  if( !pType || !pType->data().PartyMemberCount || pType->data().PartyMemberCount > 8 ||
+      ( pType->data().PartyCount != 1 && !soloAlliance ) )
     return "This duty requires more than one party.";
 
   const auto& type = pType->data();
-  const bool freeRole = undersized || condition.FreeRole || !( type.TankCount + type.HealerCount + type.AttackerCount + type.RangeCount );
+  const bool freeRole = soloAlliance || undersized || condition.FreeRole || !( type.TankCount + type.HealerCount + type.AttackerCount + type.RangeCount );
   auto add = [ & ]( const Entity::Player& member ) {
     if( party.size() == type.PartyMemberCount )
       return false;
@@ -66,6 +68,18 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
   const auto it = rosters.find( player.getCharacterId() );
   if( it != rosters.end() && it->second.inDuty )
     return "You are already entering a duty.";
+  if( soloAlliance )
+  {
+    if( undersized )
+      return "This duty cannot be entered undersized.";
+    if( player.getPartyId() )
+      return "Leave your party before entering this duty.";
+    if( player.getLevel() < 50 )
+      return "Your job level is too low for this duty.";
+    if( !player.getGc() )
+      return "You must join a Grand Company to enter this duty.";
+    return {};
+  }
   if( player.getPartyId() )
   {
     auto pParty = Common::Service< Manager::PartyMgr >::ref().getParty( player.getPartyId() );

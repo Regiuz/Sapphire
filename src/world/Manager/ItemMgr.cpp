@@ -144,6 +144,7 @@ ItemPtr ItemMgr::loadItem( uint64_t uId )
     pItem->setStain( itemRes->getUInt16( 13 ) );
     pItem->setPattern( itemRes->getUInt( 14 ) );
     pItem->setDurability( itemRes->getInt16( 6 ) );
+    pItem->setSpiritbond( itemRes->getUInt16( 7 ) );
     for( size_t i = 0; i < pItem->materia.size(); ++i )
     {
       const auto packed = itemRes->getUInt( 8 + i );

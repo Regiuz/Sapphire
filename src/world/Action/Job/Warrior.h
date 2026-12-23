@@ -14,7 +14,7 @@ namespace Sapphire::World::Action
     public:
       static void onAction( Entity::Player& player, Action& action );
 
-    private:
-      static void handleWrath( Entity::Player& player, Action& action );
+      // Returns true when reusing the active stance cancels it.
+      static bool toggle( Entity::Player& player, Action& action );
   };
 }

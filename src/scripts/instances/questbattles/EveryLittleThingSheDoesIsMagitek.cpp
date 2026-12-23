@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class EveryLittleThingSheDoesIsMagitek : public Sapphire::ScriptAPI::QuestBattleScript
+class EveryLittleThingSheDoesIsMagitek : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_01 = 4277157;
@@ -18,11 +18,12 @@ private:
   static constexpr auto CUT_SCENE_02 = 257;
 
 public:
-  EveryLittleThingSheDoesIsMagitek() : Sapphire::ScriptAPI::QuestBattleScript( 64 )
+  EveryLittleThingSheDoesIsMagitek() : Sapphire::ScriptAPI::TimelineQuestBattle( 64, "EveryLittleThingSheDoesIsMagitek", { -58.069f, 3.309f, -637.638f }, 10, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Entrance", 2001710, 4265606, 4265604, 5, { 562.363892f, -9.311770f, -685.115173f }, 0.991760f, 0.000048f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "unknown_0", 2002013, 0, 4265645, 4, { 558.403503f, -9.602775f, -748.115723f }, 0.991760f, -0.847763f, 0); 

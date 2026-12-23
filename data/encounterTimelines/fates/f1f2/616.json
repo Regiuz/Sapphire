@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BreakingDawn",
+  "name": "Breaking Dawn",
+  "arena": {"type": "cylinder", "center": [549.775, -24.1961, -352.872], "radius": 49.9558, "height": 13.6444},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4322737},
+  "fate": {
+    "start": "immediate",
+    "id": 616,
+    "level": 47,
+    "syncLevel": 50,
+    "rangeId": 4322736,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3995,
+    "gil": 94,
+    "seals": 282
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DaxioOfTheDawn",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4322737,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 28200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Breaking Dawn",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "DaxioOfTheDawn"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

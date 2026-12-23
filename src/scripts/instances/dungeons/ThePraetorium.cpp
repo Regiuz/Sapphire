@@ -1,4 +1,5 @@
 #include <ScriptObject.h>
+#include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
 
@@ -18,7 +19,7 @@ public:
 
     pEObj = instance.addEObj( "Exit", 2000788, 0, 4301615, 4, { -721.074524f, -185.731598f, 478.324890f }, 0.991760f, 0.000048f, 0 ); 
 
-    pEObj = instance.addEObj( "Shortcut_5", 2000789, 0, 4301618, 4, { 167.870895f, 186.000000f, -0.104399f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Shortcut", 2000789, 0, 4301618, 4, { 167.870895f, 186.000000f, -0.104399f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "Entrance", 2000790, 4301608, 4301619, 5, { 152.054794f, 187.039200f, 3.392751f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
@@ -176,7 +177,7 @@ public:
 
     pEObj = instance.addEObj( "Shortcut_1", 2000848, 0, 4307997, 4, { -577.757812f, -268.000000f, 218.871399f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Shortcut", 2000848, 0, 4307999, 4, { -788.420593f, -400.046387f, -601.281189f }, 0.991760f, 0.000048f, 0 ); 
+    pEObj = instance.addEObj( "Shortcut_5", 2000848, 0, 4307999, 4, { -788.420593f, -400.046387f, -601.281189f }, 0.991760f, 0.000048f, 0 );
 
     pEObj = instance.addEObj( "Shortcut_2", 2000853, 0, 4308004, 4, { -228.197906f, -103.997398f, 0.789458f }, 0.991760f, 0.000048f, 0 ); 
 
@@ -271,37 +272,14 @@ public:
 
     pEObj = instance.addEObj( "Shortcut_7", 2000789, 0, 4374294, 4, { 115.949501f, 67.588867f, -74.186333f }, 0.991760f, 0.000048f, 0 ); 
 
-    pEObj = instance.addEObj( "Magitekarmor", 2000872, 0, 4374521, 4, { 12.002250f, -107.811699f, -78.686447f }, 2.578735f, -1.562172f, 0 ); 
-
-
-  }
-
-  void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
-  {
-
+    pEObj = instance.addEObj( "Magitekarmor", 2000872, 0, 4374521, 4, { 12.002250f, -107.811699f, -78.686447f }, 2.578735f, -1.562172f, 0 );
+    instance.getDungeon().load( "thePraetorium" );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
-
-  void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override
-  {
-
-  }
-
-  void onEnterTerritory( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint16_t param1,
-                         uint16_t param2 ) override
-  {
-
-  }
-
-  void onLeaveTerritory( InstanceContent& instance, Entity::Player& player ) override
-  {
-
-  }
-
 };
 
 EXPOSE_SCRIPT( ThePraetorium );

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "BiggerFishToFry",
+  "name": "Bigger Fish to Fry",
+  "arena": {"type": "cylinder", "center": [-287.36, 14.9749, -254.267], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 352,
+    "level": 13,
+    "syncLevel": 18,
+    "rangeId": 4104205,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1105,
+    "gil": 26,
+    "seals": 78
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Orobon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3928360,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 299,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 13,
+      "baseId": 302,
+      "nameId": 308
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bigger Fish to Fry",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Orobon",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-287.953, 14.975, -254.367],
+                    [-278.738, 14.975, -262.906],
+                    [-285.191, 14.975, -268.444],
+                    [-277.258, 14.975, -267.571]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

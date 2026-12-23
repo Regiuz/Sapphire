@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "StoppingTheSpread",
+  "name": "Stopping the Spread",
+  "arena": {"type": "cylinder", "center": [-1.29245, -0.629668, 256.098], "radius": 62.2664, "height": 27.5561},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 149,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 3852846,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GallGnat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1136168,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 459,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 17,
+      "baseId": 7,
+      "nameId": 2157
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Stopping the Spread",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GallGnat",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-28.851, -7.961, 249.751],
+                    [-37.312, -8.389, 259.427],
+                    [-37.577, -8.258, 242.908],
+                    [-5.614, -6.047, 306.725]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

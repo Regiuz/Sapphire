@@ -22,7 +22,7 @@
     "entrances": [],
     "exits": []
   },
-  "bgm": {},
+  "bgm": { "combat": 257, "restore": 301 },
   "lifecycle": {},
   "eobjs": [],
   "selectors": [],

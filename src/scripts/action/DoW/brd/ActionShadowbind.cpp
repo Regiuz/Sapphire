@@ -29,6 +29,8 @@ public:
     if( !pActionBuilder || !pTarget )
       return;
 
+    if( auto player = pSource->getAsPlayer() )
+      player->setAutoattack( false );
     pActionBuilder->applyStatusEffect( pTarget, Bind, 10000, 0, { }, Flags, false, false );
   }
 };

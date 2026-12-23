@@ -15,13 +15,20 @@
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
 
+  // Both full3 (battle 56) and full4 (17) end at sequence FE in
+  // territory 153. Only full4 tags the destination. Failed exits use zero.
+  inline bool tagQuestExit( uint32_t battle, uint16_t destination, bool cleared )
+  {
+    return cleared && !( battle == 56 && destination == 153 );
+  }
+
   // The server routes by instance GUID. WarpStart and MoveTerritory use
   // territory types even when two parties occupy separate copies of a duty.
-  inline auto makeWarpStart( uint32_t actor, Common::WarpType type, uint16_t territory, bool clearedQuest = false )
+  inline auto makeWarpStart( uint32_t actor, Common::WarpType type, uint16_t territory, bool tagDestination = false )
   {
     const bool entry = type == Common::WARP_TYPE_INSTANCE_CONTENT;
     const bool exit = type == Common::WARP_TYPE_CONTENT_END_RETURN;
-    const uint32_t destination = exit ? ( clearedQuest ? 0x8000u | territory : 0u ) : territory;
+    const uint32_t destination = exit ? ( tagDestination ? 0x8000u | territory : 0u ) : territory;
     return makeActorControlSelf( actor, ActorControl::WarpStart, exit ? 12u : static_cast< uint32_t >( type ),
                                  type == Common::WARP_TYPE_TOWN_TRANSLATE ? 4u : 1u,
                                  entry || exit ? 1u : 0u, destination, 1u );

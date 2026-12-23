@@ -14,6 +14,9 @@
 #include "Common.h"
 #include "Manager/PlayerMgr.h"
 #include "Manager/StatusEffectMgr.h"
+#include <Manager/TerritoryMgr.h>
+#include <Territory/Territory.h>
+#include <Navi/NaviProvider.h>
 
 #include "Inventory/Item.h"
 
@@ -24,6 +27,8 @@
 
 #include "StatusEffect.h"
 #include "WorldServer.h"
+#include <Action/Job/Ninja.h>
+#include <Action/Job/Astrologian.h>
 
 #include <AI/TargetHelper.h>
 
@@ -110,6 +115,33 @@ std::pair< ParamModifier, uint32_t > Sapphire::StatusEffect::StatusEffect::getTi
 void Sapphire::StatusEffect::StatusEffect::onTick()
 {
   m_lastTick = Util::getTimeMs();
+  if( m_id == 751 && m_targetActor->isAlive() )
+  {
+    const auto cost = std::max( 1u, m_targetActor->getMaxMp() * 3 / 100 );
+    if( m_targetActor->getMp() <= cost )
+    {
+      m_targetActor->setMp( 0 );
+      m_targetActor->removeSingleStatusEffectById( 751 );
+    }
+    else m_targetActor->setMp( m_targetActor->getMp() - cost );
+    return;
+  }
+  if( m_id == 848 && m_targetActor->isPlayer() && m_targetActor->isAlive() )
+    return World::Action::Astrologian::pulse( *m_targetActor->getAsPlayer() );
+  if( ( m_id == 495 || m_id == 834 ) && m_targetActor->isAlive() )
+  {
+    const auto refresh = m_modifiers.find( Common::ParamModifier::TpRefresh );
+    if( refresh != m_modifiers.end() )
+      m_targetActor->setTp( std::min( 1000, m_targetActor->getTp() + refresh->second ) );
+    return;
+  }
+  if( m_id == 184 && m_targetActor->isBattleNpc() && m_targetActor->isAlive() )
+  {
+    auto npc = m_targetActor->getAsBNpc();
+    if( auto owner = npc->getBuddyOwner(); owner && owner == m_sourceActor && owner->summon().actorId() == npc->getId() )
+      Common::Service< World::Manager::StatusEffectMgr >::ref().heal( owner, npc, npc->getMaxHp() * 8 / 100 );
+    return;
+  }
 
   auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
   bool hasScript = scriptMgr.onStatusTick( m_targetActor, *this );
@@ -132,10 +164,12 @@ void Sapphire::StatusEffect::StatusEffect::onTick()
     if( m_targetActor->getAreaObject() == nullptr )
       return;
 
+    if( m_groundAOE.actionId == 3573 ) return; // Ley Lines uses position updates rather than damage ticks.
     if( auto pAreaObject = m_targetActor->getAreaObject(); pAreaObject->getActionId() == m_groundAOE.actionId )
     {
       auto& statusEffectMgr = Common::Service< World::Manager::StatusEffectMgr >::ref();
-      auto inRange = m_targetActor->getInRangeActors( true );
+      auto inRange = m_groundAOE.actionId == 188 ? m_targetActor->getActionTargets( true ) :
+                                                  m_targetActor->getInRangeActors( true );
 
       // todo: probably use selectors
       for( auto& pActor : inRange )
@@ -154,6 +188,32 @@ void Sapphire::StatusEffect::StatusEffect::onTick()
         const auto& potency = pAreaObject->getActionPotency();
         if( Common::Util::distance( pos, pChara->getPos() ) <= m_groundAOE.radius + pChara->getRadius() )
         {
+          if( m_groundAOE.actionId == 791 )
+          {
+            auto pet = m_sourceActor->getAsBNpc();
+            auto owner = pet ? pet->getBuddyOwner() : nullptr;
+            auto enemy = pChara->getAsBNpc();
+            if( owner && enemy && owner->isHostile( *enemy ) && owner->hateListHasEntry( *enemy ) &&
+                !enemy->hasFlag( Entity::Invisible | Entity::Untargetable ) )
+              statusEffectMgr.applyTick( pet, enemy, Common::ParamModifier::TickDamage, potency );
+            continue;
+          }
+          if( m_groundAOE.actionId == 188 )
+          {
+            auto owner = m_sourceActor->getAsPlayer();
+            auto member = pChara->getAsPlayer();
+            if( owner && member && ( member == owner ||
+                ( owner->getPartyId() && member->getPartyId() == owner->getPartyId() ) ) &&
+                owner->canResolveAction( *member ) )
+            {
+              if( auto soil = member->getStatusEffectById( 299 ) )
+                soil->refresh( 3200 );
+              else
+                statusEffectMgr.applyStatusEffect( owner, member, 299, 3200, 0,
+                  { { Common::ParamModifier::DamageTakenPercent, -10 } }, 32769, false );
+            }
+            continue;
+          }
           // We assume the correct stats based on role
           // todo: Find out what we do with BNpcs. They use STR for now
           auto wepDmg = m_sourceActor->getPhysicalWeaponDamage();
@@ -197,11 +257,25 @@ void Sapphire::StatusEffect::StatusEffect::onTick()
                 pPartyFilter->isApplicable( m_sourceActor, pChara ) || m_sourceActor == pChara )
                 continue;
 
-              auto dmg = Math::CalcStats::calcActionDamage( *m_sourceActor, potency, calcStat, wepDmg );
+              const bool doton = m_groundAOE.actionId == 2270;
+              if( doton && ( !m_sourceActor->isHostile( *pChara ) || !m_sourceActor->canResolveAction( *pChara ) ) ) continue;
+              auto dmg = Math::CalcStats::calcActionDamage( *m_sourceActor, potency, calcStat, wepDmg, 0, doton && m_param == 1 );
               float damageVal = dmg.first;
+              if( doton )
+              {
+                if( auto foe = pChara->getStatusEffectById( 140 ) ) damageVal *= 1.f + foe->getParam() / 100.f;
+                if( pChara->hasStatusEffect( 638 ) ) damageVal *= 1.1f;
+                if( auto enemy = pChara->getAsBNpc(); enemy && !enemy->getRank() && !enemy->hasStatusEffect( 187 ) )
+                {
+                  if( auto heavy = pChara->getStatusEffectById( 502 ) ) heavy->refresh( 3200 );
+                  else statusEffectMgr.applyStatusEffect( m_sourceActor, pChara, 502, 3200, 40, {}, 32770, false );
+                }
+              }
               Common::CalcResultType damageType = dmg.second;
 
               statusEffectMgr.damage( m_sourceActor, pChara, static_cast< int32_t >( damageVal ) );
+              if( m_groundAOE.actionId == 179 && pChara->isAlive() && !pChara->hasStatusEffect( 9 ) )
+                statusEffectMgr.applyStatusEffect( m_sourceActor, pChara, 9, 3200, 5, {}, 32770, false );
               break;
             }
             case Common::GroundAOEType::Heal:
@@ -270,6 +344,20 @@ void Sapphire::StatusEffect::StatusEffect::delModifier( Common::ParamModifier pa
                                                                    pPlayer->getModifier( paramModifier ) );
 }
 
+namespace
+{
+  void updateHeavySpeed( const Sapphire::Entity::CharaPtr& target )
+  {
+    auto npc = target->getAsBNpc();
+    if( !npc || npc->getAgentId() == -1 || npc->getState() != Sapphire::Entity::BNpcState::Combat )
+      return;
+    auto& territories = Sapphire::Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
+    auto zone = territories.getTerritoryByGuId( npc->getTerritoryId() );
+    if( zone && zone->getNaviProvider() )
+      zone->getNaviProvider()->updateAgentParameters( npc->getAgentId(), npc->getRadius(), true, npc->getRunSpeed() );
+  }
+}
+
 void Sapphire::StatusEffect::StatusEffect::applyStatus()
 {
   m_startTime = Util::getTimeMs();
@@ -278,7 +366,8 @@ void Sapphire::StatusEffect::StatusEffect::applyStatus()
   {  
     for( const auto& mod : m_statusModifiers )
     {
-      if( mod.modifier == Common::ParamModifier::TickDamage || mod.modifier == Common::ParamModifier::TickHeal )
+      if( mod.modifier == Common::ParamModifier::TickDamage || mod.modifier == Common::ParamModifier::TickHeal ||
+          ( ( m_id == 154 || m_id == 842 || m_id == 833 ) && mod.modifier == Common::ParamModifier::Refresh ) )
         registerTickEffect( mod.modifier, mod.value );
       else if( mod.modifier == Common::ParamModifier::MagicBarrier || mod.modifier == Common::ParamModifier::DamageBarrier )
         setModifier( mod.modifier, static_cast< int32_t >( m_targetActor->getMaxHp() * ( mod.value / 100.f ) ) );
@@ -287,14 +376,48 @@ void Sapphire::StatusEffect::StatusEffect::applyStatus()
     }
   }
 
+  const auto previousMaxHp = m_targetActor->getMaxHp();
   m_targetActor->calculateStats();
+  // Thrill of Battle restores only the actual gain, including rounding and stance modifiers.
+  if( m_id == 87 && m_targetActor->isPlayer() && m_targetActor->isAlive() && m_targetActor->getMaxHp() > previousMaxHp )
+    m_targetActor->heal( m_targetActor->getMaxHp() - previousMaxHp );
+  if( m_id == 848 && m_targetActor->isPlayer() )
+    World::Action::Astrologian::pulse( *m_targetActor->getAsPlayer() );
 
+  if( m_id == 240 || m_id == 14 || m_id == 502 )
+    updateHeavySpeed( m_targetActor );
   Common::Service< World::WorldServer >::ref().statusEffectEvents().applied.publish( { *m_targetActor, m_id } );
 }
 
 void Sapphire::StatusEffect::StatusEffect::removeStatus()
 {
   m_modifiers.clear();
+  if( m_id == 751 ) m_targetActor->removeSingleStatusEffectById( 752 );
+  if( ( m_id >= 920 && m_id <= 925 ) || ( m_id >= 913 && m_id <= 918 && Util::getTimeMs() >= m_startTime + m_duration ) )
+    if( auto player = m_targetActor->getAsPlayer() )
+    {
+      player->setRecastGroup( m_id >= 920 ? 3 : 2, 30.f );
+      Network::Util::Packet::sendRecastGroups( *player );
+    }
+  // Completing ninjutsu starts the normal action recast. Natural expiry
+  // has no action packet, so publish the same cooldown explicitly.
+  if( m_id == World::Action::Ninja::Mudra && Util::getTimeMs() >= m_startTime + m_duration )
+    if( auto player = m_targetActor->getAsPlayer() )
+    {
+      player->setRecastGroup( World::Action::Ninja::MudraSlot, 20.f );
+      Network::Util::Packet::sendRecastGroups( *player );
+    }
+  if( m_id == 240 || m_id == 14 || m_id == 502 )
+    updateHeavySpeed( m_targetActor );
+  if( m_id == 170 && m_targetActor->isAlive() && m_targetActor->isPlayer() )
+    Common::Service< World::Manager::StatusEffectMgr >::ref().applyStatusEffectSelf(
+      m_targetActor, 171, 60000, 0, {}, 32770, false );
+  if( m_id == 182 && m_targetActor->isAlive() && m_targetActor->isBattleNpc() )
+    Common::Service< World::Manager::StatusEffectMgr >::ref().applyStatusEffectSelf(
+      m_targetActor, 410, 60000, 0, {}, 32769, false );
+  // Canceling Deliverance from the status bar also ends Abandon.
+  if( m_id == 729 && m_targetActor->isPlayer() )
+    m_targetActor->removeStatusEffectById( { 730, 731, 732, 733, 734 } );
 
   m_targetActor->calculateStats();
 

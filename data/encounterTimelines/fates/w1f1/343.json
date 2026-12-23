@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "ThingsThatMakeYouGoHome343",
+  "name": "Things that Make You Go Home",
+  "arena": {"type": "cylinder", "center": [42.1616, 61.2897, 345.397], "radius": 51.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 343,
+    "level": 6,
+    "syncLevel": 11,
+    "rangeId": 4103513,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 510,
+    "gil": 12,
+    "seals": 36
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "YarzonScavenger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927185,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 96,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 6,
+      "baseId": 42,
+      "nameId": 227
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Things that Make You Go Home",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "YarzonScavenger",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[49.869, 57.281, 352.553], [37.805, 58.141, 363.466], [26.146, 57.756, 356.084], [32.273, 55.472, 329.482]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -20,6 +20,9 @@
 #include "Session.h"
 
 #include "Actor/Player.h"
+#include "Actor/BNpc.h"
+#include "Manager/TerritoryMgr.h"
+#include "Territory/Territory.h"
 
 #include "Network/PacketWrappers/PcPartyUpdatePacket.h"
 #include "Network/PacketWrappers/PartyPosPacket.h"
@@ -379,6 +382,23 @@ void PartyMgr::updatePositions( uint64_t tick )
   }
 }
 
+void PartyMgr::refreshBuddy( Entity::Player& owner )
+{
+  if( !Common::Service< PlayerMgr >::ref().findPlayer( owner.getId() ) )
+    return;
+  if( auto party = getParty( owner.getPartyId() ) )
+    return sendPartyUpdate( *party );
+  if( !owner.battleBuddy().active() )
+  {
+    Common::Service< World::WorldServer >::ref().queueForPlayer( owner.getCharacterId(),
+      makeZonePacket< FFXIVIpcUpdateParty >( owner.getId() ) );
+    return;
+  }
+  // A solo buddy needs a HUD roster, but no matchmaking or chat membership.
+  Party display{ { owner.getId() }, m_maxPartyId + 1, 0, owner.getId(), 1 };
+  sendPartyUpdate( display );
+}
+
 void PartyMgr::sendPartyUpdate( Party& party )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -444,6 +464,34 @@ void PartyMgr::sendPartyUpdate( Party& party )
       idx++;
     }
 
+    // Chocobos occupy display slots after PCs, never Party::MemberId.
+    for( const auto& owner : partyMembers )
+    {
+      auto& buddy = owner->battleBuddy();
+      if( !buddy.active() || idx >= std::size( data.Member ) )
+        continue;
+      auto zone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( owner->getTerritoryId() );
+      auto bird = zone ? zone->getActiveBNpcByEntityId( buddy.actorId() ) : nullptr;
+      if( !bird || bird->getBuddyOwner() != owner )
+        continue;
+      auto& entry = data.Member[ idx++ ];
+      const auto& name = owner->getBuddyName();
+      strncpy( entry.Name, name.empty() ? "Chocobo" : name.c_str(), sizeof( entry.Name ) - 1 );
+      entry.EntityId = bird->getId();
+      entry.ParentEntityId = owner->getId();
+      entry.PetEntityId = Common::INVALID_GAME_OBJECT_ID;
+      entry.ObjType = 3;
+      entry.BuddyCommand = buddy.stance();
+      entry.Valid = owner->getTerritoryId() == pMember->getTerritoryId();
+      entry.TerritoryType = owner->getTerritoryTypeId();
+      entry.Lv = bird->getLevel();
+      entry.Hp = bird->getHp();
+      entry.HpMax = bird->getMaxHp();
+      entry.Mp = bird->getMp();
+      entry.MpMax = bird->getMaxMp();
+      entry.Tp = bird->getTp();
+      ++data.PartyCount;
+    }
     server.queueForPlayer( pMember->getCharacterId(), updatePartyPacket );
   }
 }

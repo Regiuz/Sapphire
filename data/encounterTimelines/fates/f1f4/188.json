@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ItZizWhatItIs",
+  "name": "It Ziz What It Is",
+  "arena": {"type": "cylinder", "center": [-163.86, -49.1305, 246.374], "radius": 55.0557, "height": 11.2778},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 188,
+    "level": 27,
+    "syncLevel": 32,
+    "rangeId": 3867975,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2295,
+    "gil": 54,
+    "seals": 162
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ziz",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1417948,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 999,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 27,
+      "baseId": 179,
+      "nameId": 224
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "It Ziz What It Is",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Ziz",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-149.617, -45.684, 252.513],
+                    [-145.719, -44.457, 245.995],
+                    [-169.923, -51.79, 281.324],
+                    [-191.225, -44.688, 220.142]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

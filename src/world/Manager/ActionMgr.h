@@ -52,7 +52,7 @@ namespace Sapphire::World::Manager
 
     bool actionHasCastTime( uint32_t actionId );
     bool handleSubActorAction( Entity::BNpc& src, Entity::SubActor& actor, uint32_t actionId,
-                               uint32_t targetId, const Common::Vector3& targetPos );
+                               uint32_t targetId, const Common::Vector3& targetPos, uint16_t fallbackPotency = 0 );
 
   private:
     bool bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAction, std::shared_ptr< Excel::ExcelStruct< Excel::Action > > actionData, Action::ActionPtr* pSlot = nullptr );

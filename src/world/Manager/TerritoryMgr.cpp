@@ -1,4 +1,5 @@
 #include <Logging/Logger.h>
+#include <xiv_offline/OfflineMode.h>
 #include <Database/DatabaseDef.h>
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
@@ -117,7 +118,8 @@ bool TerritoryMgr::isInstanceContentTerritory( uint32_t territoryTypeId ) const
          intendedUse == TerritoryIntendedUse::RaidFights ||
          intendedUse == TerritoryIntendedUse::Raids ||
          intendedUse == TerritoryIntendedUse::TreasureMapInstance ||
-         intendedUse == TerritoryIntendedUse::EventTrial;
+         intendedUse == TerritoryIntendedUse::EventTrial ||
+         ( Common::isOfflineSession() && territoryTypeId == 376 );
 }
 
 bool TerritoryMgr::isPrivateTerritory( uint32_t territoryTypeId ) const

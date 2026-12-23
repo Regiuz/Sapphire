@@ -114,12 +114,14 @@ void MapMgr::updateAll( Entity::Player& player )
 
 void MapMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& event )
 {
-  updateQuests( event.player );
+  // A turn-in already sent the completion batch, including any new offers.
+  if( event.kind != Notifications::ActiveQuestChanged::Kind::Completed )
+    updateQuests( event.player );
 }
 
 void MapMgr::onQuestCompletionUpdated( const Notifications::QuestCompletionUpdated& event )
 {
-  updateQuests( event.player );
+  sendPackets( event.player, getMarkers( event.player, QuestCompletion ), QuestCompletion );
 }
 
 void MapMgr::onPlayerClassJobUpdated( const Notifications::PlayerClassJobUpdated& event )
@@ -155,18 +157,17 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
           continue; // Some npcs have data gaps, so we have to iterate through the entire array
 
         const auto eventHandlerType = static_cast< EventHandler::EventHandlerType >( npcData >> 16 );
-        if( mode == Quest && eventHandlerType != EventHandler::EventHandlerType::Quest )
-          continue;
 
         EventData eventData{ 0, eventNpc.first, npcData };
         switch( eventHandlerType )
         {
           case EventHandler::EventHandlerType::Quest:
-            insertQuest( player, npcData, eventNpc.first, eventNpc.second->header.BaseId, mapData );
+            if( mode & Quest )
+              insertQuest( player, npcData, eventNpc.first, eventNpc.second->header.BaseId, mapData );
             break;
           case EventHandler::EventHandlerType::GuildLeveAssignment:
           {
-            if( player.hasReward( static_cast< Common::UnlockEntry >( 5 ) ) )
+            if( ( mode & GuildLeveAssignment ) && player.hasReward( static_cast< Common::UnlockEntry >( 5 ) ) )
             {
               auto guildLeve = exdData.getRow< Excel::GuildleveAssignment >( npcData )->data();
 
@@ -198,7 +199,7 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
           case EventHandler::EventHandlerType::CustomTalk:
           {
             // Include only the beginner arena icon yet. There a few other ones, that aren't referenced in the game files (Some examples are: The Triple Triad Tournament npc which has multiple icons and the ocean fishing icon)
-            if( npcData == 721223 )
+            if( ( mode & CustomTalk ) && npcData == 721223 )
             {
               auto customTalk = exdData.getRow< Excel::CustomTalk >( npcData )->data();
 
@@ -210,7 +211,7 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
           }
           case EventHandler::EventHandlerType::GuildOrderGuide:
           {
-            if( player.hasReward( static_cast< Common::UnlockEntry>( 7 ) ) )
+            if( ( mode & GuildOrderGuide ) && player.hasReward( static_cast< Common::UnlockEntry >( 7 ) ) )
             {
               eventData.iconId = exdData.getRow< Excel::EventIconType >( 6 )->data().MapAvailable + 1;
 
@@ -220,7 +221,7 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
           }
           case EventHandler::EventHandlerType::TripleTriad:
           {
-            if( npcData == 2293771 ) // Triple Triad Master npc for now only
+            if( ( mode & TripleTriad ) && npcData == 2293771 ) // Triple Triad Master npc for now only
             {
               eventData.iconId = exdData.getRow< Excel::EventIconType >( 7 )->data().MapAvailable + 1;
 
@@ -234,6 +235,9 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
       }
     }
   }
+
+  if( !( mode & Quest ) )
+    return mapData;
 
   if( auto eventObjs = objectCache.getAllEObj( player.getTerritoryTypeId() ) )
   {
@@ -249,21 +253,78 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
     }
   }
 
+  // The client can resolve objectives from the journal even when the ordinary
+  // map loses a tracked destination. Keep the quest handler as well as the
+  // layout: several current steps can legitimately point at the same NPC.
+  for( uint8_t i = 0; i < 5; ++i )
+  {
+    const auto slot = player.getQuestTracking( i );
+    if( slot < 0 || static_cast< size_t >( slot ) >= player.getQuestArrayRef().size() )
+      continue;
+    auto& active = player.getQuestByIndex( slot );
+    if( !active.getId() || !active.getSeq() )
+      continue;
+    const uint32_t handler = 0x10000u | active.getId();
+    auto row = getQuestRow( handler );
+    if( !row )
+      continue;
+    const auto& sheet = row->data();
+
+    // GaiUsb503 records the chisel and pincers independently in F bits
+    // 1 and 2. Both talk objectives are visible until their own turn-in.
+    // Other grouped objectives need their script-specific conditions.
+    const bool tools = handler == 66408 && active.getSeq() == 1;
+    const auto& todos = sheet.QuestTodo;
+    if( !tools && std::count_if( std::begin( todos ), std::end( todos ), [&]( const auto& todo ) {
+          return todo.TodoSequence == active.getSeq();
+        } ) != 1 )
+      continue;
+    for( const auto& listener : sheet.EventListener )
+    {
+      if( listener.Sequence != active.getSeq() || listener.Event != EventHandler::Talk ||
+          listener.Todo >= std::size( todos ) || listener.ConditionType || listener.VisibleCallback ||
+          listener.ConditionCallback || ( listener.AcceptCallback && !tools ) )
+        continue;
+      if( tools && ( listener.Todo > 1 || active.getBitFlag8( listener.Todo + 1 ) ) )
+        continue;
+      const auto& todo = todos[ listener.Todo ];
+      const auto layout = todo.Marker[ 0 ];
+      if( todo.TodoSequence != active.getSeq() || !layout || todo.Marker[ 1 ] || todo.CountableNum )
+        continue;
+      auto level = exdData.getRow< Excel::Level >( layout );
+      if( !level || level->data().TerritoryType != player.getTerritoryTypeId() ||
+          !level->data().BaseId || level->data().BaseId != listener.Listener )
+        continue;
+      auto npc = objectCache.getENpc( layout );
+      auto icons = exdData.getRow< Excel::EventIconType >( sheet.IconType );
+      if( !npc || npc->header.BaseId != listener.Listener || !icons || !icons->data().MapAvailable )
+        continue;
+
+      // 3.3 map icon families use +1 for offers, +3 for steps and +5 for turn-ins.
+      const auto offset = active.getSeq() == 0xFF ? 5u : 3u;
+      mapData.insert( { icons->data().MapAvailable + offset, layout, handler } );
+      if( !tools )
+        break;
+    }
+  }
+
   return mapData;
 }
 
 namespace
 {
-  // The 3.3 HideOfferIcon column is set on all ten job introductions,
-  // Sylph-management and most class steps. Allow their prerequisite graph
-  // to use the normal visibility and availability checks on the map.
-  bool onJobRoute( uint32_t questId )
+  // Every 35-50 ARR story row and the job chains set HideOfferIcon.
+  // Limit the exception to the prerequisite trees of the ARR finales.
+  // The usual registration, visibility and acceptance checks still apply.
+  bool onProgressionRoute( uint32_t questId )
   {
     static const auto route = [] {
       auto& exd = Sapphire::Common::Service< Sapphire::Data::ExdData >::ref();
       std::unordered_set< uint32_t > ids;
-      // Include the other level 30 Ninja quest and existing ARR mage follow-ups.
-      std::vector< uint32_t > pending{ 65749, 66585, 66591, 66597, 66603, 66614, 66620, 66621, 66627, 66633 };
+      // Strangers in a Strange Land also depends on the later Before the
+      // Dawn story. Include just the job epilogue, not the entire patch arc.
+      ids.insert( 65771 );
+      std::vector< uint32_t > pending{ 66060, 65770, 66590, 66596, 66602, 66608, 66614, 66620, 66626, 66632, 66638 };
       while( !pending.empty() )
       {
         const auto id = pending.back();
@@ -282,47 +343,47 @@ namespace
 
 void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData )
 {
-  auto& exdData = Common::Service< Data::ExdData >::ref();
-  auto& scriptMgr = Common::Service< Scripting::ScriptMgr >::ref();
-
-  auto questRow = getQuestRow( questId );
-  if( !questRow )
+  auto row = getQuestRow( questId );
+  if( !row )
+    return;
+  auto& quest = row->data();
+  const auto state = questOfferState( player, questId, baseId, quest );
+  if( state == Event::EventHandler::QuestAvailability::Invisible )
     return;
 
-  auto& quest = questRow->data();
+  auto icons = Common::Service< Data::ExdData >::ref().getRow< Excel::EventIconType >( quest.IconType );
+  if( !icons )
+    return;
+  const auto icon = state == Event::EventHandler::QuestAvailability::Available ?
+                    icons->data().MapAvailable : icons->data().MapInvalid;
+  mapData.insert( { icon + 1u + quest.Repeatable, layoutId, questId } );
+}
 
-  if( quest.Client == baseId && ( !quest.HideOfferIcon || onJobRoute( questId ) ) && isQuestVisible( player, questId, quest ) )
-  {
-    auto script = scriptMgr.getNativeScriptHandler().getScript< Sapphire::ScriptAPI::QuestScript >( questId );
+EventHandler::QuestAvailability MapMgr::questOfferState( Entity::Player& player, uint32_t questId,
+    uint32_t baseId, Excel::Quest& quest, std::string* reason )
+{
+  using State = Event::EventHandler::QuestAvailability;
+  if( quest.Client != baseId || ( quest.HideOfferIcon && !onProgressionRoute( questId ) ) ||
+      !isQuestVisible( player, questId, quest ) )
+    return State::Invisible;
 
-    // Just don't show quests on map, that aren't implemented yet
-    if( !script )
-      return;
+  auto& scripts = Common::Service< Scripting::ScriptMgr >::ref().getNativeScriptHandler();
+  auto script = scripts.getScript< ScriptAPI::QuestScript >( questId );
+  if( !script )
+    return State::Invisible;
 
-    EventData eventData;
-    eventData.handlerId = questId;
-    eventData.layoutId = layoutId;
-
-    auto eventState = script->getQuestAvailability( player, questId );
-
-    if( eventState == Event::EventHandler::QuestAvailability::Available || eventState == Event::EventHandler::QuestAvailability::Locked )
-    {
-      if( eventState == Event::EventHandler::QuestAvailability::Available && isQuestAvailable( player, questId, quest ) )
-        eventData.iconId = exdData.getRow< Excel::EventIconType >( quest.IconType )->data().MapAvailable + 1 + quest.Repeatable;
-      else
-        eventData.iconId = exdData.getRow< Excel::EventIconType >( quest.IconType )->data().MapInvalid + 1 + quest.Repeatable;
-
-      mapData.insert( eventData );
-    }
-  }
+  const auto state = script->getQuestAvailability( player, questId );
+  if( state == State::Available && !isQuestAvailable( player, quest, reason ) )
+    return State::Locked;
+  return state;
 }
 
 bool MapMgr::canAcceptQuest( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
 {
-  return isQuestVisible( player, questId, quest ) && isQuestAvailable( player, questId, quest );
+  return isQuestVisible( player, questId, quest ) && isQuestAvailable( player, quest );
 }
 
-bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
+bool MapMgr::isQuestAvailable( Entity::Player& player, Excel::Quest& quest, std::string* reason )
 {
   if( quest.GrandCompany && quest.GrandCompany != player.getGc() )
     return false;
@@ -331,32 +392,50 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::
     const auto company = player.getGc();
     const auto& ranks = player.getGcRankArray();
     if( !company || company > ranks.size() || ranks[ company - 1 ] < quest.GrandCompanyRank )
+    {
+      if( reason )
+        *reason = fmt::format( "Reach Grand Company rank {}.", quest.GrandCompanyRank );
       return false;
+    }
   }
 
   if( !QuestRequirements::matches( quest.InstanceContent, quest.InstanceContentOperator, [ & ]( uint32_t id ) {
         return player.getDutyProgress().isCleared( id );
       } ) )
+  {
+    if( reason )
+    {
+      auto& exd = Common::Service< Data::ExdData >::ref();
+      std::string duties;
+      for( auto id : quest.InstanceContent )
+      {
+        if( !id || player.getDutyProgress().isCleared( id ) )
+          continue;
+        if( !duties.empty() )
+          duties += quest.InstanceContentOperator == 1 ? " and " : " or ";
+        auto duty = exd.getRow< Excel::InstanceContent >( id );
+        duties += duty ? duty->getString( duty->data().Text.Name ) : fmt::format( "duty {}", id );
+      }
+      *reason = "Clear " + duties + ".";
+    }
     return false;
+  }
 
   if( quest.TimeBegin || quest.TimeEnd )
   {
-    uint64_t curEorzeaTime = Sapphire::Common::Util::getEorzeanTimeStamp();
-    uint32_t convTime = 100 * ( curEorzeaTime / 3600 % 24 ) + curEorzeaTime / 60 % 60;
-
-    if( quest.TimeBegin <= quest.TimeEnd )
+    const auto now = Sapphire::Common::Util::getEorzeanTimeStamp();
+    const auto time = 100 * ( now / 3600 % 24 ) + now / 60 % 60;
+    if( quest.TimeBegin <= quest.TimeEnd ? time < quest.TimeBegin || time >= quest.TimeEnd :
+                                          time < quest.TimeBegin && time >= quest.TimeEnd )
     {
-      if( convTime < quest.TimeBegin || convTime >= quest.TimeEnd )
-        return false;
-    }
-    else
-    {
-      if( convTime < quest.TimeBegin && convTime >= quest.TimeEnd )
-        return false;
+      if( reason )
+        *reason = fmt::format( "Return between {:02}:{:02} and {:02}:{:02} Eorzean time.",
+                               quest.TimeBegin / 100, quest.TimeBegin % 100, quest.TimeEnd / 100, quest.TimeEnd % 100 );
+      return false;
     }
   }
 
-  return QuestRequirements::meetsClassLevel( quest, player );
+  return QuestRequirements::meetsClassLevel( quest, player, reason );
 }
 
 bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
@@ -452,14 +531,28 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
       return false;
   }
 
-  if( quest.BeastTribe )
+  // Only the introductory, one-time tribal quests need no reputation.
+  if( quest.BeastTribe && ( quest.BeastReputationRank || quest.Repeatable ||
+                            quest.BeastReputationValue != 0xffff ) )
     return false;
 
   if( quest.House )
     return false;
 
   if( quest.DeliveryQuest )
-    return false;
+  {
+    // Each distinct postmoogle commission earns one carrier level. Derive
+    // it from the journal so relogging and revisiting a quest cannot add levels.
+    static constexpr uint32_t deliveries[] = {
+      67017, 67018, 67019, 67020, 67021, 67067, 67068, 67069,
+      67106, 67107, 67108, 67109, 67110, 67111, 67112, 67113,
+      65569, 65572, 65776, 65777, 65778, 65779, 65780, 66032, 65898
+    };
+    const auto level = std::count_if( std::begin( deliveries ), std::end( deliveries ),
+      [ & ]( uint32_t id ) { return player.isQuestCompleted( id ); } );
+    if( level < quest.DeliveryQuest )
+      return false;
+  }
 
   return true;
 }

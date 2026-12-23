@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheCrowKnows : public Sapphire::ScriptAPI::QuestBattleScript
+class TheCrowKnows : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_OBORO_01 = 5143462;
@@ -32,11 +32,12 @@ private:
   static constexpr auto M_BAT_POP_INTERVAL_3 = 15;
 
 public:
-  TheCrowKnows() : Sapphire::ScriptAPI::QuestBattleScript( 99 )
+  TheCrowKnows() : Sapphire::ScriptAPI::TimelineQuestBattle( 99, "TheCrowKnows", { -71.331f, 36.210f, 472.160f }, 3, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000608, 2807920, 5960093, 4, { -95.322441f, -25.054260f, 61.518002f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband", 2001223, 0, 4176142, 4, { 247.393997f, 1.848597f, 68.499847f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Crateofcontraband_1", 2001223, 0, 4176146, 4, { 250.217896f, 3.351637f, 54.845421f }, 1.000000f, 0.000000f, 0); 

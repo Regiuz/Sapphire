@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "DarkDevicesTheEnd646",
+  "name": "Dark Devices - The End",
+  "arena": {"type": "cylinder", "center": [243.637, 25.0, 45.5761], "radius": 60.5559, "height": 20.9467},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4323887},
+  "fate": {
+    "start": "immediate",
+    "id": 646,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317813,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MilburhTheMalicious",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323887,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 30380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Dark Devices - The End",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "MilburhTheMalicious"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

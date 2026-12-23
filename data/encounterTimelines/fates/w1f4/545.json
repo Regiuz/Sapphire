@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "CallMeMayhaps545",
+  "name": "Call Me, Mayhaps",
+  "arena": {"type": "cylinder", "center": [17.014, 20.2354, -111.437], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 545,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4314108,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AmaljAaSeer",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4134564,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2576,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 46,
+      "baseId": 169,
+      "nameId": 259
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Call Me, Mayhaps",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaSeer",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-6.95, 8.714, -105.003], [42.541, 17.714, -101.085], [-3.845, 8.435, -93.056], [45.869, 22.788, -122.945]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

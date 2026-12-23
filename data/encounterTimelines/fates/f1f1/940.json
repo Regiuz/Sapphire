@@ -1,0 +1,104 @@
+{
+  "version": 31,
+  "key": "PoundingRicePoundingHearts940",
+  "name": "Pounding Rice, Pounding Hearts",
+  "arena": {"type": "cylinder", "center": [201.178, -32.7579, 406.645], "radius": 40.0, "height": 20.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 8,
+    "item": 2001940,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 272, "request": 273, "empty": 274, "extra": 275, "complete": 276},
+    "object": 2006757,
+    "nodes": [{"layoutId": 6147839, "position": [202.172, -32.7579, 404.803]}],
+    "reuseSeconds": 4
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 940,
+    "level": 11,
+    "syncLevel": 16,
+    "rangeId": 6147811,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 935,
+    "gil": 22,
+    "seals": 66,
+    "startLayout": 3891799
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WildOpoOpo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4054992,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 231,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 11,
+      "baseId": 5,
+      "nameId": 4664
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [196.172, -32.7579, 404.803]},
+      "layoutId": 3891799,
+      "hp": 264,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "level": 11,
+      "baseId": 786,
+      "nameId": 4661
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Pounding Rice, Pounding Hearts",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildOpoOpo",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[208.172, -32.7579, 404.803], [202.172, -32.7579, 410.803]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

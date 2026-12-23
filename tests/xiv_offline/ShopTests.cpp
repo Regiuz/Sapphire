@@ -11,7 +11,9 @@
 #include <Inventory/Item.h>
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
+#include <Manager/MapMgr.h>
 #include <Manager/ShopMgr.h>
+#include <Manager/TerritoryMgr.h>
 #include <Network/GameConnection.h>
 #include <Network/Hive.h>
 #include <Network/PacketDef/Zone/ClientZoneDef.h>
@@ -20,6 +22,7 @@
 #include <Network/PacketWrappers/ItemChangePackets.h>
 #include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Network/PacketWrappers/RetainerListPacket.h>
+#include <Script/NativeScriptMgr.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <Territory/Territory.h>
@@ -42,6 +45,32 @@ namespace Sapphire::World::Tests
     pPlayer->setTerritoryId( zone.getGuId() );
     pPlayer->setTerritoryTypeId( zone.getTerritoryTypeId() );
     pPlayer->initInventory();
+
+    const auto openService = [&]( uint32_t handler, uint16_t scene, uint64_t actor ) {
+      events.eventStart( *pPlayer, actor, handler, Event::EventHandler::Talk, 0, 0 );
+      if( !scripts.onTalk( *pPlayer, actor, handler ) )
+        return false;
+      auto event = pPlayer->getEvent( handler );
+      return event && event->acceptsReturn( scene );
+    };
+    constexpr uint32_t bell = 0xB000A, mail = 0xB0002;
+    if( !openService( mail, 1, 0x40005753 ) )
+      return false;
+    events.handleReturnEventScene( *pPlayer, mail, 1, 0, 0, {} );
+    if( pPlayer->getEventCount() || !openService( bell, 0, 0x4001249D ) )
+      return false;
+    for( uint8_t request : { 13, 34, 34, 14 } )
+      events.handleYieldEventScene( *pPlayer, bell, 0, request, 0, {} );
+    if( !pPlayer->getEvent( bell ) )
+      return false;
+    // The 3.3 client closes an empty roster with one sentinel word.
+    events.handleReturnEventScene( *pPlayer, bell, 0, 0, 1, { 0xFFFFFFFFu } );
+    if( pPlayer->getEventCount() || !openService( bell, 0, 0x4001249D ) )
+      return false;
+    events.handleYieldEventScene( *pPlayer, bell, 0, 7, 2, { 1, 2 } );
+    if( pPlayer->getEventCount() )
+      return false;
+    Logger::info( "Delivery scene, bell refresh, close and invalid retainer selection passed" );
 
     // The Bannock's Merchant & Mender, as selected by the 3.3 client.
     constexpr uint64_t merchant = 4297529999;
@@ -328,6 +357,48 @@ namespace Sapphire::World::Tests
     return player.isQuestCompleted( 67099 ) && !player.getEventCount();
   }
 
+  static bool testTurnInMap()
+  {
+    // Jumping at Shadows and its successor share the same North Shroud NPC.
+    // Exercise the real turn-in path without a warp or a manual flag write.
+    using Map = Manager::MapMgr;
+    static_assert( Map::QuestCompletion == 0x1B );
+    auto& maps = Common::Service< Map >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000003 );
+    auto north = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 154 );
+    if( !north )
+      return false;
+    player->setTerritoryId( north->getGuId() );
+    player->setTerritoryTypeId( 154 );
+    player->initInventory();
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 9 );
+    auto offers = [ & ]( uint32_t id ) {
+      const auto markers = maps.getMarkers( *player, Map::QuestCompletion );
+      return std::count_if( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+        return marker.layoutId == 1146890 && marker.handlerId == id && marker.iconId == 71021;
+      } );
+    };
+    if( offers( 65706 ) != 1 || offers( 65707 ) )
+      return false;
+    player->updateQuest( World::Quest( 170, 255, 0 ) );
+    if( offers( 65706 ) || offers( 65707 ) || player->getQuestTracking( 0 ) < 0 )
+      return false;
+    constexpr uint64_t npc = 0x100000000ull + 1146890;
+    auto& events = Common::Service< Manager::EventMgr >::ref();
+    events.eventStart( *player, npc, 65706, Event::EventHandler::Talk, 0, 0 );
+    if( !Common::Service< Scripting::ScriptMgr >::ref().onTalk( *player, npc, 65706 ) ||
+        !player->getEvent( 65706 ) || !player->getEvent( 65706 )->acceptsReturn( 1 ) )
+      return false;
+    events.handleReturnEventScene( *player, 65706, 1, 0, 1, { 1 } );
+    if( !player->isQuestCompleted( 170 ) || player->hasQuest( 170 ) || player->getQuestTracking( 0 ) != -1 ||
+        offers( 65706 ) || offers( 65707 ) != 1 )
+      return false;
+    Logger::info( "North Shroud turn-in replaced the quest offer at the same NPC without zoning" );
+    return true;
+  }
+
   static bool testRegionalTurnIns( Sapphire::Territory& zone )
   {
     auto& events = Common::Service< Manager::EventMgr >::ref();
@@ -371,6 +442,31 @@ namespace Sapphire::World::Tests
     events.handleReturnEventScene( *player, 65741, 1, 0, 1, { 1 } );
     events.handleReturnEventScene( *player, 65741, 100, 0, 2, { 1, 0 } );
     if( !player->isQuestCompleted( 65741 ) || player->getItemAt( Common::HandIn, 0 ) )
+      return false;
+
+    // Jaded requires a high-quality black pearl ring with Piety III.
+    // A different grade stays in the trade slot. Check every socket.
+    auto ring = player->createItem( 4514, 1, true );
+    if( !ring )
+      return false;
+    player->updateContainer( Common::HandIn, 0, ring );
+    if( player->getItemAt( Common::HandIn, 0 ) != ring )
+      return false;
+    quest = Quest( static_cast< uint16_t >( 66194 ), 1, 0 );
+    auto presentRing = [ & ] {
+      events.eventStart( *player, 1004093, 66194, Event::EventHandler::Talk, 0, 0 );
+      scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( 66194 )->onTalk( quest, *player, 1004093 );
+      if( !player->getEvent( 66194 ) || !player->getEvent( 66194 )->acceptsReturn( 2 ) )
+        return false;
+      events.handleReturnEventScene( *player, 66194, 2, 0, 1, { 1 } );
+      events.handleReturnEventScene( *player, 66194, 3, 0, 0, {} );
+      return true;
+    };
+    ring->materia[ 0 ] = { 7, 1 };
+    if( !presentRing() || quest.getSeq() != 1 || player->getItemAt( Common::HandIn, 0 ) != ring )
+      return false;
+    ring->materia[ 1 ] = { 7, 2 };
+    if( !presentRing() || quest.getSeq() != 2 || player->getItemAt( Common::HandIn, 0 ) )
       return false;
 
     player->setClassJob( Common::ClassJob::Lancer );
@@ -630,7 +726,7 @@ namespace Sapphire::World::Tests
       return false;
     rows.reset();
     const bool passed = runShopScenes( zone ) && checkRewardConditions( zone ) && testCompanyCounter( zone ) &&
-                        testChocoboIssuances( zone ) && testRegionalTurnIns( zone ) && testJobUnlocks();
+                        testChocoboIssuances( zone ) && testRegionalTurnIns( zone ) && testTurnInMap() && testJobUnlocks();
     db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0" );
     return passed;
   }

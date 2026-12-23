@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "BazaarBloodTriangle400",
+  "name": "Bazaar Blood Triangle",
+  "arena": {"type": "cylinder", "center": [-526.874, 4.08654, -228.501], "radius": 90.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 400,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 4099281,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AmaljAaRavager",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4013583,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 459,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 17,
+      "baseId": 1244,
+      "nameId": 1177
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bazaar Blood Triangle",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaRavager",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-522.057, -4.349, -159.96],
+                    [-533.374, -6.692, -159.633],
+                    [-467.806, 2.049, -283.037],
+                    [-505.185, -5.976, -148.867]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

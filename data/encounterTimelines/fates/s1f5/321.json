@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "NineIlmSnails",
+  "name": "Nine-ilm Snails",
+  "arena": {"type": "cylinder", "center": [574.39, -2.45499, 181.413], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 321,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4305959,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Uragnite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126110,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 389,
+      "nameId": 643
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Nine-ilm Snails",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Uragnite",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[571.893, -2.518, 189.532], [585.121, -3.1, 167.813], [564.76, -3.1, 203.278], [590.906, -1.602, 208.759]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -25,23 +25,15 @@ public:
     auto pTarget = action.getHitChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    if( !pPlayer || !pActionBuilder )
+    if( !pPlayer || !pActionBuilder || !pTarget )
       return;
-    
-    if( auto status = pPlayer->getStatusEffectById( Defiance ); status )
-      status->setModifier( Common::ParamModifier::DamageDealtPercent, 0 );
 
     auto dmg = action.calcDamage( Potency );
     pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
-    pActionBuilder->heal( pTarget, pSource, dmg.first, Common::CalcResultType::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
+    if( pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+      pActionBuilder->heal( pTarget, pSource, std::min( dmg.first, pTarget->getHp() ), Common::CalcResultType::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
 
     pActionBuilder->applyStatusEffectSelf( InnerBeast, 15000, 0, { StatusModifier{ Common::ParamModifier::DamageTakenPercent, -20 } } );
-    
-    if( !pPlayer->hasStatusEffect( Unchained ) )
-    {
-      if( auto status = pPlayer->getStatusEffectById( Defiance ); status )
-        status->setModifier( Common::ParamModifier::DamageDealtPercent, -25 );
-    }
   }
 };
 

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ForTheQueen379",
+  "name": "For the Queen",
+  "arena": {"type": "cylinder", "center": [-156.869, -4.50722, -297.023], "radius": 70.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 379,
+    "level": 9,
+    "syncLevel": 14,
+    "rangeId": 4105998,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 765,
+    "gil": 18,
+    "seals": 54
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AntlingSentry",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3748943,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 171,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 9,
+      "baseId": 197,
+      "nameId": 293
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "For the Queen",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AntlingSentry",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-151.283, -4.871, -286.888],
+                    [-148.505, -5.307, -314.775],
+                    [-177.061, -3.448, -291.626],
+                    [-140.276, -3.22, -317.434]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

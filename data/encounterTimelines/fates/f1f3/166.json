@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "AnotherRound166",
+  "name": "Another Round",
+  "arena": {"type": "cylinder", "center": [-183.052, 8.27715, -57.4093], "radius": 37.2617, "height": 8.0861},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3862724},
+  "fate": {
+    "start": "immediate",
+    "id": 166,
+    "level": 22,
+    "syncLevel": 27,
+    "rangeId": 3862614,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1870,
+    "gil": 44,
+    "seals": 132
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3895687,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 7700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "SpenserOfTheBottomlessCup",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3862724,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 7700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Another Round",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawn",
+                "startTime": 0,
+                "data": {"spawnActor": "SpenserOfTheBottomlessCup", "engageActor": "Defender"}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

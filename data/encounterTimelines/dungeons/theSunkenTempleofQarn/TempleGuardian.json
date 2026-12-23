@@ -61,7 +61,7 @@
     },
     {
       "id": 2,
-      "name": "TempleGuardian2",
+      "name": "GolemSoulstone",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -69,27 +69,6 @@
       },
       "layoutId": 4312326,
       "hp": 1450,
-      "flags": [
-        "NoRoam",
-        "Immobile",
-        "AutoAttackDisabled"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": [],
-      "priorityTarget": true
-    },
-    {
-      "id": 3,
-      "name": "TempleGuardian3",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "timeline"
-      },
-      "layoutId": 70000902,
-      "hp": 1300,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -158,25 +137,11 @@
       "protectors": [
         4312326
       ],
-      "holdSource": true,
-      "tetherProtectors": true,
-      "staggerMs": 6000,
+      "exposePart": true,
+      "regeneratePart": true,
+      "staggerMs": 20000,
       "source": 4002814,
       "spawnAtSource": true
-    },
-    {
-      "hpMax": 45,
-      "actors": [
-        70000902
-      ],
-      "protectors": [
-        70000902
-      ],
-      "holdSource": true,
-      "tetherProtectors": true,
-      "spawnAtSource": true,
-      "staggerMs": 6000,
-      "source": 4002814
     }
   ]
 }

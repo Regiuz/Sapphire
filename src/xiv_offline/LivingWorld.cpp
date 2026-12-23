@@ -1,6 +1,12 @@
 #include "LivingWorld.h"
 #include "AdventurerTasks.h"
 #include "AdventurerLife.h"
+#include "SimCompanies.h"
+#include "FcSocialProfile.h"
+#include "FcActivityHistory.h"
+#include <ctime>
+#include <iomanip>
+#include <cstring>
 #include "CompanionWarp.h"
 #include "Action/Resurrection.h"
 #include "OfflineMode.h"
@@ -93,10 +99,54 @@ namespace
     return profiles;
   }
 
+  struct Directory
+  {
+    Profiles profiles = loadProfiles();
+    Companies companies;
+
+    Directory()
+    {
+      try
+      {
+        std::ifstream input( "data/xiv_offline/companies.json" );
+        if( !input || !companies.read( nlohmann::json::parse( input ), profiles ) )
+          Logger::error( "Cannot load data/xiv_offline/companies.json" );
+      } catch( const nlohmann::json::exception& e )
+      {
+        Logger::error( "Cannot load adventurer companies: {}", e.what() );
+      }
+    }
+  };
+
+  const Directory& directory()
+  {
+    static const Directory instance;
+    return instance;
+  }
+
   const Profiles& identities()
   {
-    static const auto list = loadProfiles();
-    return list;
+    return directory().profiles;
+  }
+
+  std::string fcTimestamp( uint32_t timestamp )
+  {
+    std::time_t raw = static_cast< std::time_t >( timestamp );
+    const auto* timeInfo = std::gmtime( &raw );
+    char buffer[ 32 ] = {};
+    if( !timeInfo || !std::strftime( buffer, sizeof( buffer ), "%d %b %H:%M", timeInfo ) )
+      return std::to_string( timestamp );
+    return buffer;
+  }
+
+  const char* fcActivity( uint8_t activity )
+  {
+    switch( activity )
+    {
+      case 0: return "went hunting";
+      case 1: return "joined a duty";
+      default: return "teamed up";
+    }
   }
 
   struct Traveller : OfflinePartyDetail::Companion {
@@ -143,6 +193,7 @@ namespace
     Area area;
     std::vector< Position > entrances;
     std::mt19937 random;
+    FcActivityHistory history;
     uint64_t nextGreeting = 0;
     uint64_t nextConversation = 0;
     uint64_t replyAt = 0;
@@ -168,6 +219,7 @@ namespace
       return;
 
     OfflinePartyDetail::persist( progressPath( owner ), state.write() );
+    OfflinePartyDetail::persist( progressPath( owner ) + ".fc", state.history.write() );
     state.dirty = false;
   }
 
@@ -196,6 +248,8 @@ namespace
     state.nextGreeting = tick + 5000;
     std::ifstream progress( progressPath( owner ) );
     state.read( progress );
+    std::ifstream fcIn( progressPath( owner ) + ".fc" );
+    state.history.read( fcIn );
     state.zone = pZone;
     state.observer = owner.getAsPlayer();
     state.area = AdventurerTasks::load( type, state.rules );
@@ -265,6 +319,25 @@ namespace
             return t.pActor && t.profile + 1 == m.friendSlot;
           } ) )
         value += 6;
+      if( p.company && fcIsActive( p.company, hour )
+          && level >= FC_PROFILES[ p.company ].recruitMinLevel )
+      {
+        const auto* company = directory().companies.view( p.company );
+        const bool fellowNearby = std::any_of( state.travellers.begin(), state.travellers.end(),
+          [ & ]( const auto& t ) {
+            return t.pActor && t.profile != i
+              && profiles[ t.profile ].company == p.company;
+          } );
+        if( fellowNearby )
+        {
+          value += 3;
+          if( company && company->rankOf( static_cast< uint16_t >( i + 1 ) ) == CompanyRank::Officer
+              && ( state.now / 1800 ) % 2 == 0 )
+            value += 2;
+        }
+      }
+      if( state.town && fcIsActive( p.company, hour ) )
+        value += fcActivityBias( p.company );
       if( std::find( state.recent.begin(), state.recent.end(), i ) != state.recent.end() )
         value -= 50;
       return value;
@@ -445,8 +518,11 @@ namespace
         [ id ]( const Traveller& member ) { return member.leader == id; } ) < 4;
   }
 
-  void teamUp( Population& state, Traveller& leader, Traveller& partner, uint64_t tick )
+  void teamUp( Population& state, Traveller& leader, Traveller& partner, uint64_t tick, FcActivityHistory::Activity activity )
   {
+    if( leader.identity && partner.identity && sameCompany( leader.identity->company, partner.identity->company ) )
+      state.history.record( static_cast< uint32_t >( state.now ), leader.identity->company,
+                            static_cast< uint16_t >( leader.profile + 1 ), static_cast< uint16_t >( partner.profile + 1 ), activity );
     const auto id = leader.leader ? leader.leader : leader.pActor->getId();
     leader.leader = partner.leader = id;
     leader.groupUntil = partner.groupUntil = tick + 60000;
@@ -566,9 +642,10 @@ namespace
             partner.pActor->getLevel() + 2 < pTarget->getLevel() ||
             Common::Util::distance( partner.pActor->getPos(), traveller.pActor->getPos() ) > 30.f )
           continue;
-        if( size >= 2 && !partner.leader && state.random() % 100 >= partner.identity->style().chat )
+        const bool mates = sameCompany( traveller.identity->company, partner.identity->company );
+        if( size >= 2 && !partner.leader && state.random() % 100 >= partner.identity->style().chat + ( mates ? 30 : 0 ) )
           continue;
-        teamUp( state, traveller, partner, tick );
+        teamUp( state, traveller, partner, tick, FcActivityHistory::Activity::Hunt );
         ++size;
         state.pNavigation->stop( slot );
         partner.deadline = 0;
@@ -623,6 +700,8 @@ namespace
     auto& t = state.travellers[ slot ];
     const auto& from = t.pActor->getPos();
     const auto& style = t.identity->style();
+    const auto key = t.identity->company;
+    const auto focus = fcIsActive( key, state.now / 3600 % 24 ) ? FC_PROFILES[ key ].focus : CompanyFocus::None;
     t.nextPlan = tick + 1600 + style.reactionMs;
     if( !t.assignment.steps.empty() )
     {
@@ -649,7 +728,7 @@ namespace
       }
       t.leader = 0;
     }
-    if( !state.area.duties.empty() && ( departing || state.random() % 100 < style.duty ) )
+    if( !state.area.duties.empty() && ( departing || state.random() % 100 < style.duty + ( focus == CompanyFocus::Dungeons ? 15 : 0 ) ) )
     {
       for( const auto& duty : state.area.duties )
       {
@@ -671,7 +750,7 @@ namespace
           {
             partner.assignment = duty;
             partner.step = 0;
-            teamUp( state, t, partner, tick );
+            teamUp( state, t, partner, tick, FcActivityHistory::Activity::Meeting );
             if( ++travelling == 4 )
               break;
           }
@@ -684,7 +763,7 @@ namespace
       t.assignment.steps.push_back( { Activity::Hunt, t.enemy.lock()->getPos() } );
       return;
     }
-    if( !departing && state.random() % 100 < style.quest )
+    if( !departing && state.random() % 100 < style.quest + ( focus == CompanyFocus::Exploration ? 15 : focus == CompanyFocus::Mentoring ? 10 : 0 ) )
     {
       std::vector< const Assignment* > quests;
       for( const auto& quest : state.area.quests )
@@ -707,7 +786,7 @@ namespace
         }
       }
     }
-    if( !departing && state.random() % 100 < style.hunt && seekEnemy( state, t, owner, enemies, 0, tick ) )
+    if( !departing && state.random() % 100 < style.hunt + ( focus == CompanyFocus::Hunting ? 15 : 0 ) && seekEnemy( state, t, owner, enemies, 0, tick ) )
     {
       t.assignment.steps.push_back( { Activity::Hunt, t.enemy.lock()->getPos() } );
       return;
@@ -730,11 +809,11 @@ namespace
       }
     }
     std::shuffle( options.begin(), options.end(), state.random );
-    const bool errands = state.random() % 100 < style.errand;
+    const bool errands = state.random() % 100 < style.errand + ( focus == CompanyFocus::Crafting ? 15 : 0 );
     std::stable_partition( options.begin(), options.end(), [ & ]( const auto& goal ) {
       if( errands )
         return goal.activity == Activity::Market || goal.activity == Activity::Shop || goal.activity == Activity::Gather;
-      return goal.activity == Activity::Plaza && ( t.identity->personality == Social || t.identity->company % 2 == 1 );
+      return goal.activity == Activity::Plaza && ( t.identity->personality == Social || focus == CompanyFocus::Mentoring || focus == CompanyFocus::General );
     } );
     for( size_t i = 0; i < std::min< size_t >( options.size(), 10 ); ++i )
     {
@@ -834,9 +913,11 @@ namespace
         face( owner, b, pos );
         emote( owner, a, 16, b.pActor->getId() );
         const bool friends = memory.friendSlot == b.profile + 1;
-        say( a, friends ? "There you are! Same route as last time?" :
+        const auto company = a.identity->company;
+        const bool mates = sameCompany( company, b.identity->company ) && state.random() % 3 != 0;
+        say( a, mates ? FC_PROFILES[ company ].greeting : friends ? "There you are! Same route as last time?" :
                 state.town ? "Any luck at the markets?" : "Seen any trouble up ahead?" );
-        state.answer = friends ? "Aye, lead the way." : state.town ? "Only if you count an empty purse." : "Nothing we can't handle.";
+        state.answer = mates ? FC_PROFILES[ company ].reply : friends ? "Aye, lead the way." : state.town ? "Only if you count an empty purse." : "Nothing we can't handle.";
         state.replyAt = tick + 2400;
         state.addressed = i;
         state.replying = it - state.travellers.begin();
@@ -844,7 +925,7 @@ namespace
         b.greeted = true;
         if( state.rules.pairedHunts && availableForCompany( a, tick ) && availableForCompany( b, tick ) &&
             !a.leader && !b.leader )
-          teamUp( state, a, b, tick );
+          teamUp( state, a, b, tick, FcActivityHistory::Activity::Meeting );
       }
       a.greeted = true;
       state.nextGreeting = tick + std::max( 10u, state.rules.greetingSeconds ) * 1000ULL;
@@ -881,7 +962,8 @@ namespace
     };
     for( const auto& ally : state.travellers )
       if( !ally.departureUntil )
-        consider( ally.pActor, &ally == &t || ( t.leader && ally.leader == t.leader ) );
+        consider( ally.pActor, &ally == &t || ( t.leader && ally.leader == t.leader ) ||
+                  ( t.identity && ally.identity && sameCompany( t.identity->company, ally.identity->company ) ) );
     consider( owner.getAsPlayer(), false );
     if( !target )
       return;
@@ -1035,11 +1117,22 @@ bool Sapphire::World::OfflinePartyDetail::matchGuests( Entity::Player& owner, Gu
       candidates.push_back( i );
   }
   // Prefer people the player has helped or met before. Rotate the remaining pool.
-  auto preference = [ & ]( size_t i ) {
+  auto preference = [ & ]( size_t i, uint8_t company ) {
     const auto& m = journal.memory[ i ];
-    return ( m.goodwill ? 512u : m.zone ? 256u : 0u ) + ( i * 73 + now / 300 ) % rosterSize;
+    return ( m.goodwill ? 1024u : m.zone ? 512u : 0u ) + ( i * 73 + now / 300 ) % rosterSize
+      + ( company && profiles[ i ].company == company ? 128u + ( company == 2 ? 64u : 0u ) : 0u );
   };
-  std::sort( candidates.begin(), candidates.end(), [ & ]( auto a, auto b ) { return preference( a ) > preference( b ); } );
+  std::sort( candidates.begin(), candidates.end(), [ & ]( auto a, auto b ) { return preference( a, 0 ) > preference( b, 0 ); } );
+  uint8_t firstCompany = 0;
+  for( auto i : candidates )
+    if( profiles[ i ].company )
+    {
+      firstCompany = profiles[ i ].company;
+      break;
+    }
+  if( firstCompany && ( now / 300 ) % 2 )
+    std::sort( candidates.begin(), candidates.end(),
+                [ & ]( auto a, auto b ) { return preference( a, firstCompany ) > preference( b, firstCompany ); } );
   size_t slot = 0;
   for( auto i : candidates )
   {
@@ -1055,7 +1148,7 @@ bool Sapphire::World::OfflinePartyDetail::matchGuests( Entity::Player& owner, Gu
     OfflineRoster::applyDefaults( member );
     guests.members[ slot ] = member;
     guests.identities[ slot ] = static_cast< uint16_t >( i + 1 );
-    guests.tags[ slot++ ] = companies[ p.company ];
+    ++slot;
   }
   return !tanks && !healers && !damage;
 }
@@ -1070,11 +1163,230 @@ void Sapphire::World::OfflinePartyDetail::rememberGuests( Entity::Player& owner,
     if( id && id <= rosterSize )
       ++journal.memory[ id - 1 ].goodwill;
   persist( progressPath( owner ), journal.write() );
+  FcActivityHistory history;
+  std::ifstream fcIn( progressPath( owner ) + ".fc" );
+  history.read( fcIn );
+  fcIn.close();
+  const auto& profiles = identities();
+  for( size_t a = 0; a < guests.identities.size(); ++a )
+  {
+    if( !guests.identities[ a ] || guests.identities[ a ] > rosterSize )
+      continue;
+    for( size_t b = a + 1; b < guests.identities.size(); ++b )
+    {
+      if( !guests.identities[ b ] || guests.identities[ b ] > rosterSize )
+        continue;
+      auto company = profiles[ guests.identities[ a ] - 1 ].company;
+      if( company && company == profiles[ guests.identities[ b ] - 1 ].company )
+        history.record( Common::Util::getTimeSeconds(), company, guests.identities[ a ], guests.identities[ b ],
+                        FcActivityHistory::Activity::Duty );
+    }
+  }
+  persist( progressPath( owner ) + ".fc", history.write() );
+}
+
+bool LivingWorld::companyInfo( Entity::Player& owner, const std::string& tag, bool history )
+{
+  const auto wanted = Common::OfflineRoster::key( tag );
+  const CompanyView* fc = nullptr;
+  uint8_t fcKey = 0;
+  for( uint8_t key = 1; key <= 6; ++key )
+  {
+    if( const auto* candidate = directory().companies.view( key ) )
+    {
+      if( Common::OfflineRoster::key( candidate->tag ) == wanted )
+      {
+        fc = candidate;
+        fcKey = key;
+        break;
+      }
+    }
+  }
+
+  if( !fc )
+  {
+    Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage,
+      "No company bears the tag <" + tag + ">." );
+    return false;
+  }
+
+  std::ostringstream text;
+  text << fc->name << " <" << fc->tag << "> - \"" << fc->motto << "\" (rank "
+       << unsigned( fc->rank ) << ", " << fc->members.size() << " members)";
+  text << "\nMaster: " << fc->master;
+  if( fc->members.size() > 1 )
+  {
+    text << "\nOfficers: " << identities()[ fc->members[ 1 ] - 1 ].name;
+    if( fc->members.size() > 2 )
+      text << ", " << identities()[ fc->members[ 2 ] - 1 ].name;
+  }
+
+  const auto& profile = FC_PROFILES[ fcKey ];
+  text << "\nActive " << std::setfill( '0' ) << std::setw( 2 ) << unsigned( profile.activeHourBegin )
+       << ":00-" << std::setw( 2 ) << unsigned( profile.activeHourEnd )
+       << ":00 UTC, recruits level " << unsigned( profile.recruitMinLevel ) << "+";
+
+  static constexpr const char* focuses[] = { "", "Exploration", "Dungeons", "Crafting", "Hunting", "Mentoring", "General" };
+  text << "\nFocus " << focuses[ static_cast< unsigned >( profile.focus ) ];
+
+  if( history )
+  {
+    std::deque< FcActivityHistory::Entry > entries;
+    const auto population = populations.find( owner.getCharacterId() );
+    if( population != populations.end() )
+    {
+      entries = population->second.history.recent();
+    }
+    else
+    {
+      FcActivityHistory loaded;
+      std::ifstream input( progressPath( owner ) + ".fc" );
+      loaded.read( input );
+      entries = loaded.recent();
+    }
+
+    size_t shown = 0;
+    for( auto entry = entries.rbegin(); entry != entries.rend() && shown < 4; ++entry )
+    {
+      if( entry->company != fcKey
+          || !entry->firstSlot || entry->firstSlot > identities().size()
+          || !entry->secondSlot || entry->secondSlot > identities().size() )
+        continue;
+      text << "\n" << fcTimestamp( entry->timestamp ) << " UTC - "
+           << identities()[ entry->firstSlot - 1 ].name << " and "
+           << identities()[ entry->secondSlot - 1 ].name << " "
+           << fcActivity( entry->activity ) << ".";
+      ++shown;
+    }
+  }
+
+  std::istringstream lines( text.str() );
+  for( std::string line; std::getline( lines, line ); )
+    Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, line );
+  return true;
+}
+
+bool LivingWorld::reservedCompanyName( const std::string& name )
+{
+  const auto wanted = Common::OfflineRoster::key( name );
+  for( uint8_t key = 1; key <= 6; ++key )
+  {
+    if( const auto* company = directory().companies.view( key ) )
+    {
+      if( Common::OfflineRoster::key( company->name ) == wanted )
+        return true;
+    }
+  }
+  return false;
 }
 
 bool LivingWorld::isVisitor( uint32_t id )
 {
   return id >= firstVisitorId && id < firstVisitorId + rosterSize && Common::isOfflineSession();
+}
+
+// Local actor ids are reused across observers. Resolve only the actor currently
+// spawned for this observer, without registering a visitor as a logged-in player.
+static Entity::PlayerPtr resolveLocal( const Entity::Player& owner, uint32_t entityId, uint64_t characterId, uint16_t& slot )
+{
+  slot = 0;
+
+  const bool hasEntityId = entityId != 0 && entityId != Common::INVALID_GAME_OBJECT_ID;
+  const bool hasCharacterId = characterId != 0;
+  if( !hasEntityId && !hasCharacterId )
+    return nullptr;
+
+  auto matches = [&]( const Entity::Player& actor )
+  {
+    if( actor.getTerritoryId() != owner.getTerritoryId() )
+      return false;
+    if( hasEntityId && actor.getId() != entityId )
+      return false;
+    if( hasCharacterId && actor.getCharacterId() != characterId )
+      return false;
+    return true;
+  };
+
+  if( auto it = populations.find( owner.getCharacterId() ); it != populations.end() )
+  {
+    const auto& population = it->second;
+    if( auto pObserver = population.observer.lock(); pObserver.get() == &owner )
+    {
+      for( const auto& traveller : population.travellers )
+      {
+        if( traveller.departureUntil )
+          continue;
+        if( !traveller.identity || !traveller.pActor )
+          continue;
+        if( !matches( *traveller.pActor ) )
+          continue;
+        slot = static_cast< uint16_t >( traveller.profile + 1 );
+        return traveller.pActor;
+      }
+    }
+  }
+
+  if( auto it = OfflinePartyDetail::rosters.find( owner.getCharacterId() ); it != OfflinePartyDetail::rosters.end() )
+  {
+    const auto& roster = it->second;
+    if( auto pOwner = roster.pOwner.lock(); pOwner.get() == &owner )
+    {
+      const auto& companions = roster.companions;
+      for( size_t i = 0; i < companions.size(); ++i )
+      {
+        const auto& companion = companions[ i ];
+        if( !companion.visible || companion.departureUntil || !companion.pActor )
+          continue;
+        if( !matches( *companion.pActor ) )
+          continue;
+        slot = roster.guestsActive ? roster.guests.identities[ i ] : 0;
+        return companion.pActor;
+      }
+    }
+  }
+
+  return nullptr;
+}
+
+const AdventurerLife::CompanyView* LivingWorld::companyForSlot( uint16_t slot )
+{
+  const auto& data = directory();
+  return data.companies.view( data.companies.company( slot, data.profiles ) );
+}
+
+AdventurerLife::Enlistment LivingWorld::enlistment( uint16_t slot )
+{
+  return directory().companies.enlistment( slot );
+}
+
+const AdventurerLife::CompanyView* LivingWorld::companyProfile( const Entity::Player& owner, uint32_t entityId, uint64_t characterId )
+{
+  uint16_t slot = 0;
+
+  if( !resolveLocal( owner, entityId, characterId, slot ) )
+    return nullptr;
+
+  return companyForSlot( slot );
+}
+
+Entity::PlayerPtr LivingWorld::findByCharacterId( const Entity::Player& owner, uint64_t characterId )
+{
+  uint16_t slot = 0;
+  return resolveLocal( owner, 0, characterId, slot );
+}
+
+Entity::PlayerPtr LivingWorld::inspect( const Entity::Player& owner, uint32_t entityId )
+{
+  uint16_t slot = 0;
+
+  return resolveLocal( owner, entityId, 0, slot );
+}
+
+void LivingWorld::setCompanyTag( uint8_t ( &tag )[ 6 ], uint16_t slot )
+{
+  std::memset( tag, 0, sizeof( tag ) );
+  if( const auto* fc = companyForSlot( slot ) )
+    std::memcpy( tag, fc->tag.data(), std::min( fc->tag.size(), sizeof( tag ) - 1 ) );
 }
 
 void LivingWorld::addActionTargets( Entity::Chara& source, std::set< Entity::GameObjectPtr >& targets )
@@ -1282,6 +1594,8 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, const Vis
       const auto& profile = profiles[ index ];
       const auto level = std::min< uint32_t >( Common::MAX_PLAYER_LEVEL, profile.level + state.journeys[ index ] / journeysPerLevel );
       pActor = OfflineParty::createAdventurer( owner, firstVisitorId + index, profile.name, profile.race, jobFor( profile.job, level ), level );
+      const auto slot = static_cast< uint16_t >( index + 1 );
+      OfflineParty::setEnlistment( *pActor, slot );
       pActor->setTerritoryId( state.territory );
       pActor->setTerritoryTypeId( owner.getTerritoryTypeId() );
       pActor->Chara::setPos( position, false );
@@ -1293,7 +1607,7 @@ void LivingWorld::simulate( Entity::Player& owner, uint64_t tickCount, const Vis
         pActor.reset();
         continue;
       }
-      std::strcpy( reinterpret_cast< char* >( pSpawn->data().FreeCompanyTag ), companies[ profile.company ] );
+      setCompanyTag( pSpawn->data().FreeCompanyTag, slot );
       if( arriving && state.random() % 3 == 0 )
         server.queueForPlayer( owner.getCharacterId(), OfflinePartyDetail::teleportSpawn( pSpawn ) );
       else

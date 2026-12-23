@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ToTrainATortoise626",
+  "name": "To Train a Tortoise",
+  "arena": {"type": "cylinder", "center": [-231.863, 1.20598, 265.816], "radius": 50.2091, "height": 25.3732},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 626,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 4328342,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RedbellySharpeye",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2300050,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 87,
+      "nameId": 83
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "To Train a Tortoise",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedbellySharpeye",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-239.338, 0.87, 266.651],
+                    [-242.176, 0.626, 262.959],
+                    [-234.854, -0.1, 305.762],
+                    [-240.542, -0.1, 309.202]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

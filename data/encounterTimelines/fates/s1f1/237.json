@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "HelloWork",
+  "name": "Hello, Work",
+  "arena": {"type": "cylinder", "center": [-6.44815, 63.1466, -237.111], "radius": 50.0, "height": 21.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 237,
+    "level": 7,
+    "syncLevel": 12,
+    "rangeId": 4084563,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 595,
+    "gil": 14,
+    "seals": 42
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GroundedPirate",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929954,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 119,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 7,
+      "baseId": 348,
+      "nameId": 421
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Hello, Work",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GroundedPirate",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [16.8, 54.286, -250.227],
+                    [-9.82, 57.888, -265.563],
+                    [21.166, 54.79, -247.635],
+                    [-35.805, 55.648, -244.753]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

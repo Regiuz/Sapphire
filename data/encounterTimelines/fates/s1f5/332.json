@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "HopSkipAndAJump",
+  "name": "Hop, Skip, and a Jump",
+  "arena": {"type": "cylinder", "center": [345.134, -3.49999, 67.8144], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 332,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4306073,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ForestYarzon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125784,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 159,
+      "nameId": 381
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Hop, Skip, and a Jump",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "ForestYarzon",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[359.969, -3.1, 53.417], [323.812, -2.518, 78.691], [325.831, -3.128, 90.617], [373.679, 0.423, 77.136]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

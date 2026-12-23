@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "ClearingTheHive",
+  "name": "Clearing the Hive",
+  "arena": {"type": "cylinder", "center": [57.9031, 23.1261, -214.577], "radius": 71.4126, "height": 27.9365},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3688685},
+  "fate": {
+    "start": "immediate",
+    "id": 160,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 3884803,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SeveraintSevenSplinter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3688685,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 14400,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Clearing the Hive",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "SeveraintSevenSplinter"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

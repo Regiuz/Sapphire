@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "Bellyful",
+  "name": "Bellyful",
+  "arena": {"type": "cylinder", "center": [645.563, 320.187, -384.634], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4258119},
+  "fate": {
+    "start": "immediate",
+    "id": 475,
+    "level": 39,
+    "syncLevel": 44,
+    "rangeId": 4258115,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3315,
+    "gil": 78,
+    "seals": 234
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gargamelle",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4258119,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 20280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bellyful",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Gargamelle"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

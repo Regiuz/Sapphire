@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "ThrillOfTheHunt271",
+  "name": "Thrill of the Hunt",
+  "arena": {"type": "cylinder", "center": [-64.5071, 45.2546, 394.832], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 271,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4317708,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [-54.185, 43.687, 393.576]},
+      "layoutId": 4317462,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 15180,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 33
+    },
+    {
+      "id": 1,
+      "name": "GrassRaptor",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3967053,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 2,
+      "nameId": 411
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Thrill of the Hunt",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GrassRaptor",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-48.185, 43.687, 393.576], [-57.185, 43.687, 398.576], [-57.185, 43.687, 388.576]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

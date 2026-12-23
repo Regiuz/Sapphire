@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "PoorMaidSMisfortune453",
+  "name": "Poor Maid's Misfortune",
+  "arena": {"type": "cylinder", "center": [-499.648, -1.6451, 137.737], "radius": 95.5422, "height": 15.017},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 453,
+    "level": 20,
+    "syncLevel": 25,
+    "rangeId": 4102690,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1700,
+    "gil": 40,
+    "seals": 120
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Slasher",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125747,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 6600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 20,
+      "baseId": 819,
+      "nameId": 1234
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Poor Maid's Misfortune",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "Slasher", "count": 1, "maxCount": 1, "positions": [[-439.677, -1.549, 123.968]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

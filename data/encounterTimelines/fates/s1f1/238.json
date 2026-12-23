@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "TheTruthIsOutThere238",
+  "name": "The Truth Is out There",
+  "arena": {"type": "cylinder", "center": [-213.762, 31.0675, -575.265], "radius": 50.131, "height": 20.0653},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 238,
+    "level": 14,
+    "syncLevel": 19,
+    "rangeId": 4102398,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1190,
+    "gil": 28,
+    "seals": 84
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Chupacabra",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3930237,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 3780,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 14,
+      "baseId": 138,
+      "nameId": 851
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Truth Is out There",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "Chupacabra", "count": 1, "maxCount": 1, "positions": [[-207.015, 32.561, -562.759]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

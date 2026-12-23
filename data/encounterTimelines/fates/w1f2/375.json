@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "SurvivorRats375",
+  "name": "Survivor Rats",
+  "arena": {"type": "cylinder", "center": [-133.072, 9.40016, -37.5238], "radius": 50.5013, "height": 26.3164},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 375,
+    "level": 6,
+    "syncLevel": 11,
+    "rangeId": 4104356,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 510,
+    "gil": 12,
+    "seals": 36
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "QiqirnShellsweeper",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3747854,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 96,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 6,
+      "baseId": 771,
+      "nameId": 266
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Survivor Rats",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "QiqirnShellsweeper",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-144.545, 8.164, -26.941],
+                    [-123.346, 11.133, -62.877],
+                    [-120.06, 11.096, -65.333],
+                    [-142.871, -0.212, -0.012]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

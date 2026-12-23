@@ -1,6 +1,7 @@
 #include "OfflineParty.h"
 #include "OfflinePartyInternal.h"
 #include "LivingWorld.h"
+#include "AdventurerLife.h"
 #include "OfflineMode.h"
 
 #include <algorithm>
@@ -90,6 +91,7 @@ namespace Sapphire::World::OfflinePartyDetail
   {
     if( !pActor )
       return;
+    knockbackUntil = 0;
     pAttackTarget.reset();
     cancelCast();
     for( const auto& pEnemy : pActor->getHateList() )
@@ -388,7 +390,9 @@ namespace Sapphire::World::OfflinePartyDetail
     auto pSpell = spell ? getExdData().getRow< Excel::Action >( spell ) : nullptr;
     float radius = 0.f;
     if( pSpell && pSpell->data().Level <= pMember->getLevel() &&
-        pMember->getMp() >= Math::CalcStats::calculateMpCost( *pMember, pSpell->data().CostValue ) )
+        ( pMember->getMp() >= Math::CalcStats::calculateMpCost( *pMember, pSpell->data().CostValue ) ||
+          ( spell == 186 && ( pMember->hasStatusEffect( 166 ) ||
+            ( pMember->getEffectiveLevel() >= 52 && pMember->hasStatusEffect( 304 ) ) ) ) ) )
       radius = pSpell->data().EffectRange;
     int wounded = 0;
     auto consider = [ & ]( const Entity::PlayerPtr& pAlly ) {
@@ -475,6 +479,12 @@ namespace Sapphire::World::OfflinePartyDetail
           regions.push_back( { Region::Rule::StayInside, *point, pInstance->getInstanceContentId() == 9 ? 2.9f : 1.8f } );
         for( const auto& pool : dungeon->toxicPools() )
           regions.push_back( { Region::Rule::StayOutside, pool.actor->getPos(), 6.5f } );
+        for( const auto& pool : dungeon->icePools() )
+          regions.push_back( { Region::Rule::StayOutside, pool.actor->getPos(), 5.5f } );
+        if( const auto& pillar = dungeon->sandPillar() )
+          regions.push_back( { Region::Rule::StayOutside, *pillar, 5.5f } );
+        if( const auto& breach = dungeon->earthbreak() )
+          regions.push_back( { Region::Rule::StayOutside, *breach, 15.5f } );
         if( auto lamp = dungeon->nearestLamp( owner.getPos() ) )
         {
           pDevice = lamp;
@@ -658,6 +668,9 @@ namespace Sapphire::World::OfflinePartyDetail
         ( !includeDead && !actor.isAlive() ) || actor.getTerritoryId() != owner.getTerritoryId() ||
         actor.getBoundEncounterId() != owner.getBoundEncounterId() )
       return false;
+    if( actor.isBattleNpc() && ( actor.getId() == owner.battleBuddy().actorId() ||
+                               actor.getId() == owner.summon().actorId() ) )
+      return actor.getAsBNpc()->getBuddyOwner().get() == &owner;
     if( actor.isBattleNpc() )
       return owner.isInRangeSet( actor.getAsBNpc() ) &&
              ( actor.getAsBNpc()->isDungeonHazard() || engagedWithParty( state, owner, *actor.getAsBNpc() ) ||
@@ -800,6 +813,8 @@ namespace Sapphire::World::OfflinePartyDetail
         continue;
       if( state.party && companion.pActor->getPartyId() == state.party && owner.getPartyId() == state.party )
         continue;
+      if( auto mgr = Common::Service< Manager::FreeCompanyMgr >::get().lock() )
+        mgr->noteCompanionLogout( owner, companion.pActor->getId() );
       companion.detach();
       companion.clearEffects();
       if( companion.visible )
@@ -903,11 +918,12 @@ void OfflineParty::rideLift( Entity::Player& owner, const Common::Vector3& desti
       state.pNavigation->remove( i );
       landing = destination;
     }
+    companion.knockbackUntil = 0;
     member->setPos( landing, false );
   }
 }
 
-void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination )
+void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination, bool knockback )
 {
   for( auto& [ id, state ] : rosters )
   {
@@ -918,22 +934,52 @@ void OfflineParty::displace( Entity::Player& player, const Common::Vector3& dest
       auto& companion = state.companions[ slot ];
       if( companion.pActor.get() != &player || !companion.visible )
         continue;
-      // Resolve the unprojected endpoint first. Detour can snap a fall back
-      // onto the rim, and the next follow tick can otherwise undo the hit.
-      if( player.isAlive() && Encounter::Encounter::outsideActivePlatform( player, destination ) )
-      {
-        companion.cancelCast();
-        state.pNavigation->remove( slot );
-        player.Chara::setPos( destination, false );
-        player.die();
-        return;
-      }
-      Common::Vector3 grounded{};
       const auto from = player.getPos();
-      if( state.pNavigation->place( slot, from, destination, grounded ) )
-        player.Chara::setPos( grounded, false );
-      else
-        player.Chara::setPos( destination, false );
+      auto platform = Encounter::Encounter::activePlatform( player );
+      const bool unsupported = player.isAlive() && platform && platform->outsidePlatform( destination );
+      Common::Vector3 landing{};
+      // Do not project a fall back onto the original, unbroken navmesh. If
+      // placement fails, discard the old path so it can't undo the push.
+      if( unsupported || !state.pNavigation->place( slot, from, destination, landing ) )
+      {
+        state.pNavigation->remove( slot );
+        landing = destination;
+      }
+      if( knockback || unsupported )
+        companion.cancelCast();
+      // A new displacement (for example a draw-in) supersedes a prior slide.
+      companion.knockbackUntil = 0;
+      player.Chara::setPos( landing, false );
+      if( knockback )
+      {
+        // The companion has no client to report its slide. Send the endpoint
+        // to the owner, preserving facing, and let the move finish before AI.
+        constexpr uint8_t speed = 250; // ActorMove uses tenths of a yalm per second.
+        companion.knockbackUntil = Common::Util::getTimeMs() +
+          static_cast< uint64_t >( Common::Util::distance( from, landing ) * 10000.f / speed );
+        getWorldServer().queueForPlayer( id, std::make_shared< MoveActorPacket >(
+          player, player.getRotUInt8(), Common::MoveType::Running, Common::MoveState::No, speed ) );
+      }
+      return;
+    }
+  }
+}
+
+void OfflineParty::fall( Entity::Player& player, uint64_t now, float distance )
+{
+  for( const auto& [ id, state ] : rosters )
+  {
+    for( const auto& companion : state.companions )
+    {
+      if( companion.pActor.get() != &player )
+        continue;
+      if( now < companion.knockbackUntil )
+        return;
+      auto pos = player.getPos();
+      pos.y -= distance;
+      player.Chara::setPos( pos, false );
+      getWorldServer().queueForPlayer( id, std::make_shared< MoveActorPacket >(
+        player, player.getRotUInt8(), Common::MoveType::Running, Common::MoveState::StartFalling, 80 ) );
       return;
     }
   }
@@ -1008,6 +1054,16 @@ bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& targe
       return true;
   }
   return false;
+}
+
+// These actors have no client session to receive the enlistment update.
+void OfflineParty::setEnlistment( Entity::Player& member, uint16_t slot )
+{
+  const auto e = LivingWorld::enlistment( slot );
+  member.m_gc = e.gc;
+  member.m_gcRank = {};
+  if( e.gc >= 1 && e.gc <= member.m_gcRank.size() )
+    member.m_gcRank[ e.gc - 1 ] = e.rank;
 }
 
 Entity::PlayerPtr OfflineParty::createAdventurer( Entity::Player& owner, uint32_t id, const std::string& name, uint8_t race,
@@ -1206,7 +1262,9 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
   }
   if( state.guestsActive )
   {
-    const auto id = 0x1ffe0000u + state.guests.identities[ slotIndex ] - 1;
+    const auto slot = state.guests.identities[ slotIndex ];
+    setEnlistment( *pMember, slot );
+    const auto id = 0x1ffe0000u + slot - 1;
     setAppearance( *pMember, member.name, member.race, id % 8 );
     pMember->m_customize[ Common::CharaLook::Height ] = 20 + id * 17 % 65;
     pMember->m_customize[ Common::CharaLook::HairStyle ] = 1 + ( id / 3 ) % 4;
@@ -1903,7 +1961,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       companion.leaveCombat();
       continue;
     }
-    if( plan.isCaptive( *pMember ) || pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
+    if( tickCount < companion.knockbackUntil ||
+        ( plan.onPlatform && std::any_of( plan.encounters.begin(), plan.encounters.end(),
+             [&]( const auto& fight ) { return fight->outsidePlatform( pMember->getPos() ); } ) ) ||
+        plan.isCaptive( *pMember ) || pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
         ( pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) &&
           pMember->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ) )
     {
@@ -1917,8 +1978,27 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     // Let the assigned runner reach it without warping back mid-interaction.
     const bool runningLamp = plan.lampRoom && plan.pDevice && !pObjective &&
                              OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
+    // A closing entrance can strand a follower well inside the usual 30y
+    // catch-up distance. Only recover at bind, on the far side of the wall.
+    const auto separatedAtSeal = [&] {
+      const auto bound = owner.getBoundEncounterId();
+      if( !bound || pMember->getBoundEncounterId() == bound )
+        return false;
+      for( const auto& fight : plan.encounters )
+      {
+        if( fight->getId() != bound || !fight->isLocked() )
+          continue;
+        const auto& pos = pMember->getPos();
+        const auto radius = fight->getSafeRadius();
+        const bool atEdge = radius > 0.f ? Common::Util::distance( pos, fight->getArenaCenter() ) > radius :
+                                          !fight->isPositionInside( pos );
+        return atEdge && !state.pNavigation->hasLineOfSight( pos, anchor ) &&
+               !state.pNavigation->hasClearPath( pos, anchor );
+      }
+      return false;
+    };
     if( !runningLamp && !plan.onPlatform && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
-        Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance )
+        ( Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance || separatedAtSeal() ) )
     {
       Common::Vector3 landing{};
       if( state.pNavigation->regroup( i, anchor, landing ) )
@@ -2135,7 +2215,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
         continue;
       if( state.guestsActive )
-        std::strcpy( reinterpret_cast< char* >( pSpawn->data().FreeCompanyTag ), state.guests.tags[ i ].c_str() );
+        LivingWorld::setCompanyTag( pSpawn->data().FreeCompanyTag, state.guests.identities[ i ] );
+      else if( auto fc = Common::Service< Manager::FreeCompanyMgr >::ref().companionCompany( owner, pMember->getId() ) )
+        fc->getTag().copy( reinterpret_cast< char* >( pSpawn->data().FreeCompanyTag ), 5 );
       if( companion.teleportOnSpawn )
       {
         getWorldServer().queueForPlayer( owner.getCharacterId(), teleportSpawn( pSpawn ) );
@@ -2231,6 +2313,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       }
       if( !actionId )
         actionId = CompanionCombat::selectAttack( *pMember, *pEnemy, companion.recasts, tickCount );
+      if( actionId == 166 || actionId == 3581 )
+        actionTarget = pMember->getId();
     }
     else if( pCleanse )
       actionId = cleanse;
@@ -2238,7 +2322,19 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     {
       actionId = getHealAction( job );
       if( action == OfflineRoster::HealParty && heal.areaHeal )
+      {
         actionId = heal.areaHeal;
+        if( job == Common::ClassJob::Scholar && !pMember->hasStatusEffect( 166 ) &&
+            CompanionCombat::ready( *pMember, 3583, companion.recasts, tickCount ) )
+          actionId = 3583; // Indomitability
+      }
+      else if( job == Common::ClassJob::Scholar && getHpPercent( *pAlly ) < 35 &&
+               CompanionCombat::ready( *pMember, 189, companion.recasts, tickCount ) )
+        actionId = 189; // Lustrate
+      else if( job == Common::ClassJob::Scholar && !pAlly->hasStatusEffect( 297 ) &&
+               pMember->getMp() * 2 > pMember->getMaxMp() &&
+               CompanionCombat::ready( *pMember, 185, companion.recasts, tickCount ) )
+        actionId = 185; // Adloquium
       else if( getHpPercent( *pAlly ) < 35 )
       {
         if( ( job == Common::ClassJob::Conjurer || job == Common::ClassJob::Whitemage ) &&
@@ -2441,6 +2537,11 @@ void OfflineParty::logout( Entity::Player& owner )
   for( size_t i = 0; i < it->second.companions.size(); ++i )
   {
     auto& companion = it->second.companions[ i ];
+    if( companion.pActor && !companion.departureUntil )
+    {
+      if( auto mgr = Common::Service< Manager::FreeCompanyMgr >::get().lock() )
+        mgr->noteCompanionLogout( owner, companion.pActor->getId() );
+    }
     companion.finishDeparture( owner, FIRST_COMPANION_ID + i );
     companion.detach();
     companion.clearEffects();

@@ -1,0 +1,86 @@
+{
+  "version": 31,
+  "key": "ReturnOfTheKing537",
+  "name": "Return of the King",
+  "arena": {"type": "cylinder", "center": [188.001, -32.6338, 409.082], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4325226},
+  "fate": {
+    "start": "immediate",
+    "id": 537,
+    "level": 11,
+    "syncLevel": 16,
+    "rangeId": 4325219,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 935,
+    "gil": 22,
+    "seals": 66
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Cascadier",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [191.001, -32.6338, 409.082]},
+      "layoutId": 4325227,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 2640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 11,
+      "baseId": 786,
+      "nameId": 1643
+    },
+    {
+      "id": 1,
+      "name": "BombardKing",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4325226,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Return of the King",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawn",
+                "startTime": 0,
+                "data": {"spawnActor": "BombardKing", "engageActor": "Cascadier"}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

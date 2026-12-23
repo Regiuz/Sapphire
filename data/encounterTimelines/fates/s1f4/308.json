@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "GoblinChain308",
+  "name": "Goblin Chain",
+  "arena": {"type": "cylinder", "center": [304.467, -22.8305, 170.2], "radius": 38.0, "height": 25.3829},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 308,
+    "level": 15,
+    "syncLevel": 20,
+    "rangeId": 4142244,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1275,
+    "gil": 30,
+    "seals": 90
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GoblinMugger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3970373,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 375,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 15,
+      "baseId": 769,
+      "nameId": 283
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Goblin Chain",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoblinMugger",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [307.106, -20.877, 162.588],
+                    [293.618, -13.545, 146.169],
+                    [298.054, -13.535, 141.344],
+                    [335.828, -17.951, 158.446]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

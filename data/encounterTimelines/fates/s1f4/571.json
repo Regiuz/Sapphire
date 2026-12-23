@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BreachingSouthTidegate",
+  "name": "Breaching South Tidegate",
+  "arena": {"type": "cylinder", "center": [-141.822, -28.2037, 16.4535], "radius": 60.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4305864},
+  "fate": {
+    "start": "immediate",
+    "id": 571,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4305839,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MouuThePuller",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4305864,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 26100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Breaching South Tidegate",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "MouuThePuller"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

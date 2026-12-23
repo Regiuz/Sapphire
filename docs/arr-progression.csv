@@ -1,0 +1,121 @@
+level,chain,quest_id,name,script,previous_quests,prior_duty_clears,quest_battle,duty,unlock_step,clear_step,action_id,action,original_gap,script_loaded,map_offer_test,timeline_test,interaction_test
+35,MSQ,66407,With a Little Elbow Grease,GaiUsb502_00871,66053,,,,,,,,,yes,yes,,yes
+35,MSQ,66408,You Can't Take It with You,GaiUsb503_00872,66053,,,,,,,,,yes,yes,,yes
+35,MSQ,66417,A Tall Drink of Aqua del Sol,GaiUsb512_00881,66407 66408,,,,,,,,,yes,yes,,yes
+35,MSQ,66412,Bringing out the Dead,GaiUsb507_00876,66417,,,,,,,,,yes,yes,,yes
+35,MSQ,66413,The Warden Works in Mysterious Ways,GaiUsb508_00877,66412,,,,,,,,,yes,yes,,yes
+35,MSQ,66414,Bury Me Not on the Lone Prairie,GaiUsb509_00878,66413,,,,,,,,,yes,yes,,yes
+35,MSQ,66054,Eyes on Me,ManFst401_00518,66414,,,,,,,,,yes,yes,,yes
+35,NIN,65750,Killer Combinations,JobNin350_00214,65749,,,,,,2261,Chi,missing job script,yes,yes,,yes
+35,NIN,65751,Once Upon a Time in Doma,JobNin351_00215,65750,,97,,,,,,"missing job script, missing solo encounter",yes,yes,yes,
+35,WAR,66586,Embracing the Beast,JobWar350_01050,66585,,,,,,49,Inner Beast,missing job script,yes,yes,,yes
+35,PLD,66592,Honor Lost,JobPld350_01056,66591,,,,,,27,Cover,missing job script,yes,yes,,
+35,MNK,66598,Insulted Intelligence,JobMnk350_01062,66597,,,,,,71,Shoulder Tackle,missing job script,yes,yes,,
+35,DRG,66604,Lance of Fury,JobDrg350_01068,66603,,,,,,94,Elusive Jump,missing job script,yes,yes,,yes
+35,BLM,66610,You'll Never Go Back,JobBlm350_01074,66609,,,,,,159,Freeze,,yes,yes,,
+35,WHM,66616,Only You Can Prevent Forest Ire,JobWhm350_01080,66615,,,,,,137,Regen,,yes,yes,,
+35,BRD,66622,The Archer's Anthem,JobBrd350_01086,66621,,,,,,115,Foe Requiem,missing job script,yes,yes,,
+35,SMN,66628,Austerities of Earth,JobSmn350_01092,66627,20002,80,,,,181,Fester,"missing job script, missing solo encounter",yes,yes,yes,
+35,SCH,66634,The Last Remnants,JobSch350_01098,66633,,,,,,186,Succor,missing job script,yes,yes,,
+36,MSQ,66419,He Who Waited Behind,GaiUsb601_00883,66054,,,,,,,,,yes,yes,,yes
+36,MSQ,66420,Cold Reception,GaiUsb602_00884,66419,,,,,,,,,yes,yes,,yes
+36,MSQ,66422,The Unending War,GaiUsb604_00886,66420,,,,,,,,,yes,yes,,yes
+36,MSQ,66423,Men of Honor,GaiUsb605_00887,66422,,,,,,,,,yes,yes,,yes
+36,MSQ,66425,Three for Three,GaiUsb607_00889,66423,,,,,,,,,yes,yes,,yes
+36,MSQ,66426,The Rose and the Unicorn,GaiUsb608_00890,66425,,,,,,,,,yes,yes,,
+36,MSQ,66432,Feats of Strength,GaiUsb701_00896,66426,,,,,,,,,yes,yes,,yes
+37,MSQ,66433,The Talk of Coerthas,GaiUsb702_00897,66432,,,,,,,,,yes,yes,,
+38,MSQ,66446,Road to Redemption,GaiUsb801_00910,66433,,,,,,,,,yes,yes,,yes
+38,MSQ,66447,Following the Evidence,GaiUsb802_00911,66446,,,,,,,,,yes,yes,,
+38,MSQ,66448,In the Eyes of Gods and Men,GaiUsb803_00912,66447,,60,,,,,,,yes,yes,yes,
+38,MSQ,66453,The Final Flight of the Enterprise,GaiUsb808_00917,66448,,,,,,,,,yes,yes,,
+39,MSQ,66460,Ye of Little Faith,GaiUsb901_00924,66453,,,,,,,,,yes,yes,,
+39,MSQ,66461,Opportunity Knocks,GaiUsb902_00925,66460,,,,,,,,,yes,yes,,yes
+39,MSQ,66462,All by Ourselves,GaiUsb903_00926,66460,,,,,,,,,yes,yes,,yes
+39,MSQ,66463,Factual Folklore,GaiUsb904_00927,66460,,,,,,,,,yes,yes,,yes
+39,MSQ,66473,The Best Inventions,GaiUsb914_00937,66461 66462 66463,,,,,,,,,yes,yes,,yes
+40,MSQ,66474,Influencing Inquisitors,GaiUsc001_00938,66473,,,,,,,,,yes,yes,,
+40,MSQ,66475,By the Lights of Ishgard,GaiUsc002_00939,66474,,,,,,,,,yes,yes,,
+40,MSQ,66476,Blood for Blood,GaiUsc003_00940,66475,,,,,,,,,yes,yes,,
+40,MSQ,66477,The Heretic among Us,GaiUsc004_00941,66476,,61,,,,,,,yes,yes,yes,
+40,NIN,65752,Pirates versus Ninjas,JobNin400_00216,65751,,,,,,2262,Shukuchi,missing job script,yes,yes,,yes
+40,NIN,65753,Ninja Bathin',JobNin401_00217,65752,,98,,,,,,"missing job script, missing solo encounter",yes,yes,yes,
+40,WAR,66587,Curious Gorge Goes to Wineport,JobWar400_01051,66586,,,,,,50,Unchained,missing job script,yes,yes,,
+40,PLD,66593,Power Struggles,JobPld400_01057,66592,,,,,,28,Shield Oath,missing job script,yes,yes,,
+40,MNK,66599,A Slave to the Aether,JobMnk400_01063,66598,,,,,,63,Fists of Fire,missing job script,yes,yes,,
+40,DRG,66605,Unfading Skies,JobDrg400_01069,66604,,,,,,95,Spineshatter Dive,missing job script,yes,yes,,
+40,BLM,66611,International Relations,JobBlm400_01075,66610,,,,,,160,Apocatastasis,,yes,yes,,
+40,WHM,66617,"O Brother, Where Art Thou",JobWhm400_01081,66616,,,,,,138,Divine Seal,,yes,yes,,
+40,BRD,66623,Bard's-eye View,JobBrd400_01087,66622,,,,,,116,Army's Paeon,missing job script,yes,yes,,
+40,SMN,66629,Shadowing the Summoner,JobSmn400_01093,66628,,,,,,182,Tri-bind,missing job script,yes,yes,,
+40,SCH,66635,The Consequences of Anger,JobSch400_01099,66634,,84,,,,187,Leeches,"missing job script, missing solo encounter",yes,yes,yes,
+41,MSQ,66488,In Pursuit of the Past,GaiUsc101_00952,66477,,,11,3,4,,,,yes,yes,,yes
+41,MSQ,66489,Into the Eye of the Storm,GaiUsc102_00953,66488,,,,,,,,,yes,yes,,
+41,MSQ,66490,All Due Precautions,GaiUsc103_00954,66489,,,,,,,,,yes,yes,,
+41,MSQ,66491,Sealed with Science,GaiUsc104_00955,66490,,,,,,,,,yes,yes,,
+41,MSQ,66492,With the Utmost Care,GaiUsc105_00956,66491,,,,,,,,,yes,yes,,
+41,MSQ,66495,A Promising Prospect,GaiUsc108_00959,66492,,,,,,,,,yes,yes,,
+42,MSQ,66496,It's Probably Not Pirates,GaiUsc201_00960,66495,,,,,,,,,yes,yes,,
+42,MSQ,66497,Representing the Representative,GaiUsc202_00961,66496,,,,,,,,,yes,yes,,
+42,MSQ,66498,The Reluctant Researcher,GaiUsc203_00962,66497,,,,,,,,,yes,yes,,
+42,MSQ,66499,Sweet Somethings,GaiUsc204_00963,66498,,,,,,,,,yes,yes,,
+42,MSQ,66503,History Repeating,GaiUsc208_00967,66499,,86,,,,,,,yes,yes,yes,
+43,MSQ,66504,The Curious Case of Giggity,GaiUsc301_00968,66503,,,,,,,,,yes,yes,,
+43,MSQ,66507,Of Sylphs and Spriggans,GaiUsc304_00971,66504,,,,,,,,,yes,yes,,
+43,MSQ,66510,Crazy Enough to Work,GaiUsc307_00974,66507,,,,,,,,,yes,yes,,
+43,MSQ,66511,Better Late than Never,GaiUsc308_00975,66510,,,,,,,,,yes,yes,,
+44,MSQ,66055,Lady of the Vortex,ManFst404_00519,66511,,,20003,2,3,,,,yes,yes,,yes
+44,MSQ,66056,Reclamation,ManFst405_00520,66055,,,,,,,,,yes,yes,,
+44,MSQ,66514,Casing the Castrum,GaiUsc403_00978,66056,,,,,,,,,yes,yes,,
+44,MSQ,66516,Eyes on the Empire,GaiUsc405_00980,66514,,,,,,,,,yes,yes,,
+44,MSQ,66517,Footprints in the Snow,GaiUsc406_00981,66516,,,,,,,,,yes,yes,,
+44,MSQ,66518,Monumental Hopes,GaiUsc407_00982,66517,,,,,,,,,yes,yes,,
+44,MSQ,66519,Notorious Biggs,GaiUsc408_00983,66518,,62,,,,,,missing solo encounter,yes,yes,yes,
+44,MSQ,66520,Come-Into-My-Castrum,GaiUsc409_00984,66519,,,,,,,,,yes,yes,,
+44,MSQ,66522,Getting Even with Garlemald,GaiUsc411_00986,66520,,,,,,,,,yes,yes,,
+45,MSQ,66537,Drowning Out the Voices,GaiUsc601_01001,66522,,,,,,,,,yes,yes,,
+45,MSQ,66538,Acting the Part,GaiUsc602_01002,66522,,,,,,,,,yes,yes,,
+45,MSQ,66539,Dressed for Conquest,GaiUsc603_01003,66538,,,,,,,,,yes,yes,,
+45,NIN,65768,Tough Guys,JobNin450_00232,65753,,,,,,2263,Jin,"missing job script, artifact gear",yes,yes,,
+45,NIN,65769,The Crow Knows,JobNin451_00233,65768,,99,,,,,,"missing job script, missing solo encounter",yes,yes,yes,
+45,WAR,66588,Looking the Part,JobWar450_01052,66587,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,WAR,66589,Proof Is the Pudding,JobWar451_01053,66588,,,,,,51,Steel Cyclone,missing job script,yes,yes,,
+45,PLD,66594,Poisoned Hearts,JobPld450_01058,66593,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,PLD,66595,Parley in the Sagolii,JobPld451_01059,66594,,68,,,,29,Spirits Within,"missing job script, missing solo encounter",yes,yes,yes,
+45,MNK,66600,The Pursuit of Power,JobMnk450_01064,66599,,,,,,72,One Ilm Punch,missing job script,yes,yes,,
+45,MNK,66601,Good Vibrations,JobMnk451_01065,66600,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,DRG,66606,Double Dragoon,JobDrg450_01070,66605,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,DRG,66607,Fatal Seduction,JobDrg451_01071,66606,,,,,,93,Power Surge,missing job script,yes,yes,,
+45,BLM,66612,The Voidgate Breathes Gloomy,JobBlm450_01076,66611,,73,,,,161,Manawall,,yes,yes,yes,yes
+45,BLM,66613,The Blood Must Flow,JobBlm451_01077,66612,,,,,,,,artifact gear,yes,yes,,
+45,WHM,66618,Following in His Footsteps,JobWhm450_01082,66617,,,,,,,,artifact gear,yes,yes,,
+45,WHM,66619,Yearn for the Urn,JobWhm451_01083,66618,,,,,,139,Holy,,yes,yes,,
+45,BRD,66624,Doing It the Bard Way,JobBrd450_01088,66623,,77,,,,117,Rain of Death,"missing job script, missing solo encounter",yes,yes,yes,
+45,BRD,66625,Pieces of the Past,JobBrd451_01089,66624,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,SMN,66630,Allagan Attire,JobSmn450_01094,66629,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,SMN,66631,Austerities of Wind,JobSmn451_01095,66630,20003,81,,,,183,Spur,"missing job script, missing solo encounter",yes,yes,yes,
+45,SCH,66636,In the Image of the Ancients,JobSch450_01100,66635,,,,,,,,"missing job script, artifact gear",yes,yes,,
+45,SCH,66637,For Your Fellow Man,JobSch451_01101,66636,,,,,,188,Sacred Soil,missing job script,yes,yes,,
+46,MSQ,66540,Fool Me Twice,GaiUsc604_01004,66537 66539,,63,,,,,,missing solo encounter,yes,yes,yes,
+46,MSQ,66541,Every Little Thing She Does Is Magitek,GaiUsc605_01005,66540,,64,,,,,,missing solo encounter,yes,yes,yes,
+46,MSQ,66057,Escape from Castrum Centri,ManFst407_00521,66541,,65,,,,,,missing solo encounter,yes,yes,yes,
+46,MSQ,66058,The Black Wolf's Ultimatum,ManFst408_00522,66057,,,,,,,,,yes,yes,,
+49,MSQ,66572,Operation Archon,GaiUsc901_01036,66058,,,20007,4,5,,,missing duty route and quest credit,yes,yes,,
+49,MSQ,66573,A Hero in Need,GaiUsc902_01037,66572,,,,,,,,,yes,yes,,
+49,MSQ,66575,The Ladle in the Darkness,GaiUsc904_01039,66573,,,,,,,,,yes,yes,,
+49,MSQ,66578,All upon the Watchtowers,GaiUsc907_01042,66575,,,,,,,,,yes,yes,,
+49,MSQ,66579,Hearts on Fire,GaiUsc908_01043,66578,,,,,,,,,yes,yes,,
+49,MSQ,66582,Setting the Stage,GaiUsc911_01046,66579,,,,,,,,,yes,yes,,
+50,MSQ,66672,Rock the Castrum,ManFst502_01136,66582,,,15,1,255,,,missing duty route and quest credit,yes,yes,,
+50,MSQ,66060,The Ultimate Weapon,ManFst503_00524,66672,,,16,2,3,,,missing duty route and quest credit,yes,yes,,
+50,NIN,65770,Master and Student,JobNin500_00234,65769,,100,,,,2264,Kassatsu,"missing job script, missing solo encounter",yes,yes,yes,
+50,NIN,65771,Strangers in a Strange Land,JobNin501_00235,65770 65964,,,,,,,,missing job script,yes,yes,,
+50,WAR,66590,How to Quit You,JobWar500_01054,66589,,67,,,,52,Infuriate,"missing job script, missing solo encounter",yes,yes,yes,
+50,PLD,66596,Keeping the Oath,JobPld500_01060,66595,,69,,,,30,Hallowed Ground,"missing job script, missing solo encounter",yes,yes,yes,
+50,MNK,66602,Five Easy Pieces,JobMnk500_01066,66601,,71,,,,74,Dragon Kick,"missing job script, missing solo encounter",yes,yes,yes,
+50,DRG,66608,Into the Dragon's Maw,JobDrg500_01072,66607,,72,,,,96,Dragonfire Dive,"missing job script, missing solo encounter",yes,yes,yes,
+50,BLM,66614,Always Bet on Black,JobBlm500_01078,66613,,74,,,,162,Flare,,yes,yes,yes,
+50,WHM,66620,Heart of the Forest,JobWhm500_01084,66619,,76,,,,140,Benediction,,yes,yes,yes,yes
+50,BRD,66626,Requiem for the Fallen,JobBrd500_01090,66625,,78,,,,118,Battle Voice,"missing job script, missing solo encounter",yes,yes,yes,
+50,SMN,66632,Primal Burdens,JobSmn500_01096,66631,,82,,,,184,Enkindle,"missing job script, missing solo encounter",yes,yes,yes,
+50,SCH,66638,The Beast Within,JobSch500_01102,66637,,85,,,,189,Lustrate,"missing job script, missing solo encounter",yes,yes,yes,

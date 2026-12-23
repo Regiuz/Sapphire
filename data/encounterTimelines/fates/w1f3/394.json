@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "MenWhoSeeGoats394",
+  "name": "Men Who See Goats",
+  "arena": {"type": "cylinder", "center": [-219.599, -42.0052, 413.296], "radius": 45.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 394,
+    "level": 19,
+    "syncLevel": 24,
+    "rangeId": 4108037,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1615,
+    "gil": 38,
+    "seals": 114
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MyotragusBilly",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4013251,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 551,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 19,
+      "baseId": 193,
+      "nameId": 273
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Men Who See Goats",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MyotragusBilly",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-191.484, -36.256, 404.149],
+                    [-231.464, -34.196, 440.36],
+                    [-235.065, -33.494, 442.588],
+                    [-249.358, -33.714, 429.461]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

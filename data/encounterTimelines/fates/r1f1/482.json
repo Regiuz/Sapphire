@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "RiddleMeThis482",
+  "name": "Riddle Me This",
+  "arena": {"type": "cylinder", "center": [-590.359, 232.493, -77.7218], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 482,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4279902,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GiantReader",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299874,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 723,
+      "nameId": 787
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Riddle Me This",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GiantReader",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-573.938, 231.5, -73.804],
+                    [-567.938, 231.5, -73.804],
+                    [-576.938, 231.5, -68.804],
+                    [-576.938, 231.5, -78.804]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

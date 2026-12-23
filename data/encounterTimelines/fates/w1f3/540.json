@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "QuartzCoupling",
+  "name": "Quartz Coupling",
+  "arena": {"type": "cylinder", "center": [222.224, -14.9935, 161.034], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 540,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4287384,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "QuartzDoblyn",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4018597,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2184,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 42,
+      "baseId": 188,
+      "nameId": 275
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Quartz Coupling",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "QuartzDoblyn",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [215.7, -14.748, 162.191],
+                    [230.609, -15.671, 152.148],
+                    [204.195, -14.686, 155.274],
+                    [226.085, -3.172, 186.595]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

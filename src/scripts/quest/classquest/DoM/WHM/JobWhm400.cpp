@@ -324,7 +324,6 @@ private:
 
   void Scene00014Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO:Unlock Divine Seal
     player.finishQuest( getId() );
   }
 };

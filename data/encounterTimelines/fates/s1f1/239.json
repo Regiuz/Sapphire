@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TakingItToTheStreams",
+  "name": "Taking It to the Streams",
+  "arena": {"type": "cylinder", "center": [-3.99248, 47.2037, 54.926], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 239,
+    "level": 4,
+    "syncLevel": 9,
+    "rangeId": 4102879,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 340,
+    "gil": 8,
+    "seals": 24
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Pugil",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929301,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 56,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 4,
+      "baseId": 383,
+      "nameId": 640
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Taking It to the Streams",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Pugil",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[8.663, 42.69, 45.687], [12.634, 42.762, 45.032], [5.936, 46.903, 76.341], [-28.214, 41.18, 64.174]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

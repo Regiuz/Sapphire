@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "Whiteout",
+  "name": "Whiteout",
+  "arena": {"type": "cylinder", "center": [219.824, 288.952, -98.6631], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 465,
+    "level": 36,
+    "syncLevel": 41,
+    "rangeId": 4265965,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3060,
+    "gil": 72,
+    "seals": 216
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SnowstormGoobbue",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299188,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1656,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 36,
+      "baseId": 720,
+      "nameId": 1611
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Whiteout",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SnowstormGoobbue",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [191.225, 284.342, -81.645],
+                    [251.759, 294.416, -111.584],
+                    [264.688, 294.603, -93.67],
+                    [254.634, 287.557, -64.855]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

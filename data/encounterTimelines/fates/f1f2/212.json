@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "IvyLeague",
+  "name": "Ivy League",
+  "arena": {"type": "cylinder", "center": [-38.8361, 7.65915, 412.292], "radius": 55.0231, "height": 16.553},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 212,
+    "level": 19,
+    "syncLevel": 24,
+    "rangeId": 4057804,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1615,
+    "gil": 38,
+    "seals": 114
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "OvergrownIvy",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1136170,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 551,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 19,
+      "baseId": 33,
+      "nameId": 214
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Ivy League",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "OvergrownIvy",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-32.537, 7.616, 412.411], [-24.94, 7.789, 415.915], [-45.543, 11.092, 429.655], [-58.362, 5.611, 400.361]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

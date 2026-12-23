@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "Eggcelsior702",
+  "name": "Eggcelsior",
+  "arena": {"type": "cylinder", "center": [-472.589, -37.3444, 726.104], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4627605},
+  "fate": {
+    "start": "immediate",
+    "id": 702,
+    "level": 41,
+    "syncLevel": 46,
+    "rangeId": 4627603,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3485,
+    "gil": 82,
+    "seals": 246
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ScramblingSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4627605,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 22140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Eggcelsior",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "ScramblingSpriggan"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -4,16 +4,93 @@
 
 The numbered findings and CSV exports describe the checkout before the fixes below.
 
+The [22 December capture comparison](capture-audit/remaining-gaps.md) covers the Sohm Al boss models and wings, party Limit Break, duty timers, quest script coverage, inventory and client commands.
+
 The [19 December project-wide follow-up](capture-audit/project-followup.md) records the findings, changes and remaining client checks for transfer and event routing, journal updates, [NPC timing](capture-audit/npc-timing.csv), party positions, enmity and shops.
 
 [Capture inventory](capture-audit/files.csv) · [Packet and command coverage](capture-audit/packets.csv) · [NPC layouts, actions and EXP](capture-audit/actors.csv)
 
 ## Remaining ARR priorities
 
-1. **Verify the early duty path in the client.** Check the Strongholds gates, poison marker, Chanter casts and Ifrit's simultaneous plume warnings. Wipe mid-cast and check for stale effects on retry. Confirm direct, periodic and companion kills in the battle log. The server tests cannot confirm rendering or chat filters.
-2. **Verify transfers and duty exits.** Test local teleport, entering an instance, failed quest battles and completed duty returns in the client. The [transfer comparison](capture-audit/project-followup.md#transfer-follow-up) separates the three paths from commendations. A rejected party teleport and the two exit destination encodings still need controlled recordings.
-3. **Continue the guildhest chain.** Validate the level 25 fights and capture their rewards. More than a Feeler and Annoy the Void are the next level 30 duties. Check the existing quest unlock for More than a Feeler before extending the chain.
-4. **Fill the remaining service gaps.** The wishlist recording covers a complete add, fetch, remove and empty fetch. Retainers and delivery require separate persistence and transaction work. Both are lower priority for offline progression.
+1. **Repeat Flicking Sticks without staging the opening.** Reproduce the lookout reset and the stall on the upper stairs. Compare wave timing and [payouts](duties.md#guildhest-completion-rewards) with a reference clear when available.
+2. **Record an explicit journal tracking change.** Compare normal, prioritized and hidden states for a single active quest. The [unidentified zone controls](capture-audit/project-followup.md#6-shops-and-zone-initialization) also need controlled reference captures.
+3. **Check a fresh Wish List addition from search.** The offline market catalog is empty. Retainer storage and delivery transactions still need separate implementation.
+
+### 22 December route and service retest
+
+**Flicking Sticks and Taking Names.** A guard behind the middle gate kept the guard post active, and five outlaws on the upper deck could block the approach to their own gate. The revised sequence starts Slithertwine 3649667 after the middle crate falls and outlaws 3649668 through 3649672 after the upper crate falls. The last two outlaws follow separately. The same 29 combatants keep their positions and stats. Removing 64 unused objects with base ID 2000989 freed client object slots. The retest logged no slot exhaustion.
+
+The test server cleared the two opening groups while the player stood at the entrance. From there the player walked and jumped through all three barricades with three guests, without repositioning, scripted kills or HP changes. The crates fell at 10:11:32, 10:14:17 and 10:14:54. All three gates stayed hidden and passable. The largest step in the position log was 2.97 units. All three guests passed within 1.6 units of (-183, 50, -128) and 2.1 units of (-200, 56, -121). Outlaw 3649669 stalled at 520 HP on the stairs until the player moved farther up. The encounter continued without resetting.
+
+Stikflix started at 8,100 HP. The run showed groups of 3, 9 and 12 small bombs and a large bomb. The party defeated Stikflix at 10:21:37 and earned 10,710 EXP and 2,920 gil. Command 0x328 for director 0x80032718 arrived with order zero 6.34 seconds later. Manual Leave sent order 0x80000001 and returned the player to territory 129.
+
+On an earlier attempt, lookout 3649534 stalled and the replacement group could not be targeted after a reset. One reentry crashed the instrumented server. Three subsequent entries after rebuilding the server and scripts together succeeded. The cause remains unknown.
+
+**Journal.** With Unicorn Power (194) selected, the background controls could open the map and close the journal but could not change the tracking icon. Closing sent 0x2BF with (1, 194, 0, 0) and the objective stayed visible. The [3.3 patch notes](https://na.finalfantasyxiv.com/lodestone/topics/detail/197e9c8b2f04efdecffe26bebe43b40551d1e3e8) distinguish normal, prioritized and hidden quests. An empty marker alone does not establish that a quest is hidden. Tracking persistence is unchanged.
+
+**Services.** The test server positioned the player near each service in Limsa. The client targeted the actual actors and opened their windows.
+
+| Service | Live observation |
+| --- | --- |
+| Summoning Bell | Event 0xB000A, scene 0, yielded request 13 with no arguments. The client reported no hired retainers and returned SUCCESS with one word, 0xFFFFFFFF. |
+| Market Board | Event 0xB0027 opened the empty Wish List. With item 13316 seeded in the test character's file, Remove cleared the star and the file. Add restored both. A second removal and refresh showed an empty list. The client advertises ten items. Normal search returned no rows with the catalog loader disabled in [MarketMgr.cpp](../src/world/Manager/MarketMgr.cpp). |
+| Delivery Moogle | On the Upper Decks, NPC 1003567 opened the empty Unopened tab twice. Both closes returned SUCCESS with zero arguments for event 0xB0002, scene 1. |
+
+### 22 December live client checks
+
+A disposable level 30 Marauder used a separate local server and database. The test server staged the queues and replayed the recorded party teleport invitation. The client selected Withdraw, Commence, Leave and No. These checks cover guest matching with `!vparty match`. The client did not register through the normal duty list.
+
+| Check | Live observation |
+| --- | --- |
+| Withdraw before entry | Confirming Withdraw in Sastasha's Duty Ready window sent 0x1FB with byte 1. Registration cleared before timeout. The character stayed in Limsa without a party and immediately requeued. |
+| Companion entry | Commence sent 0x1FB with byte 0. Three guests joined, the client showed Light Party, and all four members synced to 18 in Sastasha. |
+| Leave during a duty | With condition 26 alone, U opened the registration list. Adding condition 48 restored the Duty Menu. Leave and confirmation sent command 0x328 with director 0x80030004, order 0x80000001 and force flag 0. The return restored level 30, dismissed all guests and loaded territory 129 at X 9.8, Y 11.3. |
+| Decline a party teleport | Replaying self control 0xCC with words (0, 9, 1, 0, 0, 0) prompted for Ul'dah. No sent 0xCB with first argument 1 and remaining arguments zero on two runs. Territory 129 and the 5,000 gil balance stayed unchanged. Offline guests do not initiate offers. |
+| All's Well | All three guests synced to 26, followed the player and fought the opening group. The client displayed EXP for three defeats. Scripted completion paid the repeat reward. Leave sent the same manual exit order with director 0x80032717, released the guests and restored level 30. |
+| Stinging Back | The test server placed the player by Chanter 3804030 and reduced its ally to 120 HP. The client showed Cure casting. A late Brutal Swing stunned the caster after the ally gained 37 HP. On retry, Brutal Swing during the visible cast removed the bar and showed Stun. The ally remained at 120 HP through the expected completion and gained HP on later casts. |
+| Pulling Poison Posies | After the server positioned the party leader near the Toxic Battrap, the player used Heavy Swing. The purple pool and a red status icon appeared. The icon was present with poison (18) and absent when the status cleared. The guests finished the fight. The Battle tab showed Arlette Hill using Bloodletter and the Battrap taking 38 damage. The visible lines did not name a killer. |
+| Journal | With only Unicorn Power (194) in the journal, opening the journal and closing it without editing tracking sent 0x2BF with (1, 194, 0, 0). The objective stayed visible. The same words appeared on three closes. The background controls did not produce an explicit tracking toggle. |
+| Service scenes | Starting the delivery, bell and market scenes directly in Limsa did not open their windows. The mail scene (0xB0002, scene 1) returned an unknown result. The bell (0xB000A) and market (0xB0027) returned BEFORE_PLAY on scene 0. No events remained active. These attempts used substitute actors. The [retest](#22-december-route-and-service-retest) used the actual services. |
+| Battle log | The test server reduced individual Chanter targets to 1 HP for a direct hit and a Fracture tick. The Battle tab showed "You defeat the Redbelly chanter." for direct damage and "The Redbelly chanter is defeated." for periodic damage after clearing the target. During a separate party fight the log showed "Arlette Hill defeats the Redbelly chanter." The client displayed EXP in each case. |
+| Flicking Sticks | The party defeated the eight enemies before the first barricade. The client showed Bomb Toss warnings and damage. Tab selected the barricade from the stairs, but the closed gate blocked Heavy Swing against its own attackable actor. After the fix, Heavy Swing hit, the party reduced the crate from 1,050 HP to zero, the gate disappeared and the guards attacked. |
+
+The barricade retest used a scripted skip past the two opening groups and placed the party leader at the original stair position. The live server reported clear sight to the crate alone until it fell. The route test checks that distinction at the same position and checks that all three gates open when their crates fall.
+
+The client also selected the middle and upper barricades with Tab. Heavy Swing landed on both, the guests attacked and both crates reached zero HP. The middle encounter reset once while the player waited. On the next attempt the server cleared the guards and moved the player between checkpoints. Both upper crates were still visible in the last frames before the moves. This run does not establish that the party can walk the entire path.
+
+During the Stikflix fight the test server adjusted boss HP. It logged 3, 6, 9 and 12 simultaneous casts of action 405, then one 1921 at low HP. The client showed overlapping orange circles and a larger warning. The party defeated Stikflix and earned 10,710 EXP and 2,920 gil. The client sent order zero six seconds after the kill. Manual Leave returned the player to Limsa at level 30 with 7,920 gil and no guests.
+
+Six seconds after completion, All's Well sent 0x328 with director 0x80032717 and all other words zero. A test-only zero reply had no visible effect. The same notification followed the combat clear of Pulling Poison Posies (director 0x80032715) by six seconds. The server recognizes this notification for those three guildhests only after completion, without repeating payment or initiating an exit. A reference clear is still needed to determine whether the original server replies. The [transfer comparison](capture-audit/project-followup.md#transfer-follow-up) covers the distinct exit encodings.
+
+### 21 December live client checks
+
+The 3.3 client logged into a separate local server as a disposable level 30 Marauder. Teleports used the game menu. A temporary test server queued and accepted solo duties, triggered exits and set battle outcomes. The client played the scenes and sent the loading replies. This run does not cover normal matchmaking, quest credit or a manual Leave button.
+
+| Check | Live observation |
+| --- | --- |
+| Local teleport | Limsa Lominsa Lower Decks charged the displayed 100 gil once. Warp acknowledgement preceded finish loading in territory 129. |
+| Cross-zone teleport | New Gridania loaded at the aetheryte and charged 618 gil. Both teleports together reduced the balance from 5,000 to 4,282 gil. |
+| Sastasha | Duty Ready, opening scene, level sync, timer and first objective appeared. An early exit returned the character to New Gridania at X 12.0, Y 11.9 and restored level 30. |
+| South Shroud quest battles | Battle 56 returned with zero on failure and success. Battle 17 returned with zero on failure and 0x8099 on success. The client reported success for scene 60001 on both clears. All four exits loaded territory 153 at X 25.1, Y 19.9. |
+| Enemy Strongholds | The original spawn was 346 units from the nearest enemy. The corrected spawn faces the hatchlings. With enemies cleared and the character positioned by the test server, both levers accepted client input. The first gate changed state and the final passage visibly opened. |
+| Stinging Back | The new entrance loaded on the approach to the Redbellies. The client showed the two Chanters in combat. The server logged an interruption of action 1009 on layout 3804030. |
+| Pulling Poison Posies | The purple pool appeared. After a wipe the character initially regained full HP but stayed face down while moving. Keeping the dead state until the client finished loading restored the standing pose on retry. |
+| The Bowl of Embers | The test server triggered the inner and outer patterns in turn. Multiple warnings appeared together in each pattern. A wipe during the outer cast cleared the warnings and returned the character standing. The outer warnings appeared again on retry. |
+| All's Well that Ends in the Well | The corrected entrance loaded and the client showed paralysis and pacification. A scripted kill paid 10,280 EXP and 2,800 gil. A second run with scripted completion paid 2,060 EXP and 140 gil. |
+| Flicking Sticks and Taking Names | The corrected entrance loaded at X 20.5, Y 20.1. Scripted kills advanced the route through Stikflix and paid 10,710 EXP and 2,920 gil. Scripted completion on repeat paid 2,140 EXP and 140 gil. |
+
+A scripted hit put the lower barricade on the enemy list. Orange bomb warnings appeared on the stairs. The client rejected `/target Barricade` from below the stairs. The test warps placed the player off the walkway, so this run could not confirm normal targeting or the boss's bomb pattern.
+
+On both runs of each level 25 guildhest, the instance director received order zero about six seconds after completion. The server logged `Unknown order 0` after paying the reward. All four scripted exits still loaded Limsa Lominsa Lower Decks. The [recorded order zero](capture-audit/project-followup.md#1-route-event-orders-by-handler-and-operation) concerns the guild order officer (0x00180001), a different handler. Check the director reply and manual exit in a reference clear before assigning a response.
+
+### 21 December follow-up
+
+- **Transfers.** The server tests now exercise completion and duplicate acknowledgements on solo and party duty entry and exit. Quest battles 56 and 17 both end at director sequence 0xFE and return to territory 153. The former sends zero and the latter sends 0x8099. Only that specific battle 56 return overrides the normal completed quest rule. A personal teleport consumes its quote once. Replacement, cancellation and interruption clear stale quotes. Tests check missing tickets, a changed balance and a single payment for a same-zone teleport.
+- **Combat.** An interrupted action cannot execute later. The encounter tests interrupt a Chanter heal, attempt a late completion and let the next cast heal. They check the warning times, encoded positions and interruption of all four inner and eight outer Ifrit plumes. Packet tests check the victim and both killer fields for player and companion IDs. These checks do not establish which lines appear in chat.
+- **Character progress.** The database test reloads Lancer points as Dragoon and checks that Archer has a separate budget. Quest 67192 has sequence 2 event type 23 listeners for NPCs 1012413 and 1014413 in the installed Quest sheet. The recording only shows layout 5863980 with phrase 0. The installed HeaVna607 script and level data confirm layout 5917327 with say ID 1. Both NPCs expect the same spoken text. Tests run from the offer through the reward scene in both orders and reject premature, mismatched and repeated speech.
+- **Offline services.** The wishlist persists in a per-character file under local. The server accepts up to ten items. Older lists of up to 20 items remain readable and allow removal. It reports zero market stock and one local request per entry. A failed edit returns result 1, an inferred value. The delivery moogle receives an empty five-slot page with the request key. The live client displayed an empty mailbox and an empty bell roster. Automated tests cover bell refresh and close. No mail attachments or retainer transactions are created.
+
+Run `python tests/xiv_offline/auditArrCaptures.py <xml-folder>` from Sapphire to compare new 3.3 exports. The baseline has 202 distinct streams, 12 tagged and nine zero exits, 68 ordered inventory sequences, two journal configuration requests and one party teleport answer. Neither level 25 guildhest appears. The two journal commands and the accepted invitation alone cannot establish the toggle or rejection behavior.
 
 ## Armoury and rested EXP
 
@@ -55,7 +132,7 @@ The offline smoke suite passed with the following changes on 18 December 2026.
 - **Sastasha.** The two Rambade recordings identify the parrot as BNpcName 108 in the third 32-bit field of NpcYell. The first fight uses escape line 922 and the second uses 923. The schedules approximate observed calls and the bird follows Madison at its original offset. Scene 3 now gates Denn's first spawn. Offline wipes keep the existing director and return the party within the same instance. A two-wipe test checks the entrance lock, party and boss reset with Denn engaged on the second attempt.
 - **Other packet handling.** The server handles quest speech, including Golems Begone, party target marks and class attribute allocation and reset. The launcher applies the new `PhysicalBonus` migration. ContentBonus uses the captured 16-byte size and a fixed offline role sample. It grants no roulette rewards.
 
-**Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. The Golems Begone speech tests seed the active objective. Quest 67191 now has a prerequisite script. The second speech target comes from scene data and needs a live check.
+**Remaining client checks.** Confirm battle-log visibility for player and companion kills. Check duty entry, movement through triggers, cast interruption, wipe, re-entry and exit. Verify attributes after switching jobs and logging back in. Quest 67191 now has a prerequisite script. Check the Golems Begone speech prompts and both NPC responses in the client.
 
 ### Combat and rewards follow-up
 
@@ -94,7 +171,7 @@ A failed Nail must cause lethal Hellfire. The encounter test leaves it intact, t
 
 ### Early guildhests
 
-All three Simply the Hest turn-ins open Basic Training. Clearing each guildhest unlocks the next through Flicking Sticks and Taking Names. Returning characters recover the next unlock from saved clears. Existing quest-specific unlocks remain available.
+All three Simply the Hest turn-ins open Basic Training. Clearing each guildhest unlocks the next through Solemn Trinity. Returning characters recover the next unlock from saved clears. Existing quest-specific unlocks remain available.
 
 The `df_guildhest_roulette.pcap` entry clip shows eight pairs of level 20 enemies, each with 445 HP, active type 2 and a link range of 20. The pairs use link groups 2, 3, 5, 6, 9, 10, 14 and 15. Name 84 includes both staff model 801 and sword/shield 201/101. Only the staff users cast Cure. The clip ends before combat. The [encounter notes](duties.md#early-guildhests) distinguish estimated mechanics from the entry data. The actor audit now checks all sixteen placements and both Bowl of Embers layouts in addition to the three starter dungeons.
 

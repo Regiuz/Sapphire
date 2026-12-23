@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "SparkingUpTheWrongBeach915",
+  "name": "Sparking Up the Wrong Beach",
+  "arena": {"type": "cylinder", "center": [528.19, 9.03402, 311.052], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 915,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 6050824,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GroundedPirate",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966100,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 348,
+      "nameId": 421
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Sparking Up the Wrong Beach",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GroundedPirate",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[534.19, 9.034, 311.052], [525.19, 9.034, 316.052], [525.19, 9.034, 306.052]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

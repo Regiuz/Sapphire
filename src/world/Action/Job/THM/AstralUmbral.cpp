@@ -1,6 +1,7 @@
 #include "AstralUmbral.h"
 
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/ActionResultBuilder.h>
 #include <Actor/Chara.h>
 #include <StatusEffect/StatusEffect.h>
@@ -55,7 +56,7 @@ void THM::applyAstralFire( Entity::CharaPtr& pSource, ActionResultBuilderPtr& pB
     }
     else
     {
-      const auto level = pSource->getLevel();
+      const auto level = traitLevel( *pSource, Common::ClassJob::Thaumaturge );
       const auto currentStatus = pStatus->getId();
 
       ActionStatus newStatus = ActionStatus::AstralFireStatus;
@@ -95,7 +96,7 @@ void THM::applyUmbralIce( Entity::CharaPtr& pSource, ActionResultBuilderPtr& pBu
     }
     else
     {
-      const auto level = pSource->getLevel();
+      const auto level = traitLevel( *pSource, Common::ClassJob::Thaumaturge );
       const auto currentStatus = pStatus->getId();
 
       ActionStatus newStatus = ActionStatus::UmbralIceStatus;
@@ -127,7 +128,7 @@ void THM::setAstralFire( Entity::CharaPtr& pSource, ActionResultBuilderPtr& pBui
   {
     pStatus = getUmbralIce( pSource );
   }
-  const auto level = pSource->getLevel();
+  const auto level = traitLevel( *pSource, Common::ClassJob::Thaumaturge );
   const uint8_t highestTier = ( level >= MagickAndMend2Level ) ? 3 : ( ( level >= MagickAndMendLevel ) ? 2 : 1 );
   const uint8_t clampedTier = ( tier > highestTier ) ? highestTier : tier;
 
@@ -164,7 +165,7 @@ void THM::setUmbralIce( Entity::CharaPtr& pSource, ActionResultBuilderPtr& pBuil
   {
     pStatus = getAstralFire( pSource );
   }
-  const auto level = pSource->getLevel();
+  const auto level = traitLevel( *pSource, Common::ClassJob::Thaumaturge );
   const uint8_t highestTier = ( level >= MagickAndMend2Level ) ? 3 : ( ( level >= MagickAndMendLevel ) ? 2 : 1 );
   const uint8_t clampedTier = ( tier > highestTier ) ? highestTier : tier;
 

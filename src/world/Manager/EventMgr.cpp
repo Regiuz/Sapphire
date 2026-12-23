@@ -1,4 +1,6 @@
 #include <Common.h>
+#include <xiv_offline/Cactpot.h>
+#include <xiv_offline/JumboCactpot.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <Service.h>
@@ -9,6 +11,7 @@
 #include "PlayerMgr.h"
 #include "Event/EventHandler.h"
 #include "Event/EventDefs.h"
+#include "Event/SceneFlags.h"
 
 #include <Exd/ExdData.h>
 
@@ -340,7 +343,35 @@ void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, 
     std::vector< uint32_t > args;
     if( numOfResults <= results.size() )
       args.assign( results.begin(), results.begin() + numOfResults );
+    if( eventId == Cactpot::BrokerId && numOfResults > results.size() )
+      return;
     auto response = event->getSceneYieldCallback()( player, resumeId, args );
+    // The jumbo cactpot broker confirms a ticket purchase with yield 6
+    // and resumes the scene with 20.
+    if( eventId == JumboCactpot::BrokerId && sceneId == 9 && resumeId == 6 && args.size() == 1 )
+    {
+      event->setSceneYieldCallback( nullptr );
+      resumeScene( player, eventId, sceneId, 20, std::move( response ) );
+      return;
+    }
+    // The broker confirms a purchase with yield 5 and opens the ticket with resume 19.
+    if( eventId == Cactpot::BrokerId && sceneId == 0 )
+    {
+      if( !response.empty() )
+      {
+        // The callback has already run; drop it so a repeated request
+        // cannot invoke it a second time.
+        event->setSceneYieldCallback( nullptr );
+        resumeScene( player, eventId, sceneId, 19, std::move( response ) );
+        Cactpot::restoreReveals( player );
+      }
+      else
+      {
+        resumeScene( player, eventId, sceneId, 0, std::move( response ) );
+      }
+      return;
+    }
+
     resumeScene( player, eventId, sceneId, resumeId, std::move( response ) );
     return;
   }
@@ -678,6 +709,8 @@ bool EventMgr::sendEventPlay( Entity::Player& player, uint32_t eventId, uint32_t
   if( !pEvent )
     return false;
 
+  // Use the same flags for every EventPlay size and for server-side occupancy.
+  flags = Event::sceneFlags( pEvent->getId(), static_cast< uint16_t >( scene ), flags );
   FFXIVPacketBasePtr pPacket = nullptr;
   size_t paramCount = 0;
   if( auto pEventParams = pEvent->getScenePlayParams()->getParams( scene ) )

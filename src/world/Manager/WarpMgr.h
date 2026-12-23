@@ -88,10 +88,13 @@ namespace Sapphire::World::Manager
     /// <param name="aetheryteId"></param>
     /// <param name="teleportType"></param>
     void requestPlayerTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType );
+    bool executeTeleportQuery( Entity::Player& player );
 
     void requestPopRange( Entity::Player& player, Common::WarpType warpType, uint32_t popRangeId );
 
   private:
+    bool tryTeleport( Entity::Player& player, uint16_t aetheryteId, uint8_t teleportType,
+                      uint16_t gil, bool useTicket );
     void discardPending( uint32_t id );
     struct PendingWarp
     {

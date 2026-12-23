@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "InTheSac",
+  "name": "In the Sac",
+  "arena": {"type": "cylinder", "center": [73.6684, -11.3052, 111.765], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 312,
+    "level": 16,
+    "syncLevel": 21,
+    "rangeId": 4177389,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1360,
+    "gil": 32,
+    "seals": 96
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KillerMantis",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3970177,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 416,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 16,
+      "baseId": 397,
+      "nameId": 644
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "In the Sac",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "KillerMantis",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[84.276, -14.943, 126.744], [24.765, -23.209, 107.561]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

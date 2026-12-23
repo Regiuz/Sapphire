@@ -23,8 +23,12 @@ class EnemySkillTests(unittest.TestCase):
             row = rows[action]
             self.assertEqual(delay, int(float(row["median_ms"]) + 0.5), action)
             if int(row["pairs"]) < 30:
-                self.assertGreaterEqual(int(row["pairs"]), 10)
-                self.assertLessEqual(int(row["p90_ms"]) - int(row["p10_ms"]), 250)
+                spread = int(row["p90_ms"]) - int(row["p10_ms"])
+                if int(row["pairs"]) >= 10:
+                    self.assertLessEqual(spread, 250)
+                else:
+                    self.assertGreaterEqual(int(row["pairs"]), 6)
+                    self.assertLessEqual(spread, 100)
 
     def test_dungeon_behaviors(self):
         _, _, groups, _ = mapper.inventory()

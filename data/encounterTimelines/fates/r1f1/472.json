@@ -1,0 +1,106 @@
+{
+  "version": 31,
+  "key": "SpringForwardFallBack472",
+  "name": "Spring Forward, Fall Back",
+  "arena": {"type": "cylinder", "center": [536.672, 349.018, -732.319], "radius": 55.1036, "height": 30.0641},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001051,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 146, "request": 147, "empty": 146, "extra": 149, "complete": 148},
+    "object": 2001208,
+    "nodes": [
+      {"layoutId": 4317609, "position": [498.083, 347.706, -733.183]},
+      {"layoutId": 4317612, "position": [562.848, 348.103, -752.457]},
+      {"layoutId": 4317613, "position": [572.849, 348.073, -758.33]},
+      {"layoutId": 4317614, "position": [555.756, 348.103, -745.537]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 472,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4317594,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228,
+    "startLayout": 4317604
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IceSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299112,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1824,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 38,
+      "baseId": 132,
+      "nameId": 114
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [531.423, 348.818, -732.419]},
+      "layoutId": 4317604,
+      "hp": 912,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "level": 38
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Spring Forward, Fall Back",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IceSprite",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[531.423, 348.818, -732.419], [539.851, 348.654, -745.831]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

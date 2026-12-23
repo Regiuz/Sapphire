@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class AusteritiesofWind : public Sapphire::ScriptAPI::QuestBattleScript
+class AusteritiesofWind : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_MITRA_01 = 4302425;
@@ -18,11 +18,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3675;
 
 public:
-  AusteritiesofWind() : Sapphire::ScriptAPI::QuestBattleScript( 81 )
+  AusteritiesofWind() : Sapphire::ScriptAPI::TimelineQuestBattle( 81, "AusteritiesofWind", { -368.211f, 51.499f, -292.561f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2000200, 2489513, 2814946, 4, { 111.832100f, 24.171450f, -613.209473f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "unknown_1", 2000201, 2489537, 2814950, 4, { 47.863529f, 24.380640f, -739.987976f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_2", 2000202, 2489511, 2814954, 4, { 127.017097f, 24.144819f, -719.131226f }, 0.991760f, 0.000048f, 0); 

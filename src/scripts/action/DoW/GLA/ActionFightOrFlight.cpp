@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -18,25 +19,13 @@ public:
   {
   }
 
-  static constexpr auto Duration = 20;
-  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory );
-
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
-    auto pSource = action.getSourceChara();
-    auto pActionBuilder = action.getActionResultBuilder();
-
-    auto duration = Duration;
-    if( ( pSource->getClass() == Common::ClassJob::Gladiator || pSource->getClass() == Common::ClassJob::Paladin ) && pSource->getLevel() >= 28 )// Todo: check for parity
-      duration += 10;
-
-    auto currentPercent = pSource->getModifier( Common::ParamModifier::DamageDealtPercent );
-
-    pActionBuilder->applyStatusEffectSelf( FightOrFlightStatus, ( duration * 1000 ), 0,
-      {
-        StatusModifier{ Common::ParamModifier::DamageDealtPercent, ( static_cast< int >(std::floor( currentPercent + 30 ) ) ) }
-      },
-      Flags, true );
+    const bool enhanced = traitLevel( *action.getSourceChara(), Common::ClassJob::Gladiator ) >= 28;
+    constexpr auto flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory ) |
+                           static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath );
+    action.getActionResultBuilder()->applyStatusEffectSelf( FightOrFlightStatus, enhanced ? 30000 : 20000, 0,
+      { { Common::ParamModifier::PhysicalDamagePercent, 30 } }, flags, true );
   }
 };
 

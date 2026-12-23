@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "AttackOnHighbridgeActI192",
+  "name": "Attack on Highbridge: Act I",
+  "arena": {"type": "cylinder", "center": [51.4205, -8.8503, -14.693], "radius": 70.0, "height": 22.1147},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 192,
+    "level": 26,
+    "syncLevel": 31,
+    "rangeId": 3996834,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2210,
+    "gil": 52,
+    "seals": 156
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "QiqirnTrafficker",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4018023,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 936,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 26,
+      "baseId": 170,
+      "nameId": 1244
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Attack on Highbridge: Act I",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "QiqirnTrafficker",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[75.583, -5.688, -3.988], [58.518, -3.494, -48.814], [70.143, -5.095, 22.417], [73.5, -4.949, 24.767]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

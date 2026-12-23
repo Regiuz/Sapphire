@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "PoorMaidSMess451",
+  "name": "Poor Maid's Mess",
+  "arena": {"type": "cylinder", "center": [-499.277, -0.352156, 137.159], "radius": 95.7109, "height": 15.017},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 451,
+    "level": 20,
+    "syncLevel": 25,
+    "rangeId": 4102592,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1700,
+    "gil": 40,
+    "seals": 120
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4102599,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 6600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "WharfRat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125747,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 600,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 20,
+      "baseId": 2239,
+      "nameId": 417
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Poor Maid's Mess",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WharfRat",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-501.565, -1.583, 112.407], [-510.565, -1.583, 117.407], [-510.565, -1.583, 107.407]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

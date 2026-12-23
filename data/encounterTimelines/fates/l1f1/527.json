@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "GoneWithTheShadow",
+  "name": "Gone with the Shadow",
+  "arena": {"type": "cylinder", "center": [297.085, 28.3449, -732.853], "radius": 50.6484, "height": 26.9201},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4309678},
+  "fate": {
+    "start": "immediate",
+    "id": 527,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4309675,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gwyllgi",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4309678,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 27140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Gone with the Shadow",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Gwyllgi"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "DonTDrinkTheWater",
+  "name": "Don't Drink the Water",
+  "arena": {"type": "cylinder", "center": [26.9035, 45.9698, 670.138], "radius": 50.0, "height": 15.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 262,
+    "level": 12,
+    "syncLevel": 17,
+    "rangeId": 4108237,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1020,
+    "gil": 24,
+    "seals": 72
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "WildDodo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3767271,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 264,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 12,
+      "baseId": 339,
+      "nameId": 393
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Don't Drink the Water",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "WildDodo",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[41.888, 35.921, 686.955], [46.513, 36.839, 684.859], [48.539, 36.149, 656.886]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

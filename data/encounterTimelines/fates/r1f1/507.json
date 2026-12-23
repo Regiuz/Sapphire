@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheEyesHaveIt",
+  "name": "The Eyes Have It",
+  "arena": {"type": "cylinder", "center": [-288.815, 257.252, -57.0157], "radius": 50.5427, "height": 28.3677},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4308041},
+  "fate": {
+    "start": "immediate",
+    "id": 507,
+    "level": 39,
+    "syncLevel": 44,
+    "rangeId": 4302008,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3315,
+    "gil": 78,
+    "seals": 234
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Steropes",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4308041,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 20280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Eyes Have It",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Steropes"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

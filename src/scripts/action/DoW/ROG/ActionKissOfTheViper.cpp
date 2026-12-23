@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -29,7 +30,7 @@ public:
     auto pActionBuilder = action.getActionResultBuilder();
 
     auto percentage = Percentage;
-    if( ( pSource->getClass() == Common::ClassJob::Rogue || pSource->getClass() == Common::ClassJob::Ninja ) && pSource->getLevel() >= 40 )// Todo: check for parity
+    if( Sapphire::World::Action::traitLevel( *pSource, Common::ClassJob::Rogue ) >= 40 )
       percentage += 5;
 
     if( pSource->hasStatusEffect( KissOfTheViperStatus ) )

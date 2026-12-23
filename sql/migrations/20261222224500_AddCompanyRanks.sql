@@ -1,0 +1,2 @@
+ALTER TABLE freecompany
+    ADD COLUMN RankData VARBINARY(1408) NULL;

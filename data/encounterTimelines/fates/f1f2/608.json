@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "AllVineAndNoPopotoes",
+  "name": "All Vine and No Popotoes",
+  "arena": {"type": "cylinder", "center": [214.182, -3.52668, 67.1497], "radius": 45.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 608,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4322626,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ochu",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1162438,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 40,
+      "baseId": 33,
+      "nameId": 33
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "All Vine and No Popotoes",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Ochu",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[212.298, -3.301, 68.344], [181.323, -0.473, 58.762], [243.555, -3.34, 84.717], [243.763, -2.335, 93.645]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

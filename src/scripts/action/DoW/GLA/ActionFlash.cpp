@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -29,20 +30,23 @@ public:
     if( !pActionBuilder )
       return;
 
-    auto dmg = action.calcDamage( 600 );
+    const auto dmg = action.calcDamage( 600 );
+    const bool enhanced = traitLevel( *pSource, Common::ClassJob::Gladiator ) >= 20;
 
-    for( auto& pActor : pSource->getInRangeActors() )
+    for( const auto& pActor : pSource->getInRangeActors() )
     {
-      auto pTarget = pActor->getAsChara();
-
-      if( pTarget->isFriendly( *pSource ) || Common::Util::distance( pSource->getPos(), pTarget->getPos() ) > Radius )
+      auto enemy = pActor->getAsBNpc();
+      if( !enemy || !enemy->isAlive() || !pSource->isHostile( *enemy ) || !pSource->canResolveAction( *enemy ) ||
+          Common::Util::distance( pSource->getPos(), enemy->getPos() ) > Radius )
         continue;
 
-      if( ( pSource->getClass() == Common::ClassJob::Gladiator || pSource->getClass() == Common::ClassJob::Paladin ) && pSource->getLevel() >= 20 )
-        pActionBuilder->applyStatusEffect( pTarget, Blind, ( Duration * 1000 ), 0, true );
+      if( enhanced )
+      {
+        Entity::CharaPtr target = enemy;
+        pActionBuilder->applyStatusEffect( target, Blind, Duration * 1000, 0, true );
+      }
 
-      pActor->getAsBNpc()->hateListUpdate( pSource, dmg.first ); // Todo: check for parity
-      // it appears this works and hits with calculated enmity but hits for a second 215 seemingly out of nowhere
+      enemy->hateListUpdate( pSource, dmg.first );
     }
   }
 };

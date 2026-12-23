@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "key": "LetThemEatCactus378",
+  "name": "Let them Eat Cactus",
+  "arena": {"type": "cylinder", "center": [100.333, 2.07343, -206.783], "radius": 50.0, "height": 15.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000256,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 70, "request": 72, "empty": 71, "extra": 115, "complete": 114},
+    "object": 2001219,
+    "nodes": [
+      {"layoutId": 4163996, "position": [68.1844, 2.50745, -191.363]},
+      {"layoutId": 4163997, "position": [103.784, 1.08977, -184.676]},
+      {"layoutId": 4163998, "position": [91.4154, 3.35058, -220.746]},
+      {"layoutId": 4163999, "position": [112.229, 1.2908, -220.903]},
+      {"layoutId": 4164000, "position": [125.07, -0.567415, -203.612]},
+      {"layoutId": 4164001, "position": [133.149, 1.3885, -235.169]},
+      {"layoutId": 4164002, "position": [57.4634, 0.891828, -199.582]},
+      {"layoutId": 4164003, "position": [84.3171, 1.13079, -183.062]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 378,
+    "level": 5,
+    "syncLevel": 10,
+    "rangeId": 4105938,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 425,
+    "gil": 10,
+    "seals": 30,
+    "startLayout": 4105942
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cactuar",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3749073,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 75,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 5,
+      "baseId": 175,
+      "nameId": 287
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4105942,
+      "hp": 120,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Let them Eat Cactus",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Cactuar",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [106.462, 1.819, -204.985],
+                    [113.054, 1.175, -202.747],
+                    [89.422, 3.505, -218.854],
+                    [90.86, 1.764, -189.065]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -27,7 +27,9 @@ public:
     auto pSource = action.getSourceChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    pActionBuilder->applyStatusEffectSelf( HiddenStatus, 0, 0, {}, Flags, false );
+    if( !pSource->hasStatusEffect( HiddenStatus ) )
+      pActionBuilder->applyStatusEffectSelf( HiddenStatus, 0, 0, {},
+        Flags | static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ), false );
   }
 };
 

@@ -3,6 +3,8 @@
 
 #include "Territory.h"
 #include "InstanceContentState.h"
+#include "Action/PartyLimitBreak.h"
+#include "../../xiv_offline/Frontline.h"
 #include "Event/Director.h"
 #include <ForwardsCommon.h>
 #include <Exd/Structs.h>
@@ -24,7 +26,7 @@ namespace Sapphire
 
     /*0x40000001 - INSTANCE_CONTENT_ORDER_SYSTEM_START
       0x40000002 - INSTANCE_CONTENT_ORDER_SYSTEM_CLEAR_NORMAL
-      0x40000003 - INSTANCE_CONTENT_ORDER_SYSTEM_RESET_???? ( not really sure about that, seems like reset, arg1 must be 1 )
+      0x40000003 - clear in the 3.3 duty captures
       0x40000004 - INSTANCE_CONTENT_ORDER_PVP_READY ( unsure )
       0x40000005 - INSTANCE_CONTENT_ORDER_SYSTEM_RESET
       0x40000006 - INSTANCE_CONTENT_ORDER_SYSTEM_RESTART
@@ -41,12 +43,12 @@ namespace Sapphire
       // 2.3
       DEBUG_TimeSync = 0xC0000001,
       DutyCommence = 0x40000001,
-      DutyComplete = 0x40000002,
-      SetStringendoMode = 0x40000003,
+      DutyClearPresentation = 0x40000002,
+      DutyComplete = 0x40000003,
       SetDutyTime = 0x40000004,
       LoadingScreen = 0x40000005,
       Forward = 0x40000006,
-      //BattleGroundMusic = 0x40000007,
+      DutyAvailability = 0x40000007,
       InvalidateTodoList = 0x40000008,
       VoteState = 0x40000009,
       VoteStart = 0x4000000A,
@@ -58,7 +60,7 @@ namespace Sapphire
       // 3.3x onwards
       Sync = 0x80000000,
       BGM = 0x80000001,
-      SyncDutyTimer = 0x80000003,
+      SyncDutyTimer = 0x80000004,
       // some vote stuff here
       StartEventCutscene = 0x80000008,
       EndEventCutscene = 0x80000009,
@@ -169,6 +171,8 @@ namespace Sapphire
     /*! get the currently playing bgm index */
     uint16_t getCurrentBGM() const;
 
+    std::vector< uint32_t > getEntrySceneParams( bool inProgress );
+
     void setVoteState( bool state );
 
     bool getVoteState() const;
@@ -225,9 +229,18 @@ namespace Sapphire
     void setControllerEncounter( World::Encounter::EncounterPtr pEncounter );
     World::Encounter::EncounterPtr getControllerEncounter();
     World::Dungeon& getDungeon();
+    World::PartyLimitBreak* getLimitBreak( const Entity::Player& player );
+    void syncLimitBreak( const World::PartyLimitBreak& gauge, uint32_t buildType = 0 );
+    void sendLimitBreakCast( const World::PartyLimitBreak& gauge, uint32_t caster, uint32_t action, bool start );
     const World::Dungeon* getActiveDungeon() const { return m_pDungeon.get(); }
 
   private:
+    void updateDutyClock( uint64_t now, bool restart = false );
+    uint32_t m_nextTimerSync{};
+    uint8_t m_dutyAvailability{};
+    void updateLimitBreaks( uint64_t now );
+    std::unordered_map< uint64_t, World::PartyLimitBreak > m_limitBreaks;
+    uint64_t m_nextPartyCheck{};
     std::unique_ptr< World::Dungeon > m_pDungeon;
     std::shared_ptr< Excel::ExcelStruct< Excel::InstanceContent > > m_instanceConfiguration;
     std::shared_ptr< Excel::ExcelStruct< Excel::ContentFinderCondition > > m_contentFinderCondition;
@@ -257,6 +270,7 @@ namespace Sapphire
     std::set< uint32_t > m_exitingPlayers;
     std::map< uint32_t, uint8_t > m_partySizes;
     bool m_completionSent{ false };
+    World::Frontline::Match m_frontline;
 
     World::Encounter::EncounterPtr m_pControllerEncounter;
   };

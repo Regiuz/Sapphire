@@ -98,7 +98,8 @@ public:
     {
       case Enemy0:
       {
-        //TODO: Check if companion is spawned
+        if( quest.getSeq() != Seq4 || !player.battleBuddy().active() )
+          return;
         quest.setUI8AL( quest.getUI8AL() + 1 );
         eventMgr().sendEventNotice( player, getId(), 3, 2, quest.getUI8AL(), 3 );
         if( quest.getUI8AL() >= 3 )
@@ -206,6 +207,9 @@ private:
     quest.setUI8BH( 0 );
     player.setRewardFlag( static_cast< Common::UnlockEntry >( Reward0 ) );
     player.setRewardFlag( static_cast< Common::UnlockEntry >( 17 ) );
+    // RITEM0 is needed for the hunt, before the final quest rewards.
+    if( player.getSlotsOfItemsInInventory( Ritem0 ).empty() )
+      player.addItem( Ritem0 );
   }
 
   //////////////////////////////////////////////////////////////////////

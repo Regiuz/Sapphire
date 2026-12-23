@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "key": "ReverseEngineering457",
+  "name": "Reverse Engineering",
+  "arena": {"type": "cylinder", "center": [-128.393, 79.9364, -269.839], "radius": 50.0, "height": 25.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001052,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 134, "request": 135, "empty": 136, "extra": 138, "complete": 137},
+    "object": 2001209,
+    "nodes": [
+      {"layoutId": 4325253, "position": [-132.623, 81.5687, -302.814]},
+      {"layoutId": 4325254, "position": [-137.231, 79.6214, -288.497]},
+      {"layoutId": 4325255, "position": [-117.845, 77.3426, -251.101]},
+      {"layoutId": 4325256, "position": [-106.41, 75.0833, -235.247]},
+      {"layoutId": 4325257, "position": [-98.6879, 77.8103, -248.016]},
+      {"layoutId": 4325258, "position": [-146.21, 77.8133, -231.623]},
+      {"layoutId": 4325259, "position": [-156.902, 81.0393, -272.391]},
+      {"layoutId": 4325260, "position": [-161.449, 80.5422, -280.233]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 457,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4303058,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294,
+    "startLayout": 4308013
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MagitekVanguard",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4144022,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 200,
+      "nameId": 269
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4308013,
+      "hp": 1176,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Reverse Engineering",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MagitekVanguard",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-123.642, 77.912, -256.362],
+                    [-145.403, 79.148, -287.983],
+                    [-150.125, 79.35, -288.54],
+                    [-137.499, 78.965, -316.365]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

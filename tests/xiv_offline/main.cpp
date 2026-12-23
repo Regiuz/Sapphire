@@ -1,4 +1,5 @@
 #include "TestSuites.h"
+#include <cstdlib>
 #include "SimulationClock.h"
 #include "FateSmokeTest.h"
 
@@ -18,6 +19,13 @@ namespace
   bool runTests()
   {
     using namespace Sapphire::World::Tests;
+
+    if( std::getenv( "XIV_FC_TEST_ONLY" ) || std::getenv( "XIV_ACTION_TEST_ONLY" ) )
+    {
+      Logger::info( "Running focused party checks" );
+      Common::Vector3 start{};
+      return testNavigation( start ) && testParty( start );
+    }
 
     Logger::info( "Testing encounter definitions and instances" );
     if( !testEncounterDefinitions() || !testEncounterInstances() )

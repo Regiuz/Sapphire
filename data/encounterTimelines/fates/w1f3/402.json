@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "SimpleMinds",
+  "name": "Simple Minds",
+  "arena": {"type": "cylinder", "center": [-478.767, -12.4545, -119.631], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 402,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 4106673,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "VandalousImp",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4013594,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 459,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 17,
+      "baseId": 21,
+      "nameId": 1198
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Simple Minds",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "VandalousImp",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-464.105, -11.408, -129.066],
+                    [-498.092, -9.975, -109.458],
+                    [-502.621, -10.578, -112.821],
+                    [-507.471, -10.329, -110.974]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

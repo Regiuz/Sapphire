@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheBigBagolyTheory",
+  "name": "The Big Bagoly Theory",
+  "arena": {"type": "cylinder", "center": [432.495, -64.4633, 203.999], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4287438},
+  "fate": {
+    "start": "immediate",
+    "id": 543,
+    "level": 42,
+    "syncLevel": 47,
+    "rangeId": 4287435,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3570,
+    "gil": 84,
+    "seals": 252
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Bagoly",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4287438,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 23100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Big Bagoly Theory",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Bagoly"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

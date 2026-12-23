@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "CopiedPeistes",
+  "name": "Copied Peistes",
+  "arena": {"type": "cylinder", "center": [143.182, 57.13, 8.69978], "radius": 55.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 349,
+    "level": 10,
+    "syncLevel": 15,
+    "rangeId": 4103548,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 850,
+    "gil": 20,
+    "seals": 60
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DesertPeiste",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927890,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 10,
+      "baseId": 172,
+      "nameId": 305
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Copied Peistes",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "DesertPeiste",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[99.9, 53.698, 21.845], [122.968, 56.939, -36.773], [154.66, 55.357, -41.33]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

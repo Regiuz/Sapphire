@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TemperedTempered548",
+  "name": "Tempered, Tempered",
+  "arena": {"type": "cylinder", "center": [-245.532, 7.40618, 110.832], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 548,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4288537,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "TemperedGladiator",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4140360,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2576,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 46,
+      "baseId": 367,
+      "nameId": 337
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Tempered, Tempered",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TemperedGladiator",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-271.65, 14.867, 104.792],
+                    [-218.434, 5.299, 95.696],
+                    [-277.132, 14.459, 114.209],
+                    [-277.089, 16.373, 105.15]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

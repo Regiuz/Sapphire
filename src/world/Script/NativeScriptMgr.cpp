@@ -40,6 +40,13 @@ namespace Sapphire::Scripting
         }
       }
 
+      if( dynamic_cast< Sapphire::ScriptAPI::ActionScript* >( script ) &&
+          m_scripts[ script->getType() ].count( script->getId() ) )
+      {
+        Logger::error( "Duplicate action script registration for ID {} in {}", script->getId(), path );
+        delete script;
+        continue;
+      }
       module->scripts.push_back( script );
 
       m_scripts[ script->getType() ][ script->getId() ] = script;

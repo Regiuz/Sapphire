@@ -374,7 +374,8 @@ namespace
             const auto& data = pAction->data();
             const auto previous = pPlayer->getLastAttack();
             ++result.requests;
-            const bool accepted = actions.handleTargetedAction( *pPlayer, id, pEnemy->getId(), 0 );
+            const auto target = id == 166 || id == 3581 ? pPlayer->getId() : pEnemy->getId();
+            const bool accepted = actions.handleTargetedAction( *pPlayer, id, target, 0 );
             if( pPlayer->getLastAttack() != previous )
               return false;
             if( !accepted )

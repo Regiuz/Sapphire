@@ -1,8 +1,8 @@
 {
+  "scriptedDirector": true,
   "steps": [
     {
-      "encounter": "Titan",
-      "sequence": 1
+      "encounter": "Titan"
     }
   ],
   "treasure": []

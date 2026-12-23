@@ -1,0 +1,65 @@
+{
+  "version": 31,
+  "key": "SteelReign197",
+  "name": "Steel Reign",
+  "arena": {"type": "cylinder", "center": [-328.139, 59.086, 14.6514], "radius": 60.8469, "height": 20.3726},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 3868020},
+  "fate": {
+    "start": "immediate",
+    "id": 197,
+    "level": 50,
+    "syncLevel": 60,
+    "rangeId": 4305058,
+    "duration": 900,
+    "cooldown": 3600,
+    "exp": 4250,
+    "gil": 100,
+    "seals": 300
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Odin",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline", "position": [-328.139, 59.086, 14.6514]},
+      "layoutId": 3868020,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 63000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 50,
+      "baseId": 2085,
+      "nameId": 887
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Steel Reign",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Odin"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

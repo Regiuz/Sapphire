@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "RecurringBugs912",
+  "name": "Recurring Bugs",
+  "arena": {"type": "cylinder", "center": [-140.014, -4.79833, -282.348], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 912,
+    "level": 9,
+    "syncLevel": 14,
+    "rangeId": 6034627,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 765,
+    "gil": 18,
+    "seals": 54
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Bug",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3748479,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 171,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 9,
+      "baseId": 3564,
+      "nameId": 4495
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Recurring Bugs",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Bug",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-151.283, -4.871, -286.888], [-148.505, -5.307, -314.775], [-140.276, -3.22, -317.434]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

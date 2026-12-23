@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "HeSGotLegs366",
+  "name": "He's Got Legs",
+  "arena": {"type": "cylinder", "center": [-353.655, 15.0189, -732.148], "radius": 40.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 366,
+    "level": 22,
+    "syncLevel": 27,
+    "rangeId": 4103581,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1870,
+    "gil": 44,
+    "seals": 132
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DaddyLonglegs",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3928919,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 7700,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 22,
+      "baseId": 42,
+      "nameId": 869
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "He's Got Legs",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "DaddyLonglegs", "count": 1, "maxCount": 1, "positions": [[-360.612, 15.144, -728.342]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

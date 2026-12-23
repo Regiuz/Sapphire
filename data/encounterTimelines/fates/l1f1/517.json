@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "GoodToBeBud",
+  "name": "Good to Be Bud",
+  "arena": {"type": "cylinder", "center": [-394.553, -16.8982, -464.91], "radius": 50.6368, "height": 35.2089},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 517,
+    "level": 44,
+    "syncLevel": 49,
+    "rangeId": 4309608,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3740,
+    "gil": 88,
+    "seals": 264
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Morbol",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4295495,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2376,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 44,
+      "baseId": 140,
+      "nameId": 237
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Good to Be Bud",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Morbol",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-402.254, -16.898, -464.541],
+                    [-380.538, -16.898, -441.082],
+                    [-396.722, -14.513, -500.06],
+                    [-359.562, -16.042, -486.552]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

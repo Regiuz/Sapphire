@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "ToWhomTheTollGoes170",
+  "name": "To Whom the Toll Goes",
+  "arena": {"type": "cylinder", "center": [-22.7921, -1.44455, -51.5311], "radius": 50.5587, "height": 20.3606},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 170,
+    "level": 22,
+    "syncLevel": 27,
+    "rangeId": 3867168,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1870,
+    "gil": 44,
+    "seals": 132
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BanditTrapper",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2299945,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 704,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 22,
+      "baseId": 352,
+      "nameId": 1309
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "To Whom the Toll Goes",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "BanditTrapper",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[0.868, 6.55, -34.653], [2.112, 6.781, -26.549], [7.202, 5.72, -72.372], [-60.456, 3.895, -39.953]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

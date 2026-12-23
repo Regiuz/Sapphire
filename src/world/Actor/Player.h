@@ -8,11 +8,14 @@
 #include <optional>
 
 #include "Chara.h"
+#include "BattleBuddy.h"
+#include "SummonedPet.h"
 #include "ContentFinder/DutyProgress.h"
 #include "Quest/Quest.h"
 #include "Quest/QuestNotices.h"
 #include "Quest/LeveJournal.h"
 #include "RestedExp.h"
+#include "ExpChain.h"
 #include "Quest/QuestTracker.h"
 #include "Event/EventHandler.h"
 
@@ -24,6 +27,7 @@ namespace Sapphire::World
 {
   class OfflineParty;
   class OfflinePartyTest;
+  namespace Spiritbond { enum class Activity; }
 }
 
 namespace Sapphire::Entity
@@ -183,6 +187,8 @@ namespace Sapphire::Entity
 
     /*! add amount to the currency of type */
     void addCurrency( Common::CurrencyType type, uint32_t amount );
+    // Only reward payouts qualify. Conversions and direct balance changes use addCurrency.
+    uint32_t addEarnedCurrency( Common::CurrencyType type, uint32_t amount, uint32_t cap = UINT32_MAX );
 
     /*! remove amount from the currency of type */
     void removeCurrency( Common::CurrencyType type, uint32_t amount );
@@ -236,7 +242,10 @@ namespace Sapphire::Entity
     /*! returns if the classjob is unlocked */
     bool isClassJobUnlocked( Common::ClassJob classJob ) const;
 
+    void updateFcBonuses( uint64_t now );
+    void gainSpiritbond( World::Spiritbond::Activity source, unsigned contentLevel, unsigned partySize = 1 );
     World::RestedExp& restedExp() { return m_restedExp; }
+    World::ExpChain& expChain() { return m_expChain; }
     uint32_t getRestPoint() const { return m_restedExp.seconds; }
 
     /*! returns the exp of the currently active class / job */
@@ -306,6 +315,11 @@ namespace Sapphire::Entity
 
     /*! returns true if the player is currently in combat */
     bool isInCombat() const;
+
+    void setHaymakerUntil( uint64_t until ) { m_haymakerUntil = until; }
+    bool canHaymaker( uint64_t now ) const { return now < m_haymakerUntil; }
+    void setReprisalUntil( uint64_t until ) { m_reprisalUntil = until; }
+    bool canReprisal( uint64_t now ) const { return now < m_reprisalUntil; }
 
     /*! return current online status depending on current state / activity */
     Common::OnlineStatus getOnlineStatus() const;
@@ -438,6 +452,10 @@ namespace Sapphire::Entity
     bool registerChocoboTaxiStand( uint16_t standId );
     const ChocoboTaxiStandList& getChocoboTaxiStands() const;
     const std::string& getBuddyName() const { return m_buddyName; }
+    BattleBuddy& battleBuddy() { return m_battleBuddy; }
+    SummonedPet& summon() { return m_summon; }
+    const SummonedPet& summon() const { return m_summon; }
+    const BattleBuddy& battleBuddy() const { return m_battleBuddy; }
     void setBuddyName( const std::string& name ) { m_buddyName = name; }
 
     /*! set homepoint */
@@ -632,7 +650,7 @@ namespace Sapphire::Entity
 
     // Player Battle Handling
     //////////////////////////////////////////////////////////////////////////////////////////////////////
-    void initHateSlotQueue();
+    void resetEnemyLetters();
 
     // The target ranking uses absolute enmity. The attacker list uses percentages.
     struct EnmityDisplay
@@ -760,6 +778,11 @@ namespace Sapphire::Entity
     ItemPtr createItem( uint32_t catalogId, uint32_t quantity = 1, bool isHq = false );
 
     bool loadInventory();
+    void rebuildEquipmentModels();
+    // Returns the previous contents of each changed slot for the client move/swap batch.
+    using GearSetChanges = std::map< InvSlotPair, ItemPtr >;
+    bool applyGearSet( uint32_t contextId, const uint16_t ( &storage )[ Common::SoulCrystal + 1 ],
+                       const int16_t ( &indices )[ Common::SoulCrystal + 1 ] );
 
     InvSlotPairVec getSlotsOfItemsInInventory( uint32_t catalogId );
 
@@ -893,6 +916,8 @@ namespace Sapphire::Entity
 
     World::Action::ActionPtr m_pQueuedAction;
     uint64_t m_lastActionTick;
+    uint64_t m_haymakerUntil{};
+    uint64_t m_reprisalUntil{};
     std::array< uint64_t, 80 > m_recastEnd{};
     std::array< float, 80 > m_recastMax{};
 
@@ -943,7 +968,11 @@ namespace Sapphire::Entity
     OrchestrionList m_orchestrion{};
     ClassList m_classArray{};
     ExpList m_expArray{};
+    std::array< uint32_t, 5 > getFcStatBonusSnapshot() const;
+    std::array< uint32_t, 5 > m_fcStatBonuses{};
+    uint64_t m_fcBonusCheckedAt{};
     World::RestedExp m_restedExp{};
+    World::ExpChain m_expChain{};
     Condition m_condition{};
 
     Common::ClassJob m_firstClass{};
@@ -958,7 +987,9 @@ namespace Sapphire::Entity
     uint16_t m_itemLevel{0};
     std::map< uint32_t, Event::EventHandlerPtr > m_eventHandlerMap;
 
-    std::queue< uint8_t > m_freeHateSlotQueue; // queue with "hate slots" free to be assigned
+    static constexpr uint8_t LetterCount = 26;
+    uint8_t m_nextLetter{};
+    uint8_t m_lettersUsed{};
     std::map< uint32_t, uint8_t > m_actorIdTohateSlotMap;
     EnmityDisplay m_enmityDisplay;
 
@@ -1046,6 +1077,8 @@ namespace Sapphire::Entity
     std::vector< uint32_t > m_lastPcSearch;
     ChocoboTaxiStandList m_chocoboTaxiStands{};
     std::string m_buddyName;
+    BattleBuddy m_battleBuddy;
+    SummonedPet m_summon;
 
     bool addQuest( const World::Quest& quest );
 

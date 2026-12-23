@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "DarkDevicesThePlea643",
+  "name": "Dark Devices - The Plea",
+  "arena": {"type": "cylinder", "center": [243.637, 25.0, 45.5761], "radius": 60.5559, "height": 20.9467},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 643,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317813,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LunaticLamb",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143584,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 2217,
+      "nameId": 1870
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Dark Devices - The Plea",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "LunaticLamb",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[238.132, 25.0, 69.757], [217.891, 24.996, 66.152], [237.079, 24.979, 10.849], [270.741, 24.979, 19.821]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

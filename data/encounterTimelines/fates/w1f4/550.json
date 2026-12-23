@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "AnInconvenientTruth550",
+  "name": "An Inconvenient Truth",
+  "arena": {"type": "cylinder", "center": [82.909, 10.9154, 6.16714], "radius": 50.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 550,
+    "level": 48,
+    "syncLevel": 51,
+    "rangeId": 4303930,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4080,
+    "gil": 96,
+    "seals": 288
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GoreHordeLancer",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4138066,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2784,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 48,
+      "baseId": 2110,
+      "nameId": 1724
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "An Inconvenient Truth",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoreHordeLancer",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[76.493, 12.191, 20.402], [103.105, 15.03, 20.462], [102.342, 15.152, 25.376], [117.585, 15.938, 11.404]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

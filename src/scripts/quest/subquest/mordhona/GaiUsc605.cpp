@@ -198,12 +198,7 @@ public:
         else if( quest.getSeq() == Seq9 )
           Scene00040( quest, player );
         else if( quest.getSeq() == Seq10 )
-        {
-          playerMgr().sendUrgent( player, "QuestBattle Unimplemented, skipping..." );
-          eventMgr().sendEventNotice( player, getId(), 9, 0 );
-          quest.setSeq( SeqFinish );
-        }
-          //Scene00044( quest, player );
+          Scene00044( quest, player );
         break;
       }
       case Actor7:
@@ -805,7 +800,7 @@ private:
 
   void Scene00044Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 

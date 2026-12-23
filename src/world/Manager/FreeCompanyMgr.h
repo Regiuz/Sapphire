@@ -38,16 +38,26 @@ namespace Sapphire::World::Manager
 
     bool renameFreeCompany( uint64_t fcId, const std::string& name, const std::string& tag, Entity::Player& player );
 
-    void addMember( uint64_t fcId, uint64_t memberId );
+    static uint64_t companionId( uint64_t fcId, size_t zeroBasedSlot );
+    static std::string memberName( const FreeCompany& fc, uint64_t memberId );
+    bool inviteCompanion( Entity::Player& owner, const std::string& name, bool petition );
+    FreeCompanyPtr companionCompany( const Entity::Player& owner, uint32_t entityId );
+    Entity::PlayerPtr activeCompanion( Entity::Player& viewer, const FreeCompany& fc, uint64_t memberId );
+    void noteCompanionLogout( const Entity::Player& owner, uint32_t actorEntityId );
+    uint16_t onlineMemberCount( Entity::Player& viewer, const FreeCompany& fc );
+    bool submit( Entity::Player& founder );
+    bool requestInvite( Entity::Player& master, Entity::Player& target, bool petition );
+    bool answerInvite( Entity::Player& master, Entity::Player& target, bool petition, bool accept );
+    bool disband( Entity::Player& master );
+    bool remove( Entity::Player& actor, uint64_t memberId );
+    bool command( Entity::Player& player, const std::string& message );
 
     void sendFcInviteList( Entity::Player& player );
     void sendFcStatus( Entity::Player& player );
 
     void sendFreeCompanyStatus( Entity::Player& player );
 
-    void dbInsertMember( uint64_t fcId, uint64_t characterId, uint8_t hierarchyId );
-    void dbInsertFc( const FreeCompany& fc );
-    void dbUpdateFc( const FreeCompany& fc );
+    bool dbUpdateFc( const FreeCompany& fc, const FreeCompany* previous = nullptr );
     std::vector< FreeCompanyPtr > dbSelectFcsAll();
     std::vector< FreeCompany::FcMember > dbSelectMembersByFc( uint64_t fcId );
 
@@ -58,7 +68,27 @@ namespace Sapphire::World::Manager
 
     void onFcLogin( const Notifications::PlayerLoggedIn& event );
     void onFcLogout( const Notifications::PlayerLoggedOut& event );
-    void onSignPetition( Entity::Player& source, Entity::Player& target );
+
+  private:
+    struct PendingInvite
+    {
+      uint64_t masterId;
+      uint64_t fcId;
+      bool petition;
+      uint64_t expiry;
+    };
+
+    /*! pending fc invites/petitions, keyed by target character id */
+    std::unordered_map< uint64_t, PendingInvite > m_pendingInvites;
+
+    bool validatePetition( const std::string& name, const std::string& tag, Entity::Player& founder );
+    bool addMember( uint64_t fcId, uint64_t memberId );
+    bool validCompanyText( const std::string& name, const std::string& tag );
+    bool sign( Entity::Player& founder, uint64_t signerId, const std::string& signerName );
+    bool recruit( Entity::Player& master, uint64_t id, const std::string& name );
+    void purgeInvitesForFc( uint64_t fcId );
+    void purgeInvitesByMaster( uint64_t masterId );
+    void refreshMembers( FreeCompany& fc );
 
   };
 

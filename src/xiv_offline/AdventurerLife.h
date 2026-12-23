@@ -7,6 +7,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace Sapphire::World::AdventurerLife
 {
@@ -46,7 +47,35 @@ namespace Sapphire::World::AdventurerLife
     bool awake( unsigned hour ) const { return ( hour + 24 - shift ) % 24 < 16; }
   };
   using Profiles = std::array< Profile, rosterSize >;
-  constexpr const char* companies[] = { "", "WISP", "PINE", "RILL", "DUSK", "LARK", "COVE" };
+
+  enum class CompanyRank : uint8_t { None, Member, Officer, Master };
+
+  struct CompanyView
+  {
+    uint64_t id;
+    uint8_t rank, alliance;
+    uint32_t created;
+    std::string name, tag, motto, master;
+    std::vector< uint16_t > members;
+
+    // Canonical membership order: members[0] is master, members[1..2] are
+    // officers (if present), the remainder are members. Any id not in
+    // members is unaffiliated (None).
+    CompanyRank rankOf( uint16_t member ) const
+    {
+      const auto it = std::find( members.begin(), members.end(), member );
+      if( it == members.end() )
+        return CompanyRank::None;
+      const auto idx = static_cast< size_t >( it - members.begin() );
+      if( idx == 0 )
+        return CompanyRank::Master;
+      if( idx <= 2 )
+        return CompanyRank::Officer;
+      return CompanyRank::Member;
+    }
+  };
+
+  struct Enlistment { uint8_t gc, rank; };
 
   inline void personalize( Profile& p, size_t index )
   {
@@ -58,7 +87,6 @@ namespace Sapphire::World::AdventurerLife
       p.personality = Explorer;
     if( p.level < 10 && index % 3 == 0 )
       p.personality = Sprout;
-    p.company = index % 4 ? 1 + ( seed >> 8 ) % 6 : 0;
     p.shift = ( seed >> 21 ) % 24;
   }
 

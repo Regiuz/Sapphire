@@ -3020,6 +3020,7 @@ namespace Excel
     Excel::StringOffset Attribute[4];
     float OffsetX[4];
     float OffsetZ[4];
+    float Radius[4];
     uint16_t Parts[4];
     bool AttDefault[4];
     bool Timeline[4];

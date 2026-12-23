@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "WhatGoredBefore",
+  "name": "What Gored Before",
+  "arena": {"type": "cylinder", "center": [534.41, 7.98886, 202.756], "radius": 50.6239, "height": 25.3713},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4328456},
+  "fate": {
+    "start": "immediate",
+    "id": 628,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4328455,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Phaia",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4328456,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 27140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What Gored Before",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Phaia"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

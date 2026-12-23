@@ -36,6 +36,9 @@ void Sapphire::Network::GameConnection::actionRequest( const Packets::FFXIVARR_P
 
   switch( type )
   {
+    case Common::ActionKind::ACTION_KIND_PET:
+      player.summon().command( player, actionId, targetId );
+      break;
     default:
     {
       PlayerMgr::sendDebug( player, "Skill type {0} not supported. Defaulting to normal action", type );
@@ -99,6 +102,12 @@ void Sapphire::Network::GameConnection::selectGroundActionRequest( const Packets
 
   switch( type )
   {
+    case Common::ActionKind::ACTION_KIND_PET:
+    {
+      Common::Vector3 point{ pos.x, pos.y, pos.z };
+      player.summon().command( player, actionId, Common::INVALID_GAME_OBJECT_ID64, &point );
+      break;
+    }
     case Common::ActionKind::ACTION_KIND_NORMAL:
     {
       PlayerMgr::sendDebug( player, "Skill type: {0}, requestId: {1}, actionId: {2}, x:{3}, y:{4}, z:{5}",

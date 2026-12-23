@@ -33,7 +33,8 @@ void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
 
   if( active )
     removeQuest( questId, true );
-  updateQuestsCompleted( questId );
+  else
+    updateQuestsCompleted( questId );
   questMgr.onCompleteQuest( *this, questId );
   Common::Service< WorldServer >::ref().playerEvents().questCompleted.publish( { *this, questId } );
 }
@@ -58,6 +59,11 @@ void Player::removeQuest( uint16_t questId, bool completing )
   m_quests[ idx ] = World::Quest();
   removeQuestTracking( idx );
   deleteDbQuest( questId );
+
+  // The completion notification builds the map from the final journal and
+  // unlocks. In 3.3 that batch precedes the empty slot, finish and tracker.
+  if( completing )
+    updateQuestsCompleted( questId );
 
   Common::Service< WorldServer >::ref().playerEvents().activeQuestChanged.publish(
     { *this, questId, static_cast< uint8_t >( idx ), completing ? Notifications::ActiveQuestChanged::Kind::Completed

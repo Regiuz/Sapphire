@@ -54,6 +54,57 @@ namespace
     return quests;
   }
 
+  // Primal Focus and The Gift of the Archmagus need three distinct clears
+  // during the current quest. Lifetime clear flags cannot supply these items.
+  void creditDutyItem( Entity::Player& player, uint32_t contentId )
+  {
+    struct Collection
+    {
+      uint16_t quest;
+      uint32_t first, second, third;
+    };
+    constexpr Collection collections[] = {
+      { 66845 - 65536, 20010, 20009, 20008 },
+      { 66034 - 65536, 30001, 30011, 30020 }
+    };
+    for( const auto& entry : collections )
+    {
+      if( contentId != entry.first && contentId != entry.second && contentId != entry.third )
+        continue;
+      auto quest = player.getQuest( entry.quest );
+      if( !quest || quest->getSeq() != 1 )
+        continue;
+
+      if( contentId == entry.first && !quest->getUI8CH() )
+        quest->setUI8CH( 1 );
+      else if( contentId == entry.second && !quest->getUI8CL() )
+        quest->setUI8CL( 1 );
+      else if( contentId == entry.third && !quest->getUI8DH() )
+        quest->setUI8DH( 1 );
+      else
+        continue;
+
+      if( quest->getUI8CH() && quest->getUI8CL() && quest->getUI8DH() )
+      {
+        quest->setUI8A( 0 );
+        quest->setUI8BH( 1 );
+        quest->setUI8BL( 1 );
+        quest->setUI8C( 0 );
+        quest->setUI8CH( 1 );
+        quest->setUI8D( 0 );
+        quest->setSeq( 255 );
+      }
+      else if( entry.quest == 66845 - 65536 )
+      {
+        // Primal Focus checks separate journal flags for its three objectives.
+        quest->setUI8BL( quest->getUI8CH() );
+        quest->setUI8AL( quest->getUI8CL() );
+        quest->setUI8BH( quest->getUI8DH() );
+      }
+      player.updateQuest( *quest );
+    }
+  }
+
   // The six 3.3 banks have independent byte capacities. IDs start at one in each bank.
   std::pair< size_t, uint8_t > flagFor( uint32_t contentId )
   {
@@ -164,6 +215,8 @@ bool DutyProgress::complete( Entity::Player& player, uint32_t contentId )
   if( contentId >= firstGuildhest && contentId < lastGuildhestInChain )
     unlock( player, contentId + 1 );
 
+  creditDutyItem( player, contentId );
+
   // A repeated clear can still satisfy a quest that was abandoned and accepted again.
   for( const auto& entry : dutyQuests() )
   {
@@ -174,6 +227,9 @@ bool DutyProgress::complete( Entity::Player& player, uint32_t contentId )
       // Only a clear that advances the quest changes this player's destination.
       if( entry.exitPopRange && !player.setInstanceReturn( entry.exitPopRange ) )
         Logger::warn( "Duty {} has no return point for range {}", contentId, entry.exitPopRange );
+      // King of the Hull needs Mistbeard's coffer in the trade window.
+      if( entry.questId == 67062 - 65536 )
+        quest->setUI8BH( 1 );
       quest->setSeq( entry.clearSeq );
       player.updateQuest( *quest );
     }

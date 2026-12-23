@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "BumpAndGrind",
+  "name": "Bump and Grind",
+  "arena": {"type": "cylinder", "center": [93.9969, 6.34442, -548.31], "radius": 50.4204, "height": 39.7796},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4164729},
+  "fate": {
+    "start": "immediate",
+    "id": 456,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 4164724,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GisfridTheGrinder",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4164729,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 11480,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Bump and Grind",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "GisfridTheGrinder"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

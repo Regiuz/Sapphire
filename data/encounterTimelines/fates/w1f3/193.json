@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "AttackOnHighbridgeActIi193",
+  "name": "Attack on Highbridge: Act II",
+  "arena": {"type": "cylinder", "center": [51.4205, -8.8503, -14.693], "radius": 70.0, "height": 22.1147},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4081944},
+  "fate": {
+    "start": "immediate",
+    "id": 193,
+    "level": 26,
+    "syncLevel": 31,
+    "rangeId": 3997258,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2210,
+    "gil": 52,
+    "seals": 156
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GilpincherZuzuroon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4081944,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 10140,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Attack on Highbridge: Act II",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "GilpincherZuzuroon"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

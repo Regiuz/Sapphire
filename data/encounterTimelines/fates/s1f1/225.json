@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ThwackAMole225",
+  "name": "Thwack-a-Mole",
+  "arena": {"type": "cylinder", "center": [120.272, 74.7126, -148.854], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 225,
+    "level": 6,
+    "syncLevel": 11,
+    "rangeId": 4096818,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 510,
+    "gil": 12,
+    "seals": 36
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MorabyMole",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3929728,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 96,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 6,
+      "baseId": 205,
+      "nameId": 409
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Thwack-a-Mole",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "MorabyMole",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [119.738, 69.204, -146.899],
+                    [117.113, 68.312, -134.325],
+                    [119.531, 72.554, -168.639],
+                    [91.871, 65.802, -162.568]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

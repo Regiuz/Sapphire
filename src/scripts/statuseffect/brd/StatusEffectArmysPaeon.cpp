@@ -1,3 +1,4 @@
+#include "BardSong.h"
 #include <Action/Action.h>
 #include <Action/CommonAction.h>
 #include <Actor/BNpc.h>
@@ -20,12 +21,9 @@ public:
 
   void onTick( Entity::Chara& actor, Sapphire::StatusEffect::StatusEffect& effect ) override
   {
-    const auto& statusMap = effect.getModifiers();
-    auto potency = statusMap.at( Common::ParamModifier::TpRefresh );
-
-    auto pSource = effect.getSrcActor();
-
-    actor.setTp( actor.getTp() + potency );
+    if( !hearingSong( actor, effect, ArmysPaeonAura ) )
+      return actor.removeSingleStatusEffectById( ArmysPaeonStatus );
+    actor.setTp( std::min< uint32_t >( 1000, actor.getTp() + effect.getParam() ) );
   }
 };
 

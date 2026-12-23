@@ -1,3 +1,4 @@
+#include "BardSong.h"
 #include <Action/Action.h>
 #include <Action/CommonAction.h>
 #include <Actor/BNpc.h>
@@ -20,13 +21,13 @@ public:
 
   void onTick( Entity::Chara& actor, Sapphire::StatusEffect::StatusEffect& effect ) override
   {
-    const auto& statusMap = effect.getModifiers();
-    auto potency = statusMap.at( Common::ParamModifier::Refresh );
-
+    if( !hearingSong( actor, effect, MagesBalladAura ) )
+      return actor.removeSingleStatusEffectById( MagesBalladStatus );
     auto pSource = effect.getSrcActor();
-    auto mpGained = Math::CalcStats::calcMpRefresh( potency, pSource->getLevel() );
+    auto mpGained = Math::CalcStats::calcMpRefresh( effect.getParam(), pSource->getEffectiveLevel() );
 
-    actor.setMp( actor.getMp() + mpGained );
+    if( !actor.hasStatusEffect( 751 ) )
+      actor.setMp( actor.getMp() + mpGained );
   }
 };
 

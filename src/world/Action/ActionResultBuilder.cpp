@@ -1,9 +1,12 @@
 #include "ActionResultBuilder.h"
+#include "Job/Traits.h"
+#include <cmath>
 #include <algorithm>
 #include <Random/RNGMgr.h>
 #include "ActionResult.h"
 
 #include <Actor/Player.h>
+#include <StatusEffect/StatusEffect.h>
 #include <Inventory/Item.h>
 #include <Actor/BNpc.h>
 #include <Math/CalcStats.h>
@@ -67,10 +70,29 @@ void ActionResultBuilder::heal( Entity::CharaPtr& effectTarget, Entity::CharaPtr
   if( static_cast< Common::ActionCategory >( actionData->data().Category ) == Common::ActionCategory::Spell )
   {
     const auto recovery = healingTarget->getModifier( Common::ParamModifier::HealingMagicRecoveryPercent );
+    nextResult->setHealingSpell( m_actionId, m_sourceChara->hasStatusEffect( 792 ) );
+    if( m_sourceChara->hasStatusEffect( 840 ) ) amount = amount * 105 / 100;
+    if( m_sourceChara->hasStatusEffect( 845 ) ) amount = amount * 120 / 100;
+    if( m_sourceChara->hasStatusEffect( 159 ) )
+      amount = amount * 130 / 100;
+    if( m_sourceChara->hasStatusEffect( 317 ) )
+      amount = amount * 120 / 100;
+    if( m_sourceChara->hasStatusEffect( 791 ) )
+      amount = amount * 120 / 100;
     amount = static_cast< uint32_t >( amount * std::max( 0.f, recovery ) );
   }
-  nextResult->heal( amount, hitType, std::abs( actionData->data().AttackType ), flag, aggro );
+  const bool healer = m_sourceChara->isPlayer() && m_sourceChara->getRole() == Common::Role::Healer &&
+                      actionData->data().Category != static_cast< uint8_t >( Common::ActionCategory::LimitBreak );
+  const auto bonus = actionData->data().EffectType == static_cast< uint8_t >( Common::CastType::SingleTarget ) ? 200 : 100;
+  nextResult->heal( amount, hitType, std::abs( actionData->data().AttackType ), flag, aggro, healer ? bonus : 0 );
   addResultToActor( effectTarget, nextResult );
+}
+
+void ActionResultBuilder::restoreTP( Entity::CharaPtr& effectTarget, uint16_t amount )
+{
+  auto result = make_ActionResult( m_sourceChara, m_sourceChara );
+  result->heal( amount, Common::TypeRecoverTp, 0, Common::ActionResultFlag::EffectOnSource, 0.f );
+  addResultToActor( effectTarget, result );
 }
 
 void ActionResultBuilder::restoreMP( Entity::CharaPtr& target, Entity::CharaPtr& restoringTarget, uint32_t amount, Common::ActionResultFlag flag )
@@ -114,26 +136,105 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
 {
   m_applyHealAggro = false; // Heal as a secondary effect does not apply aggro
   m_applyStatusAggro = false; // Status effects only apply aggro if there is no damage or heal from the action itself
-  ActionResultPtr nextResult = make_ActionResult( m_sourceChara, damagingTarget );
+  auto recipient = damagingTarget;
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto actionData = exdData.getRow< Excel::Action >( m_actionId );
-  const auto attackType = static_cast< uint8_t >( std::abs( actionData->data().AttackType ) );
+  // -1 inherits the weapon's attack type. Taking its absolute value would
+  // report every Bootshine, spear thrust and arrow as a slashing hit.
+  auto attackType = actionData->data().AttackType;
+  if( attackType == static_cast< int8_t >( Common::ActionType::WeaponOverride ) )
+  {
+    attackType = static_cast< int8_t >( Common::ActionType::Slashing );
+    if( auto player = m_sourceChara->getAsPlayer() )
+      if( auto weapon = player->getEquippedWeapon() )
+        if( auto item = exdData.getRow< Excel::Item >( weapon->getId() ) )
+          attackType = item->data().AttackType;
+  }
   if( m_sourceChara->isBattleNpc() && damagingTarget->isPlayer() )
   {
     auto pTarget = damagingTarget->getAsPlayer();
+    const bool physical = attackType >= static_cast< int8_t >( Common::ActionType::Slashing ) &&
+                          attackType <= static_cast< int8_t >( Common::ActionType::Blunt );
+    if( physical )
+    {
+      // Resolve Cover once, before the defender's mitigation and shield rolls.
+      if( auto covered = pTarget->getStatusEffectById( 81 ) )
+      {
+        auto guard = covered->getSrcActor()->getAsPlayer();
+        if( guard && guard->isAlive() && guard->hasStatusEffect( 80 ) && guard->getPartyId() &&
+            guard->getPartyId() == pTarget->getPartyId() && guard->canResolveAction( *pTarget ) &&
+            guard->getTerritoryId() == pTarget->getTerritoryId() &&
+            Common::Util::distance( guard->getPos(), pTarget->getPos() ) < 10.f )
+        {
+          pTarget = guard;
+          recipient = guard;
+          if( actionData->data().EffectType == static_cast< uint8_t >( Common::CastType::SingleTarget ) )
+            m_mainTarget = guard->getId();
+        }
+      }
+    }
+    // Cover can change the recipient after the attacker has already rolled a critical hit.
+    // Undo that multiplier before defence, then allow the ordinary block/parry roll.
+    if( hitType == Common::TypeCriticalDamageHp && pTarget->hasStatusEffect( 73 ) )
+    {
+      amount = static_cast< uint32_t >( std::round( amount / Math::CalcStats::criticalHitBonus( *m_sourceChara ) ) );
+      hitType = Common::TypeDamageHp;
+    }
     amount = Math::CalcStats::calcBNpcDamageTaken( *m_sourceChara, *pTarget, amount, attackType );
-    if( hitType == Common::TypeDamageHp && attackType >= static_cast< uint8_t >( Common::ActionType::Slashing ) &&
-        attackType <= static_cast< uint8_t >( Common::ActionType::Blunt ) )
+    if( hitType == Common::TypeDamageHp && physical )
     {
       auto roll = Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< float >( 0, 100 );
+      if( ( pTarget->hasStatusEffect( 99 ) || pTarget->hasStatusEffect( 813 ) || m_sourceChara->hasStatusEffect( 15 ) ) &&
+          actionData->data().EffectType == static_cast< uint8_t >( Common::CastType::SingleTarget ) &&
+          roll.next() < pTarget->getModifier( Common::ParamModifier::Evasion ) + ( m_sourceChara->hasStatusEffect( 15 ) ? 10 : 0 ) )
+      {
+        pTarget->setHaymakerUntil( Common::Util::getTimeMs() + 5000 );
+        auto miss = make_ActionResult( m_sourceChara, recipient );
+        miss->damage( 0, Common::TypeMiss, attackType, flag, 0.f );
+        addResultToActor( recipient, miss );
+        return;
+      }
       const float block = roll.next();
       hitType = Math::CalcStats::resolvePhysicalHit( *m_sourceChara, *pTarget, amount, block, roll.next() );
     }
   }
   else if( damagingTarget->isBattleNpc() )
-    amount = static_cast< uint32_t >( amount * std::max( 0.f, damagingTarget->getModifier( Common::ParamModifier::DamageTakenPercent ) ) );
-  nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier );
-  addResultToActor( damagingTarget, nextResult );
+  {
+    auto taken = damagingTarget->getModifier( Common::ParamModifier::DamageTakenPercent );
+    if( attackType >= static_cast< int8_t >( Common::ActionType::Slashing ) &&
+        attackType <= static_cast< int8_t >( Common::ActionType::Blunt ) )
+      taken *= m_sourceChara->getModifier( Common::ParamModifier::PhysicalDamagePercent );
+    if( attackType >= 1 && attackType <= 3 && damagingTarget->hasStatusEffect( 493 ) ) taken *= 1.1f;
+    if( attackType == static_cast< int8_t >( Common::ActionType::Magical ) && damagingTarget->hasStatusEffect( 494 ) ) taken *= 1.1f;
+    if( attackType == static_cast< int8_t >( Common::ActionType::Piercing ) )
+      taken *= 2.f - damagingTarget->getModifier( Common::ParamModifier::PiercingResistancePercent );
+    if( attackType == static_cast< int8_t >( Common::ActionType::Blunt ) )
+      taken *= 2.f - damagingTarget->getModifier( Common::ParamModifier::BluntResistancePercent );
+    if( attackType == static_cast< int8_t >( Common::ActionType::Slashing ) )
+      taken *= 2.f - damagingTarget->getModifier( Common::ParamModifier::SlashingResistancePercent );
+    amount = static_cast< uint32_t >( amount * std::max( 0.f, taken ) );
+  }
+  if( attackType == static_cast< int8_t >( Common::ActionType::Magical ) )
+    if( auto foe = recipient->getStatusEffectById( 140 ) )
+      amount = amount * ( 100 + foe->getParam() ) / 100;
+
+  // Repeat only the primary damage result. The script, TP cost and
+  // secondary effects are evaluated once, including for Iron Jaws.
+  unsigned strikes = 1;
+  if( amount && hitType == Common::TypeDamageHp && m_sourceChara->isPlayer() &&
+      actionData->data().Category == static_cast< uint8_t >( Common::ActionCategory::Weaponskill ) &&
+      actionData->data().EffectType == static_cast< uint8_t >( Common::CastType::SingleTarget ) &&
+      ( m_sourceChara->hasStatusEffect( 128 ) || m_sourceChara->hasStatusEffect( 790 ) ) )
+  {
+    strikes = m_sourceChara->hasStatusEffect( 128 ) && traitLevel( *m_sourceChara, Common::ClassJob::Archer ) >= 44 ? 3 : 2;
+    m_sourceChara->removeStatusEffectById( { 128, 790 } );
+  }
+  for( unsigned strike = 0; strike < strikes; ++strike )
+  {
+    auto nextResult = make_ActionResult( m_sourceChara, recipient );
+    nextResult->damage( amount, hitType, attackType, flag, m_aggroModifier, actionData->data().Element, m_actionId );
+    addResultToActor( recipient, nextResult );
+  }
 
   // Resolve contact once with the direct hit. Building the return hit
   // explicitly keeps it out of the attack and periodic damage pipelines.
@@ -148,6 +249,18 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     auto counter = make_ActionResult( damagingTarget, m_sourceChara );
     counter->damage( spikes, Common::TypeDamageHp, magic, Common::ActionResultFlag::Reflected, 1.f );
     addResultToActor( damagingTarget, counter );
+  }
+
+  // Bloodbath applies per direct physical hit, including auto-attacks and scripted attacks.
+  if( m_sourceChara->isPlayer() && m_sourceChara->hasStatusEffect( 84 ) &&
+      attackType >= static_cast< int8_t >( Common::ActionType::Slashing ) &&
+      attackType <= static_cast< int8_t >( Common::ActionType::Blunt ) &&
+      ( hitType == Common::TypeDamageHp || hitType == Common::TypeCriticalDamageHp ) &&
+      damagingTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+  {
+    const auto recovered = std::min( amount, damagingTarget->getHp() ) / 4;
+    if( recovered )
+      heal( damagingTarget, m_sourceChara, recovered, Common::TypeRecoverHp, Common::ActionResultFlag::EffectOnSource );
   }
 
   // Drain Touch pairs the post-mitigation hit and recovery in one result.
@@ -245,6 +358,8 @@ void ActionResultBuilder::replaceStatusEffectSelf( Sapphire::StatusEffect::Statu
 void ActionResultBuilder::revive( Entity::CharaPtr& target )
 {
   auto pResult = make_ActionResult( m_sourceChara, target );
+  // Recheck the actual spell at impact even if the caster knows two revivals.
+  pResult->setHealingSpell( m_actionId, false );
   pResult->revive();
   addResultToActor( target, pResult );
 }
@@ -312,7 +427,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
   }
   else  // use Effect for single target
   {
-    uint32_t mainTargetId = targetList.empty() ? m_sourceChara->getId() : targetList[ 0 ]->getId();
+    uint32_t mainTargetId = m_mainTarget.value_or( targetList.empty() ? m_sourceChara->getId() : targetList[ 0 ]->getId() );
     auto actionResult = makeEffectPacket1( m_castActorId.value_or( m_sourceChara->getId() ), mainTargetId, m_actionId );
     if( m_itemKey )
       actionResult->setItemKey( m_itemKey );
@@ -320,8 +435,10 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
     actionResult->setRequestId( m_requestId );
     actionResult->setResultId( m_resultId );
 
-    for( auto& [ actor, actorResultList ] : m_actorResultsMap )
-    {
+    // The target's damage precedes caster effects such as Pugilist forms
+    // in the single-target result, regardless of unordered_map iteration.
+    const auto append = [&]( auto& entry ) {
+      auto& [ actor, actorResultList ] = entry;
       if( actor )
         taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, m_sourceChara, actor, actorResultList, delay ) );
 
@@ -334,7 +451,13 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
         else
           actionResult->addTargetEffect( effect );
       }
-    }
+    };
+    const auto primary = targetList.empty() ? m_actorResultsMap.end() : m_actorResultsMap.find( targetList.front() );
+    if( primary != m_actorResultsMap.end() )
+      append( *primary );
+    for( auto it = m_actorResultsMap.begin(); it != m_actorResultsMap.end(); ++it )
+      if( it != primary )
+        append( *it );
 
     m_actorResultsMap.clear();
     return actionResult;

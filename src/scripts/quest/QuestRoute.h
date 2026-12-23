@@ -34,7 +34,7 @@ namespace Sapphire::ScriptAPI
 
     enum class Counter
     {
-      AH, AL, BH, BL, CH, CL, DH, DL
+      AH, AL, BH, BL, CH, CL, DH, DL, EH, EL
     };
 
     struct Scene
@@ -71,14 +71,16 @@ namespace Sapphire::ScriptAPI
       uint16_t battle{ 0 };
       uint8_t bit{ 0 };
       Counter counter{ Counter::AL };
-      std::optional< Counter > pickup;
+      using Quantities = std::vector< std::pair< Counter, uint8_t > >;
+      Quantities pickups;
       std::vector< Counter > markers;
       bool lastEnemySeparate{ false };
-      std::optional< Counter > consumed;
+      Quantities consumed;
       std::optional< uint16_t > visibleScene;
       uint8_t required{ 1 };
       std::vector< uint32_t > enemies;
       bool requiresItem{ false };
+      Counter requiredItem{ Counter::BH };
       bool countEachDefeat{ false };
       uint32_t guardRange{ 0 };
       uint8_t firstEnemyBit{ 0 };
@@ -88,6 +90,7 @@ namespace Sapphire::ScriptAPI
         uint8_t amount;
         bool highQuality{ false };
         bool melded{ false };
+        uint32_t materiaItem{ 0 };
       };
       std::vector< Delivery > handIn;
       bool inspect{ false };
@@ -98,8 +101,9 @@ namespace Sapphire::ScriptAPI
       bool transit{ false };
       uint32_t equipment{ 0 };
       uint32_t alternateEquipment{ 0 };
+      std::vector< uint32_t > outfit;
       uint16_t refusal{ 0 };
-      std::vector< std::pair< Counter, uint8_t > > items;
+      Quantities items;
 
       Objective& when( uint32_t value )
       {
@@ -147,8 +151,9 @@ namespace Sapphire::ScriptAPI
         return *this;
       }
 
-      Objective& protectedUntilItemUse()
+      Objective& protectedUntilItemUse( Counter slot = Counter::BH )
       {
+        requiredItem = slot;
         requiresItem = true;
         return *this;
       }
@@ -210,23 +215,30 @@ namespace Sapphire::ScriptAPI
         return *this;
       }
 
+      Objective& wearAll( std::initializer_list< uint32_t > items, uint16_t scene )
+      {
+        outfit = items;
+        refusal = scene;
+        return *this;
+      }
+
       Objective& hidden( uint16_t warning )
       {
         visibleScene = warning;
         return *this;
       }
 
-      Objective& spend( Counter variable )
+      Objective& spend( Counter variable, uint8_t amount = 1 )
       {
-        consumed = variable;
+        consumed.emplace_back( variable, amount );
         return *this;
       }
 
       // Some pickups have a separate event item slot while the current sequence
       // is active. give() describes the slots after the sequence changes.
-      Objective& collect( Counter variable )
+      Objective& collect( Counter variable, uint8_t amount = 1 )
       {
-        pickup = variable;
+        pickups.emplace_back( variable, amount );
         return *this;
       }
 
@@ -277,7 +289,7 @@ namespace Sapphire::ScriptAPI
           // to this player's ambush, including after a despawn and retry.
           auto event = player.getEvent( getId() );
           auto zone = teriMgr().getTerritoryByGuId( player.getTerritoryId() );
-          if( !event || !zone || !quest.getUI8BH() )
+          if( !event || !zone || !value( quest, objective.requiredItem ) )
             return;
           auto target = zone->getActiveBNpcByEntityId( static_cast< uint32_t >( event->getActorId() ) );
           if( target && target->isAlive() && target->getTriggerOwnerId() == player.getId() &&
@@ -424,7 +436,8 @@ namespace Sapphire::ScriptAPI
       using Setter = void ( World::Quest::* )( uint8_t );
       static constexpr Setter setters[] = {
         &World::Quest::setUI8AH, &World::Quest::setUI8AL, &World::Quest::setUI8BH, &World::Quest::setUI8BL,
-        &World::Quest::setUI8CH, &World::Quest::setUI8CL, &World::Quest::setUI8DH, &World::Quest::setUI8DL
+        &World::Quest::setUI8CH, &World::Quest::setUI8CL, &World::Quest::setUI8DH, &World::Quest::setUI8DL,
+        &World::Quest::setUI8EH, &World::Quest::setUI8EL
       };
       ( quest.*setters[ static_cast< uint8_t >( variable ) ] )( amount );
     }
@@ -448,6 +461,9 @@ namespace Sapphire::ScriptAPI
 
     static bool available( World::Quest& quest, const Objective& objective )
     {
+      for( const auto& [ slot, amount ] : objective.consumed )
+        if( value( quest, slot ) < amount )
+          return false;
       return quest.getSeq() == objective.sequence && ( !objective.bit || !quest.getBitFlag8( objective.bit ) ) &&
              std::none_of( objective.markers.begin(), objective.markers.end(),
                            [&]( Counter marker ) { return value( quest, marker ); } ) &&
@@ -476,24 +492,26 @@ namespace Sapphire::ScriptAPI
           eventMgr().playQuestScene( player, getId(), *objective.visibleScene, HIDE_HOTBAR );
           return;
         }
-        if( objective.consumed && !value( quest, *objective.consumed ) )
-          return;
         if( objective.guardRange && spawnRemaining( quest, player, objective ) )
           return;
 
         if( trigger == Trigger::Hit && !objective.scenes.empty() && !player.getEvent( getId() ) )
           eventMgr().eventStart( player, target, getId(), Event::EventHandler::Nest, 0, 0 );
 
-        if( objective.equipment )
+        if( objective.equipment || !objective.outfit.empty() )
         {
-          bool equipped = false;
-          for( uint16_t slot = Common::GearSetSlot::Head; slot <= Common::GearSetSlot::Ring2; ++slot )
-          {
-            auto pItem = player.getItemAt( Common::GearSet0, slot );
-            if( pItem && ( pItem->getId() == objective.equipment || pItem->getId() == objective.alternateEquipment ) )
-              equipped = true;
-          }
-          if( !equipped )
+          auto equipped = [ & ]( uint32_t id ) {
+            for( uint16_t slot = Common::GearSetSlot::Head; slot <= Common::GearSetSlot::Ring2; ++slot )
+            {
+              auto item = player.getItemAt( Common::GearSet0, slot );
+              if( item && item->getId() == id )
+                return true;
+            }
+            return false;
+          };
+          if( ( objective.equipment && !equipped( objective.equipment ) &&
+                !( objective.alternateEquipment && equipped( objective.alternateEquipment ) ) ) ||
+              !std::all_of( objective.outfit.begin(), objective.outfit.end(), equipped ) )
           {
             eventMgr().playQuestScene( player, getId(), objective.refusal, HIDE_HOTBAR );
             return;
@@ -543,6 +561,19 @@ namespace Sapphire::ScriptAPI
             return false;
           if( requirement.melded && !pItem->materia.front().type )
             return false;
+          if( requirement.materiaItem )
+          {
+            auto& exd = Common::Service< Data::ExdData >::ref();
+            auto matches = [ & ]( const auto& meld ) {
+              if( !meld.type )
+                return false;
+              auto row = exd.getRow< Excel::Materia >( meld.type );
+              return row && meld.grade < std::size( row->data().Item ) &&
+                     row->data().Item[ meld.grade ] == requirement.materiaItem;
+            };
+            if( std::none_of( pItem->materia.begin(), pItem->materia.end(), matches ) )
+              return false;
+          }
           total += pItem->getStackSize();
           ids.push_back( requirement.item );
         }
@@ -679,14 +710,10 @@ namespace Sapphire::ScriptAPI
         set( quest, objective.counter, count );
         if( objective.required > 1 )
           notifyProgress( player, objective, count );
-        if( objective.pickup )
-          set( quest, *objective.pickup, count );
-        if( objective.consumed )
-        {
-          const auto remaining = value( quest, *objective.consumed );
-          if( remaining )
-            set( quest, *objective.consumed, remaining - 1 );
-        }
+        for( const auto& [ slot, amount ] : objective.pickups )
+          set( quest, slot, count * amount );
+        for( const auto& [ slot, amount ] : objective.consumed )
+          set( quest, slot, value( quest, slot ) - amount );
         for( const auto& other : m_steps )
         {
           // Item prompts and other informational scenes never advance a counter.

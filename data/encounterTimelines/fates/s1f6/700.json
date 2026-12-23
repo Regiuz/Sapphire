@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "MakingTheRounds700",
+  "name": "Making the Rounds",
+  "arena": {"type": "cylinder", "center": [23.9433, 28.1621, -776.261], "radius": 50.6232, "height": 10.4884},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4627306},
+  "fate": {
+    "start": "immediate",
+    "id": 700,
+    "level": 47,
+    "syncLevel": 50,
+    "rangeId": 4627302,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3995,
+    "gil": 94,
+    "seals": 282
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "59ThOrderRoundsmanGeGa",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4627306,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 28200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Making the Rounds",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "59ThOrderRoundsmanGeGa"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

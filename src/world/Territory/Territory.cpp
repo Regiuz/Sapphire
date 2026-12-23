@@ -5,6 +5,7 @@
 
 #include <Logging/Logger.h>
 #include <Util/Util.h>
+#include <xiv_offline/JumboCactpot.h>
 #include <Util/UtilMath.h>
 #include <Network/GamePacket.h>
 #include <Exd/ExdData.h>
@@ -444,6 +445,8 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
     }
     if( m_pFateMgr )
       m_pFateMgr->leave( *pActor->getAsPlayer() );
+    pActor->getAsPlayer()->battleBuddy().leave( *pActor->getAsPlayer(), *this );
+    pActor->getAsPlayer()->summon().leave( *pActor->getAsPlayer(), *this );
     m_playerMap.erase( pActor->getId() );
 
     onLeaveTerritory( *pActor->getAsPlayer() );
@@ -637,6 +640,8 @@ bool Territory::update( uint64_t tickCount )
     m_pNaviProvider->update( dt );
 
   updateSessions( tickCount, changedWeather );
+  if( getTerritoryTypeId() == 144 )
+    World::JumboCactpot::updateCeremony( *this, Common::Util::getTimeSeconds() );
   onUpdate( tickCount );
 
   if( !m_playerMap.empty() )

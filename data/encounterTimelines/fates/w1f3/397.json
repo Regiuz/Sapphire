@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "WestwardBound397",
+  "name": "Westward Bound",
+  "arena": {"type": "cylinder", "center": [-233.521, -28.8377, 260.819], "radius": 60.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 397,
+    "level": 18,
+    "syncLevel": 23,
+    "rangeId": 4106191,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1530,
+    "gil": 36,
+    "seals": 108
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AmaljAaBruiser",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4017619,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 504,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 18,
+      "baseId": 167,
+      "nameId": 256
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Westward Bound",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "AmaljAaBruiser",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-228.756, -29.25, 268.199],
+                    [-244.557, -29.157, 245.736],
+                    [-205.885, -28.99, 252.945],
+                    [-221.465, -29.934, 230.371]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

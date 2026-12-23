@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "RobbinGoblins172",
+  "name": "Robbin' Goblins",
+  "arena": {"type": "cylinder", "center": [301.046, -0.256715, -8.08647], "radius": 40.3434, "height": 18.9621},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000252,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 10, "request": 11, "empty": 12, "extra": 11, "complete": 17},
+    "object": 2001211,
+    "nodes": [
+      {"layoutId": 3893542, "position": [309.891, 2.43864, -15.9219]},
+      {"layoutId": 3893554, "position": [315.483, 0.489576, 6.34493]},
+      {"layoutId": 3893555, "position": [293.996, 0.529292, 16.1071]},
+      {"layoutId": 3893556, "position": [326.453, 1.40964, -5.73691]},
+      {"layoutId": 3893557, "position": [299.153, -0.256716, -10.4296]},
+      {"layoutId": 3893558, "position": [284.523, 1.46109, 14.7167]},
+      {"layoutId": 3893559, "position": [318.419, 2.24756, -18.366]},
+      {"layoutId": 3893560, "position": [316.222, 0.155651, 16.767]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 172,
+    "level": 29,
+    "syncLevel": 34,
+    "rangeId": 3867290,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2465,
+    "gil": 58,
+    "seals": 174,
+    "startLayout": 3891765
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GoblinMugger",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2300092,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1131,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 29,
+      "baseId": 769,
+      "nameId": 283
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3891765,
+      "hp": 696,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Robbin' Goblins",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoblinMugger",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[296.403, -0.257, -3.541], [307.939, -0.257, -0.77], [303.09, 1.572, -19.974], [318.659, 2.3, -15.39]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

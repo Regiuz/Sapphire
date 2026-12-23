@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "HeSAFirestarter",
+  "name": "He's a Firestarter",
+  "arena": {"type": "cylinder", "center": [238.056, 8.02652, -6.6915], "radius": 50.814, "height": 25.1411},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4514895},
+  "fate": {
+    "start": "immediate",
+    "id": 558,
+    "level": 48,
+    "syncLevel": 51,
+    "rangeId": 4514890,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 4080,
+    "gil": 96,
+    "seals": 288
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "FlamecrestAfajjKoh",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4514895,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 29280,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "He's a Firestarter",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "FlamecrestAfajjKoh"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

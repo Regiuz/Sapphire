@@ -90,12 +90,7 @@ public:
       case Actor2:
       {
         if( quest.getSeq() == Seq2 )
-        {
-          eventMgr().sendEventNotice( player, getId(), 1, 0 );
-          quest.setSeq( SeqFinish );
-          playerMgr().sendUrgent( player, "QuestBattle Unimplemented, skipping..." );
-        }
-          //Scene00003( quest, player );
+          Scene00003( quest, player );
         break;
       }
       case Actor3:
@@ -129,7 +124,7 @@ public:
 
   void onWithinRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t param1, float x, float y, float z ) override
   {
-    if( param1 == Eventrange0 )
+    if( quest.getSeq() == Seq2 && param1 == Eventrange0 )
       Scene00014( quest, player );
   }
 
@@ -186,7 +181,7 @@ private:
 
   void Scene00003Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 
@@ -314,7 +309,7 @@ private:
 
   void Scene00014Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults && result.getResult( 0 ) == 1 )
     {
       auto& pTeriMgr = Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
 

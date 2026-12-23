@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "SvaraSFear502",
+  "name": "Svara's Fear",
+  "arena": {"type": "cylinder", "center": [261.579, 361.138, -662.578], "radius": 75.0, "height": 30.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 502,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4304102,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "HordeShieldDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 5607217,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1824,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 38,
+      "baseId": 3658,
+      "nameId": 3322
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Svara's Fear",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "HordeShieldDragon",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[283.84, 362.15, -625.782], [210.688, 361.425, -658.412], [205.782, 360.548, -666.506]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

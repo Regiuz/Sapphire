@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "NowISeeBeesIWon143",
+  "name": "Now I See Bees I Won",
+  "arena": {"type": "cylinder", "center": [-496.402, 5.82077, 140.921], "radius": 54.4102, "height": 25.6252},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 143,
+    "level": 11,
+    "syncLevel": 16,
+    "rangeId": 3867430,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 935,
+    "gil": 22,
+    "seals": 66
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3895962,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 2640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "TricksterImp",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2313955,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 231,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 11,
+      "baseId": 21,
+      "nameId": 21
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Now I See Bees I Won",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "TricksterImp",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-479.297, 8.898, 158.182], [-488.297, 8.898, 163.182], [-488.297, 8.898, 153.182]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

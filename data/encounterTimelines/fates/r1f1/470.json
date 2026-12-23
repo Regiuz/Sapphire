@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "SimplyRed",
+  "name": "Simply Red",
+  "arena": {"type": "cylinder", "center": [108.883, 356.223, -338.758], "radius": 45.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 470,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4257971,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RedhornOgre",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4298790,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1824,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 38,
+      "baseId": 646,
+      "nameId": 794
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Simply Red",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedhornOgre",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [113.582, 354.934, -335.569],
+                    [119.336, 353.367, -336.674],
+                    [121.681, 354.167, -326.125],
+                    [93.908, 362.855, -349.329]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

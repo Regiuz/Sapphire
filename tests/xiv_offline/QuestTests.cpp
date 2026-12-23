@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include <Quest/BattleLeve.h>
+#include <Database/DatabaseDef.h>
 #include <Inventory/Item.h>
 #include <AI/Controller/Controller.h>
 #include <xiv_offline/OfflineRules.h>
@@ -406,7 +407,10 @@ namespace Sapphire::World::Tests
           auto pEnemy = actor( layout );
           if( !pEnemy || !pEnemy->isAlive() || pPlayer->isFriendly( *pEnemy ) ||
               pEnemy->getBNpcType() != Common::BNpcType::Enemy || pEnemy->hasFlag( Entity::Untargetable ) )
+          {
+            Logger::error( "Missing, friendly or untargetable quest enemy {}", layout );
             return failed( __LINE__ );
+          }
           if( battleId == 59 && ( layout == 4295472 || layout == 4295470 ) )
           {
             if( !pEnemy->getHateList().empty() || pEnemy->getAgentId() != -1 )
@@ -929,7 +933,9 @@ namespace Sapphire::World::Tests
       return false;
     if( !wipe )
       recordCoverage( questId, Coverage::Timeline );
-    return true;
+    // The test clock never runs the world's idle-instance collector. Release
+    // each completed territory and its navigation mesh before the next case.
+    return mgr.removeTerritoryInstance( pBattle->getGuId() );
   }
 
   bool testQuestBattles()
@@ -971,6 +977,26 @@ namespace Sapphire::World::Tests
       std::vector< std::vector< uint32_t > > waves;
     };
     const ClassBattle training[] = {
+      { 66590, 67, "HowtoQuitYou", 1, 2, { { 4272556, 4272557, 4272558, 4272559 }, { 4272579, 4272580, 4272581 }, { 4273323, 4273324, 4273327 }, { 4273307 } } },
+      { 66596, 69, "KeepingtheOath", 2, 255, { { 4293477, 4293479 }, { 4293524, 4293525, 4293526 }, { 4293547, 4293548, 4293553 }, { 4293997, 4293999 } } },
+      { 66602, 71, "FiveEasyPieces", 1, 255, { { 4268991, 4268992 }, { 4268993, 4268994 }, { 4268988 } } },
+      { 66608, 72, "IntotheDragonsMaw", 1, 255, { { 4287079, 4287082 }, { 4287083 }, { 4287051 } } },
+      { 66626, 78, "RequiemfortheFallen", 1, 255, { { 4288585, 4288586, 4288587 }, { 4288588, 4288589 }, { 4288556, 4288557 }, { 4288595, 4288596 }, { 4288578 } } },
+      { 66632, 82, "PrimalBurdens", 3, 4, { { 4302960 }, { 4302979, 4328234 } } },
+      { 66638, 85, "TheBeastWithin", 1, 2, { { 4305708, 4305709, 4305715 }, { 4305752, 4305753, 4305761 }, { 4305764, 4305765, 4305766 }, { 4305771, 4305772, 4305777 } } },
+      { 65770, 100, "MasterandStudent", 5, 255, { { 5112969, 5112977 }, { 5112962, 5112979, 5112980 }, { 5032404 } } },
+      { 66595, 68, "ParleyintheSagolii", 1, 255, { { 4296942, 4296943 }, { 4296944, 4296945 }, { 4296937 } } },
+      { 66624, 77, "DoingIttheBardWay", 1, 255, { { 4298953, 4298954 }, { 4298957, 4298958 }, { 4298952 } } },
+      { 66631, 81, "AusteritiesofWind", 1, 2, { { 4321859, 4321860 }, { 4302452, 4302454, 4302455 }, { 4302448 } } },
+      { 65769, 99, "TheCrowKnows", 3, 255, { { 5143464, 5143473 }, { 5143522, 5143526 }, { 5143463 } } },
+      { 66540, 63, "FoolMeTwice", 2, 255, { { 4270002, 4270007, 4270011 }, { 4270059, 4270060, 4270061 }, { 4270036 } } },
+      { 66541, 64, "EveryLittleThingSheDoesIsMagitek", 10, 255, { { 4277127, 4277134 }, { 4277135, 4277136 } } },
+      { 66057, 65, "EscapefromCastrumCentri", 5, 6, { { 4278232, 4278234, 4278235 }, { 4278298, 4278300, 4278305 }, { 4278529, 4278538, 4278558 }, { 4285260, 4285261 }, { 4287242, 4287243 } } },
+      { 66635, 84, "TheConsequencesofAnger", 1, 2, { { 4303610, 4303613, 4303619 }, { 4303623, 4303627 }, { 4303542 } } },
+      { 65753, 98, "NinjaBathin", 5, 255, { { 5126289, 5126291, 5126327 }, { 5126369, 5126370 }, { 5126373 } } },
+      { 66519, 62, "NotoriousBiggs", 2, 255, { { 4264130, 4264135, 4264138, 4264140 }, { 4264377, 4264378, 4264380 }, { 4264403, 4264404, 4264406 } } },
+      { 66628, 80, "AusteritiesofEarth", 1, 2, { { 4301671, 4301672, 4301673 }, { 4301681, 4301682 }, { 4301700 }, { 4301698, 4301699 } } },
+      { 65751, 97, "OnceUponaTimeinDoma", 5, 6, { { 5045545 }, { 5045698, 5045699 }, { 5045717 } } },
       { 66448, 60, "IntheEyesofGodsandMen", 3, 255, { { 4261259, 4261275, 4261276 }, { 4261302, 4261303 }, { 4261305 } } },
       { 66477, 61, "TheHereticamongUs", 1, 255, { { 4256791 }, { 4256804, 4256805 }, { 4291248 } } },
       { 66503, 86, "HistoryRepeating", 3, 4, { { 4294343, 4294345, 4294347 }, { 4294439, 4294440, 4294441 }, { 4294750, 4294751 }, { 4294755, 4294756, 4294758 }, { 4294766 } } },
@@ -1133,6 +1159,29 @@ namespace Sapphire::World::Tests
       events.handleReturnEventScene( player, id, scene, Common::EVENT_SCENE_SUCCESS, 2, { result, 0 } );
       return true;
     };
+    auto preview = [ & ]( Entity::Player& player, uint32_t layout, uint32_t id, const char* requirement ) {
+      auto row = exd.getRow< Excel::Quest >( id );
+      if( !row )
+        return false;
+      auto& quest = row->data();
+      std::string reason;
+      if( maps.questOfferState( player, id, quest.Client, quest, &reason ) != Event::EventHandler::QuestAvailability::Locked ||
+          reason.find( requirement ) == std::string::npos )
+        return false;
+      auto icons = exd.getRow< Excel::EventIconType >( quest.IconType );
+      const auto markers = maps.getMarkers( player, Manager::MapMgr::Quest );
+      if( !icons || std::none_of( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+            return marker.handlerId == id && marker.layoutId == layout &&
+                   marker.iconId == icons->data().MapInvalid + 1u + quest.Repeatable;
+          } ) )
+        return false;
+      // Neither closing the offer nor replying "accept" can start the quest.
+      for( auto reply : { 0u, 1u } )
+        if( !talk( player, layout, id ) || !answer( player, id, 0, reply ) ||
+            player.getEvent( id ) || player.hasQuest( id ) || player.isQuestCompleted( id ) )
+          return false;
+      return true;
+    };
     // Starting guilds use class IDs, which can differ from EXP indices.
     for( uint32_t id : { 65789, 66069, 65847, 65559, 65557, 65558, 65881, 65989 } )
     {
@@ -1240,7 +1289,7 @@ namespace Sapphire::World::Tests
       player->updateQuestsCompleted( row.prerequisite );
       if( row.job == 27 )
       {
-        if( offer() )
+        if( !preview( *player, row.giver, row.id, "Embers" ) )
           return failed( __LINE__ );
         auto& duties = player->getDutyProgress();
         duties.unlock( *player, 20001 );
@@ -1253,7 +1302,7 @@ namespace Sapphire::World::Tests
       player->setClassJob( secondary );
       player->setLevel( 14 );
       player->setClassJob( primary );
-      if( offer() )
+      if( !preview( *player, row.giver, row.id, "15" ) )
         return failed( __LINE__ );
       player->setClassJob( secondary );
       player->setLevel( 15 );
@@ -1383,6 +1432,271 @@ namespace Sapphire::World::Tests
       player->discardItem( Common::ArmorySoulCrystal, 0 );
       recordCoverage( row.id, Coverage::Interaction );
     }
+    struct Followup { uint32_t id, giver; uint8_t job; };
+    const Followup followups[] = {
+      { 65750, 5327233, 30 }, // JobNin350
+      { 65751, 5327230, 30 }, // JobNin351
+      { 66586, 4253717, 21 }, // JobWar350
+      { 66592, 4253800, 19 }, // JobPld350
+      { 66598, 4254631, 20 }, // JobMnk350
+      { 66604, 4254173, 22 }, // JobDrg350
+      { 66610, 4323301, 25 }, // JobBlm350
+      { 66616, 4254719, 24 }, // JobWhm350
+      { 66622, 4254700, 23 }, // JobBrd350
+      { 66628, 4254780, 27 }, // JobSmn350
+      { 66634, 4254781, 28 }, // JobSch350
+      { 66407, 3967939, 22 }, // GaiUsb502
+      { 66408, 4248257, 22 }, // GaiUsb503
+      { 66417, 4260838, 22 }, // GaiUsb512
+      { 66412, 4100772, 22 }, // GaiUsb507
+      { 66413, 4100772, 22 }, // GaiUsb508
+      { 66414, 4100772, 22 }, // GaiUsb509
+      { 66054, 4248257, 22 }, // ManFst401
+      { 66419, 4260832, 22 }, // GaiUsb601
+      { 66420, 4257008, 22 }, // GaiUsb602
+      { 66422, 4260907, 22 }, // GaiUsb604
+      { 66423, 4260916, 22 }, // GaiUsb605
+      { 66425, 4260908, 22 }, // GaiUsb607
+      { 66426, 4260909, 22 }, // GaiUsb608
+      { 66432, 4261335, 22 }, // GaiUsb701
+      { 66433, 4261335, 22 }, // GaiUsb702
+      { 66446, 4261335, 22 }, // GaiUsb801
+      { 66447, 4261335, 22 }, // GaiUsb802
+      { 66448, 4261335, 22 }, // GaiUsb803
+      { 66453, 4261335, 22 }, // GaiUsb808
+      { 66460, 4261544, 22 }, // GaiUsb901
+      { 66461, 4261569, 22 }, // GaiUsb902
+      { 66462, 4261562, 22 }, // GaiUsb903
+      { 66463, 4261551, 22 }, // GaiUsb904
+      { 66473, 4261600, 22 }, // GaiUsb914
+      { 65752, 5327230, 30 }, // JobNin400
+      { 65753, 5327283, 30 }, // JobNin401
+      { 66587, 4253717, 21 }, // JobWar400
+      { 66593, 4253800, 19 }, // JobPld400
+      { 66599, 4254631, 20 }, // JobMnk400
+      { 66605, 4254173, 22 }, // JobDrg400
+      { 66611, 4323301, 25 }, // JobBlm400
+      { 66617, 4254719, 24 }, // JobWhm400
+      { 66623, 4254700, 23 }, // JobBrd400
+      { 66629, 4254780, 27 }, // JobSmn400
+      { 66635, 4254781, 28 }, // JobSch400
+      { 66474, 4261600, 22 }, // GaiUsc001
+      { 66475, 4261630, 22 }, // GaiUsc002
+      { 66476, 4261630, 22 }, // GaiUsc003
+      { 66477, 4261568, 22 }, // GaiUsc004
+      { 66488, 4261630, 22 }, // GaiUsc101
+      { 66489, 4265780, 22 }, // GaiUsc102
+      { 66490, 4260889, 22 }, // GaiUsc103
+      { 66491, 4260889, 22 }, // GaiUsc104
+      { 66492, 4260892, 22 }, // GaiUsc105
+      { 66495, 4260889, 22 }, // GaiUsc108
+      { 66496, 4266607, 22 }, // GaiUsc201
+      { 66497, 4266607, 22 }, // GaiUsc202
+      { 66498, 4266607, 22 }, // GaiUsc203
+      { 66499, 4268612, 22 }, // GaiUsc204
+      { 66503, 4268612, 22 }, // GaiUsc208
+      { 66504, 4266607, 22 }, // GaiUsc301
+      { 66507, 1146516, 22 }, // GaiUsc304
+      { 66510, 4268754, 22 }, // GaiUsc307
+      { 66511, 4265786, 22 }, // GaiUsc308
+      { 66055, 4265780, 22 }, // ManFst404
+      { 66056, 4277023, 22 }, // ManFst405
+      { 66514, 4309241, 22 }, // GaiUsc403
+      { 66516, 4260908, 22 }, // GaiUsc405
+      { 66517, 4273884, 22 }, // GaiUsc406
+      { 66518, 4273899, 22 }, // GaiUsc407
+      { 66519, 4273899, 22 }, // GaiUsc408
+      { 66520, 4274605, 22 }, // GaiUsc409
+      { 66522, 4264515, 22 }, // GaiUsc411
+      { 65768, 5327230, 30 }, // JobNin450
+      { 65769, 5360271, 30 }, // JobNin451
+      { 66588, 4253717, 21 }, // JobWar450
+      { 66589, 4253717, 21 }, // JobWar451
+      { 66594, 4253800, 19 }, // JobPld450
+      { 66595, 4253800, 19 }, // JobPld451
+      { 66600, 4254631, 20 }, // JobMnk450
+      { 66601, 4254631, 20 }, // JobMnk451
+      { 66606, 4254173, 22 }, // JobDrg450
+      { 66607, 4254173, 22 }, // JobDrg451
+      { 66612, 4254776, 25 }, // JobBlm450
+      { 66613, 4254776, 25 }, // JobBlm451
+      { 66618, 4254719, 24 }, // JobWhm450
+      { 66619, 4254719, 24 }, // JobWhm451
+      { 66624, 4254700, 23 }, // JobBrd450
+      { 66625, 4254700, 23 }, // JobBrd451
+      { 66630, 4254780, 27 }, // JobSmn450
+      { 66631, 4254780, 27 }, // JobSmn451
+      { 66636, 4254781, 28 }, // JobSch450
+      { 66637, 4254781, 28 }, // JobSch451
+      { 66537, 4277017, 22 }, // GaiUsc601
+      { 66538, 4264515, 22 }, // GaiUsc602
+      { 66539, 4264516, 22 }, // GaiUsc603
+      { 66540, 4264515, 22 }, // GaiUsc604
+      { 66541, 4321520, 22 }, // GaiUsc605
+      { 66057, 4321520, 22 }, // ManFst407
+      { 66058, 4264487, 22 }, // ManFst408
+      { 66572, 4259225, 22 }, // GaiUsc901
+      { 66573, 4265821, 22 }, // GaiUsc902
+      { 66575, 4268906, 22 }, // GaiUsc904
+      { 66578, 4268906, 22 }, // GaiUsc907
+      { 66579, 4269938, 22 }, // GaiUsc908
+      { 66582, 4269938, 22 }, // GaiUsc911
+      { 65770, 5327230, 30 }, // JobNin500
+      { 65771, 5327230, 30 }, // JobNin501
+      { 66590, 4253717, 21 }, // JobWar500
+      { 66596, 4253800, 19 }, // JobPld500
+      { 66602, 4254631, 20 }, // JobMnk500
+      { 66608, 4254173, 22 }, // JobDrg500
+      { 66614, 4254776, 25 }, // JobBlm500
+      { 66620, 4254719, 24 }, // JobWhm500
+      { 66626, 4254700, 23 }, // JobBrd500
+      { 66632, 4254780, 27 }, // JobSmn500
+      { 66638, 4254781, 28 }, // JobSch500
+      { 66672, 4270118, 22 }, // ManFst502
+      { 66060, 4270118, 22 }, // ManFst503
+    };
+    bool valid = true;
+    for( const auto& row : followups )
+    {
+      auto check = [ & ]() {
+        auto player = Entity::make_Player();
+        player->setId( 0x1000000e );
+        player->initInventory();
+        player->updateContainer( Common::Currency, 0, make_Item( 1, 1 ) );
+        player->setMaxGearSets( 6 );
+        player->setHp( 100 );
+        auto sheet = exd.getRow< Excel::Quest >( row.id );
+        if( !sheet || !enter( *player, row.giver ) )
+          return __LINE__;
+        auto& quest = sheet->data();
+        player->setClassJob( static_cast< Common::ClassJob >( row.job ) );
+        player->setLevel( quest.ClassLevel );
+        auto available = [ & ] { return maps.canAcceptQuest( *player, row.id, quest ); };
+        if( available() )
+          return __LINE__;
+        for( auto previous : quest.PrevQuest )
+          if( previous )
+            player->updateQuestsCompleted( previous );
+        auto& duties = player->getDutyProgress();
+        for( auto content : quest.InstanceContent )
+          if( content )
+          {
+            if( available() )
+              return __LINE__;
+            duties.unlock( *player, content );
+            duties.complete( *player, content );
+          }
+        player->setLevel( quest.ClassLevel - 1 );
+        if( available() )
+          return __LINE__;
+        player->setLevel( quest.ClassLevel );
+        if( !available() )
+          return __LINE__;
+        auto markers = maps.getMarkers( *player, Manager::MapMgr::Quest );
+        if( std::none_of( markers.begin(), markers.end(), [ & ]( const auto& marker ) {
+              return marker.handlerId == row.id && marker.layoutId == row.giver;
+            } ) )
+          return __LINE__;
+
+        if( quest.ClassLevel == 45 )
+        {
+          std::map< uint32_t, uint32_t > items;
+          for( const auto& def : quest.Define )
+            if( def.Value && sheet->getString( def.Name ) == "RITEM0" )
+            {
+              if( !Common::Service< Manager::QuestMgr >::ref().prepareQuestRewards( *player, row.id, 0, items ) ||
+                  !items.count( def.Value ) || items.size() < 4 )
+                return __LINE__;
+              break;
+            }
+        }
+        // The new job routes all start with an offer and acceptance scene.
+        const bool continuation = ( row.id >= 65750 && row.id <= 65771 ) ||
+                                  ( row.id >= 66586 && row.id <= 66608 ) ||
+                                  ( row.id >= 66622 && row.id <= 66638 );
+        if( continuation )
+        {
+          auto start = [ & ] { return talk( *player, row.giver, row.id ); };
+          player->setClassJob( Common::ClassJob::Lancer );
+          player->setLevel( quest.ClassLevel );
+          if( !preview( *player, row.giver, row.id, row.id == 66604 ? "DRG" : "Switch" ) )
+            return __LINE__;
+          player->setClassJob( static_cast< Common::ClassJob >( row.job ) );
+          if( !start() || !answer( *player, row.id, 0, 0 ) || player->hasQuest( row.id ) ||
+              !start() || !answer( *player, row.id, 0, 1 ) || !answer( *player, row.id, 1, 0 ) )
+            return __LINE__;
+          const auto slot = player->getQuestIndex( row.id );
+          const bool direct = row.id == 65750 || row.id == 65752;
+          if( slot < 0 || player->getQuestByIndex( slot ).getSeq() != ( direct ? 255 : 1 ) || available() )
+            return __LINE__;
+          if( direct )
+          {
+            auto recipient = row.id == 65750 ? 5327230u : 5327283u;
+            if( !enter( *player, recipient ) || !talk( *player, recipient, row.id ) ||
+                !answer( *player, row.id, 3, 1 ) || !answer( *player, row.id, 4, 0 ) ||
+                !player->isQuestCompleted( row.id ) )
+              return __LINE__;
+            recordCoverage( row.id, Coverage::Interaction );
+          }
+          else if( row.id == 66586 )
+          {
+            for( auto [ layout, scene ] : { std::pair{ 4126900, 2 }, std::pair{ 4254009, 3 }, std::pair{ 4296579, 4 } } )
+              if( !enter( *player, layout ) || !talk( *player, layout, row.id ) || !answer( *player, row.id, scene, 0 ) )
+                return __LINE__;
+            if( player->getQuestByIndex( slot ).getSeq() != 2 || !enter( *player, 4296320 ) )
+              return __LINE__;
+            events.eventStart( *player, 4296320, row.id, Event::EventHandler::Talk, 0, 0 );
+            scripts.onWithinRange( *player, row.id, 4296320, 0, 0, 0 );
+            if( !answer( *player, row.id, 5, 0 ) )
+              return __LINE__;
+            auto zone = territories.getTerritoryByGuId( player->getTerritoryId() );
+            auto enemy = zone->getActiveBNpcByLayoutIdAndTriggerOwner( 4296343, player->getId() );
+            if( !enemy || !enemy->isAlive() )
+              return __LINE__;
+            scripts.onBNpcKill( { *player, *enemy } );
+            enemy->hateListClear();
+            zone->removeActor( enemy );
+            if( player->getQuestByIndex( slot ).getSeq() != 255 || !enter( *player, row.giver ) || !start() ||
+                !answer( *player, row.id, 18, 1 ) || !answer( *player, row.id, 19, 0 ) ||
+                !player->isQuestCompleted( row.id ) || !player->hasReward( static_cast< Common::UnlockEntry >( 42 ) ) )
+              return __LINE__;
+            recordCoverage( row.id, Coverage::Interaction );
+          }
+          if( row.id != 66604 )
+          {
+            if( player->hasQuest( row.id ) )
+              player->removeQuest( row.id );
+            return 0;
+          }
+          if( !enter( *player, 4307740 ) || !talk( *player, 4307740, row.id ) ||
+              !answer( *player, row.id, 2, 0 ) )
+            return __LINE__;
+          auto zone = territories.getTerritoryByGuId( player->getTerritoryId() );
+          auto enemy = zone->getActiveBNpcByLayoutIdAndTriggerOwner( 4307741, player->getId() );
+          if( !enemy || !enemy->isAlive() )
+            return __LINE__;
+          scripts.onBNpcKill( { *player, *enemy } );
+          enemy->hateListClear();
+          zone->removeActor( enemy );
+          if( player->getQuestByIndex( slot ).getSeq() != 2 || !talk( *player, 4307740, row.id ) ||
+              !answer( *player, row.id, 3, 0 ) || !enter( *player, row.giver ) || !start() ||
+              !answer( *player, row.id, 4, 1 ) || !answer( *player, row.id, 5, 0 ) ||
+              !player->isQuestCompleted( row.id ) || !player->hasReward( static_cast< Common::UnlockEntry >( 47 ) ) ||
+              player->getMaxGearSets() != 6 || player->isOccupiedByEvent() )
+            return __LINE__;
+          recordCoverage( row.id, Coverage::Interaction );
+        }
+        return 0;
+      };
+      if( auto line = check() )
+      {
+        Logger::error( "ARR progression check {} failed at line {}", row.id, line );
+        valid = false;
+      }
+    }
+    if( !valid )
+      return false;
+    Logger::info( "ARR 35-50 job and main story offers, artifact sets, Embracing the Beast and Lance of Fury passed" );
     Logger::info( "All ten ARR job offers, level gates, soul crystals and gear sets passed" );
     return true;
   }
@@ -1790,7 +2104,8 @@ namespace Sapphire::World::Tests
     // Other regional trial quests enroll directly. Rebuilding the journal
     // must restore the entry and the correct turn-in state without charging.
     for( const auto& [ parent, leve ] : std::initializer_list< std::pair< uint32_t, uint16_t > >{
-           { 65757, 573 }, { 65979, 596 }, { 65980, 622 }, { 65550, 635 }, { 65552, 642 } } )
+           { 65757, 573 }, { 65979, 596 }, { 65980, 622 }, { 65550, 635 }, { 65551, 648 },
+           { 65552, 642 }, { 65553, 655 }, { 65554, 661 } } )
     {
       const auto questId = static_cast< uint16_t >( parent );
       quest = World::Quest( questId, 1, 0 );
@@ -1810,7 +2125,7 @@ namespace Sapphire::World::Tests
       if( journal.find( leve ) || !journal.hasCompleted( leve ) )
         return false;
     }
-    Logger::info( "Five regional leve trials passed journal acceptance, restoration and turn-in checks" );
+    Logger::info( "Eight regional leve trials passed journal acceptance, restoration and turn-in checks" );
     auto checkGuide = []( int line ) {
       Logger::error( "Guide leve failed at line {}", line );
       return false;
@@ -2619,8 +2934,57 @@ namespace Sapphire::World::Tests
     return true;
   }
 
+  static bool testQuestRewardLevels()
+  {
+    auto player = Entity::make_Player();
+    player->setId( 0x1000000e );
+    player->setClassJob( Common::ClassJob::Marauder );
+    player->setLevel( 20 );
+    player->initInventory();
+    auto& quests = Common::Service< Manager::QuestMgr >::ref();
+    const auto rate = OfflineRules::get().questExp;
+    // The 3.3 For Friendship turn-in awards 110 EXP at class level 1 + offset 1.
+    // Check actual credit, including the configured multiplier, on a higher-level job.
+    constexpr struct { uint32_t id, baseExp; } rewards[] = {
+      { 65576, 110 },  // For Friendship
+      { 65643, 50 },   // Coming to Limsa Lominsa, no offset
+      { 65653, 110 },  // A Thousand Words, 1 + 1
+      { 66000, 1950 }, // Further Afield, 5 + 1
+      { 66001, 2240 }, // Washed Up, 5 + 2
+      { 66022, 637 },  // Kobolds Ahoy, 4 + 4, truncate before scaling
+    };
+    bool passed = true;
+    for( const auto& reward : rewards )
+    {
+      player->setCurrentExp( 0 );
+      const auto expected = OfflineRules::scale( reward.baseExp, rate );
+      if( !quests.giveQuestRewards( *player, static_cast< uint16_t >( reward.id ), 0 ) ||
+          player->getCurrentExp() != expected )
+      {
+        Logger::error( "Quest {} expected {} EXP, received {}", reward.id, expected, player->getCurrentExp() );
+        passed = false;
+        break;
+      }
+    }
+    // The test player has no persistent inventory. Remove the gil item
+    // created by addCurrency so the next inventory fixture starts empty.
+    if( auto gil = player->getItemAt( Common::Currency, 0 ) )
+    {
+      // deleteItemDb only marks a row deleted. Shop tests require zero rows.
+      auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
+      db.directExecute( "DELETE FROM charaglobalitem WHERE CharacterId = 0 AND catalogId = 1 AND itemId = " +
+                        std::to_string( gil->getUId() ) );
+    }
+    if( !passed )
+      return false;
+    Logger::info( "Gridania and Limsa quest EXP matched adjusted reward levels at {}%", rate );
+    return true;
+  }
+
   bool testGridaniaQuests( Sapphire::Territory& zone )
   {
+    if( !testQuestRewardLevels() )
+      return false;
     if( !testQuestNotices() )
     {
       Logger::error( "Quest objective notices did not match the 3.3 packet captures" );
@@ -2809,6 +3173,25 @@ namespace Sapphire::World::Tests
         return false;
     if( !ready() )
       return false;
+    struct Finale { uint32_t quest, content; uint8_t unlock, clear; uint16_t territory; };
+    for( const auto& gate : { Finale{ 66572, 20007, 4, 5, 140 }, Finale{ 66672, 15, 1, 255, 147 },
+                              Finale{ 66060, 16, 2, 3, 212 } } )
+    {
+      auto& story = pStory->getQuestByIndex( 0 );
+      story = World::Quest( gate.quest - 65536, gate.unlock - 1, 0 );
+      duties.onQuest( *pStory, story );
+      if( duties.isUnlocked( gate.content ) || duties.complete( *pStory, gate.content ) )
+        return false;
+      story.setSeq( gate.unlock );
+      duties.onQuest( *pStory, story );
+      if( !duties.isUnlocked( gate.content ) || !duties.complete( *pStory, gate.content ) ||
+          story.getSeq() != gate.clear || pStory->getPrevTerritoryTypeId() != gate.territory )
+        return false;
+      story.setSeq( gate.unlock );
+      if( duties.complete( *pStory, gate.content ) || story.getSeq() != gate.clear )
+        return false;
+    }
+    Logger::info( "ARR finale unlocks, first and repeated clears and return points passed" );
     auto& hive = pStory->getQuestByIndex( 0 );
     hive = World::Quest( 67152 - 65536, 2, 0 );
     duties.onQuest( *pStory, hive );
@@ -2828,6 +3211,63 @@ namespace Sapphire::World::Tests
 
     if( !testBattleLeves( zone ) )
       return false;
+    {
+      // With a Little Elbow Grease and You Can't Take It with You share one NPC.
+      auto player = Entity::make_Player();
+      player->setId( 0x10000003 );
+      player->setTerritoryId( zone.getGuId() );
+      player->setTerritoryTypeId( 145 );
+      auto& maps = Common::Service< Manager::MapMgr >::ref();
+      using Map = Manager::MapMgr;
+      auto count = []( const Map::EventSet& markers, uint32_t id, uint32_t layout, uint32_t icon ) {
+        return std::count_if( markers.begin(), markers.end(), [&]( const auto& entry ) {
+          return entry.handlerId == id && entry.layoutId == layout && entry.iconId == icon;
+        } );
+      };
+      player->updateQuest( World::Quest( 871, 255, 0 ) );
+      World::Quest story( 872, 1, 0 );
+      player->setTerritoryTypeId( 131 );
+      for( auto first : { 1, 2 } )
+      {
+        story.setUI8F( 0 );
+        player->updateQuest( story );
+        auto both = maps.getMarkers( *player, Map::All );
+        if( count( both, 66408, 4264464, 71003 ) != 1 || count( both, 66408, 3862196, 71003 ) != 1 )
+          return false;
+        story.setBitFlag8( first, true );
+        player->updateQuest( story );
+        auto remaining = maps.getMarkers( *player, Map::Quest );
+        if( count( remaining, 66408, 4264464, 71003 ) != ( first == 2 ) ||
+            count( remaining, 66408, 3862196, 71003 ) != ( first == 1 ) )
+          return false;
+      }
+      player->setTerritoryTypeId( 145 );
+      story.setUI8F( 0 );
+      story.setSeq( 2 );
+      story.setUI8B( 0x11 );
+      player->updateQuest( story );
+      for( auto mode : { Map::All, Map::Quest, Map::QuestCompletion } )
+      {
+        const auto markers = maps.getMarkers( *player, mode );
+        if( count( markers, 66407, 4248257, 71005 ) != 1 || count( markers, 66408, 4248257, 71003 ) != 1 ||
+            count( markers, 66408, 4248257, 71001 ) )
+          return false;
+      }
+      player->setTerritoryTypeId( 131 );
+      if( count( maps.getMarkers( *player, Map::All ), 66408, 4248257, 71003 ) )
+        return false;
+      player->setTerritoryTypeId( 145 );
+      story.setSeq( 255 );
+      player->updateQuest( story );
+      const auto moved = maps.getMarkers( *player, Map::Quest );
+      if( count( moved, 66408, 4248257, 71003 ) || count( moved, 66408, 4100772, 71005 ) != 1 )
+        return false;
+      player->removeQuest( 872 );
+      player->removeQuest( 871 );
+      if( count( maps.getMarkers( *player, Map::Quest ), 66408, 4100772, 71005 ) )
+        return false;
+      Logger::info( "Shared Eastern Thanalan quest markers, zone change, turn-in and removal passed" );
+    }
     // emote_quest accepts slot 10 with all five tracker entries occupied.
     QuestTracker tracking;
     for( auto index : { 2, 0, 6, 8, 9, 10 } )
@@ -3602,13 +4042,24 @@ namespace Sapphire::World::Tests
     const auto savedPosition = pPlayer->getPos();
     const auto savedType = pPlayer->getTerritoryTypeId();
     pPlayer->setHp( 1 );
-    quest = World::Quest( 67192 & 0xffff, 2, 0 );
-    if( sayAt( 67192, 5863813, 0, 12 ) || sayAt( 67192, 5863980, 1, 12 ) ||
-        !sayAt( 67192, 5917327, 1, 14 ) || quest.getUI8AL() != 1 ||
-        sayAt( 67192, 5917327, 1, 14 ) || !sayAt( 67192, 5863980, 0, 12 ) ||
-        quest.getSeq() != 255 || sayAt( 67192, 5863980, 0, 12 ) || pPlayer->getEventCount() )
-      return failed( __LINE__ );
-    Logger::info( "Golems Begone say packet, target, phrase and duplicate checks passed" );
+    // HeaVna607 checks the same spoken text for both actors, then returns
+    // actor-specific say IDs 0 and 1 while the corresponding bit is clear.
+    for( bool reversed : { false, true } )
+    {
+      const auto first = reversed ? 5917327u : 5863980u;
+      const auto second = reversed ? 5863980u : 5917327u;
+      const auto phrase = reversed ? 1u : 0u;
+      const uint16_t scene = reversed ? 14 : 12;
+      pPlayer->setTerritoryTypeId( 478 );
+      if( !start( 67192, 5864082 ) || quest.getSeq() != 1 || sayAt( 67192, first, phrase, scene ) ||
+          !interact( 5863813, 6 ) || quest.getSeq() != 2 || sayAt( 67192, 5863813, 0, 12 ) ||
+          sayAt( 67192, first, 1 - phrase, scene ) || !sayAt( 67192, first, phrase, scene ) ||
+          quest.getUI8AL() != 1 || !quest.getBitFlag8( phrase + 1 ) || quest.getBitFlag8( 2 - phrase ) ||
+          sayAt( 67192, first, phrase, scene ) || !sayAt( 67192, second, 1 - phrase, reversed ? 12 : 14 ) ||
+          quest.getSeq() != 255 || sayAt( 67192, first, phrase, scene ) || !finishTalk( 5864082, 20 ) )
+        return failed( __LINE__ );
+    }
+    Logger::info( "Golems Begone offer, briefing, both speech orders, duplicate rejection and reward scene passed" );
     auto say = [ & ]( uint32_t phrase, uint16_t scene ) { return sayAt( 66964, 4633435, phrase, scene ); };
     if( !start( 66964, 1144288 ) || !interact( 4633435, 2 ) || say( 1, 6 ) || !say( 0, 4 ) ||
         !say( 1, 6 ) || !interact( 4633435, 7 ) || !say( 2, 9 ) || !trade( 4633435, 10 ) ||
@@ -4124,7 +4575,12 @@ namespace Sapphire::World::Tests
       Logger::info( "Tidus Slayer waves, Brayflox duty gate, clear, cheese and wine deliveries passed" );
       if( !start( 66386, npc( 1006305 ) ) || !trade( npc( 1006312 ), 2 ) ||
           !interact( objectId( 2002062 ), 5 ) || !defeat( *coast, 4293297 ) ||
-          !trade( npc( 1006305 ), 6 ) || !trade( npc( 1006266 ), 8 ) )
+          !trade( npc( 1006305 ), 6 ) || quest.getSeq() != 255 || quest.getUI8BH() != 1 )
+        return failed( __LINE__ );
+      // Reproduce a saved hand-in without wine, cancel the trade and retry.
+      quest.setUI8BH( 0 );
+      if( !interact( npc( 1006266 ), 8 ) || pPlayer->getEventCount() ||
+          quest.getSeq() != 255 || quest.getUI8BH() != 1 || !trade( npc( 1006266 ), 8 ) )
         return failed( __LINE__ );
       if( !start( 66390, npc( 1006266 ) ) || !interact( npc( 1006272 ), 2 ) ||
           !trade( objectId( 2002676 ), 3 ) || !trade( objectId( 2002675 ), 5 ) )
@@ -4178,8 +4634,19 @@ namespace Sapphire::World::Tests
         if( !start( 66408, npc( 1006672 ) ) ||
             !interact( npc( reverse ? 1001679 : 1006357 ), reverse ? 3 : 2 ) ||
             !interact( npc( reverse ? 1006357 : 1001679 ), reverse ? 2 : 3 ) ||
-            quest.getUI8B() != 0x11 || !trade( npc( 1006672 ), 4 ) || quest.getUI8AH() != 1 ||
-            !trade( npc( 1003958 ), 6 ) )
+            quest.getUI8B() != 0x11 || !trade( npc( 1006672 ), 4 ) || quest.getSeq() != 255 ||
+            quest.getUI8B() || quest.getUI8AH() || quest.getUI8CH() != 1 )
+          return failed( __LINE__ );
+        if( reverse )
+        {
+          // Recreate the old hand-in, cancel Eluned's trade, then retry with the repaired horologe.
+          quest.setUI8CH( 0 );
+          quest.setUI8AH( 1 );
+          if( !interact( npc( 1003958 ), 6 ) || pPlayer->getEventCount() || quest.getSeq() != 255 ||
+              quest.getUI8AH() || quest.getUI8CH() != 1 )
+            return failed( __LINE__ );
+        }
+        if( !trade( npc( 1003958 ), 6 ) )
           return failed( __LINE__ );
       }
       quest = World::Quest( 881, 0, 0 );

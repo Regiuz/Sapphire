@@ -1,0 +1,94 @@
+{
+  "version": 31,
+  "key": "TheKeyToAmatsuKyori935",
+  "name": "The Key to Amatsu: Kyori",
+  "arena": {"type": "cylinder", "center": [269.316, -3.05274, 60.9592], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 2},
+  "fate": {
+    "start": "immediate",
+    "id": 935,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 6147303,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DreadDragon",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126139,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 15180,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 3658,
+      "nameId": 4673
+    },
+    {
+      "id": 2,
+      "name": "Spotter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4125683,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 3000,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 182,
+      "nameId": 4672
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Key to Amatsu: Kyori",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "DreadDragon", "count": 1, "maxCount": 1, "positions": [[272.029, -3.1, 83.104]]}
+              },
+              {
+                "id": 2,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "Spotter", "count": 1, "maxCount": 1, "positions": [[287.582, -3.1, 33.655]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

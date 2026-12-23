@@ -2,6 +2,7 @@
 #include <ScriptObject.h>
 #include <Actor/Chara.h>
 #include <Action/CommonAction.h>
+#include <Action/Job/Traits.h>
 #include <Action/Action.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Math/CalcStats.h>
@@ -20,7 +21,6 @@ public:
   }
 
   static constexpr auto Potency = 80;
-  static constexpr auto Duration = 2;
 
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
@@ -28,12 +28,12 @@ public:
     auto pTarget = action.getHitChara();
     auto pActionBuilder = action.getActionResultBuilder();
 
-    auto dmg = action.calcDamage( Potency );
-
-    if( ( pSource->getClass() == Common::ClassJob::Rogue || pSource->getClass() == Common::ClassJob::Ninja ) && pSource->getLevel() >= 36 && pSource->hasStatusEffect( KissOfTheWaspStatus ) )
-      pActionBuilder->applyStatusEffect( pTarget, Stun, ( Duration * 1000 ), 0, true );// Todo: why wont this activate >.>
-
+    if( !pTarget || !pActionBuilder )
+      return;
+    const auto dmg = action.calcDamage( Potency );
     pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
+    const bool stun = traitLevel( *pSource, Common::ClassJob::Rogue ) >= 36 && pSource->hasStatusEffect( KissOfTheWaspStatus );
+    pActionBuilder->applyStatusEffect( pTarget, stun ? 2 : 7, stun ? 2000 : 1000, 0, {}, stun ? 33218 : 34, false, true );
   }
 };
 

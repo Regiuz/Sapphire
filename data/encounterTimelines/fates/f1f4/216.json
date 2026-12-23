@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "WaitingForAMoonToFall",
+  "name": "Waiting for a Moon to Fall",
+  "arena": {"type": "cylinder", "center": [-286.686, -79.2722, 482.569], "radius": 52.8484, "height": 13.6665},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 216,
+    "level": 28,
+    "syncLevel": 33,
+    "rangeId": 4105523,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2380,
+    "gil": 56,
+    "seals": 168
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "PumiceGolem",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1144155,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1064,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 28,
+      "baseId": 2265,
+      "nameId": 2188
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Waiting for a Moon to Fall",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "PumiceGolem",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-297.824, -79.05, 481.553],
+                    [-298.085, -79.301, 470.146],
+                    [-267.105, -78.933, 492.746],
+                    [-302.236, -79.24, 463.035]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

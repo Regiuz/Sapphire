@@ -1,4 +1,5 @@
 #include "ItemAction.h"
+#include "FreeCompany/FcBonuses.h"
 
 #include <algorithm>
 #include <array>
@@ -209,6 +210,17 @@ void ItemAction::execute()
       handleMountItem();
       break;
 
+    case 3292: // Thavnairian onion
+    case 2634: // Reagan pepper
+      if( !pPlayer->battleBuddy().feed( *pPlayer, m_id ) )
+        return;
+      break;
+
+    case 851: // Gysahl Greens
+      if( m_id != 4868 || !pPlayer->battleBuddy().summon( *pPlayer ) )
+        return;
+      break;
+
     case Common::ItemActionCompanion:
       handleCompanionItem();
       break;
@@ -263,6 +275,8 @@ bool ItemAction::handleBonus( Entity::Player& player )
   const auto param = static_cast< uint16_t >( args[ 1 ] + ( m_isHq ? HqFoodOffset : 0 ) );
   auto pExisting = player.getStatusEffectById( statusId );
   auto duration = args[ 2 ] * 1000u;
+  if( statusId == WellFed )
+    duration += 60000u * World::FcBonuses::value( player, World::FcBonuses::FoodMinutes );
   if( statusId == WellFed && pExisting && pExisting->getParam() == param )
   {
     const auto expires = pExisting->getStartTimeMs() + pExisting->getDuration();

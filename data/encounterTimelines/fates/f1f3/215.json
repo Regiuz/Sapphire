@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "ConspiracyTheory215",
+  "name": "Conspiracy Theory",
+  "arena": {"type": "cylinder", "center": [-255.654, 13.7438, 67.6122], "radius": 70.9338, "height": 37.3059},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 215,
+    "level": 24,
+    "syncLevel": 29,
+    "rangeId": 4077036,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2040,
+    "gil": 48,
+    "seals": 144
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RedbellySharpeye",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 2308814,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 816,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 24,
+      "baseId": 87,
+      "nameId": 83
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Conspiracy Theory",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RedbellySharpeye",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-257.479, 14.943, 80.117],
+                    [-272.145, 17.697, 57.133],
+                    [-263.922, 15.509, 89.442],
+                    [-234.184, 12.47, 56.182]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

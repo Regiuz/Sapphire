@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "NoLip279",
+  "name": "No Lip",
+  "arena": {"type": "cylinder", "center": [532.84, 9.14821, 142.144], "radius": 50.4519, "height": 24.0473},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000561,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 120, "request": 122, "empty": 121, "extra": 122, "complete": 123},
+    "object": 2001761,
+    "nodes": [
+      {"layoutId": 4178264, "position": [542.626, 9.0, 140.539]},
+      {"layoutId": 4178265, "position": [535.067, 9.52689, 168.054]},
+      {"layoutId": 4178266, "position": [558.091, 9.0, 166.796]},
+      {"layoutId": 4178267, "position": [528.797, 9.0, 120.626]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 279,
+    "level": 33,
+    "syncLevel": 38,
+    "rangeId": 4142061,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2805,
+    "gil": 66,
+    "seals": 198,
+    "startLayout": 4178268
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Colibri",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966860,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1419,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 33,
+      "baseId": 386,
+      "nameId": 639
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4178268,
+      "hp": 792,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "No Lip",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Colibri",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [517.712, 31.488, 183.329],
+                    [523.712, 31.488, 183.329],
+                    [514.712, 31.488, 188.329],
+                    [514.712, 31.488, 178.329]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

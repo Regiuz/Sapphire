@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "TheLastStraw",
+  "name": "The Last Straw",
+  "arena": {"type": "cylinder", "center": [591.192, 26.6674, 379.872], "radius": 51.0, "height": 25.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 304,
+    "level": 12,
+    "syncLevel": 17,
+    "rangeId": 4179973,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1020,
+    "gil": 24,
+    "seals": 72
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "FatDodo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3969877,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 264,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 12,
+      "baseId": 340,
+      "nameId": 394
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Last Straw",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "FatDodo",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [598.227, 25.55, 368.223],
+                    [586.015, 27.906, 353.311],
+                    [599.237, 30.747, 353.353],
+                    [617.781, 28.684, 370.072]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

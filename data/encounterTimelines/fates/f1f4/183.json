@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "BreakingBud",
+  "name": "Breaking Bud",
+  "arena": {"type": "cylinder", "center": [183.604, -37.0256, 348.762], "radius": 41.0853, "height": 18.8604},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 183,
+    "level": 3,
+    "syncLevel": 8,
+    "rangeId": 3867831,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 255,
+    "gil": 6,
+    "seals": 18
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "OpoOpo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1143934,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 39,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 3,
+      "baseId": 5,
+      "nameId": 5
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Breaking Bud",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "OpoOpo",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [185.566, -37.808, 358.326],
+                    [178.562, -38.966, 338.297],
+                    [172.08, -41.27, 355.679],
+                    [160.66, -38.959, 337.59]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

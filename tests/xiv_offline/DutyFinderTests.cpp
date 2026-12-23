@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include <fstream>
+#include <Inventory/Item.h>
 
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
@@ -24,6 +25,7 @@
 #include "xiv_offline/OfflineDuty.h"
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/OfflinePartyInternal.h"
+#include "CompanyChecks.h"
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -54,7 +56,8 @@ namespace
     auto clear = makeWarpStart( 1, Common::WARP_TYPE_CONTENT_END_RETURN, 400, true );
     auto teleport = makeWarpStart( 1, Common::WARP_TYPE_TELEPO, 129 );
     auto town = makeWarpStart( 1, Common::WARP_TYPE_TOWN_TRANSLATE, 130 );
-    if( entry->data().param1 != 11 || entry->data().param2 != 1 || entry->data().param3 != 1 ||
+    if( tagQuestExit( 56, 153, true ) || !tagQuestExit( 17, 153, true ) || tagQuestExit( 76, 148, false ) ||
+        !tagQuestExit( 76, 148, true ) || entry->data().param1 != 11 || entry->data().param2 != 1 || entry->data().param3 != 1 ||
         entry->data().param4 != 161 || entry->data().param5 != 1 || exit->data().param1 != 12 ||
         exit->data().param3 != 1 || exit->data().param4 || clear->data().param4 != 0x8190 ||
         teleport->data().param2 != 1 || teleport->data().param3 || town->data().param2 != 4 ||
@@ -85,6 +88,49 @@ namespace
     const auto now = Common::Util::getTimeMs();
     tasks.update( now );
     tasks.update( now + 1100 );
+  }
+
+  bool checkTeleportFare()
+  {
+    auto player = Entity::make_Player();
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 129 );
+    if( !zone )
+      return false;
+    player->initInventory();
+    player->setId( 0x10000009 );
+    player->setConnected( true );
+    player->setHp( 100 );
+    player->setTerritoryTypeId( 129 );
+    player->setTerritoryId( zone->getGuId() );
+    auto wallet = make_Item( 1, 1 );
+    wallet->setStackSize( 999 );
+    player->updateContainer( Common::Currency, 0, wallet );
+
+    player->teleportQuery( 8, false );
+    if( player->getTeleportQuery().targetAetheryte != 8 )
+      return false;
+    player->teleportQuery( UINT16_MAX, false );
+    if( warps.executeTeleportQuery( *player ) || wallet->getStackSize() != 999 )
+      return false;
+    player->teleportQuery( 8, true );
+    if( warps.executeTeleportQuery( *player ) || player->getTeleportQuery().targetAetheryte )
+      return false;
+    player->teleportQuery( 2, false );
+    wallet->setStackSize( 1 );
+    if( warps.executeTeleportQuery( *player ) || wallet->getStackSize() != 1 || player->getTeleportQuery().targetAetheryte )
+      return false;
+    wallet->setStackSize( 999 );
+    player->teleportQuery( 8, false );
+    const auto price = player->getTeleportQuery().cost;
+    if( !price || !warps.executeTeleportQuery( *player ) || warps.executeTeleportQuery( *player ) ||
+        wallet->getStackSize() != 999u - price )
+      return false;
+    move();
+    if( !warps.acknowledgeWarp( *player ) || !warps.finishWarp( *player ) )
+      return false;
+    Logger::info( "Teleport replacement, missing ticket, changed balance and single payment passed" );
+    return true;
   }
 
   bool checkProgress()
@@ -193,13 +239,22 @@ namespace
 bool Tests::testDutyFinder( Entity::Player& player )
 {
   using namespace OfflinePartyDetail;
-  if( !checkCapturedPackets() || !checkProgress() )
+  if( !checkCapturedPackets() || !checkTeleportFare() || !checkProgress() )
     return false;
 
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto& parties = Common::Service< Manager::PartyMgr >::ref();
   auto& finder = Common::Service< World::ContentFinder >::ref();
   auto pStart = mgr.getTerritoryByGuId( player.getTerritoryId() );
+  auto& warps = Common::Service< Manager::WarpMgr >::ref();
+  const auto finishTransfer = [ & ] {
+    if( !player.hasCondition( Common::PlayerCondition::BetweenAreas ) || warps.acknowledgeWarp( player ) ||
+        !warps.finishWarp( player ) || player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
+      return false;
+    player.setLoadingComplete( true );
+    player.setIsLogin( false );
+    return !warps.finishWarp( player );
+  };
   auto& progress = player.getDutyProgress();
   finder.accept( player );
   finder.withdraw( player );
@@ -242,8 +297,20 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   OfflineParty::resetDuty( player );
   for( size_t i = 0; i < 3; ++i )
-    if( !matching.companions[ i ].pActor || matching.companions[ i ].pActor->getName() != matching.lineup[ i ].name )
+  {
+    auto& guest = matching.companions[ i ];
+    if( !guest.pActor || guest.pActor->getName() != matching.lineup[ i ].name )
       return false;
+    const auto territory = guest.pActor->getTerritoryId();
+    const auto visible = guest.visible;
+    guest.pActor->setTerritoryId( player.getTerritoryId() );
+    guest.visible = true;
+    const bool valid = Tests::validateCompanyProfile( player, guest.pActor, matching.guests.identities[ i ] );
+    guest.visible = visible;
+    guest.pActor->setTerritoryId( territory );
+    if( !valid )
+      return false;
+  }
   OfflineParty::endDuty( player );
   if( player.getPartyId() || matching.guestsActive || matching.matchRequested || original != OfflineRoster::write( matching.lineup ) )
     return false;
@@ -262,26 +329,31 @@ bool Tests::testDutyFinder( Entity::Player& player )
   move();
   auto pSoloZone = mgr.getTerritoryByGuId( player.getTerritoryId() );
   auto pSolo = pSoloZone ? pSoloZone->getAsInstanceContent() : nullptr;
-  if( !pSolo || pSolo->getInstanceContentId() != 2 || player.getPartyId() )
+  if( !pSolo || pSolo->getInstanceContentId() != 2 || player.getPartyId() ||
+      !player.hasCondition( Common::PlayerCondition::BoundByDuty48 ) )
     return false;
-  player.setLoadingComplete( true );
-  player.removeCondition( Common::PlayerCondition::BetweenAreas );
+  if( !finishTransfer() )
+    return false;
+  pSolo->setExpireValue( 123 );
   pSolo->setState( InstanceContentState::DutyFinished );
   pSolo->updateState( Common::Util::getTimeMs() );
-  if( quest.getSeq() != 255 )
+  if( quest.getSeq() != 255 || pSolo->getExpireValue() < 599 || pSolo->getExpireValue() > 600 )
     return false;
   quest.setSeq( 2 );
+  pSolo->setExpireValue( 45 );
   pSolo->sendDutyComplete();
-  if( quest.getSeq() != 2 )
+  if( quest.getSeq() != 2 || pSolo->getExpireValue() > 45 )
     return false;
   quest = Quest();
-  Common::Service< Manager::PlayerMgr >::ref().onExitInstance( player );
+  pSolo->setExpireValue( 0 );
+  pSolo->updateState( Common::Util::getTimeMs() );
   move();
-  if( !pSolo->isTerminationReady() || player.getTerritoryId() != pStart->getGuId() )
+  if( !pSolo->isTerminationReady() || player.getTerritoryId() != pStart->getGuId() ||
+      player.hasCondition( Common::PlayerCondition::BoundByDuty48 ) )
     return false;
   mgr.removeTerritoryInstance( pSolo->getGuId() );
-  player.setLoadingComplete( true );
-  player.removeCondition( Common::PlayerCondition::BetweenAreas );
+  if( !finishTransfer() )
+    return false;
   OfflineParty::logout( player );
   Logger::info( "Solo transfer and one-time quest credit for a repeat clear passed" );
 
@@ -341,10 +413,11 @@ bool Tests::testDutyFinder( Entity::Player& player )
   auto pInstance = pZone ? pZone->getAsInstanceContent() : nullptr;
   if( !pInstance || pInstance->getInstanceContentId() != 4 || !pInstance->isPlayerBound( player.getId() ) ||
       pInstance->bindPlayer( player.getId() + 1 ) || player.getEffectiveLevel() != 18 ||
-      !player.hasCondition( Common::PlayerCondition::BoundByDuty ) )
+      !player.hasCondition( Common::PlayerCondition::BoundByDuty ) ||
+      !player.hasCondition( Common::PlayerCondition::BoundByDuty48 ) )
     return false;
-  player.setLoadingComplete( true );
-  player.removeCondition( Common::PlayerCondition::BetweenAreas );
+  if( !finishTransfer() )
+    return false;
   OfflineParty::update( player, 2000 );
   for( const auto id : pParty->MemberId )
   {
@@ -444,7 +517,10 @@ bool Tests::testDutyFinder( Entity::Player& player )
       !pInstance->getEObjByName( "Entrance" )->getPermissionInvisibility() ||
       pInstance->getEncounter( "Denn" )->getStatus() != Encounter::EncounterStatus::UNINITIALIZED )
     return false;
-  Common::Service< Manager::WarpMgr >::ref().finishWarp( player );
+  if( player.getStatus() != Common::ActorStatus::Dead || player.isAlive() ||
+      !warps.finishWarp( player ) || player.getStatus() != Common::ActorStatus::Idle ||
+      player.getHp() != player.getMaxHp() || warps.finishWarp( player ) )
+    return false;
   OfflineParty::update( player, 2500 );
   pInstance->updateState( now + 22300 );
   if( !player.isAlive() || pInstance->getState() != InstanceContentState::DutyInProgress ||
@@ -508,15 +584,18 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   Logger::info( "Second wipe on Denn kept the director, unlocked the entrance and restored the party" );
 
-  auto& players = Common::Service< Manager::PlayerMgr >::ref();
-  players.onExitInstance( player );
-  players.onExitInstance( player );
+  // Issue Leave Duty twice before the delayed transfer runs.
+  pInstance->onEventHandlerOrder( player, pInstance->getDirectorId(), InstanceContent::AbortContent, 0, 0, 0 );
+  pInstance->onEventHandlerOrder( player, pInstance->getDirectorId(), InstanceContent::AbortContent, 0, 0, 0 );
+  if( warps.finishWarp( player ) )
+    return false;
   move();
   if( player.getTerritoryId() != pStart->getGuId() || player.hasCondition( Common::PlayerCondition::BoundByDuty ) ||
+      player.hasCondition( Common::PlayerCondition::BoundByDuty48 ) ||
       !pInstance->isTerminationReady() || progress.isCleared( 4 ) || pParty->PartyCount != 8 )
     return false;
-  player.setLoadingComplete( true );
-  player.removeCondition( Common::PlayerCondition::BetweenAreas );
+  if( !finishTransfer() )
+    return false;
   OfflineParty::update( player, 3100 );
   if( roster.companions[ reserve ].pActor || pParty->PartyCount != 7 )
     return false;

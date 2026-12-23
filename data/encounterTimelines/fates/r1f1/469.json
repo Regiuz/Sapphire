@@ -1,0 +1,93 @@
+{
+  "version": 31,
+  "key": "TheGrey469",
+  "name": "The Grey",
+  "arena": {"type": "cylinder", "center": [299.584, 341.158, -510.724], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 469,
+    "level": 38,
+    "syncLevel": 43,
+    "rangeId": 4265873,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3230,
+    "gil": 76,
+    "seals": 228
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [298.679, 345.167, -521.747]},
+      "layoutId": 4265911,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 19380,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": [],
+      "level": 38
+    },
+    {
+      "id": 1,
+      "name": "SnowWolf",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4298781,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1824,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 38,
+      "baseId": 731,
+      "nameId": 653
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Grey",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SnowWolf",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[304.679, 345.167, -521.747], [295.679, 345.167, -516.747], [295.679, 345.167, -526.747]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

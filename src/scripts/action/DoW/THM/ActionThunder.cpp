@@ -15,19 +15,10 @@ public:
   {
   }
   
-  static constexpr auto Potency = 40;
-  
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
-    auto pSource = action.getSourceChara();
-    auto pTarget = action.getHitChara();
-    auto pActionBuilder = action.getActionResultBuilder();
-    if( !pActionBuilder )
-      return;
-      
-    auto dmg = action.calcDamage( Potency );
-    pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
-    pActionBuilder->applyStatusEffect( pTarget, ThunderStatus, 18000, 0, {}, static_cast< uint32_t >( Common::StatusEffectFlag::DebuffCategory ), false, true );
+    // All ranks use the cast's table potency, including the Thundercloud bonus.
+    action.enableGenericHandler();
   }
 };
 

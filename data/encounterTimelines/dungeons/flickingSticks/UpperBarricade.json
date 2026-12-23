@@ -26,15 +26,23 @@
   "mechanics": {},
   "actors": [
     {"id": 1, "name": "Barricade1", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3694708, "hp": 1050, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
-    {"id": 2, "name": "Outlaw2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649691, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
-    {"id": 3, "name": "Outlaw3", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649692, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
-    {"id": 4, "name": "Bomb4", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693899, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
-    {"id": 5, "name": "Bomb5", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693900, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
-    {"id": 6, "name": "Bomb6", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693901, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
-    {"id": 7, "name": "Bomb7", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096547, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
-    {"id": 8, "name": "Bomb8", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096548, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
+    {"id": 2, "name": "Outlaw2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649668, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 3, "name": "Outlaw3", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649669, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 4, "name": "Outlaw4", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649670, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 5, "name": "Outlaw5", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649671, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 6, "name": "Outlaw6", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649672, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 7, "name": "Outlaw7", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649691, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 8, "name": "Outlaw8", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3649692, "hp": 520, "flags": ["NoRoam"], "completionRole": "required", "triggers": [], "phases": [], "subactors": []},
+    {"id": 9, "name": "Bomb9", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693899, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 10, "name": "Bomb10", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693900, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 11, "name": "Bomb11", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 3693901, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 12, "name": "Bomb12", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096547, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 13, "name": "Bomb13", "type": "bnpc", "binding": {"source": "definition", "activation": "initial"}, "layoutId": 4096548, "hp": 1, "flags": ["NoRoam", "Untargetable", "Immobile", "AutoAttackDisabled", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
   ],
   "waves": [
+    {
+      "actors": [3649668, 3649669, 3649670, 3649671, 3649672]
+    },
     {
       "actors": [3649691, 3649692]
     }

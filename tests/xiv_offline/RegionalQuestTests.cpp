@@ -6,6 +6,7 @@
 #include <Exd/ExdData.h>
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
+#include <Manager/MapMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Quest/QuestRequirements.h>
 #include <Script/NativeScriptMgr.h>
@@ -40,6 +41,60 @@ bool Tests::testRegionalQuests()
     std::vector< uint32_t > ids;
   };
   const Offer offers[] = {
+    { 1, {
+      66753, 66754, 66789, 66856, 66857, 66910, 67685, 67686, 67664, 66699, 66950, 66700,
+      66701, 66702, 66829, 66832
+    } },
+    { 2, {
+      65551, 65553, 65554, 66911
+    } },
+    { 1, {
+      65630, 65966, 65967, 67061, 67062, 65632, 65700, 65969, 66844, 66744, 66751, 66925,
+      66947, 66745, 66752, 66946, 66959, 67095, 66958, 67060, 66966, 65782, 66740, 66741,
+      66742, 66743, 66851, 66852, 66853, 66854, 66974, 66975, 66976, 66977, 65702, 65738,
+      65739, 65740, 66026, 66027, 66028, 66029, 66038, 67017, 67018, 67019, 67020, 67021,
+      67067, 67068, 67069, 67106, 67107, 67108, 67109, 67110, 67111, 67112, 67113, 65569,
+      65572, 65776, 65777, 65778, 65779, 65780, 66032, 65898
+    } },
+    { 0, {
+      65820, 65838
+    } },
+    { 1, {
+      66847, 66671, 66034, 66845, 65602, 66075, 66194
+    } },
+    { 90, {
+      66186
+    } },
+    { 0, {
+      65806, 66487
+    } },
+    { 1, {
+      66736, 66737, 66738, 66739, 67010, 66030, 66731, 66732, 66733, 66734, 66948, 67066,
+      65626, 66850, 65580, 65601, 66654, 66424, 66427, 66429, 66437, 66450, 66452, 66471,
+      66472, 66478, 66479, 66480, 66484, 66485, 66486, 66493, 66501, 66521, 66523, 66530,
+      66531, 66533, 66535, 66536, 66554, 66558, 66559, 66560, 66564, 66571, 66576
+    } },
+    { 2, {
+      66031, 66849, 65579
+    } },
+    { 50, {
+      66190
+    } },
+    { 1, {
+      66428, 66430, 66434, 66438, 66439, 66440, 66451, 66456, 66464, 66467, 66469, 66525,
+      66527, 66555, 66562, 66563, 66695, 66735
+    } },
+    { 0, {
+      65803, 65804, 65805, 65817, 65818, 65819, 65835, 65836, 65837, 66183, 66184, 66185,
+      66187, 66188, 66189, 66191, 66192
+    } },
+    { 1, {
+      65599, 65600, 66033, 66072, 66073, 66074, 66193, 66431, 66435, 66436, 66441, 66449,
+      66454, 66455, 66458, 66459, 66465, 66466, 66468, 66470, 66481, 66482, 66483, 66494,
+      66500, 66502, 66524, 66526, 66528, 66529, 66532, 66534, 66552, 66556, 66557, 66561,
+      66565, 66566, 66567, 66568, 66569, 66570, 66640, 66641, 66642, 66651, 66652, 66653,
+      66696, 66730, 66846, 66949, 67063, 67064, 67065
+    } },
     { 1, {
       65968, 67094, 65662, 65681, 65698, 65691, 65749, 67096, 66369, 66370, 66371, 66373,
       66374, 66388, 66389, 66395, 66397, 66399, 66400, 66401, 66402, 66403, 66404, 66409
@@ -95,6 +150,30 @@ bool Tests::testRegionalQuests()
       65714, 65715, 65973, 66024, 66025, 66082, 66177, 66670
     } },
   };
+  // Level seven requires seven distinct deliveries, even after a relog.
+  {
+    auto carrier = Entity::make_Player();
+    carrier->setClassJob( Common::ClassJob::Rogue );
+    carrier->setLevel( 50 );
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    auto delivery = exd.getRow< Excel::Quest >( 67107 );
+    auto tribal = exd.getRow< Excel::Quest >( 66754 );
+    if( !delivery || !tribal )
+      return failed( 67107, __LINE__ );
+    for( uint32_t id : { 67017, 67018, 67019, 67020, 67021, 67067, 67067 } )
+      carrier->updateQuestsCompleted( id );
+    if( maps.canAcceptQuest( *carrier, 67107, delivery->data() ) )
+      return failed( 67107, __LINE__ );
+    carrier->updateQuestsCompleted( 67068 );
+    if( !maps.canAcceptQuest( *carrier, 67107, delivery->data() ) )
+      return failed( 67107, __LINE__ );
+    if( maps.canAcceptQuest( *carrier, 66754, tribal->data() ) )
+      return failed( 66754, __LINE__ );
+    carrier->updateQuestsCompleted( 66753 );
+    if( !maps.canAcceptQuest( *carrier, 66754, tribal->data() ) )
+      return failed( 66754, __LINE__ );
+  }
+
   size_t tested = 0;
   for( const auto& offer : offers )
   {
@@ -102,7 +181,7 @@ bool Tests::testRegionalQuests()
     {
       auto row = exd.getRow< Excel::Quest >( id );
       auto script = scripts.getScript< ScriptAPI::QuestScript >( id );
-      if( !row || !script || !row->data().ClassLevel || row->data().ClassLevel > 49 )
+      if( !row || !script || !row->data().ClassLevel || row->data().ClassLevel > 50 )
         return failed( id, __LINE__ );
 
       const auto giver = row->data().Client;
@@ -278,7 +357,7 @@ bool Tests::testRegionalQuests()
   {
     quest = Quest( static_cast< uint16_t >( 66411 ), 1, 0 );
     if( !speak( 66411, esmourFirst ? 1003946 : 1004575, esmourFirst ? 2 : 3, 1 ) ||
-        quest.getUI8BL() != esmourFirst || quest.getUI8CH() == esmourFirst ||
+        ( quest.getUI8BL() != 0 ) != esmourFirst || ( quest.getUI8CH() != 0 ) == esmourFirst ||
         !speak( 66411, esmourFirst ? 1004575 : 1003946, esmourFirst ? 3 : 2, 1 ) ||
         quest.getSeq() != 2 || !speak( 66411, 1004506, 4, 0 ) ||
         quest.getUI8BH() != 1 || quest.getUI8BL() != 1 || quest.getUI8CH() )
@@ -375,6 +454,231 @@ bool Tests::testRegionalQuests()
       return failed( 66824, __LINE__ );
   }
 
+  // Check every link from Legacy of Allag through But I Hardly Noah.
+  uint32_t previous = 66735;
+  for( uint32_t id : { 66736, 66737, 66738, 66739, 67010, 66030, 66031, 66033 } )
+  {
+    auto row = exd.getRow< Excel::Quest >( id );
+    if( !row || row->data().PrevQuest[ 0 ] != previous || !scripts.getScript< ScriptAPI::QuestScript >( id ) )
+      return failed( id, __LINE__ );
+    previous = id;
+  }
+
+  struct DutyGate
+  {
+    uint32_t questId, content;
+    uint8_t seq, next;
+    uint16_t destination;
+  };
+  const DutyGate gates[] = {
+    { 65630, 28, 3, 4, 138 }, { 65966, 29, 3, 255, 0 }, { 65967, 30, 3, 255, 0 },
+    { 67061, 25, 3, 255, 0 }, { 67062, 23, 3, 255, 0 }, { 65632, 26, 3, 4, 146 },
+    { 65969, 20027, 2, 255, 0 }, { 66844, 20013, 2, 255, 156 }, { 67060, 24, 3, 255, 0 },
+    { 66854, 20021, 6, 7, 155 }, { 65740, 20026, 4, 5, 0 }, { 66038, 20030, 4, 5, 153 },
+    { 66738, 30001, 2, 3, 156 }, { 67010, 30011, 4, 5, 156 }, { 66030, 30020, 3, 4, 156 },
+    { 66731, 20010, 2, 3, 155 }, { 66732, 20009, 3, 4, 180 }, { 66733, 20008, 3, 4, 146 },
+    { 67066, 20023, 3, 255, 0 }, { 65626, 20025, 3, 4, 0 }
+  };
+  for( const auto& gate : gates )
+  {
+    auto subject = Entity::make_Player();
+    subject->setId( 0x1000000b );
+    auto& active = subject->getQuestByIndex( 0 );
+    active = Quest( static_cast< uint16_t >( gate.questId ), gate.seq - 1, 0 );
+    auto& progress = subject->getDutyProgress();
+    progress.restore( *subject );
+    if( progress.isUnlocked( gate.content ) || progress.complete( *subject, gate.content ) )
+      return failed( gate.questId, __LINE__ );
+    active.setSeq( gate.seq );
+    subject->updateQuest( active );
+    if( !progress.isUnlocked( gate.content ) || !progress.complete( *subject, gate.content ) ||
+        ( gate.questId == 67062 && active.getUI8BH() != 1 ) ||
+        active.getSeq() != gate.next || progress.complete( *subject, gate.content ) ||
+        ( gate.destination && subject->getPrevTerritoryTypeId() != gate.destination ) )
+      return failed( gate.questId, __LINE__ );
+  }
+
+  for( uint32_t id : { 66034, 66845 } )
+  {
+    const bool raid = id == 66034;
+    const uint32_t first = raid ? 30001 : 20010;
+    const uint32_t second = raid ? 30011 : 20009;
+    const uint32_t third = raid ? 30020 : 20008;
+    auto subject = Entity::make_Player();
+    subject->setId( 0x1000000b );
+    auto& progress = subject->getDutyProgress();
+    for( auto content : { first, second, third } )
+    {
+      progress.unlock( *subject, content );
+      progress.complete( *subject, content );
+    }
+    auto& active = subject->getQuestByIndex( 0 );
+    active = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    progress.restore( *subject );
+    progress.complete( *subject, third );
+    progress.complete( *subject, third );
+    progress.complete( *subject, first );
+    if( active.getSeq() != 1 || !active.getUI8CH() || active.getUI8CL() || !active.getUI8DH() ||
+        ( !raid && ( !active.getUI8BL() || !active.getUI8BH() || active.getUI8AL() ) ) )
+      return failed( id, __LINE__ );
+    progress.complete( *subject, second );
+    if( active.getSeq() != 255 || !active.getUI8BH() || !active.getUI8BL() || !active.getUI8CH() ||
+        active.getUI8CL() || active.getUI8DH() )
+      return failed( id, __LINE__ );
+  }
+
+  // Both Hildibrand FATE objectives ignore unrelated and duplicate credits.
+  for( const auto& [ id, fate ] : std::initializer_list< std::pair< uint32_t, uint32_t > >{
+         { 66740, 555 }, { 66976, 336 } } )
+  {
+    quest = Quest( static_cast< uint16_t >( id ), 2, 0 );
+    playerEvents.fateCredited.publish( { *pPlayer, fate + 1 } );
+    if( quest.getSeq() != 2 || quest.getUI8BH() )
+      return failed( id, __LINE__ );
+    playerEvents.fateCredited.publish( { *pPlayer, fate } );
+    playerEvents.fateCredited.publish( { *pPlayer, fate } );
+    if( quest.getSeq() != 3 || quest.getUI8BH() != 1 )
+      return failed( id, __LINE__ );
+  }
+
+  // Verify the actual quest layouts, including every member of each ambush.
+  struct Ambush
+  {
+    uint32_t id;
+    uint16_t territory;
+    uint8_t seq, next;
+    std::vector< uint32_t > enemies;
+  };
+  const Ambush ambushes[] = {
+    { 66754, 146, 1, 2, { 4507096, 4507097, 4507098 } },
+    { 66911, 138, 2, 3, { 4635610, 4635611, 4635612 } },
+    { 65569, 148, 7, 8, { 5017737, 5017738, 5017739, 5017742 } },
+    { 65572, 141, 7, 255, { 4999698, 4999699, 4999700 } },
+    { 65777, 135, 4, 255, { 5072116, 5072118, 5072120 } },
+    { 65779, 139, 4, 5, { 5120307, 5120308 } },
+    { 67021, 141, 4, 5, { 4745301 } },
+    { 67106, 152, 4, 255, { 4979162, 4979163, 4979164, 4979165, 4979166 } },
+    { 67107, 180, 2, 2, { 4950423, 4950424, 4950425 } },
+    { 67110, 153, 2, 3, { 5101553, 5101554 } },
+    { 67110, 153, 8, 9, { 5101566, 5101567, 5101568 } },
+    { 67111, 154, 2, 3, { 5097997, 5097998 } },
+    { 67112, 145, 5, 6, { 5102094, 5102095 } }
+  };
+  for( const auto& group : ambushes )
+  {
+    auto area = territories.getTerritoryByTypeId( group.territory );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( group.id );
+    quest = Quest( static_cast< uint16_t >( group.id ), group.seq, 0 );
+    for( auto layout : group.enemies )
+    {
+      auto mob = area ? area->createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy, pPlayer->getId() ) : nullptr;
+      if( !mob || !mob->isAlive() || quest.getSeq() != group.seq )
+        return failed( group.id, __LINE__ );
+      route->onBNpcKill( quest, *mob, *pPlayer );
+      route->onBNpcKill( quest, *mob, *pPlayer );
+    }
+    if( quest.getSeq() != group.next || ( group.id == 67107 && quest.getUI8AL() != 3 ) )
+      return failed( group.id, __LINE__ );
+  }
+
+  // Sheep to the Slaughter grants paired drops and consumes both at each delivery.
+  auto highlands = territories.getTerritoryByTypeId( 155 );
+  auto sheep = highlands ? highlands->createBNpcFromLayoutIdNoPush( 4297008, 0, Common::BNpcType::Enemy ) : nullptr;
+  if( !sheep )
+    return failed( 66429, __LINE__ );
+  auto slaughter = scripts.getScript< ScriptAPI::QuestScript >( 66429 );
+  quest = Quest( static_cast< uint16_t >( 66429 ), 1, 0 );
+  for( uint8_t count = 1; count <= 6; ++count )
+  {
+    slaughter->onBNpcKill( quest, *sheep, *pPlayer );
+    if( count < 6 && ( quest.getUI8BH() != 2 * count || quest.getUI8BL() != 2 * count ) )
+      return failed( 66429, __LINE__ );
+  }
+  if( quest.getSeq() != 2 || quest.getUI8CL() != 12 || quest.getUI8DH() != 12 ||
+      !speak( 66429, 1006388, 2, 0 ) || quest.getUI8CL() != 12 || quest.getUI8DH() != 12 ||
+      !speak( 66429, 1006388, 2, 1 ) )
+    return failed( 66429, __LINE__ );
+  events.handleReturnEventScene( *pPlayer, 66429, 3, 0, 0, {} );
+  if( quest.getSeq() != 2 || quest.getUI8CL() != 9 || quest.getUI8DH() != 9 )
+    return failed( 66429, __LINE__ );
+
+  // Legacy of Allag uses two independent crystal pairs, separated by a trade.
+  for( bool reverse : { false, true } )
+  {
+    quest = Quest( static_cast< uint16_t >( 66735 ), 3, 0 );
+    auto credit = [ & ]( uint32_t fate ) {
+      playerEvents.fateCredited.publish( { *pPlayer, fate } );
+    };
+    credit( 508 );
+    credit( reverse ? 578 : 599 );
+    credit( reverse ? 578 : 599 );
+    if( quest.getSeq() != 3 || quest.getUI8BL() + quest.getUI8CH() != 1 )
+      return failed( 66735, __LINE__ );
+    credit( reverse ? 599 : 578 );
+    if( quest.getSeq() != 4 || quest.getUI8BH() != 1 || quest.getUI8BL() != 1 ||
+        !speak( 66735, 1006725, 7, 0 ) || quest.getSeq() != 4 ||
+        !speak( 66735, 1006725, 7, 1 ) )
+      return failed( 66735, __LINE__ );
+    events.handleReturnEventScene( *pPlayer, 66735, 8, 0, 0, {} );
+    if( quest.getSeq() != 5 || quest.getUI8BH() || quest.getUI8BL() )
+      return failed( 66735, __LINE__ );
+    credit( 599 );
+    credit( reverse ? 508 : 558 );
+    credit( reverse ? 508 : 558 );
+    if( quest.getSeq() != 5 || quest.getUI8BL() + quest.getUI8CH() != 1 )
+      return failed( 66735, __LINE__ );
+    credit( reverse ? 558 : 508 );
+    if( quest.getSeq() != 255 || quest.getUI8BH() != 1 || quest.getUI8BL() != 1 ||
+        !speak( 66735, 1006725, 9, 0 ) || quest.getSeq() != 255 )
+      return failed( 66735, __LINE__ );
+  }
+
+  // Verify kill credit against real zone layouts, including mixed enemy groups.
+  struct HuntCase
+  {
+    uint32_t questId;
+    uint16_t area;
+    uint8_t sequence;
+    uint8_t goal;
+    bool drops;
+    std::vector< uint32_t > layouts;
+  };
+  const HuntCase hunts[] = {
+    { 66435, 155, 1, 4, true, { 4296962 } },
+    { 66436, 155, 1, 4, false, { 4298871 } },
+    { 66466, 155, 1, 5, false, { 4299208 } },
+    { 66468, 155, 1, 4, true, { 4299227 } },
+    { 66483, 155, 1, 3, false, { 4299242 } },
+    { 66494, 145, 1, 5, true, { 4018565 } },
+    { 66500, 138, 1, 5, false, { 4321475 } },
+    { 66528, 156, 1, 3, false, { 4295702 } },
+    { 66534, 156, 1, 5, true, { 4295505 } },
+    { 66565, 138, 1, 5, false, { 4125247, 4125250, 4125248 } },
+    { 66566, 138, 1, 4, false, { 4114593, 4114591, 4114578 } },
+    { 66568, 138, 2, 2, false, { 4114576 } },
+    { 66569, 138, 1, 8, true, { 4125231 } },
+    { 66570, 138, 1, 8, true, { 4125231 } }
+  };
+  for( const auto& check : hunts )
+  {
+    auto area = territories.getTerritoryByTypeId( check.area );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( check.questId );
+    if( !area || !route )
+      return failed( check.questId, __LINE__ );
+    quest = Quest( static_cast< uint16_t >( check.questId ), check.sequence, 0 );
+    for( uint8_t kill = 0; kill < check.goal; ++kill )
+    {
+      auto layout = check.layouts[ kill % check.layouts.size() ];
+      auto mob = area->createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy );
+      if( !mob || quest.getSeq() != check.sequence || quest.getUI8AL() != kill ||
+          ( check.drops && quest.getUI8BH() != kill ) )
+        return failed( check.questId, __LINE__ );
+      route->onBNpcKill( quest, *mob, *pPlayer );
+    }
+    if( quest.getSeq() != 255 || quest.getUI8BH() != ( check.drops ? check.goal : 0 ) )
+      return failed( check.questId, __LINE__ );
+  }
+
   // Reyner must receive the letter before the duty can be offered.
   quest = Quest( static_cast< uint16_t >( 66080 ), 1, 0 );
   quest.setUI8BH( 1 );
@@ -384,6 +688,23 @@ bool Tests::testRegionalQuests()
   events.handleReturnEventScene( *pPlayer, 66080, 3, 0, 0, {} );
   if( quest.getSeq() != 2 || quest.getUI8BH() || !speak( 66080, 1003283, 4, 0 ) || quest.getSeq() != 2 )
     return failed( 66080, __LINE__ );
+
+  // Throw at Duvicauroix first, then at the snowman three times.
+  auto snowballs = scripts.getScript< ScriptAPI::QuestScript >( 66847 );
+  quest = Quest( static_cast< uint16_t >( 66847 ), 1, 0 );
+  snowballs->onEmote( quest, 2003306, 85, *pPlayer );
+  snowballs->onEmote( quest, 1006385, 12, *pPlayer );
+  if( pPlayer->getEvent( 66847 ) || quest.getSeq() != 1 )
+    return failed( 66847, __LINE__ );
+  for( uint8_t seq = 1; seq <= 4; ++seq )
+  {
+    const uint32_t target = seq == 1 ? 1006385 : 2003306;
+    events.eventStart( *pPlayer, target, 66847, Event::EventHandler::Nest, 0, 0 );
+    snowballs->onEmote( quest, target, 85 + ( seq - 1 ) % 3, *pPlayer );
+    events.handleReturnEventScene( *pPlayer, 66847, seq == 1 ? 3 : seq * 5 - 4, 0, 0, {} );
+    if( quest.getSeq() != ( seq == 4 ? 255 : seq + 1 ) )
+      return failed( 66847, __LINE__ );
+  }
 
   // One emote per worker. Repeating an emote must not fill another worker's slot.
   const uint32_t emoteId = 65762;

@@ -86,6 +86,8 @@ public:
           Scene00010( quest, player );
         else if( quest.getSeq() == Seq4 )
           Scene00012( quest, player );
+        else if( quest.getSeq() == Seq5 )
+          Scene00013( quest, player );
         else if( quest.getSeq() == SeqFinish )
           Scene00014( quest, player );
         break;
@@ -239,7 +241,6 @@ private:
   {
     eventMgr().sendEventNotice( player, getId(), 2, 0 );
     quest.setSeq( Seq4 );
-    //TODO:Unlock Cape Westwind
   }
 
   //////////////////////////////////////////////////////////////////////

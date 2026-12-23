@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "SerketBreaker934",
+  "name": "Serket Breaker",
+  "arena": {"type": "cylinder", "center": [75.1299, 3.38712, 782.599], "radius": 40.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 934,
+    "level": 32,
+    "syncLevel": 37,
+    "rangeId": 6145286,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2720,
+    "gil": 64,
+    "seals": 192
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Serket",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4133869,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 14400,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 32,
+      "baseId": 10,
+      "nameId": 4671
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Serket Breaker",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "Serket", "count": 1, "maxCount": 1, "positions": [[96.573, 4.413, 794.675]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

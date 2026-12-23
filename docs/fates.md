@@ -2,11 +2,27 @@
 
 The server discovers version 31 encounters under `data/encounterTimelines/fates/<territory internal name>/`. Central Shroud is territory 148, folder `f1f1`. Reconfigure CMake after changing data so the runtime copy is up to date.
 
-## Regional boss encounters
+## ARR rotation coverage
 
-The six La Noscea rotations contain 18 additional boss FATEs. Western, Central, Eastern and Southern Thanalan contain 12. Each uses the 3.3 Fate row, the planevent range cylinder, and the BNpc layout from the same layer. The director spawns the encounter boss and tracks its HP. The regional test loads every file, activates each boss, checks its position against the arena, records its death and verifies removal.
+The 17 outdoor rotations contain 404 timelines, including 24 item collection events. The count uses distinct FATE IDs. Sister Crustacean (235 and 649) and Tender Buttons (290 and 650) each have two client entries at the same location. The overlap check prevents both versions from running together.
 
-These are initial boss timelines. Timers, HP, reward amounts and concurrent event limits use Sapphire's existing regional estimates. Special adds, chains and boss action schedules still need individual verification. The two Middle La Noscea encounters cover the named targets only.
+Steel Reign has twelve possible locations across the four Shroud zones. A successful rotation draw starts an hour-long cooldown shared by all twelve sites in the server process. Restarting the process resets this timer.
+
+Legacy of Allag uses credits for 599 and 578, then 558 and 508.
+
+| Region | Timelines by territory |
+| --- | --- |
+| Black Shroud | Central 32, East 29, South 28, North 24 |
+| La Noscea | Middle 21, Lower 17, Eastern 29, Western 25, Upper 18, Outer 15 |
+| Thanalan | Western 20, Central 19, Eastern 25, Southern 31, Northern 15 |
+| Coerthas Central Highlands | 39 |
+| Mor Dhona | 17 |
+
+The 3.3 Fate sheet supplies IDs, levels, sync ceilings and range IDs. The planevent layer supplies the cylinder, fixed targets and pickup layouts. Enemy waves borrow local spawn templates and can override the enemy type and name. Positions use nearby creature spawn sites where possible. Some events use offsets around the objective or arena center. The director replenishes empty slots every 12 seconds. Most combat waves require three times the opening population in defeats.
+
+In a defense event, the first living friendly participant with a `failFate` outcome draws the initial attack of each enemy spawned by a director wave. Defeating that participant fails the event. Direct spawns can name a target with `engageActor`. In collection events, players speak to the collector to start the event, gather items from enemies or pickup points, then return to the collector to turn them in.
+
+Regional timelines approximate HP, rewards, spawn cadence and defeat quotas. Some enemies use a related species or regional variant. Encounters rotate independently, including seasonal events and stages of larger chains. Special adds, staged transitions, dedicated boss abilities and some dialogue still need individual work. Stay Frosty uses a snowman defense against waves of imps. The treant snow mechanic is absent. Pounding Rice, Pounding Hearts uses a mortar and wild opo-opos without the cyclops attack sequence.
 
 ## Rotation and ownership
 
@@ -27,13 +43,14 @@ The first draw prefers events where a player is also at or below the sync ceilin
 - Put one definition per FATE in the zone folder. Use a cylinder in world units. Its height is measured from the center in each direction. The FATE ID, level, sync ceiling and range layout ID come from the 3.3 Fate sheet. The centers and extents come from matching the range IDs to the zone's planevent layers.
 - The director is a timeline actor with no entity, position or controller. Use its phases and schedules for opening spawns, cadence and population limits. An ordinary actor timeline can drive individual combat mechanics. Leave lockout disabled.
 - Use `bNpcSpawn` for a named dormant layout. `engageActor` starts combat with an already present actor. See [Training Day](../data/encounterTimelines/fates/f1f1/136.json) for a protected recruit and an officer.
-- A director's `bNpcSpawner` uses an absolute XYZ position per slot. Each spawn has its own entity ID. Set `spawnLayouts` to supply a layout ID for each slot, including repeated IDs. The source template supplies the base and name unless the actor overrides `baseId` and `nameId`. Wave actors default to the event level unless they specify `level`. Single actors spawned directly by layout keep their layout level. See [Sleep Tight](../data/encounterTimelines/fates/f1f1/139.json) for three concurrent enemy groups.
+- A director's `bNpcSpawner` uses an absolute XYZ position per slot. Each spawn has its own entity ID. Set `spawnLayouts` to supply a layout ID for each slot, including repeated IDs. The source template supplies the base and name unless the actor overrides `baseId` and `nameId`. Wave actors default to the event level unless they specify `level`. Direct spawns keep their layout level by default. To place an actor at a different location, set both `level` and `binding.position`. The encounter creates a local copy with that home position. A positioned actor can also specify `baseId` and `nameId` together. See [Sleep Tight](../data/encounterTimelines/fates/f1f1/139.json) for three concurrent enemy groups.
 - Set `binding.reserveLayout` only when a FATE owns a layout that would otherwise spawn in the open world. Borrowed templates do not need a reservation.
 - Set `onDefeat` on each actor template that affects the objective or spawns another wave. Omit it for supporting actors with no defeat effect. The encounter resolves each defeat by entity, so generations can share a client layout.
 - `ambientActions` selects actors by name ID within the event. An optional `fallbackPotency` applies only when the normal action lookup has no usable effects. It leaves the global action table unchanged.
 - Set `fate.start` to `immediate`, `proximity` or `interaction`. Immediate events begin when selected. The other modes require `fate.startLayout` pointing to an initial friendly actor. The starter can accept a start command in both modes. Proximity also starts the director when a living player enters the arena. A waiting encounter expires after one duration.
 - With `completion.type` set to `defeatCount`, set `completion.count` to the required total. At least one actor must grant progress. For a single boss, set `completion.trackHpLayout` to the boss template's layout to show damage taken as progress. The boss still needs an `advanceFate` action.
 - With `completion.type` set to `deliverItems`, the starter also accepts deliveries. Set `item` to the EventItem ID, `object` to the EObj base ID, and `nodes` to the pickup layouts and positions. The five `dialogue` entries select FateEvent rows for the introduction, request, empty inventory and the two corresponding cases during the grace period.
+- Supply at least four distinct pickup layouts for a collection. For a single reusable object, supply one layout and a positive `completion.reuseSeconds`. The Heavensturn mortar allows each player one pickup every four seconds.
 - Duration, cooldown and `graceSeconds` are seconds. Timeline offsets and intervals are milliseconds.
 
 ## Defeat actions
@@ -115,7 +132,7 @@ The capture does not establish historical HP, all spawn locations, scaling, rota
 | [What's Your Poison](../data/encounterTimelines/fates/f1f1/601.json) | Wood Wailer lance | Six pickups and toadstools | Poisonous Mushroom Spores (2001053) |
 | [If I Only Had a Soul](../data/encounterTimelines/fates/f1f1/603.json) | Nameless conjurer | Eight pickups and slate golems | Golem Soulstone (2001056) |
 
-Talk to the collector to start. The offline shortcut `!fate interact` opens the same NPC scene within six world units. Accept level sync if needed. Gather from the ground or defeat the event enemies. The last three pickups are unavailable to that player until they use other nodes. Eligible party kills grant one temporary item per eligible player. Only items handed to the collector count toward progress and individual credit. Leaving the territory or ending the FATE clears the temporary inventory.
+Talk to the collector to start. The offline shortcut `!fate interact` opens the same NPC scene within six world units. Accept level sync if needed. Gather from the ground or defeat the event enemies. For collections with multiple nodes, the last three pickups are unavailable to that player until they use other nodes. Eligible party kills grant one temporary item per eligible player. Only items handed to the collector count toward progress and individual credit. Leaving the territory or ending the FATE clears the temporary inventory.
 
 The capture contains no nonzero hand-in counts. Both events use an estimated target of 12. The 3.3 EventItem rows specify a stack limit of 99. At full progress the [one-minute delivery window](https://ffxiv.consolegameswiki.com/wiki/FATEs) lets players submit remaining items for credit. New spawns and item gains stop. Six deliveries earn full credit with this tuning. Enemy positions near pickup points and one item per kill are estimates.
 
@@ -123,7 +140,7 @@ The DX9 client builds the FATE director in E8E800. Controls 0x72 and 0x73 regist
 
 ## Verification
 
-Run `test.cmd` from the XIV Offline checkout. The separate [FATE suite](../tests/xiv_offline/FateSmokeTest.cpp) loads the real territory and exercises all 24 timelines including both opt-in events. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
+Run `test.cmd` from the XIV Offline checkout. The separate [FATE suite](../tests/xiv_offline/FateSmokeTest.cpp) checks activation, range, kill progress and cleanup in all 16 other zones. It also exercises all 32 Central Shroud timelines, including the interaction starts. Checks cover waiting actors, valid and invalid starter IDs, all 13 Lou defeats, wave limits, objectives, cleanup, cooldowns, the shared Steel Reign timer and rotation. A temporary player exercises registration, sync, boss progress and EXP with currency writes disabled. The collection tests cover NPC scenes, gathering, kill drops, invalid quantities and item IDs, duplicate submissions, moving out of reach, partial deliveries, grace-period credit and a single payout.
 
 [A Mother Scorned](../data/encounterTimelines/fates/f1f1/127.json) uses eight kills across repeated spawn layouts. Check that the objective displays 12%, 25%, 37%, 50%, 62%, 75%, 87% and 100% as each Charging Hog falls. The server sends updated context work with each progress change, including boss HP changes and item deliveries.
 

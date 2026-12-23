@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "JudgeJuryAndExecutioner483",
+  "name": "Judge, Jury, and Executioner",
+  "arena": {"type": "cylinder", "center": [-158.388, 289.747, -184.924], "radius": 50.0, "height": 15.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 483,
+    "level": 39,
+    "syncLevel": 44,
+    "rangeId": 4280848,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3315,
+    "gil": 78,
+    "seals": 234
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Dragonfly",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4299424,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1911,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 39,
+      "baseId": 387,
+      "nameId": 637
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Judge, Jury, and Executioner",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Dragonfly",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-162.136, 291.173, -194.257],
+                    [-144.175, 292.304, -187.729],
+                    [-158.759, 292.966, -201.171],
+                    [-205.665, 281.635, -192.518]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

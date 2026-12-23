@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "LightningStrikesOnWingsOfChaos657",
+  "name": "Lightning Strikes - On Wings of Chaos",
+  "arena": {"type": "cylinder", "center": [263.725, -17.841, -475.228], "radius": 52.3273, "height": 31.6658},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4378059},
+  "fate": {
+    "start": "immediate",
+    "id": 657,
+    "level": 45,
+    "syncLevel": 50,
+    "rangeId": 4378050,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3825,
+    "gil": 90,
+    "seals": 270
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AspectOfChaos",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4378059,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 26100,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Lightning Strikes - On Wings of Chaos",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "AspectOfChaos"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

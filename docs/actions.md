@@ -1,5 +1,7 @@
 # Action effects
 
+See the [3.3 class and job audit](action-audit.md) for missing mechanics, the proposed repair order and a [filterable inventory of actions and traits](action-audit.csv).
+
 Players and virtual party members use the same action pipeline. Start with the client Action sheet for targeting, cast time, category, cost and recast. Use [the action table](../data/actions/player.json) for damage, healing, resource recovery and status effects. Keep individual action IDs and job rules out of `Action.cpp`.
 
 ## Job and additional actions

@@ -2,6 +2,7 @@
 
 #include <Common.h>
 #include "ForwardsZone.h"
+#include "Event/EventHandler.h"
 #include "Notifications/Forwards.h"
 
 #include "Territory/Territory.h"
@@ -27,6 +28,7 @@ namespace Sapphire::World::Manager
       CustomTalk = 16,
       PreHandler = 32,
 
+      QuestCompletion = Quest | GuildLeveAssignment | TripleTriad | CustomTalk, // 3.3 BeginMapUpdate 0x1B
       Fates = 0x0F,
 
       All = 0x3F
@@ -74,6 +76,8 @@ namespace Sapphire::World::Manager
     using EventSet = std::multiset< EventData, less >;
 
     EventSet getMarkers( Entity::Player& player, UpdateMode mode );
+    Event::EventHandler::QuestAvailability questOfferState( Entity::Player& player, uint32_t questId,
+        uint32_t baseId, Excel::Quest& quest, std::string* reason = nullptr );
     bool canAcceptQuest( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
 
   private:
@@ -89,7 +93,7 @@ namespace Sapphire::World::Manager
     void insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData );
 
     bool isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
-    bool isQuestAvailable( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
+    bool isQuestAvailable( Entity::Player& player, Excel::Quest& quest, std::string* reason = nullptr );
     bool isTripleTriadAvailable( Entity::Player& player, uint32_t tripleTriadId );
 
     void sendPackets( Entity::Player& player, const EventSet& mapData, UpdateMode updateMode );

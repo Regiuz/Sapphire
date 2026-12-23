@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "CoreBlimey556",
+  "name": "Core Blimey",
+  "arena": {"type": "cylinder", "center": [49.5039, 29.8228, 74.0953], "radius": 50.0, "height": 10.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000254,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 150, "request": 152, "empty": 151, "extra": 172, "complete": 171},
+    "object": 2001221,
+    "nodes": [
+      {"layoutId": 4317453, "position": [24.2544, 33.082, 77.0068]},
+      {"layoutId": 4317463, "position": [36.3831, 29.3274, 97.0693]},
+      {"layoutId": 4317464, "position": [57.943, 25.8476, 102.136]},
+      {"layoutId": 4317465, "position": [81.3983, 27.5852, 72.9835]},
+      {"layoutId": 4317466, "position": [71.317, 31.1761, 55.8667]},
+      {"layoutId": 4317467, "position": [57.7758, 35.0213, 42.4656]},
+      {"layoutId": 4317468, "position": [51.7907, 29.2625, 76.3742]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 556,
+    "level": 49,
+    "syncLevel": 52,
+    "rangeId": 4317414,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 4165,
+    "gil": 98,
+    "seals": 294,
+    "startLayout": 4317440
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "EarthSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4143681,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 2891,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 49,
+      "baseId": 131,
+      "nameId": 113
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [28.899, 35.028, 55.772]},
+      "layoutId": 4317440,
+      "hp": 1176,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "level": 49
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Core Blimey",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "EarthSprite",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[25.709, 31.163, 87.562], [29.892, 35.882, 42.701], [88.121, 26.535, 85.466], [5.065, 32.352, 92.033]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

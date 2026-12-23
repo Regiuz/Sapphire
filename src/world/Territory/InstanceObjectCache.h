@@ -2,6 +2,7 @@
 #define SAPPHIRE_INSTANCEOBJECTCACHE_H
 
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <map>
 #include <set>
@@ -141,6 +142,7 @@ namespace Sapphire
     MapRangePtr getMapRange( uint16_t zoneId, uint32_t mapRangeId );
     ExitRangePtr getExitRange( uint16_t zoneId, uint32_t exitRangeId );
     PopRangePtr getPopRange( uint32_t popRangeId );
+    std::optional< float > getEntranceDirection( uint16_t zoneId, const Common::Vector3& entrance );
 
     std::shared_ptr< PopRangeInfo > getPopRangeInfo( uint32_t popRangeId );
 

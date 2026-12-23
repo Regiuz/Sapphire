@@ -1,4 +1,6 @@
 #pragma once
+#include <Service.h>
+#include "Manager/FreeCompanyMgr.h"
 
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/GamePacket.h>
@@ -69,6 +71,9 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.Equipment[ Common::GearModelSlot::ModelWrist ] = player.getModelForSlot( Common::GearModelSlot::ModelWrist );
 
       strcpy( reinterpret_cast< char* >( m_data.Name ), player.getName().c_str() );
+      auto pFc = Common::Service< World::Manager::FreeCompanyMgr >::ref().getPlayerFreeCompany( player.getCharacterId() );
+      if( pFc && pFc->getFcStatus() == Common::FreeCompanyStatus::Normal )
+        pFc->getTag().copy( reinterpret_cast< char* >( m_data.FreeCompanyTag ), sizeof( m_data.FreeCompanyTag ) - 1 );
 
       m_data.Pos[ 0 ] = player.getPos().x;
       m_data.Pos[ 1 ] = player.getPos().y;

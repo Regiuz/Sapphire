@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "CarrionBaggage",
+  "name": "Carrion Baggage",
+  "arena": {"type": "cylinder", "center": [-434.611, 1.81253, 247.027], "radius": 60.1209, "height": 19.727},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 214,
+    "level": 11,
+    "syncLevel": 16,
+    "rangeId": 4105481,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 935,
+    "gil": 22,
+    "seals": 66
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "NorthernVulture",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1136062,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 231,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 11,
+      "baseId": 12,
+      "nameId": 12
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Carrion Baggage",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "NorthernVulture",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-429.004, 2.321, 236.438],
+                    [-436.513, 7.461, 266.225],
+                    [-409.316, 1.058, 244.818],
+                    [-459.422, 5.691, 240.23]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "DonTDisturbThisGrove631",
+  "name": "Don't Disturb This Grove",
+  "arena": {"type": "cylinder", "center": [39.7444, -10.8671, 70.8407], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 631,
+    "level": 37,
+    "syncLevel": 42,
+    "rangeId": 4309449,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3145,
+    "gil": 74,
+    "seals": 222
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "IxaliLimbcutter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1144167,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1739,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 37,
+      "baseId": 1912,
+      "nameId": 2004
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Don't Disturb This Grove",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IxaliLimbcutter",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[33.89, -7.636, 75.669], [52.016, -8.975, 78.553], [38.682, -7.744, 37.247], [39.957, -8.667, 105.836]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

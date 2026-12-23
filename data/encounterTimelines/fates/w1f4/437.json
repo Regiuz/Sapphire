@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "FishOutOfWater",
+  "name": "Fish out of Water",
+  "arena": {"type": "cylinder", "center": [-364.644, 2.64151, 847.989], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 437,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4108107,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DuneAngler",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4132355,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 2268,
+      "nameId": 2191
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Fish out of Water",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "DuneAngler",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-373.174, 1.482, 830.042], [-351.065, 6.711, 883.25]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

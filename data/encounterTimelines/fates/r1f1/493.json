@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "TheTasteOfFear",
+  "name": "The Taste of Fear",
+  "arena": {"type": "cylinder", "center": [-833.437, 224.322, 20.1033], "radius": 50.3942, "height": 37.825},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4308046},
+  "fate": {
+    "start": "immediate",
+    "id": 493,
+    "level": 40,
+    "syncLevel": 45,
+    "rangeId": 4301781,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 3400,
+    "gil": 80,
+    "seals": 240
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sebek",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4308046,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 21200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Taste of Fear",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "Sebek"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

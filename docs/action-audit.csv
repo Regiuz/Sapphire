@@ -1,0 +1,803 @@
+Owner,Level,Sheet,ID,Name,Finding,Scripts,CostType/Value,Cond/Arg,TraitParam,Review
+ACN,1,Action,163,Ruin,Table,,3/2,,,
+ACN,2,Action,164,Bio,Table,,3/4,,,
+ACN,4,Action,165,Summon,Native handler,,3/20,,,"Verify pet bar and Emerald, Eos or Garuda by job and quest."
+ACN,4,Action,190,Physick,Table,,3/5,,,
+ACN,6,Action,166,Aetherflow,Table,,,,,MP restoration and 0/1/2/3 stacks at effective levels 6/8/20/40.
+ACN,8,Action,167,Energy Drain,Table,,10/304,32/304,,Half damage drain and level-scaled MP. Verify the base MP amount.
+ACN,8,Trait,115,Aetherdam,Implemented,,,,,Effective level and class ownership.
+ACN,10,Action,168,Miasma,Table,,3/5,,,
+ACN,12,Action,169,Virus,Table,,,,,"Virus, Fever at 28 and Antibody on expiration."
+ACN,14,Trait,116,Enhanced Intelligence,Stat audit,,,,2,
+ACN,15,Action,170,Summon II,Native handler,,3/20,,,"Verify Topaz, Selene or Titan by job and quest."
+ACN,16,Trait,117,Enhanced Intelligence II,Stat audit,,,,4,
+ACN,18,Action,171,Sustain,Table,,3/5,40/0,,Owned pet only. Check 8% healing ticks.
+ACN,20,Trait,118,Maim and Mend,Multiplier audit,,,,10,
+ACN,20,Trait,119,Aetherdam II,Implemented,,,,,Effective level and class ownership.
+ACN,22,Action,173,Resurrection,Script,ActionResurrect,3/30,,,
+ACN,24,Trait,120,Enhanced Pet Actions,Implemented,,,,20,Pet critical hits and heals.
+ACN,26,Action,178,Bio II,Table,,3/6,,,
+ACN,28,Trait,121,Supervirus,Implemented,,,,,Effective level and class ownership.
+ACN,30,Action,174,Bane,Native handler,,10/304,32/304,,Spreads owned DoTs with remaining time and falloff. Verify reset rolls and target order.
+ACN,32,Trait,122,Enhanced Intelligence III,Stat audit,,,,6,
+ACN,34,Action,175,Eye for an Eye,Table,,,,,Verify retaliation and multi-hit attacks.
+ACN,36,Trait,123,Energy Siphon,Implemented,,,,,Effective level and class ownership.
+ACN,38,Action,172,Ruin II,Table,,3/4,,,
+ACN,40,Trait,124,Maim and Mend II,Multiplier audit,,,,30,
+ACN,40,Trait,125,Aetherdam III,Implemented,,,,,Effective level and class ownership.
+ACN,42,Action,176,Rouse,Table,,,40/0,,Check status immunity and the level 48 recast reduction.
+ACN,44,Trait,126,Enhanced Eye for an Eye,Implemented,,,,,Effective level and class ownership.
+ACN,46,Action,177,Miasma II,Table,,3/7,,,
+ACN,48,Trait,127,Enhanced Rouse,Implemented,,,,,60s recast at level 48.
+ACN,50,Action,179,Shadow Flare,Table,,3/8,,,Verify field VFX and Slow timing.
+ALC,1,CraftAction,100090,Basic Synthesis,Synthesis,,,,,
+ALC,5,CraftAction,100091,Basic Touch,Synthesis,,,,,
+ALC,7,CraftAction,100092,Master's Mend,Synthesis,,,,,
+ALC,9,Action,250,Steady Hand,Synthesis,,,,,
+ALC,11,Action,258,Inner Quiet,Synthesis,,,,,
+ALC,13,CraftAction,100099,Observe,Synthesis,,,,,
+ALC,15,CraftAction,100098,Tricks of the Trade,Synthesis,,,,,
+ALC,18,CraftAction,100093,Standard Touch,Synthesis,,,,,
+ALC,21,Action,266,Great Strides,Synthesis,,,,,
+ALC,25,CraftAction,100094,Master's Mend II,Synthesis,,,,,
+ALC,31,CraftAction,100096,Standard Synthesis,Synthesis,,,,,
+ALC,37,CraftAction,100095,Brand of Water,Synthesis,,,,,
+ALC,43,CraftAction,100097,Advanced Touch,Synthesis,,,,,
+ALC,50,Action,286,Comfort Zone,Synthesis,,,,,
+ALC,50,Action,4566,Collectable Synthesis,Synthesis,,,,,
+ALC,51,CraftAction,100126,Byregot's Brow,Synthesis,,,,,
+ALC,53,CraftAction,100134,Precise Touch,Synthesis,,,,,
+ALC,54,Action,4573,Name of Water,Synthesis,,,,,
+ALC,55,CraftAction,100175,Satisfaction,Synthesis,,,,,
+ALC,55,CraftAction,100193,Whistle While You Work,Synthesis,,,,,
+ALC,56,CraftAction,100143,Innovative Touch,Synthesis,,,,,
+ALC,57,CraftAction,100159,Nymeia's Wheel,Synthesis,,,,,
+ALC,58,CraftAction,100151,Byregot's Miracle,Synthesis,,,,,
+ALC,59,CraftAction,100167,Trained Hand,Synthesis,,,,,
+ALC,60,CraftAction,100185,Heart of the Alchemist,Synthesis,,,,,
+ARC,1,Action,97,Heavy Shot,Script + table,ActionHeavyShot,5/50,,,Heavier Shot uses effective level. Keep deterministic proc tests.
+ARC,2,Action,98,Straight Shot,Script + table,ActionStraightShot,5/50,,,
+ARC,4,Action,101,Raging Strikes,Table,,,,,
+ARC,6,Action,100,Venomous Bite,Script + table,ActionVenomousBite,5/80,,,Uses effective Archer level.
+ARC,8,Action,103,Misery's End,Table,,,6/0,,
+ARC,8,Trait,47,Heavier Shot,Manual check,,,,,See action 97. Existing effective level check.
+ARC,10,Action,108,Shadowbind,Script,ActionShadowbind,,,,
+ARC,12,Action,110,Bloodletter,Table,,,,,Check River of Blood resets and shared recast.
+ARC,14,Trait,45,Enhanced Dexterity,Stat audit,,,,2,
+ARC,15,Action,112,Repelling Shot,Table,,,,,
+ARC,16,Trait,46,Enhanced Dexterity II,Stat audit,,,,4,
+ARC,18,Action,106,Quick Nock,Table,,5/140,,,
+ARC,20,Trait,48,Increased Action Damage,Multiplier audit,,,,10,
+ARC,22,Action,105,Swiftsong,Script,ActionSwiftsong,,38/0,,
+ARC,24,Trait,49,Enhanced Venomous Bite,Effective level,,,,,See action 100.
+ARC,26,Action,99,Hawk's Eye,Table,,,,,
+ARC,28,Trait,50,Enhanced Raging Strike,Needs verification,,,,,
+ARC,30,Action,113,Windbite,Script + table,ActionWindbite,5/80,,,Check critical tick resets and Iron Jaws refresh.
+ARC,32,Trait,51,Enhanced Dexterity III,Stat audit,,,,6,
+ARC,34,Action,104,Quelling Strikes,Table,,,,,
+ARC,36,Trait,52,Enhanced Quick Nock,Needs verification,,,,12,
+ARC,38,Action,107,Barrage,No effect route,,,,,
+ARC,40,Trait,53,Increased Action Damage II,Multiplier audit,,,,20,
+ARC,42,Action,109,Blunt Arrow,Table,,,,,
+ARC,44,Trait,54,Enhanced Barrage,Blocked by action,,,,,Start with Barrage (107).
+ARC,46,Action,102,Flaming Arrow,Table,,,,,Verify ground persistence and tick ownership.
+ARC,48,Trait,55,River of Blood,Needs verification,,,,,
+ARC,50,Action,111,Wide Volley,Table,,5/160,,,
+ARM,1,CraftAction,100030,Basic Synthesis,Synthesis,,,,,
+ARM,5,CraftAction,100031,Basic Touch,Synthesis,,,,,
+ARM,7,CraftAction,100032,Master's Mend,Synthesis,,,,,
+ARM,9,Action,246,Steady Hand,Synthesis,,,,,
+ARM,11,Action,254,Inner Quiet,Synthesis,,,,,
+ARM,13,CraftAction,100040,Observe,Synthesis,,,,,
+ARM,15,CraftAction,100033,Rapid Synthesis,Synthesis,,,,,
+ARM,18,CraftAction,100034,Standard Touch,Synthesis,,,,,
+ARM,21,Action,262,Great Strides,Synthesis,,,,,
+ARM,25,CraftAction,100035,Master's Mend II,Synthesis,,,,,
+ARM,31,CraftAction,100037,Standard Synthesis,Synthesis,,,,,
+ARM,37,CraftAction,100036,Brand of Ice,Synthesis,,,,,
+ARM,43,CraftAction,100038,Advanced Touch,Synthesis,,,,,
+ARM,50,Action,4562,Collectable Synthesis,Synthesis,,,,,
+ARM,50,CraftAction,100039,Piece by Piece,Synthesis,,,,,
+ARM,51,CraftAction,100122,Byregot's Brow,Synthesis,,,,,
+ARM,53,CraftAction,100130,Precise Touch,Synthesis,,,,,
+ARM,54,Action,4570,Name of Ice,Synthesis,,,,,
+ARM,55,CraftAction,100171,Satisfaction,Synthesis,,,,,
+ARM,55,CraftAction,100189,Whistle While You Work,Synthesis,,,,,
+ARM,56,CraftAction,100139,Innovative Touch,Synthesis,,,,,
+ARM,57,CraftAction,100155,Nymeia's Wheel,Synthesis,,,,,
+ARM,58,CraftAction,100147,Byregot's Miracle,Synthesis,,,,,
+ARM,59,CraftAction,100163,Trained Hand,Synthesis,,,,,
+ARM,60,CraftAction,100181,Heart of the Armorer,Synthesis,,,,,
+AST,1,Action,3596,Malefic,Table,,3/4,,,
+AST,2,Action,3594,Benefic,Table,,3/4,,,
+AST,4,Action,3599,Combust,Table,,3/4,,,
+AST,6,Action,3606,Lightspeed,No effect route,,,,,
+AST,8,Action,3607,Luminiferous Aether,No effect route,,,,,
+AST,8,Trait,297,Enhanced Mind,Stat audit,,,,2,
+AST,10,Action,3600,Helios,Table,,3/12,,,
+AST,12,Action,3603,Ascend,Script,ActionAscend,3/30,38/0,,Preserve level 20 combat Ascend check.
+AST,14,Trait,298,Enhanced Mind II,Stat audit,,,,4,
+AST,15,Action,3614,Essential Dignity,Table,,,,,Check missing-HP scaling.
+AST,16,Trait,299,Enhanced Lightspeed,Blocked by action,,,,,Start with Lightspeed (3606).
+AST,18,Action,3602,Exalted Detriment,Table,,3/7,,,
+AST,20,Trait,302,Enhanced Ascension,Manual check,,,,,See action 3603. Existing combat Ascend gate.
+AST,22,Action,3597,Stella,Table,,3/5,,,
+AST,24,Trait,301,Enhanced Mind III,Stat audit,,,,6,
+AST,26,Action,3610,Benefic II,Table,,3/9,,,
+AST,28,Trait,304,Enhanced Essential Dignity,Needs verification,,,,,
+AST,30,Action,3590,Draw,No effect route,,,,,
+AST,30,Action,3604,Diurnal Sect,No effect route,,,55/0,,
+AST,32,Trait,300,Magick and Mend,Multiplier audit,,,,10,
+AST,34,Action,3595,Aspected Benefic,Table,,3/8,,,Base heal present. Check both sect bonuses.
+AST,35,Action,3591,Royal Road,No effect route,,,52/0,,
+AST,36,Trait,303,Enhanced Benefic,Needs verification,,,,15,
+AST,38,Action,3609,Disable,No effect route,,,,,
+AST,40,Action,3592,Spread,No effect route,,,52/0,,
+AST,40,Trait,305,Magick and Mend II,Multiplier audit,,,,30,
+AST,42,Action,3601,Aspected Helios,Table,,3/15,,,Base heal present. Check both sect bonuses.
+AST,44,Trait,306,Enhanced Disable,Blocked by action,,,,,Start with Disable (3609).
+AST,45,Action,3593,Redraw,No effect route,,,52/0,,
+AST,46,Action,3608,Combust II,Table,,3/7,,,
+AST,48,Trait,307,Enhanced Luminiferous Aether,Blocked by action,,,,,Start with Luminiferous Aether (3607).
+AST,50,Action,3605,Nocturnal Sect,No effect route,,,55/0,,
+AST,50,Action,3612,Synastry,No effect route,,,,,
+AST,52,Action,3615,Gravity,Table,,3/16,,,
+AST,54,Action,3598,Malefic II,Table,,3/6,,,
+AST,56,Action,3611,Time Dilation,No effect route,,,,,
+AST,58,Action,3613,Collective Unconscious,Table,,,47/0,,
+AST,60,Action,3616,Celestial Opposition,No effect route,,,,,
+BLM,30,Action,158,Convert,No effect route,,1/20,,,Primary cost type 1 rejected.
+BLM,35,Action,159,Freeze,Table,,3/20,,,
+BLM,40,Action,160,Apocatastasis,No effect route,,,,,
+BLM,45,Action,161,Manawall,No effect route,,,,,
+BLM,50,Action,162,Flare,Table,,4/10,,,Cost type 4 rejected by primaryCostCheck. Resolve MP and stance.
+BLM,52,Action,3573,Ley Lines,No effect route,,,,,
+BLM,54,Action,3574,Sharpcast,No effect route,,,,,
+BLM,56,Action,3575,Enochian,No effect route,,,,,
+BLM,58,Action,3576,Blizzard IV,Table,,3/10,48/868,,Check Umbral Ice and Enochian requirement and refresh.
+BLM,60,Action,3577,Fire IV,Table,,3/10,49/868,,Check Astral Fire and Enochian requirement.
+BRD,30,Action,114,Mage's Ballad,Script,ActionMagesBallad,,,,
+BRD,35,Action,115,Foe Requiem,Script,ActionFoeRequiem,,,,
+BRD,40,Action,116,Army's Paeon,Script,ActionArmysPaeon,,,,
+BRD,45,Action,117,Rain of Death,Table,,,,,
+BRD,50,Action,118,Battle Voice,Table,,,,,
+BRD,52,Action,3559,the Wanderer's Minuet,Script,ActionTheWanderersMinuet,,,,
+BRD,54,Action,3558,Empyreal Arrow,Table,,5/60,32/865,,
+BRD,56,Action,3560,Iron Jaws,Script + table,ActionIronJaws,5/60,32/865,,Verify both DoTs refresh only for their owner.
+BRD,58,Action,3561,the Warden's Paean,Script,ActionTheWardensPaean,,,,
+BRD,60,Action,3562,Sidewinder,Script + table,ActionSidewinder,,,,
+BSM,1,CraftAction,100015,Basic Synthesis,Synthesis,,,,,
+BSM,5,CraftAction,100016,Basic Touch,Synthesis,,,,,
+BSM,7,CraftAction,100017,Master's Mend,Synthesis,,,,,
+BSM,9,Action,245,Steady Hand,Synthesis,,,,,
+BSM,11,Action,253,Inner Quiet,Synthesis,,,,,
+BSM,13,CraftAction,100023,Observe,Synthesis,,,,,
+BSM,15,Action,277,Ingenuity,Synthesis,,,,,
+BSM,18,CraftAction,100018,Standard Touch,Synthesis,,,,,
+BSM,21,Action,261,Great Strides,Synthesis,,,,,
+BSM,25,CraftAction,100019,Master's Mend II,Synthesis,,,,,
+BSM,31,CraftAction,100021,Standard Synthesis,Synthesis,,,,,
+BSM,37,CraftAction,100020,Brand of Fire,Synthesis,,,,,
+BSM,43,CraftAction,100022,Advanced Touch,Synthesis,,,,,
+BSM,50,Action,283,Ingenuity II,Synthesis,,,,,
+BSM,50,Action,4561,Collectable Synthesis,Synthesis,,,,,
+BSM,51,CraftAction,100121,Byregot's Brow,Synthesis,,,,,
+BSM,53,CraftAction,100129,Precise Touch,Synthesis,,,,,
+BSM,54,Action,4569,Name of Fire,Synthesis,,,,,
+BSM,55,CraftAction,100170,Satisfaction,Synthesis,,,,,
+BSM,55,CraftAction,100188,Whistle While You Work,Synthesis,,,,,
+BSM,56,CraftAction,100138,Innovative Touch,Synthesis,,,,,
+BSM,57,CraftAction,100154,Nymeia's Wheel,Synthesis,,,,,
+BSM,58,CraftAction,100146,Byregot's Miracle,Synthesis,,,,,
+BSM,59,CraftAction,100162,Trained Hand,Synthesis,,,,,
+BSM,60,CraftAction,100180,Heart of the Blacksmith,Synthesis,,,,,
+BTN,1,Action,210,Triangulate,Gathering,ActionTriangulate,,,,Status toggle exists. Check node tracking.
+BTN,2,Trait,78,Auto Triangulate,Gathering trait,,,,,
+BTN,3,Action,211,Arbor Call,Gathering,,,,,
+BTN,4,Action,218,Field Mastery,Gathering,,,,,
+BTN,5,Action,220,Field Mastery II,Gathering,,,,,
+BTN,6,Action,290,Arbor Call II,Gathering,,,,,
+BTN,8,Action,212,Stealth,Gathering,,,,,
+BTN,10,Action,294,Field Mastery III,Gathering,,,,,
+BTN,11,Trait,94,Tree Whisperer,Gathering trait,,,,,
+BTN,12,Action,213,Preparation,Gathering,,,,,
+BTN,15,Action,225,Leaf Turn,Gathering,,,,,
+BTN,16,Trait,95,Tree Whisperer II,Gathering trait,,,,,
+BTN,18,Trait,80,Enhanced Stealth,Gathering trait,,,,30,
+BTN,20,Action,217,Nophica's Ward,Gathering,,,,,
+BTN,20,Action,236,Menphina's Ward,Gathering,,,,,
+BTN,20,Action,292,Llymlaen's Ward,Gathering,,,,,
+BTN,21,Trait,96,Tree Whisperer III,Gathering trait,,,,,
+BTN,23,Action,4086,Flora Mastery,Gathering,,,,,
+BTN,24,Action,4087,Bountiful Harvest,Gathering,,,,,
+BTN,25,Action,215,Ageless Words,Gathering,,,,,
+BTN,25,Action,216,Brunt Force,Gathering,,,,,
+BTN,26,Trait,97,Tree Whisperer IV,Gathering trait,,,,,
+BTN,28,Trait,81,Enhanced Stealth II,Gathering trait,,,,40,
+BTN,30,Action,222,Blessed Harvest,Gathering,,,,,
+BTN,35,Action,226,Leaf Turn II,Gathering,,,,,
+BTN,38,Trait,83,Enhanced Stealth III,Gathering trait,,,,50,
+BTN,40,Action,224,Blessed Harvest II,Gathering,,,,,
+BTN,41,Trait,98,Ward of the Twelve,Gathering trait,,,,,
+BTN,42,Trait,262,Nymeia's Ward,Gathering trait,,,,,
+BTN,46,Action,221,Truth of Forests,Gathering,,,,,
+BTN,50,Action,214,Toil of the Pioneer,Gathering,,,,,
+BTN,50,Action,4088,Collector's Glove,Gathering,,,,,
+BTN,50,Action,4089,Methodical Appraisal,Gathering,,,,,
+BTN,50,Action,4092,Discerning Eye,Gathering,,,,,
+BTN,50,Trait,99,Ward of the Twelve II,Gathering trait,,,,,
+BTN,50,Trait,264,Enhanced Stealth IV,Gathering trait,,,,54,
+BTN,51,Action,4090,Instinctual Appraisal,Gathering,,,,,
+BTN,51,Action,4093,Utmost Caution,Gathering,,,,,
+BTN,52,Action,4094,Deep Breath,Gathering,,,,,
+BTN,53,Action,4091,Impulsive Appraisal,Gathering,,,,,
+BTN,53,Trait,263,Tree Whisperer V,Gathering trait,,,,,
+BTN,53,Trait,265,Enhanced Stealth V,Gathering trait,,,,57,
+BTN,55,Action,4095,Luck of the Pioneer,Gathering,,,,,
+BTN,56,Trait,266,Enhanced Stealth VI,Gathering trait,,,,60,
+BTN,57,Action,4098,Single Mind,Gathering,,,,,
+BTN,58,Action,4096,Prune,Gathering,,,,,
+BTN,59,Action,4099,Last Ditch,Gathering,,,,,
+BTN,60,Action,4097,Prune II,Gathering,,,,,
+CNJ,1,Action,119,Stone,Table,,3/4,,,
+CNJ,2,Action,120,Cure,Table,,3/5,,,Check Freecure and Cure II MP consumption.
+CNJ,4,Action,121,Aero,Table,,3/4,,,
+CNJ,6,Action,122,Cleric Stance,Script,ActionClericStance,,,,
+CNJ,8,Action,123,Protect,Script,ActionProtect,3/10,,,
+CNJ,8,Trait,56,Enhanced Mind,Stat audit,,,,2,
+CNJ,10,Action,124,Medica,Table,,3/14,,,Check Enhanced Medica MP proc.
+CNJ,12,Action,125,Raise,Script,ActionRaise,3/30,38/0,,Preserve level 28 combat Raise check.
+CNJ,14,Trait,57,Enhanced Mind II,Stat audit,,,,4,
+CNJ,15,Action,134,Fluid Aura,Table,,,,,Check displacement and bind.
+CNJ,16,Trait,58,Enhanced Medica,Needs verification,,,,20,
+CNJ,18,Action,126,Esuna,Table,,3/7,,,
+CNJ,20,Trait,59,Maim and Mend,Multiplier audit,,,,10,
+CNJ,22,Action,127,Stone II,Table,,3/5,,,
+CNJ,24,Trait,60,Enhanced Mind III,Stat audit,,,,6,
+CNJ,26,Action,128,Repose,Table,,3/8,,,
+CNJ,28,Trait,61,Enhanced Raise,Manual check,,,,,See action 125. Existing combat Raise gate.
+CNJ,30,Action,135,Cure II,Table,,3/10,,,Check Freecure consumption and Overcure.
+CNJ,32,Trait,62,Freecure,Needs verification,,,,,
+CNJ,34,Action,129,Stoneskin,Table,,3/10,,,Verify Quick Stoneskin cast time.
+CNJ,36,Trait,65,Quick Stoneskin,Needs verification,,,,5,
+CNJ,38,Action,130,Shroud of Saints,Table,,,,,Halve existing hate. Tick Refresh for 15s.
+CNJ,40,Trait,64,Maim and Mend II,Multiplier audit,,,,30,
+CNJ,42,Action,131,Cure III,Table,,3/19,,,
+CNJ,44,Trait,63,Overcure,Needs verification,,,,,
+CNJ,46,Action,132,Aero II,Table,,3/5,,,
+CNJ,48,Trait,66,Enhanced Shroud of Saints,Effective level,,,,,See action 130.
+CNJ,50,Action,133,Medica II,Table,,3/17,,,
+CNJ,50,Action,191,Stoneskin II,Table,,3/20,38/0,,
+CRP,1,CraftAction,100001,Basic Synthesis,Synthesis,,,,,
+CRP,5,CraftAction,100002,Basic Touch,Synthesis,,,,,
+CRP,7,CraftAction,100003,Master's Mend,Synthesis,,,,,
+CRP,9,Action,244,Steady Hand,Synthesis,,,,,
+CRP,11,Action,252,Inner Quiet,Synthesis,,,,,
+CRP,13,CraftAction,100010,Observe,Synthesis,,,,,
+CRP,15,Action,276,Rumination,Synthesis,,,,,
+CRP,18,CraftAction,100004,Standard Touch,Synthesis,,,,,
+CRP,21,Action,260,Great Strides,Synthesis,,,,,
+CRP,25,CraftAction,100005,Master's Mend II,Synthesis,,,,,
+CRP,31,CraftAction,100007,Standard Synthesis,Synthesis,,,,,
+CRP,37,CraftAction,100006,Brand of Wind,Synthesis,,,,,
+CRP,43,CraftAction,100008,Advanced Touch,Synthesis,,,,,
+CRP,50,Action,4560,Collectable Synthesis,Synthesis,,,,,
+CRP,50,CraftAction,100009,Byregot's Blessing,Synthesis,,,,,
+CRP,51,CraftAction,100120,Byregot's Brow,Synthesis,,,,,
+CRP,53,CraftAction,100128,Precise Touch,Synthesis,,,,,
+CRP,54,Action,4568,Name of the Wind,Synthesis,,,,,
+CRP,55,CraftAction,100169,Satisfaction,Synthesis,,,,,
+CRP,55,CraftAction,100187,Whistle While You Work,Synthesis,,,,,
+CRP,56,CraftAction,100137,Innovative Touch,Synthesis,,,,,
+CRP,57,CraftAction,100153,Nymeia's Wheel,Synthesis,,,,,
+CRP,58,CraftAction,100145,Byregot's Miracle,Synthesis,,,,,
+CRP,59,CraftAction,100161,Trained Hand,Synthesis,,,,,
+CRP,60,CraftAction,100179,Heart of the Carpenter,Synthesis,,,,,
+CUL,1,CraftAction,100105,Basic Synthesis,Synthesis,,,,,
+CUL,5,CraftAction,100106,Basic Touch,Synthesis,,,,,
+CUL,7,CraftAction,100107,Master's Mend,Synthesis,,,,,
+CUL,9,Action,251,Steady Hand,Synthesis,,,,,
+CUL,11,Action,259,Inner Quiet,Synthesis,,,,,
+CUL,13,CraftAction,100113,Observe,Synthesis,,,,,
+CUL,15,CraftAction,100108,Hasty Touch,Synthesis,,,,,
+CUL,18,CraftAction,100109,Standard Touch,Synthesis,,,,,
+CUL,21,Action,267,Great Strides,Synthesis,,,,,
+CUL,25,CraftAction,100110,Master's Mend II,Synthesis,,,,,
+CUL,31,CraftAction,100111,Standard Synthesis,Synthesis,,,,,
+CUL,37,Action,281,Steady Hand II,Synthesis,,,,,
+CUL,43,CraftAction,100112,Advanced Touch,Synthesis,,,,,
+CUL,50,Action,287,Reclaim,Synthesis,,,,,
+CUL,50,Action,4567,Collectable Synthesis,Synthesis,,,,,
+CUL,51,CraftAction,100127,Byregot's Brow,Synthesis,,,,,
+CUL,53,CraftAction,100135,Precise Touch,Synthesis,,,,,
+CUL,54,CraftAction,100136,Muscle Memory,Synthesis,,,,,
+CUL,55,CraftAction,100176,Satisfaction,Synthesis,,,,,
+CUL,55,CraftAction,100194,Whistle While You Work,Synthesis,,,,,
+CUL,56,CraftAction,100144,Innovative Touch,Synthesis,,,,,
+CUL,57,CraftAction,100160,Nymeia's Wheel,Synthesis,,,,,
+CUL,58,CraftAction,100152,Byregot's Miracle,Synthesis,,,,,
+CUL,59,CraftAction,100168,Trained Hand,Synthesis,,,,,
+CUL,60,CraftAction,100186,Heart of the Culinarian,Synthesis,,,,,
+DRG,30,Action,92,Jump,Table,,,,,Check bind restriction and Power Surge consumption.
+DRG,35,Action,94,Elusive Jump,Native handler,,,,,Retreat and hate reduction in Dragoon.h.
+DRG,40,Action,95,Spineshatter Dive,Table,,,,,Check bind and landing with 2s stun.
+DRG,45,Action,93,Power Surge,Table,,,,,
+DRG,50,Action,96,Dragonfire Dive,Table,,,,,"Check bind restriction, landing and enemy area."
+DRG,52,Action,3557,Battle Litany,Table,,,,,Preserve existing party crit buff. Check scope and expiry.
+DRG,54,Action,3553,Blood of the Dragon,Table,,,,,
+DRG,56,Action,3554,Fang and Claw,Table,,5/60,32/802,,"Check Blood of the Dragon and proc 802, consumption and timer extension."
+DRG,58,Action,3556,Wheeling Thrust,Table,,5/60,32/803,,"Check Blood of the Dragon and proc 803, consumption and timer extension."
+DRG,60,Action,3555,Geirskogul,Table,,,32/736,,Check Blood of the Dragon requirement and timer spend.
+DRK,1,Action,3617,Hard Slash,Table,,5/60,,,
+DRK,2,Action,3618,Shadowskin,No effect route,,,,,
+DRK,4,Action,3619,Spinning Slash,Table,,5/60,,,
+DRK,6,Action,3620,Scourge,Table,,5/60,,,
+DRK,8,Action,3621,Unleash,Table,,3/9,,,
+DRK,8,Trait,275,Enhanced Vitality,Stat audit,,,,2,
+DRK,10,Action,3622,Low Blow,Table,,,,,
+DRK,12,Action,3623,Syphon Strike,Table,,5/60,,,Check combo MP restoration.
+DRK,14,Trait,276,Enhanced Shadowskin,Blocked by action,,,,,Start with Shadowskin (3618).
+DRK,15,Action,3624,Unmend,Table,,3/4,,,
+DRK,16,Trait,277,Enhanced Vitality II,Stat audit,,,,4,
+DRK,18,Action,3625,Blood Weapon,No effect route,,,46/743,,
+DRK,20,Trait,280,Clean Weapon,Blocked by action,,,,,Start with Blood Weapon (3625).
+DRK,22,Action,3626,Reprisal,Table,,,3/0,,
+DRK,24,Trait,279,Enhanced Vitality III,Stat audit,,,,6,
+DRK,26,Action,3627,Power Slash,Table,,5/60,,,
+DRK,28,Trait,282,Hasty Reprisal,Needs verification,,,,,
+DRK,30,Action,3628,Darkside,No effect route,,3/5,,,
+DRK,30,Action,3629,Grit,No effect route,,3/15,,,
+DRK,32,Trait,278,Enhanced Scourge,Needs verification,,,,,
+DRK,34,Action,3630,Dark Dance,No effect route,,,32/751,,
+DRK,35,Action,3631,Blood Price,No effect route,,,,,
+DRK,36,Trait,281,Low Blows,Needs verification,,,,30,
+DRK,38,Action,3632,Souleater,Table,,5/50,,,Check Grit healing and Dark Arts enhancement.
+DRK,40,Action,3633,Dark Passenger,Table,,3/10,32/751,,
+DRK,40,Trait,283,Enhanced Unmend,Needs verification,,,,20,
+DRK,42,Action,3634,Dark Mind,No effect route,,,32/751,,
+DRK,44,Trait,284,Enhanced Dark Dance,Blocked by action,,,,,Start with Dark Dance (3630).
+DRK,45,Action,3635,Dark Arts,No effect route,,3/20,32/751,,
+DRK,46,Action,3636,Shadow Wall,No effect route,,,,,
+DRK,48,Trait,285,Soul Devourer,Needs verification,,,,,
+DRK,50,Action,3637,Delirium,Table,,5/50,,,
+DRK,50,Action,3638,Living Dead,No effect route,,,,,
+DRK,52,Action,3639,Salted Earth,Table,,,,,Check ground damage and persistence.
+DRK,54,Action,3640,Plunge,Table,,,,,Check movement and bind restriction.
+DRK,56,Action,3641,Abyssal Drain,Table,,3/11,,,
+DRK,58,Action,3642,Sole Survivor,No effect route,,,,,
+DRK,60,Action,3643,Carve and Spit,Table,,,,,Check MP refund vs Dark Arts potency.
+FSH,1,Action,288,Bait,Fishing,,,,,
+FSH,1,Action,289,Cast,Fishing,,,,,
+FSH,1,Action,296,Hook,Fishing,,,,,
+FSH,1,Action,299,Quit,Fishing,,,,,
+FSH,1,Action,2135,Cast Light,Fishing,,,,,
+FSH,8,Action,298,Stealth,Fishing,,,,,
+FSH,15,Trait,111,Gulleye,Gathering trait,,,,15,
+FSH,18,Trait,108,Enhanced Stealth,Gathering trait,,,,30,
+FSH,22,Action,300,Release,Fishing,,,,,
+FSH,25,Action,297,Mooch,Fishing,,,,,
+FSH,28,Trait,109,Enhanced Stealth II,Gathering trait,,,,40,
+FSH,35,Trait,106,Dunefishing,Gathering trait,,,,,
+FSH,35,Trait,112,Gulleye II,Gathering trait,,,,35,
+FSH,36,Action,4100,Snagging,Fishing,,,,,
+FSH,38,Trait,110,Enhanced Stealth III,Gathering trait,,,,50,
+FSH,40,Trait,114,Double Mooching,Gathering trait,,,,,
+FSH,45,Trait,107,Skyfishing,Gathering trait,,,,,
+FSH,50,Action,4101,Collect,Fishing,,,,,
+FSH,50,Trait,113,Gulleye III,Gathering trait,,,,50,
+FSH,50,Trait,270,Enhanced Stealth IV,Gathering trait,,,,54,
+FSH,51,Action,4102,Patience,Fishing,,,,,
+FSH,51,Action,4103,Powerful Hookset,Fishing,,,,,
+FSH,53,Trait,269,Cloudfishing,Gathering trait,,,,,
+FSH,53,Trait,271,Enhanced Stealth V,Gathering trait,,,,57,
+FSH,54,Action,4104,Chum,Fishing,,,,,
+FSH,55,Trait,267,Gulleye IV,Gathering trait,,,,55,
+FSH,55,Trait,273,Hellfishing,Gathering trait,,,,,
+FSH,56,Action,4179,Precision Hookset,Fishing,,,,,
+FSH,56,Trait,272,Enhanced Stealth VI,Gathering trait,,,,60,
+FSH,57,Action,4105,Fish Eyes,Fishing,,,,,
+FSH,58,Trait,274,Aetherfishing,Gathering trait,,,,,
+FSH,60,Action,4106,Patience II,Fishing,,,,,
+FSH,60,Trait,268,Gulleye V,Gathering trait,,,,60,
+GLA,1,Action,9,Fast Blade,Table,,5/60,,,
+GLA,2,Action,10,Rampart,Script,ActionRampart,,,,
+GLA,4,Action,11,Savage Blade,Table,,5/60,,,
+GLA,6,Action,20,Fight or Flight,Script,ActionFightOrFlight,,,,
+GLA,8,Action,14,Flash,Script,ActionFlash,3/8,,,
+GLA,8,Trait,1,Enhanced Vitality,Stat audit,,,,2,
+GLA,10,Action,12,Convalescence,Script,ActionConvalescence,,,,
+GLA,12,Action,15,Riot Blade,Table,,5/60,,,Combo damage exists. Check MP refund.
+GLA,14,Trait,2,Enhanced Rampart,Effective level,,,,,See action 10.
+GLA,15,Action,24,Shield Lob,Table,,5/120,39/0,,
+GLA,16,Trait,3,Enhanced Vitality II,Stat audit,,,,4,
+GLA,18,Action,16,Shield Bash,Table,,5/120,39/0,,
+GLA,20,Trait,6,Enhanced Flash,Effective level,,,,,See action 14.
+GLA,22,Action,18,Provoke,Script,ActionProvoke,,,,
+GLA,24,Trait,5,Enhanced Vitality III,Stat audit,,,,6,
+GLA,26,Action,21,Rage of Halone,Table,,5/60,,,Combo and enmity exist. Check STR reduction and level upgrade.
+GLA,28,Trait,11,Enhanced Fight or Flight,Effective level,,,,,See action 20.
+GLA,30,Action,25,Shield Swipe,Table,,,2/0,,Check block requirement and pacification.
+GLA,32,Trait,7,Enhanced Convalescence,Manual check,,,,,See action 12. Existing sync regression.
+GLA,34,Action,13,Awareness,Script,ActionAwareness,,,,Trait starts at effective level 44.
+GLA,36,Trait,10,Enhanced Shield Bash,Effective level,,,,,See action 16.
+GLA,38,Action,17,Sentinel,Script,ActionSentinel,,,,
+GLA,40,Trait,9,Enhanced Rage of Halone,Needs verification,,,,,
+GLA,42,Action,19,Tempered Will,Script,ActionTemperedWill,,,,
+GLA,44,Trait,4,Enhanced Awareness,Effective level,,,,,See action 13.
+GLA,46,Action,22,Bulwark,Script,ActionBulwark,,,,
+GLA,48,Trait,8,Enhanced Sentinel,Effective level,,,,,See action 17.
+GLA,50,Action,23,Circle of Scorn,Table,,,,,Check 15s bleed on all targets and increased enmity.
+GSM,1,CraftAction,100075,Basic Synthesis,Synthesis,,,,,
+GSM,5,CraftAction,100076,Basic Touch,Synthesis,,,,,
+GSM,7,CraftAction,100077,Master's Mend,Synthesis,,,,,
+GSM,9,Action,247,Steady Hand,Synthesis,,,,,
+GSM,11,Action,255,Inner Quiet,Synthesis,,,,,
+GSM,13,CraftAction,100082,Observe,Synthesis,,,,,
+GSM,15,Action,278,Manipulation,Synthesis,,,,,
+GSM,18,CraftAction,100078,Standard Touch,Synthesis,,,,,
+GSM,21,Action,263,Great Strides,Synthesis,,,,,
+GSM,25,CraftAction,100079,Master's Mend II,Synthesis,,,,,
+GSM,31,CraftAction,100080,Standard Synthesis,Synthesis,,,,,
+GSM,37,CraftAction,100083,Flawless Synthesis,Synthesis,,,,,
+GSM,43,CraftAction,100081,Advanced Touch,Synthesis,,,,,
+GSM,50,Action,284,Innovation,Synthesis,,,,,
+GSM,50,Action,4563,Collectable Synthesis,Synthesis,,,,,
+GSM,51,CraftAction,100123,Byregot's Brow,Synthesis,,,,,
+GSM,53,CraftAction,100131,Precise Touch,Synthesis,,,,,
+GSM,54,CraftAction,100178,Maker's Mark,Synthesis,,,,,
+GSM,55,CraftAction,100172,Satisfaction,Synthesis,,,,,
+GSM,55,CraftAction,100190,Whistle While You Work,Synthesis,,,,,
+GSM,56,CraftAction,100140,Innovative Touch,Synthesis,,,,,
+GSM,57,CraftAction,100156,Nymeia's Wheel,Synthesis,,,,,
+GSM,58,CraftAction,100148,Byregot's Miracle,Synthesis,,,,,
+GSM,59,CraftAction,100164,Trained Hand,Synthesis,,,,,
+GSM,60,CraftAction,100182,Heart of the Goldsmith,Synthesis,,,,,
+LNC,1,Action,75,True Thrust,Table,,5/70,,,
+LNC,2,Action,76,Feint,Table,,5/80,,,10s Slow and 20s at LNC 14.
+LNC,4,Action,78,Vorpal Thrust,Table,,5/60,,,
+LNC,6,Action,77,Keen Flurry,Script,ActionKeenFlurry,,,,Preserve effective level 20 upgrade and borrowed behavior.
+LNC,8,Action,81,Impulse Drive,Table,,5/70,,,
+LNC,8,Trait,34,Enhanced Strength,Stat audit,,,,2,
+LNC,10,Action,82,Leg Sweep,Table,,,,,Stun covered. Check trait recast at level 28.
+LNC,12,Action,79,Heavy Thrust,Table,,5/70,,,Check duration across level 40.
+LNC,14,Trait,36,Enhanced Feint,Effective level,,,,,See action 76.
+LNC,15,Action,90,Piercing Talon,Table,,5/130,,,
+LNC,16,Trait,37,Enhanced Strength II,Stat audit,,,,4,
+LNC,18,Action,83,Life Surge,Table,,,,,Consumption and healing tested. Check trait recast at 32.
+LNC,20,Trait,35,Keener Flurry,Manual check,,,,,See action 77. Existing sync regression.
+LNC,22,Action,80,Invigorate,Table,,,,,
+LNC,24,Trait,38,Enhanced Strength III,Stat audit,,,,6,
+LNC,26,Action,84,Full Thrust,Table,,5/60,,,
+LNC,28,Trait,40,Enhanced Leg Sweep,Effective level,,,,,See action 82.
+LNC,30,Action,91,Phlebotomize,Table,,5/90,,,
+LNC,32,Trait,41,Enhanced Life Surge,Effective level,,,,,See action 83.
+LNC,34,Action,85,Blood for Blood,Table,,,,,
+LNC,36,Trait,39,Exhilarate,Effective level,,,,,See action 80.
+LNC,38,Action,87,Disembowel,Table,,5/60,,,Combo applies piercing resistance reduction.
+LNC,40,Trait,43,Heavier Thrust,Effective level,,,,,See action 79.
+LNC,42,Action,86,Doom Spike,Table,,5/160,,,
+LNC,44,Trait,42,Enhanced Blood for Blood,Effective level,,,,,See action 85.
+LNC,46,Action,89,Ring of Thorns,Table,,5/120,,,
+LNC,48,Trait,44,Exenterate,Effective level,,,,,See action 87.
+LNC,50,Action,88,Chaos Thrust,Table,,5/60,,,Check positional plus combo damage and periodic refresh.
+LTW,1,CraftAction,100045,Basic Synthesis,Synthesis,,,,,
+LTW,5,CraftAction,100046,Basic Touch,Synthesis,,,,,
+LTW,7,CraftAction,100047,Master's Mend,Synthesis,,,,,
+LTW,9,Action,249,Steady Hand,Synthesis,,,,,
+LTW,11,Action,257,Inner Quiet,Synthesis,,,,,
+LTW,13,CraftAction,100053,Observe,Synthesis,,,,,
+LTW,15,Action,279,Waste Not,Synthesis,,,,,
+LTW,18,CraftAction,100048,Standard Touch,Synthesis,,,,,
+LTW,21,Action,265,Great Strides,Synthesis,,,,,
+LTW,25,CraftAction,100049,Master's Mend II,Synthesis,,,,,
+LTW,31,CraftAction,100051,Standard Synthesis,Synthesis,,,,,
+LTW,37,CraftAction,100050,Brand of Earth,Synthesis,,,,,
+LTW,43,CraftAction,100052,Advanced Touch,Synthesis,,,,,
+LTW,50,Action,285,Waste Not II,Synthesis,,,,,
+LTW,50,Action,4565,Collectable Synthesis,Synthesis,,,,,
+LTW,51,CraftAction,100124,Byregot's Brow,Synthesis,,,,,
+LTW,53,CraftAction,100132,Precise Touch,Synthesis,,,,,
+LTW,54,Action,4571,Name of Earth,Synthesis,,,,,
+LTW,55,CraftAction,100173,Satisfaction,Synthesis,,,,,
+LTW,55,CraftAction,100191,Whistle While You Work,Synthesis,,,,,
+LTW,56,CraftAction,100141,Innovative Touch,Synthesis,,,,,
+LTW,57,CraftAction,100157,Nymeia's Wheel,Synthesis,,,,,
+LTW,58,CraftAction,100149,Byregot's Miracle,Synthesis,,,,,
+LTW,59,CraftAction,100165,Trained Hand,Synthesis,,,,,
+LTW,60,CraftAction,100183,Heart of the Leatherworker,Synthesis,,,,,
+MCH,1,Action,2866,Split Shot,Table,,5/60,,,Shot proc exists. Check ammunition guarantee and spend.
+MCH,2,Action,2868,Slug Shot,Table,,5/60,,,Consumes a proc. Check ammo and next proc.
+MCH,4,Action,2867,Reload,No effect route,,,,,
+MCH,6,Action,2869,Lead Shot,Table,,5/70,,,
+MCH,8,Action,2875,Heartbreak,Table,,,6/0,,
+MCH,8,Trait,286,Enhanced Dexterity,Stat audit,,,,2,
+MCH,10,Action,2877,Leg Graze,No effect route,,,,,
+MCH,12,Action,2876,Reassemble,No effect route,,,,,
+MCH,14,Trait,291,Lodged Lead,Needs verification,,,,,
+MCH,15,Action,2888,Blank,Table,,,,,
+MCH,16,Trait,288,Enhanced Dexterity II,Stat audit,,,,4,
+MCH,18,Action,2870,Spread Shot,Table,,5/130,,,
+MCH,20,Trait,289,Increased Action Damage,Multiplier audit,,,,10,
+MCH,22,Action,2884,Foot Graze,No effect route,,,,,
+MCH,24,Trait,290,Enhanced Dexterity III,Stat audit,,,,6,
+MCH,26,Action,2879,Quick Reload,No effect route,,,,,
+MCH,28,Trait,287,Enhanced Reassemble,Blocked by action,,,,,Start with Reassemble (2876).
+MCH,30,Action,2872,Hot Shot,Table,,5/70,,,
+MCH,30,Action,2881,Rapid Fire,No effect route,,,,,
+MCH,32,Trait,292,Quicker Reload,Blocked by action,,,,,Start with Quick Reload (2879).
+MCH,34,Action,2886,Head Graze,Table,,,,,
+MCH,35,Action,2873,Clean Shot,Table,,5/60,,,Check enhanced shot consumption and ammunition.
+MCH,36,Trait,293,Enhanced Spread Shot,Needs verification,,,,12,
+MCH,38,Action,2878,Wildfire,No effect route,,,,,
+MCH,40,Action,2864,Rook Autoturret,Table,,,,,Direct potency cannot provide turret placement and lifecycle.
+MCH,40,Action,3487,Turret Retrieval,No effect route,,,40/0,,
+MCH,40,Trait,294,Increased Action Damage II,Multiplier audit,,,,20,
+MCH,42,Action,2889,Promotion,No effect route,,,40/0,,
+MCH,44,Trait,295,Enhanced Rapid Fire,Blocked by action,,,,1,Start with Rapid Fire (2881).
+MCH,45,Action,2883,Suppressive Fire,Table,,,,,
+MCH,46,Action,2871,Grenado Shot,Table,,5/160,,,
+MCH,48,Trait,296,Enhanced Wildfire,Blocked by action,,,,,Start with Wildfire (2878).
+MCH,50,Action,2865,Bishop Autoturret,Table,,,,,Direct potency cannot provide turret placement and lifecycle.
+MCH,50,Action,2887,Dismantle,No effect route,,,,,
+MCH,52,Action,2880,Gauss Barrel,No effect route,,,,,
+MCH,54,Action,2874,Gauss Round,Table,,,32/858,,
+MCH,56,Action,2882,Rend Mind,No effect route,,,,,
+MCH,58,Action,2885,Hypercharge,No effect route,,,40/0,,
+MCH,60,Action,2890,Ricochet,Table,,,32/858,,
+MIN,1,Action,227,Prospect,Gathering,,,,,
+MIN,2,Trait,86,Auto Prospect,Gathering trait,,,,,
+MIN,3,Action,228,Lay of the Land,Gathering,,,,,
+MIN,4,Action,235,Sharp Vision,Gathering,,,,,
+MIN,5,Action,237,Sharp Vision II,Gathering,,,,,
+MIN,6,Action,291,Lay of the Land II,Gathering,,,,,
+MIN,8,Action,229,Stealth,Gathering,,,,,
+MIN,10,Action,295,Sharp Vision III,Gathering,,,,,
+MIN,11,Trait,100,Stone Whisperer,Gathering trait,,,,,
+MIN,12,Action,230,Preparation,Gathering,,,,,
+MIN,15,Action,242,Unearth,Gathering,,,,,
+MIN,16,Trait,101,Stone Whisperer II,Gathering trait,,,,,
+MIN,18,Trait,88,Enhanced Stealth,Gathering trait,,,,30,
+MIN,20,Action,219,Byregot's Ward,Gathering,,,,,
+MIN,20,Action,234,Nald'thal's Ward,Gathering,,,,,
+MIN,20,Action,293,Thaliak's Ward,Gathering,,,,,
+MIN,21,Trait,102,Stone Whisperer III,Gathering trait,,,,,
+MIN,23,Action,4072,Clear Vision,Gathering,,,,,
+MIN,24,Action,4073,Bountiful Yield,Gathering,,,,,
+MIN,25,Action,232,Solid Reason,Gathering,,,,,
+MIN,25,Action,233,Deep Vigor,Gathering,,,,,
+MIN,26,Trait,103,Stone Whisperer IV,Gathering trait,,,,,
+MIN,28,Trait,89,Enhanced Stealth II,Gathering trait,,,,40,
+MIN,30,Action,239,King's Yield,Gathering,,,,,
+MIN,35,Action,243,Unearth II,Gathering,,,,,
+MIN,38,Trait,91,Enhanced Stealth III,Gathering trait,,,,50,
+MIN,40,Action,241,King's Yield II,Gathering,,,,,
+MIN,41,Trait,104,Ward of the Twelve,Gathering trait,,,,,
+MIN,42,Trait,257,Nymeia's Ward,Gathering trait,,,,,
+MIN,46,Action,238,Truth of Mountains,Gathering,,,,,
+MIN,50,Action,231,Toil of the Mountaineer,Gathering,,,,,
+MIN,50,Action,4074,Collector's Glove,Gathering,,,,,
+MIN,50,Action,4075,Methodical Appraisal,Gathering,,,,,
+MIN,50,Action,4078,Discerning Eye,Gathering,,,,,
+MIN,50,Trait,105,Ward of the Twelve II,Gathering trait,,,,,
+MIN,50,Trait,259,Enhanced Stealth IV,Gathering trait,,,,54,
+MIN,51,Action,4076,Instinctual Appraisal,Gathering,,,,,
+MIN,51,Action,4079,Utmost Caution,Gathering,,,,,
+MIN,52,Action,4080,Deep Breath,Gathering,,,,,
+MIN,53,Action,4077,Impulsive Appraisal,Gathering,,,,,
+MIN,53,Trait,258,Stone Whisperer V,Gathering trait,,,,,
+MIN,53,Trait,260,Enhanced Stealth V,Gathering trait,,,,57,
+MIN,55,Action,4081,Luck of the Mountaineer,Gathering,,,,,
+MIN,56,Trait,261,Enhanced Stealth VI,Gathering trait,,,,60,
+MIN,57,Action,4084,Single Mind,Gathering,,,,,
+MIN,58,Action,4082,Dredge,Gathering,,,,,
+MIN,59,Action,4085,Last Ditch,Gathering,,,,,
+MIN,60,Action,4083,Dredge II,Gathering,,,,,
+MNK,30,Action,70,Rockbreaker,Table,,5/120,32/109,,
+MNK,35,Action,71,Shoulder Tackle,Table,,,,,
+MNK,40,Action,63,Fists of Fire,No effect route,,,,,
+MNK,45,Action,72,One Ilm Punch,Table,,5/120,32/108,,
+MNK,50,Action,74,Dragon Kick,Table,,5/60,,,Check form-specific resistance and Intelligence debuff.
+MNK,52,Action,4262,Form Shift,No effect route,,,,,
+MNK,54,Action,3546,Meditation,No effect route,,,,,
+MNK,56,Action,3545,Elixir Field,Table,,,,,
+MNK,58,Action,3544,Purification,No effect route,,,32/797,,
+MNK,60,Action,3543,Tornado Kick,Table,,10/113,32/113,,Cost 113 needs Greased Lightning III.
+MRD,1,Action,31,Heavy Swing,Table,,5/70,,,
+MRD,2,Action,32,Foresight,Table,,,,,
+MRD,4,Action,35,Skull Sunder,Script + table,ActionSkullSunder,5/60,,,
+MRD,6,Action,33,Fracture,Table,,5/80,,,Verify duration before and after the level 28 trait.
+MRD,8,Action,34,Bloodbath,Table,,,,,
+MRD,8,Trait,12,Enhanced Vitality,Stat audit,,,,2,
+MRD,10,Action,39,Brutal Swing,Table,,,,,
+MRD,12,Action,41,Overpower,Table,,5/130,,,
+MRD,14,Trait,15,Enhanced Foresight,Needs verification,,,,,
+MRD,15,Action,46,Tomahawk,Table,,5/120,,,
+MRD,16,Trait,13,Enhanced Vitality II,Stat audit,,,,4,
+MRD,18,Action,37,Maim,Script + table,ActionMaim,5/60,,,
+MRD,20,Trait,14,Bloodshower,Effective level,,,,,See action 34.
+MRD,22,Action,38,Berserk,Table,,,,,Check duration by level and pacification on expiry.
+MRD,24,Trait,16,Enhanced Vitality III,Stat audit,,,,6,
+MRD,26,Action,36,Mercy Stroke,Table,,,6/0,,
+MRD,28,Trait,21,Enhanced Fracture,Needs verification,,,,,
+MRD,30,Action,47,Butcher's Block,Script + table,ActionButchersBlock,5/60,,,
+MRD,32,Trait,19,Enhanced Brutal Swing,Effective level,,,,,See action 39.
+MRD,34,Action,40,Thrill of Battle,Table,,,,,
+MRD,36,Trait,18,Enhanced Berserk,Needs verification,,,,,
+MRD,38,Action,42,Storm's Path,Script + table,ActionStormsPath,5/60,,,
+MRD,40,Trait,20,Enhanced Mercy Stroke,Needs verification,,,,,
+MRD,42,Action,43,Holmgang,Table,,,,,Check boss immunity and the 1 HP floor.
+MRD,44,Trait,22,Enhanced Thrill of Battle,Needs verification,,,,,
+MRD,46,Action,44,Vengeance,Table,,,,,Physical reflection configured. Check mitigation separately.
+MRD,48,Trait,17,Enhanced Maim,Needs verification,,,,,
+MRD,50,Action,45,Storm's Eye,Script + table,ActionStormsEye,5/60,,,
+NIN,30,Action,2259,Ten,No effect route,,,,,
+NIN,30,Action,2260,Ninjutsu,No effect route,,10/496,32/496,,
+NIN,35,Action,2261,Chi,No effect route,,,,,
+NIN,40,Action,2262,Shukuchi,No effect route,,,,,
+NIN,45,Action,2263,Jin,No effect route,,,,,
+NIN,50,Action,2264,Kassatsu,No effect route,,,,,
+NIN,52,Action,3565,Smoke Screen,No effect route,,,,,
+NIN,54,Action,3563,Armor Crush,Table,,5/60,,,Check Huton extension.
+NIN,56,Action,3564,Shadewalker,No effect route,,,,,
+NIN,58,Action,3567,Duality,No effect route,,,,,
+NIN,60,Action,3566,Dream Within a Dream,Table,,,,,Verify three separate hits.
+PGL,1,Action,53,Bootshine,Table,,5/60,,,Form transition exists. Check rear critical hit under the right form.
+PGL,2,Action,54,True Strike,Table,,5/50,32/108,,
+PGL,4,Action,55,Featherfoot,No effect route,,,,,
+PGL,6,Action,56,Snap Punch,Table,,5/50,32/109,,Form transition exists. Check Greased Lightning stacks.
+PGL,8,Action,57,Second Wind,Table,,,,,
+PGL,8,Trait,23,Enhanced Strength,Stat audit,,,,2,
+PGL,10,Action,58,Haymaker,Table,,5/40,4/0,,
+PGL,12,Action,59,Internal Release,Table,,,,,
+PGL,14,Trait,28,Enhanced Featherfoot,Blocked by action,,,,,Start with Featherfoot (55).
+PGL,15,Action,68,Touch of Death,Table,,5/80,,,25 potency for 30s.
+PGL,16,Trait,24,Enhanced Strength II,Stat audit,,,,4,
+PGL,18,Action,61,Twin Snakes,Table,,5/60,32/108,,5% base and 10% at PGL 28.
+PGL,20,Trait,26,Enhanced Greased Lightning,Needs verification,,,,,
+PGL,22,Action,60,Fists of Earth,No effect route,,,,,
+PGL,24,Trait,25,Enhanced Strength III,Stat audit,,,,6,
+PGL,26,Action,62,Arm of the Destroyer,Table,,5/130,,,
+PGL,28,Trait,32,Enhanced Twin Snakes,Effective level,,,,,See action 61.
+PGL,30,Action,66,Demolish,Table,,5/50,32/109,,Check Greased Lightning alongside existing periodic damage.
+PGL,32,Trait,29,Third Wind,Effective level,,,,,See action 57.
+PGL,34,Action,73,Fists of Wind,No effect route,,,,,
+PGL,36,Trait,27,Enhanced Internal Release,Effective level,,,,,See action 59.
+PGL,38,Action,64,Steel Peak,Table,,,,,4s stun and 40s recast at PGL 44.
+PGL,40,Trait,31,Enhanced Greased Lightning II,Needs verification,,,,,
+PGL,42,Action,65,Mantra,Table,,,,,Check owner and borrower at effective level 48.
+PGL,44,Trait,30,Mythril Peak,Effective level,,,,,See action 64.
+PGL,46,Action,67,Howling Fist,Table,,,,,
+PGL,48,Trait,33,Enhanced Mantra,Effective level,,,,,See action 65.
+PGL,50,Action,69,Perfect Balance,No effect route,,,,,
+PLD,30,Action,26,Sword Oath,Table,,3/10,,,Toggle for the second auto-attack hit.
+PLD,35,Action,27,Cover,Table,,,,,Check same-party physical damage redirection within 10 yalms.
+PLD,40,Action,28,Shield Oath,Table,,3/10,,,Check tank enmity scaling against captures.
+PLD,45,Action,29,Spirits Within,Table,,,,,Check current HP scaling.
+PLD,50,Action,30,Hallowed Ground,Table,,,,,Excludes untyped fixed damage.
+PLD,52,Action,3542,Sheltron,Table,,,,,Verify MP refund from capture.
+PLD,54,Action,3538,Goring Blade,Table,,5/50,,,Riot Blade combo only. 50 potency for 24s.
+PLD,56,Action,3540,Divine Veil,Table,,,,,Healing spell triggers party barriers.
+PLD,58,Action,3541,Clemency,Table,,3/24,,,Check self-heal when healing another target.
+PLD,60,Action,3539,Royal Authority,Table,,5/60,,,
+ROG,1,Action,2240,Spinning Edge,Table,,5/50,,,
+ROG,2,Action,2241,Shade Shift,Script,ActionShadeShift,,,,
+ROG,4,Action,2242,Gust Slash,Table,,5/50,,,
+ROG,6,Action,2243,Kiss of the Wasp,Script,ActionKissOfTheWasp,,,,
+ROG,8,Action,2244,Mutilate,Table,,5/70,,,18s bleed and 30s at ROG 44.
+ROG,8,Trait,236,Enhanced Dexterity,Stat audit,,,,2,
+ROG,10,Action,2245,Hide,Script,ActionHide,,38/0,,
+ROG,12,Action,2246,Assassinate,Table,,,6/0,,
+ROG,14,Trait,237,All Fours,Needs verification,,,,10,
+ROG,15,Action,2247,Throwing Dagger,Table,,5/120,,,
+ROG,15,Action,2248,Mug,Script + table,ActionMug,,,,Enhanced Viper drain. Extra loot remains open.
+ROG,16,Trait,238,Enhanced Dexterity II,Stat audit,,,,4,
+ROG,18,Action,2249,Goad,No effect route,,,,,
+ROG,20,Trait,241,Fleet of Foot,Needs verification,,,,10,
+ROG,22,Action,2250,Sneak Attack,Script + table,ActionSneakAttack,,35/507,,
+ROG,24,Trait,240,Enhanced Dexterity III,Stat audit,,,,6,
+ROG,26,Action,2255,Aeolian Edge,Table,,5/60,,,
+ROG,28,Trait,243,Enhanced Goad,Blocked by action,,,,,Start with Goad (2249).
+ROG,30,Action,2252,Kiss of the Viper,Script,ActionKissOfTheViper,,,,
+ROG,32,Trait,239,Enhanced Sneak Attack,Needs verification,,,,,
+ROG,34,Action,2256,Jugulate,Script + table,ActionJugulate,,,,Silence or Enhanced Wasp stun.
+ROG,36,Trait,242,Enhanced Wasp Venom,Effective level,,,,,See action 2243.
+ROG,38,Action,2251,Dancing Edge,Table,,5/50,,,
+ROG,40,Trait,244,Enhanced Viper Venom,Effective level,,,,,See action 2252.
+ROG,42,Action,2254,Death Blossom,Script,ActionDeathBlossom,5/100,,,
+ROG,44,Trait,245,Enhanced Mutilate,Effective level,,,,,See action 2244.
+ROG,46,Action,2257,Shadow Fang,Table,,5/60,,,
+ROG,48,Trait,246,Enhanced Death Blossom,Needs verification,,,,40,
+ROG,50,Action,2258,Trick Attack,Table,,,35/507,,Rear potency present. Check Hide or Suiton requirement and vulnerability.
+SCH,30,Action,185,Adloquium,Table,,3/12,,,Galvanize doubles the rolled cure on critical Adloquium.
+SCH,35,Action,186,Succor,Table,,3/15,,,Galvanize and free Succor from Sacred Soil.
+SCH,40,Action,187,Leeches,Table,,3/7,,,
+SCH,45,Action,188,Sacred Soil,Table,,10/304,32/304,,"Verify field VFX, entry and exit timing."
+SCH,50,Action,189,Lustrate,Table,,10/304,32/304,,Consumes one stack.
+SCH,52,Action,3583,Indomitability,Table,,10/304,32/304,,Consumes one stack.
+SCH,54,Action,3584,Broil,Table,,3/6,,,
+SCH,56,Action,3585,Deployment Tactics,Native handler,,,,,Spreads remaining owned shield strength and duration.
+SCH,58,Action,3586,Emergency Tactics,Table,,,,,One spell including all Succor targets.
+SCH,60,Action,3587,Dissipation,Table,,,40/0,,Consumes the fairy and prevents summoning for 30 seconds.
+SMN,30,Action,180,Summon III,Native handler,,3/20,,,Ifrit-Egi. Check model and orders.
+SMN,35,Action,181,Fester,Table,,10/304,32/304,,"100 potency per owned Bio, Bio II or Miasma."
+SMN,40,Action,182,Tri-bind,Table,,3/10,,,
+SMN,45,Action,183,Spur,Table,,,40/0,,Verify pet attack scaling.
+SMN,50,Action,184,Enkindle,Native handler,,,40/0,,Check the three signature attacks and Razed Earth.
+SMN,52,Action,3578,Painflare,Table,,10/304,32/304,,Consumes one stack.
+SMN,54,Action,3579,Ruin III,Table,,3/12,,,
+SMN,56,Action,3580,Tri-disaster,Table,,,,,
+SMN,58,Action,3581,Dreadwyrm Trance,Table,,16/3,,,Consumes 3 Aethertrail stacks. Verify Trail duration and Ruin III MP.
+SMN,60,Action,3582,Deathflare,Table,,,32/808,,Requires Trance and ends it after the attack.
+THM,1,Action,142,Blizzard,Script + table,ActionBlizzard,3/4,,,
+THM,2,Action,141,Fire,Script + table,ActionFire,3/12,,,Check Firestarter and sync on Astral Fire.
+THM,4,Action,149,Transpose,Script,ActionTranspose,,,,
+THM,6,Action,144,Thunder,Script + table,ActionThunder,3/8,,,Script and table disagree on initial potency. Check ticks and Thundercloud.
+THM,8,Action,143,Surecast,Table,,,,,Protects against DamageInterrupt. Verify damage sources.
+THM,8,Trait,67,Enhanced Intelligence,Stat audit,,,,2,
+THM,10,Action,145,Sleep,Table,,3/10,,,Check single target vs area after Deep Sleep.
+THM,12,Action,146,Blizzard II,Table,,3/8,,,
+THM,14,Trait,68,Enhanced Intelligence II,Stat audit,,,,4,
+THM,15,Action,156,Scathe,Table,,3/8,,,
+THM,16,Trait,69,Enhanced Surecast,Effective level,,,,,See action 143.
+THM,18,Action,147,Fire II,Table,,3/15,,,
+THM,20,Trait,70,Magick and Mend,Multiplier audit,,,,10,Element tiers use effective level. Verify passive multiplier separately.
+THM,22,Action,148,Thunder II,Table,,3/12,,,
+THM,24,Trait,71,Enhanced Scathe,Needs verification,,,,,
+THM,26,Action,150,Swiftcast,Table,,,,,
+THM,28,Trait,77,Thundercloud,Needs verification,,,,,
+THM,30,Action,157,Manaward,Table,,,,,Shield tested. Check upgraded size by level.
+THM,32,Trait,73,Enhanced Intelligence III,Stat audit,,,,6,
+THM,34,Action,152,Fire III,Table,,3/20,,,Check element transition and Firestarter consumption.
+THM,36,Trait,72,Deep Sleep,Needs verification,,,,5,
+THM,38,Action,154,Blizzard III,Table,,3/12,,,Check element transition and spell cost.
+THM,40,Trait,75,Magick and Mend II,Multiplier audit,,,,30,Element tiers use effective level. Verify passive multiplier separately.
+THM,42,Action,151,Lethargy,No effect route,,,,,
+THM,44,Trait,76,Firestarter,Needs verification,,,,,
+THM,46,Action,153,Thunder III,Table,,3/16,,,
+THM,48,Trait,74,Enhanced Manaward,Needs verification,,,,,
+THM,50,Action,155,Aetherial Manipulation,No effect route,,,,,
+WAR,30,Action,48,Defiance,Table,,,,,Check stance swaps and HP changes.
+WAR,35,Action,49,Inner Beast,Script + table,ActionInnerBeast,10/97,32/97,,
+WAR,40,Action,50,Unchained,Script,ActionUnchained,10/97,32/97,,
+WAR,45,Action,51,Steel Cyclone,Table,,10/97,32/97,,
+WAR,50,Action,52,Infuriate,Table,,,41/0,,Grant the full gauge for the current stance.
+WAR,52,Action,3548,Deliverance,Table,,,,,
+WAR,54,Action,3549,Fell Cleave,Table,,10/734,32/734,,Spends Uncontrollable in Deliverance.
+WAR,56,Action,3551,Raw Intuition,Table,,,,,
+WAR,58,Action,3552,Equilibrium,Table,,,41/0,,Heal with Defiance or restore 200 TP with Deliverance.
+WAR,60,Action,3550,Decimate,Table,,10/734,32/734,,Spends Uncontrollable in Deliverance.
+WHM,30,Action,136,Presence of Mind,Table,,,,,
+WHM,35,Action,137,Regen,Table,,3/7,,,Tick-only heal. Verify periodic scaling.
+WHM,40,Action,138,Divine Seal,Table,,,,,
+WHM,45,Action,139,Holy,Table,,3/20,,,4s stun and 10% falloff per enemy capped at 50%.
+WHM,50,Action,140,Benediction,Native handler,,,,,Full heal in Action.cpp.
+WHM,52,Action,3569,Asylum,Table,,,,,Check stationary healing area and ticks.
+WHM,54,Action,3568,Stone III,Table,,3/6,,,
+WHM,56,Action,3571,Assize,Table,,,,,Heal allies and damage hostiles. Restore MP once.
+WHM,58,Action,3572,Aero III,Table,,3/8,,,40 potency for 24s.
+WHM,60,Action,3570,Tetragrammaton,Table,,,,,
+WVR,1,CraftAction,100060,Basic Synthesis,Synthesis,,,,,
+WVR,5,CraftAction,100061,Basic Touch,Synthesis,,,,,
+WVR,7,CraftAction,100062,Master's Mend,Synthesis,,,,,
+WVR,9,Action,248,Steady Hand,Synthesis,,,,,
+WVR,11,Action,256,Inner Quiet,Synthesis,,,,,
+WVR,13,CraftAction,100070,Observe,Synthesis,,,,,
+WVR,15,CraftAction,100063,Careful Synthesis,Synthesis,,,,,
+WVR,18,CraftAction,100064,Standard Touch,Synthesis,,,,,
+WVR,21,Action,264,Great Strides,Synthesis,,,,,
+WVR,25,CraftAction,100065,Master's Mend II,Synthesis,,,,,
+WVR,31,CraftAction,100067,Standard Synthesis,Synthesis,,,,,
+WVR,37,CraftAction,100066,Brand of Lightning,Synthesis,,,,,
+WVR,43,CraftAction,100068,Advanced Touch,Synthesis,,,,,
+WVR,50,Action,4564,Collectable Synthesis,Synthesis,,,,,
+WVR,50,CraftAction,100069,Careful Synthesis II,Synthesis,,,,,
+WVR,51,CraftAction,100125,Byregot's Brow,Synthesis,,,,,
+WVR,53,CraftAction,100133,Precise Touch,Synthesis,,,,,
+WVR,54,Action,4572,Name of Lightning,Synthesis,,,,,
+WVR,55,CraftAction,100174,Satisfaction,Synthesis,,,,,
+WVR,55,CraftAction,100192,Whistle While You Work,Synthesis,,,,,
+WVR,56,CraftAction,100142,Innovative Touch,Synthesis,,,,,
+WVR,57,CraftAction,100158,Nymeia's Wheel,Synthesis,,,,,
+WVR,58,CraftAction,100150,Byregot's Miracle,Synthesis,,,,,
+WVR,59,CraftAction,100166,Trained Hand,Synthesis,,,,,
+WVR,60,CraftAction,100184,Heart of the Weaver,Synthesis,,,,,

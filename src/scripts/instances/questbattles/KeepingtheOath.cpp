@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class KeepingtheOath : public Sapphire::ScriptAPI::QuestBattleScript
+class KeepingtheOath : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_P_POP_SOLKIZAGIL_01 = 4293473;
@@ -45,11 +45,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3616;
 
 public:
-  KeepingtheOath() : Sapphire::ScriptAPI::QuestBattleScript( 69 )
+  KeepingtheOath() : Sapphire::ScriptAPI::TimelineQuestBattle( 69, "KeepingtheOath", { -767.478f, 224.996f, 28.062f }, 2, 255 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "Exit", 2000139, 0, 4600303, 4, { 556.049377f, 348.102509f, -752.435730f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Entrance", 2000182, 4600289, 4600304, 5, { 523.532471f, 348.223389f, -736.685730f }, 1.000000f, 0.000000f, 0); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 

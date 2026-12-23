@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "WhatSOnYourMind489",
+  "name": "What's on Your Mind",
+  "arena": {"type": "cylinder", "center": [-599.252, 247.614, 327.374], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 6},
+  "fate": {
+    "start": "immediate",
+    "id": 489,
+    "level": 47,
+    "syncLevel": 50,
+    "rangeId": 4285072,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3995,
+    "gil": 94,
+    "seals": 282
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "DeepvoidSoul",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4300089,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2679,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 47,
+      "baseId": 305,
+      "nameId": 2038
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "What's on Your Mind",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "DeepvoidSoul",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[-604.957, 244.741, 337.664], [-634.705, 244.071, 300.719]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "Downwind",
+  "name": "Downwind",
+  "arena": {"type": "cylinder", "center": [-304.235, 13.8027, -323.478], "radius": 50.0, "height": 15.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 421,
+    "level": 25,
+    "syncLevel": 30,
+    "rangeId": 4106711,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2125,
+    "gil": 50,
+    "seals": 150
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "SandskinPeiste",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4128080,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 875,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 25,
+      "baseId": 174,
+      "nameId": 303
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Downwind",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "SandskinPeiste",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-303.999, 19.826, -345.764],
+                    [-329.336, 13.992, -311.025],
+                    [-277.943, 19.469, -300.617],
+                    [-305.992, 11.811, -274.036]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

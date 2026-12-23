@@ -271,7 +271,6 @@ private:
 
   void Scene00008Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    //TODO: Unlock Regen
     player.finishQuest( getId() );
   }
 };

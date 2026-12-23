@@ -3,6 +3,7 @@
 #include <ForwardsZone.h>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace Excel
 {
@@ -13,7 +14,7 @@ namespace Sapphire::World::QuestRequirements
 {
   constexpr uint32_t SylphManagement = 66049;
   bool isJobUnlock( const Excel::Quest& quest );
-  bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player );
+  bool meetsClassLevel( const Excel::Quest& quest, const Entity::Player& player, std::string* reason = nullptr );
   uint32_t storyLayerSet( Entity::Player& player, uint16_t territoryType );
 
   // Empty slots in the Excel arrays are padding. An empty set imposes no requirement.

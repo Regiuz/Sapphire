@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "IronContraAffair297",
+  "name": "Iron Contra Affair",
+  "arena": {"type": "cylinder", "center": [261.482, -0.612129, 73.8537], "radius": 50.0, "height": 15.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000258,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 107, "request": 109, "empty": 108, "extra": 124, "complete": 125},
+    "object": 2001223,
+    "nodes": [
+      {"layoutId": 4176142, "position": [247.394, 1.8486, 68.4998]},
+      {"layoutId": 4176146, "position": [250.218, 3.35164, 54.8454]},
+      {"layoutId": 4176148, "position": [257.313, 3.7025, 56.2535]},
+      {"layoutId": 4176149, "position": [262.452, 3.40489, 61.8413]},
+      {"layoutId": 4176151, "position": [258.458, 5.26025, 50.4248]},
+      {"layoutId": 4176156, "position": [255.155, 2.65539, 62.6099]},
+      {"layoutId": 4176157, "position": [259.362, 2.26926, 68.3075]},
+      {"layoutId": 4176158, "position": [248.571, 2.39731, 60.9218]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 297,
+    "level": 18,
+    "syncLevel": 23,
+    "rangeId": 4127692,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1530,
+    "gil": 36,
+    "seals": 108,
+    "startLayout": 4176172
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GoblinHunter",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3970373,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 504,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 18,
+      "baseId": 769,
+      "nameId": 225
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4176172,
+      "hp": 432,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Iron Contra Affair",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "GoblinHunter",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[264.349, 2.967, 67.595], [253.834, 2.365, 64.439], [242.913, 1.35, 71.061], [272.358, 5.02, 58.946]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

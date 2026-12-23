@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "EmbiggenedSpriggans685",
+  "name": "Embiggened Spriggans",
+  "arena": {"type": "cylinder", "center": [-364.644, 2.64151, 847.989], "radius": 50.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1, "trackHpLayout": 4515977},
+  "fate": {
+    "start": "immediate",
+    "id": 685,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4108107,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MagickedSpriggan",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4515977,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 13640,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Embiggened Spriggans",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [{"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "MagickedSpriggan"}}]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "RestlessInOGhomoro593",
+  "name": "Restless in O'Ghomoro",
+  "arena": {"type": "cylinder", "center": [-154.828, 81.5302, -288.093], "radius": 55.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 593,
+    "level": 34,
+    "syncLevel": 39,
+    "rangeId": 4306704,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2890,
+    "gil": 68,
+    "seals": 204
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Velociraptor",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4126812,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1496,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 34,
+      "baseId": 2,
+      "nameId": 412
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Restless in O'Ghomoro",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Velociraptor",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-149.763, 81.402, -310.291],
+                    [-164.668, 79.828, -263.318],
+                    [-169.9, 78.435, -264.34],
+                    [-124.052, 79.229, -291.64]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

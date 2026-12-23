@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "key": "TheCores346",
+  "name": "The Cores",
+  "arena": {"type": "cylinder", "center": [-165.057, 39.5125, 357.657], "radius": 58.0, "height": 30.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2000254,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 45, "request": 50, "empty": 52, "extra": 113, "complete": 112},
+    "object": 2001221,
+    "nodes": [
+      {"layoutId": 4163769, "position": [-185.673, 36.5989, 348.955]},
+      {"layoutId": 4163770, "position": [-144.713, 44.0956, 337.72]},
+      {"layoutId": 4163771, "position": [-139.16, 44.1195, 375.517]},
+      {"layoutId": 4163772, "position": [-125.921, 46.2154, 364.481]},
+      {"layoutId": 4163773, "position": [-207.122, 34.6203, 343.722]},
+      {"layoutId": 4163774, "position": [-177.589, 37.3783, 375.839]},
+      {"layoutId": 4163775, "position": [-135.196, 45.8812, 388.071]},
+      {"layoutId": 4163776, "position": [-124.856, 47.1774, 336.892]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 346,
+    "level": 8,
+    "syncLevel": 13,
+    "rangeId": 4103833,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 680,
+    "gil": 16,
+    "seals": 48,
+    "startLayout": 4103838
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "EarthSprite",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3927433,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 144,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 8,
+      "baseId": 131,
+      "nameId": 113
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4103838,
+      "hp": 192,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Cores",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "EarthSprite",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-157.534, 40.302, 350.198],
+                    [-156.301, 40.866, 345.758],
+                    [-162.615, 39.952, 342.569],
+                    [-189.331, 36.91, 341.34]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

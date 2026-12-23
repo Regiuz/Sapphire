@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "FallenCorpsesWritheInStyle555",
+  "name": "Fallen Corpses Writhe in Style",
+  "arena": {"type": "cylinder", "center": [-257.592, 8.8262, 218.822], "radius": 50.5028, "height": 20.2928},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 555,
+    "level": 46,
+    "syncLevel": 50,
+    "rangeId": 4492726,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 3910,
+    "gil": 92,
+    "seals": 276
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RottingCorpse",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4133150,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 2576,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 46,
+      "baseId": 18,
+      "nameId": 319
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Fallen Corpses Writhe in Style",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "RottingCorpse",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [-271.29, 10.422, 211.048],
+                    [-243.102, 7.629, 196.886],
+                    [-234.056, 7.389, 200.964],
+                    [-283.105, 9.537, 201.529]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

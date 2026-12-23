@@ -96,6 +96,25 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       m_data.Mode = static_cast< uint8_t >( bnpc.getStatus() );
       m_data.ObjKind = bnpc.getObjKind();
       m_data.ObjType = 5;
+      // The 3.3 Create packet uses byte 0x27f for the part slot on a
+      // child, or the first of four model attribute states on the parent.
+      static_assert( offsetof( FFXIVIpcPlayerSpawn, PartsState ) + 1 == 0x27f );
+      if( !pSubActor && bnpc.getPartParentId() != Common::INVALID_GAME_OBJECT_ID )
+      {
+        m_data.ObjType = 1;
+        m_data.ParentId = bnpc.getPartParentId();
+        if( territory == 441 )
+          m_data.LayoutId = 0; // Tioman's wing layouts are server-side encounter keys.
+        m_data.PartsState[ 1 ] = bnpc.getPartIndex();
+      }
+      else if( !pSubActor )
+      {
+        const auto& states = bnpc.getPartStates();
+        m_data.PartsState[ 1 ] = states[ 0 ];
+        m_data.PartsState[ 2 ] = states[ 1 ];
+        m_data.State[ 0 ] = states[ 2 ];
+        m_data.State[ 1 ] = states[ 3 ];
+      }
       // ref to bnpcbase.battalion, 0 is friendly npc rest are ???
       m_data.Battalion = bnpc.getEnemyType();
 
@@ -122,12 +141,32 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
 
       assert( target.getId() != bnpc.getId() );
 
-      if( bnpc.getLayoutId() == 4126284 )
+      if( bnpc.getLayoutId() == 4126284 || bnpc.getLayoutId() == 4270034 || bnpc.getLayoutId() == 5778003 )
       {
         // The helper model is invisible. The capture sets only untargetable
         // and leaves visibility permissions clear so the client can show casts.
         m_data.ParentId = 0;
         m_data.PermissionInvisibility = 0;
+      }
+      if( auto owner = bnpc.getBuddyOwner() )
+      {
+        m_data.OwnerId = owner->getId();
+        m_data.ActiveType = 1;
+        m_data.Battalion = 0;
+        if( Entity::SummonedPet::identify( bnpc ) )
+        {
+          // 3.3 Create for a summoned pet links both fields to the summoner.
+          m_data.ObjType = 2;
+          m_data.ParentId = owner->getId();
+          m_data.MpMax = bnpc.getMaxMp();
+        }
+        else
+        {
+          m_data.ObjType = 3;
+          m_data.BuddyScale = 100;
+          const auto& name = owner->getBuddyName();
+          strncpy( reinterpret_cast< char* >( m_data.Name ), name.empty() ? "Chocobo" : name.c_str(), sizeof( m_data.Name ) - 1 );
+        }
       }
       m_data.Index = pSubActor && pSubActor->actorId ? target.getSpawnIdForActorId( pSubActor->actorId ) :
                      target.getSpawnIdForActorId( bnpc.getId(), pSubActor ? pSubActor->ordinal : 0 );

@@ -57,6 +57,7 @@
       "flags": [
         "NoRoam",
         "Immobile",
+        "TurningDisabled",
         "AutoAttackDisabled"
       ],
       "completionRole": "supporting",
@@ -118,7 +119,7 @@
       "once": true,
       "hpMax": 80,
       "fallbackPotency": 280,
-      "arenaRadius": 25,
+      "arenaRadius": 23,
       "takeoffAction": 654,
       "landingAction": 655
     },

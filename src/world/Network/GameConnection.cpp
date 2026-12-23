@@ -152,10 +152,32 @@ GameConnection::GameConnection( Sapphire::Network::HivePtr pHive, Sapphire::Netw
   setChatHandler( ClientChatIpcType::ChatTo, "ChatTo", &GameConnection::tellHandler );
   setChatHandler( ClientChatIpcType::ChatToChannel, "ChatToChannel", &GameConnection::chatToChannelHandler );
 
+  setZoneHandler( GetCompanyBoard, "GetCompanyBoard", &GameConnection::getFcStatus );
+  setZoneHandler( GetCompanyMotto, "GetCompanyMotto", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcMemo, "GetFcMemo", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcHeader, "GetFcHeader", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcParams, "GetFcParams", &GameConnection::getFcStatus );
+  setZoneHandler( FcSetHierarchyName, "FcSetHierarchyName", &GameConnection::getFcStatus );
+  setZoneHandler( FcSetAuthorityList, "FcSetAuthorityList", &GameConnection::getFcStatus );
+  setZoneHandler( FcAddHierarchy, "FcAddHierarchy", &GameConnection::getFcStatus );
+  setZoneHandler( FcRemoveHierarchy, "FcRemoveHierarchy", &GameConnection::getFcStatus );
+  setZoneHandler( FcSortHierarchy, "FcSortHierarchy", &GameConnection::getFcStatus );
+  setZoneHandler( BuyFcAction, "BuyFcAction", &GameConnection::getFcStatus );
+  setZoneHandler( FcActionCommand, "FcActionCommand", &GameConnection::getFcStatus );
+  setZoneHandler( SetFcMemo, "SetFcMemo", &GameConnection::getFcStatus );
+  setZoneHandler( FcMoveHierarchyMember, "FcMoveHierarchyMember", &GameConnection::getFcStatus );
+  setZoneHandler( SetCompanyBoard, "SetCompanyBoard", &GameConnection::getFcStatus );
+  setZoneHandler( SetCompanyMotto, "SetCompanyMotto", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcHierarchy, "GetFcHierarchy", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcActivityList, "GetFcActivityList", &GameConnection::getFcStatus );
+  setZoneHandler( GetFcAction, "GetFcAction", &GameConnection::getFcStatus );
   setZoneHandler( GetFcStatus, "GetFcStatus", &GameConnection::getFcStatus );
   setZoneHandler( GetFcProfile, "GetFcProfile", &GameConnection::getFcProfile );
 
-  setZoneHandler( GetRequestItemList, "GetRequestItemList", &GameConnection::getRequestItemListHandler );
+  setZoneHandler( AddRequestItem, "AddRequestItem", &GameConnection::wishlistHandler );
+  setZoneHandler( RemoveRequestItem, "RemoveRequestItem", &GameConnection::wishlistHandler );
+  setZoneHandler( GetRequestItemList, "GetRequestItemList", &GameConnection::wishlistHandler );
+  setZoneHandler( GetLetterMessage, "GetLetterMessage", &GameConnection::getLetterMessageHandler );
 
   setZoneHandler( Invite, "Invite", &GameConnection::inviteHandler );
   setZoneHandler( InviteReply, "InviteReply", &GameConnection::inviteReplyHandler );

@@ -1,0 +1,72 @@
+{
+  "version": 31,
+  "key": "TheSarongSong913",
+  "name": "The Sarong Song",
+  "arena": {"type": "cylinder", "center": [470.849, 11.5627, 369.681], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 1},
+  "fate": {
+    "start": "immediate",
+    "id": 913,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 5852341,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MamoolJaMenace",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966100,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 12900,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 345,
+      "nameId": 1052
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Sarong Song",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {"spawnActor": "MamoolJaMenace", "count": 1, "maxCount": 1, "positions": [[464.608, 13.737, 386.294]]}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

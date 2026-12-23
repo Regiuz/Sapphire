@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class HowtoQuitYou : public Sapphire::ScriptAPI::QuestBattleScript
+class HowtoQuitYou : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_POP_1ST_A_01 = 4272556;
@@ -79,11 +79,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3606;
 
 public:
-  HowtoQuitYou() : Sapphire::ScriptAPI::QuestBattleScript( 67 )
+  HowtoQuitYou() : Sapphire::ScriptAPI::TimelineQuestBattle( 67, "HowtoQuitYou", { 69.138f, 63.878f, 38.679f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001225, 0, 4323569, 4, { 23.333300f, 53.571999f, 106.354698f }, 1.000000f, 0.649343f, 0); 
     instance.addEObj( "unknown_1", 2001225, 0, 4323570, 4, { 21.551701f, 51.794300f, 121.154800f }, 1.000000f, 0.517916f, 0); 
     instance.addEObj( "unknown_2", 2001225, 0, 4323571, 4, { 8.403500f, 49.262901f, 135.839706f }, 1.000000f, -1.043878f, 0); 

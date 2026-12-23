@@ -28,6 +28,12 @@ target_sources( world PRIVATE
   GroundMesh.h
   LivingWorld.cpp
   LivingWorld.h
+  Cactpot.cpp
+  Cactpot.h
+  JumboCactpot.cpp
+  JumboCactpot.h
+  Frontline.h
+  Spiritbond.h
   Workshop.cpp
   Workshop.h
   OfflineGear.h

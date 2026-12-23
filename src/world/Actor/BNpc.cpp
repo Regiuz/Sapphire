@@ -19,6 +19,7 @@
 #include "Network/PacketWrappers/ActorControlTargetPacket.h"
 #include "Network/PacketWrappers/NpcSpawnPacket.h"
 #include "Network/PacketWrappers/MoveActorPacket.h"
+#include "Network/PacketWrappers/WarpPacket.h"
 #include "Network/Util/PacketUtil.h"
 
 #include "Navi/NaviProvider.h"
@@ -41,6 +42,7 @@
 #include <Manager/TerritoryMgr.h>
 #include <Manager/FateMgr.h>
 #include <Random/RNGMgr.h>
+#include <StatusEffect/StatusEffect.h>
 #include <Manager/InventoryMgr.h>
 #include <Manager/LootTableMgr.h>
 #include <Manager/PlayerMgr.h>
@@ -467,8 +469,63 @@ void BNpc::cancelSubActors()
     actor.interrupt();
 }
 
+bool BNpc::attachPart( const BNpc& parent )
+{
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto base = exd.getRow< Excel::BNpcBase >( parent.getBNpcBaseId() );
+  if( !base || !base->data().Parts )
+    return false;
+  auto row = exd.getRow< Excel::BNpcParts >( base->data().Parts );
+  if( !row )
+    return false;
+  const auto& parts = row->data();
+  for( uint8_t slot = 0; slot < std::size( parts.Parts ); ++slot )
+  {
+    if( parts.Parts[ slot ] != getBNpcBaseId() )
+      continue;
+    m_partParentId = parent.getId();
+    m_partIndex = slot;
+    m_partX = parts.OffsetX[ slot ] * parent.m_baseScale;
+    m_partZ = parts.OffsetZ[ slot ] * parent.m_baseScale;
+    m_radius = parts.Radius[ slot ] > 0.f ? parts.Radius[ slot ] : parent.getRadius();
+    setFlag( Immobile | TurningDisabled | AutoAttackDisabled );
+    updatePartPosition( parent, false );
+    return true;
+  }
+  return false;
+}
+
+void BNpc::updatePartPosition( const BNpc& parent, bool broadcastUpdate )
+{
+  // The client follows the animated attachment. Combat range uses the
+  // horizontal offset in the parent's facing, with no bone height added.
+  const auto pos = Common::Util::getOffsettedPosition( parent.getPos(), parent.getRot(), -m_partX, 0.f, m_partZ );
+  if( parent.getRot() != getRot() )
+    setRot( parent.getRot() );
+  if( ( pos - getPos() ).lengthSq() > 0.000001f )
+    setPos( pos, broadcastUpdate );
+}
+
+void BNpc::setPartState( const BNpc& part, PartState state )
+{
+  if( part.getPartParentId() == getId() )
+    setModelPartState( part.getPartIndex(), state, state == PartState::Broken ? part.getId() : Common::INVALID_GAME_OBJECT_ID );
+}
+
+void BNpc::setModelPartState( uint8_t index, PartState state, uint32_t target )
+{
+  const auto value = static_cast< uint8_t >( state );
+  if( index >= m_partStates.size() || m_partStates[ index ] == value )
+    return;
+  m_partStates[ index ] = value;
+  // Supplying a target triggers the client's part destruction log and VFX.
+  Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetPartState, index, value, target );
+}
+
 void BNpc::spawn( PlayerPtr pTarget )
 {
+  if( getBNpcNameId() == 1801 && hasFlag( Invisible ) )
+    return;
   if( !pTarget->canSpawnGroup( 1 + m_subActors.size() ) )
     return;
   m_lastRoamTargetReachedTime = Common::Util::getTimeSeconds();
@@ -502,7 +559,7 @@ void BNpc::setState( BNpcState state )
 float BNpc::getCurrentSpeed() const
 {
   auto state = getState();
-  bool isRunning = state == Entity::BNpcState::Retreat || state == Entity::BNpcState::Combat;
+  bool isRunning = state == Entity::BNpcState::Retreat || state == Entity::BNpcState::Combat || !m_buddyOwner.expired();
   return isRunning ? getRunSpeed() : getWalkSpeed();
 }
 
@@ -604,8 +661,18 @@ void BNpc::finishDirectionalCast( uint32_t actionId )
   m_facingLockedUntil = Common::Util::getTimeMs() + duration;
 }
 
+void BNpc::warpTo( const Common::Vector3& destination )
+{
+  setPos( destination );
+  server().queueForPlayers( getInRangePlayerIds(), makeWarp( getId(), WARP_TYPE_NON, getPos(), getRot() ) );
+  m_lastPos = m_pos;
+  m_lastRot = m_rot;
+}
+
 void BNpc::sendPositionUpdate( uint64_t tickCount )
 {
+  if( getBNpcNameId() == 1801 && hasFlag( Invisible ) )
+    return;
   if( ( tickCount - m_lastPosUpdate ) <= 333 )
     return;
 
@@ -613,7 +680,7 @@ void BNpc::sendPositionUpdate( uint64_t tickCount )
 
   uint8_t animationType = 2;
 
-  if( m_state == BNpcState::Combat || m_state == BNpcState::Retreat )
+  if( m_state == BNpcState::Combat || m_state == BNpcState::Retreat || !m_buddyOwner.expired() )
     animationType = 0;
 
   if( m_lastPos.x != m_pos.x || m_lastPos.y != m_pos.y || m_lastPos.z != m_pos.z || m_lastRot != m_rot )
@@ -645,7 +712,10 @@ const Sapphire::Entity::HateList& BNpc::getHateList() const
 
 void BNpc::hateListClear()
 {
+  m_mugged = false;
   m_facingLockedUntil = 0;
+  m_stunResistanceUntil = 0;
+  m_stunCount = 0;
   Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), ToggleWeapon, 0, 1, 1 );
   Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetBattle );
 
@@ -989,12 +1059,42 @@ void BNpc::restHp()
 
 void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 {
+  // The passing Eye can take damage in Crystal Light without keeping
+  // the party in combat or becoming a target for companion assists.
+  if( getLayoutId() == 4000401 )
+    return;
   if( !isAlive() || ( isDungeonHazard() && hasFlag( Untargetable ) ) )
     return;
 
   if( !OfflineParty::canResolveAction( *pSource, *this ) )
     return;
 
+  if( auto pet = pSource->getAsBNpc(); pet && SummonedPet::identify( *pet ) )
+  {
+    auto owner = pet->getBuddyOwner();
+    if( !owner || !owner->canResolveAction( *this ) || !owner->isHostile( *this ) )
+      return;
+    if( !hateListHasActor( owner ) )
+      hateListUpdate( owner, 1 );
+    if( !m_pOwner ) setOwner( owner );
+  }
+  // Shadewalker transfers only newly earned hate. Update both entries
+  // before choosing a target, without recursively transferring it again.
+  if( auto ninja = pSource->getAsPlayer(); ninja && aggro > 0 && ninja->hasStatusEffect( 788 ) && ninja->getPartyId() )
+  {
+    for( const auto& actor : ninja->getActionTargets( false ) )
+    {
+      auto member = actor->getAsPlayer();
+      if( !member || !member->isAlive() || member == ninja || member->getPartyId() != ninja->getPartyId() ||
+          member->getTerritoryId() != getTerritoryId() || !member->canResolveAction( *this ) ) continue;
+      auto silhouette = member->getStatusEffectById( 787 );
+      if( !silhouette || silhouette->getSrcActorId() != ninja->getId() ) continue;
+      const auto transfer = static_cast< int32_t >( aggro * 4LL / 5 );
+      if( transfer ) hateListUpdate( member, transfer );
+      aggro -= transfer;
+      break;
+    }
+  }
   hateListUpdate( pSource, aggro );
 
   if( getCanSwapTarget() )// todo: only call on global server tick
@@ -1007,6 +1107,13 @@ void BNpc::onActionHostile( CharaPtr pSource, int32_t aggro )
 void BNpc::onDeath()
 {
   m_facingLockedUntil = 0;
+  if( SummonedPet::identify( *this ) )
+  {
+    setTargetId( INVALID_GAME_OBJECT_ID64 );
+    m_state = BNpcState::Dead;
+    hateListClear();
+    return; // The owner's next update dismisses the pet.
+  }
   if( getFateId() )
   {
     auto pZone = Common::Service< World::Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
@@ -1064,14 +1171,13 @@ void BNpc::onDeath()
     if( pPlayer && pPlayer->getCharacterId() && !OfflineParty::isCompanion( pPlayer->getId() ) )
     {
       if( auto pTable = lootTableMgr.getMonsterLoot( getBNpcNameId() ) )
-        taskMgr.queueTask( makeLootBNpcTask( *pPlayer, pTable->lootTable, 2000 ) );
+        taskMgr.queueTask( makeLootBNpcTask( *pPlayer, pTable->lootTable, 2000, m_mugged ) );
 
       playerMgr.sendDebug( *pPlayer, ( "Killed Layout ID: " + std::to_string( getLayoutId() ) ) );
 
       server().playerEvents().npcKillCredited.publish( { *pPlayer, *this } );
       const auto& rules = OfflineRules::get();
-      const auto exp = OfflineRules::scale( baseExp, rules.monsterExp );
-      playerMgr.onGainExp( *pPlayer, exp, World::Manager::PlayerMgr::ExpSource::Monster, getId() );
+      playerMgr.onMonsterKill( *pPlayer, *this, baseExp );
       if( rules.monsterGil )
         pPlayer->addCurrency( CurrencyType::Gil, rules.monsterGil );
     }
@@ -1132,6 +1238,9 @@ void BNpc::checkAggro()
   };
 
   auto canSenseTarget = [ this, &pNavi ]( const CharaPtr& target ) {
+    if( target->isPlayer() && target->hasStatusEffect( 614 ) && !getRank() &&
+        getLevel() < target->getEffectiveLevel() + 10 )
+      return false;
     if( !pNavi->visible( getPos(), target->getPos(), target->getId() ) )
       return false;
     return Common::Util::distance( getPos(), target->getPos() ) <= getCombatRange() + target->getRadius() ||
@@ -1429,8 +1538,25 @@ void BNpc::resetFlags( uint32_t flags )
 
   const auto changed = m_flags ^ flags;
   m_flags = flags;
+  // Titan's paired warp timelines keep the same actor throughout the jump.
+  // Only viewers who arrived mid-flight are missing the actor at landing.
+  if( ( changed & Invisible ) && getBNpcNameId() == 1801 && !hasFlag( Invisible ) )
+  {
+    for( const auto& viewer : m_inRangePlayers )
+      if( !viewer->hasSpawnedActor( getId() ) )
+        spawn( viewer );
+  }
   if( changed & BNpcFlag::Untargetable )
+  {
     toggleNameHidden( hasFlag( BNpcFlag::Untargetable ) );
+    if( getBNpcNameId() == 1801 && !hasFlag( Untargetable ) && !m_hateList.empty() )
+    {
+      Network::Util::Packet::sendActorControl( getInRangePlayerIds(), getId(), SetBattle, 1 );
+      if( getFirstAttack().type )
+        server().queueForPlayers( getInRangePlayerIds(), makeClaimPacket( *this ) );
+      hateListUpdatePlayers();
+    }
+  }
 
   if( !( changed & BNpcFlag::Immobile ) )
     return;
@@ -1489,7 +1615,8 @@ void BNpc::autoAttack( CharaPtr pTarget )
   if( !m_autoAttackId || hasFlag( AutoAttackDisabled ) || !pTarget || !pTarget->isAlive() )
     return;
   const auto haste = std::clamp( getModifier( Common::ParamModifier::AttackSpeed ), 0.f, 50.f );
-  const auto interval = static_cast< uint32_t >( m_autoAttackIntervalMs * ( 1.f - haste / 100.f ) );
+  const auto interval = static_cast< uint32_t >( m_autoAttackIntervalMs * ( 1.f - haste / 100.f ) *
+                                               ( hasStatusEffect( 9 ) ? 1.2f : 1.f ) );
   if( now < m_lastAttack + interval )
     return;
 
@@ -1535,6 +1662,7 @@ void BNpc::calculateStats()
   auto critHitRate = static_cast< uint32_t >( paramGrowthInfo->data().ParamBase );
 
   setStatValue( BaseParam::Determination, determination );
+  setStatValue( BaseParam::Accuracy, accuracy );
   setStatValue( BaseParam::SkillSpeed, skillSpeed );
   setStatValue( BaseParam::SpellSpeed, spellSpeed );
   setStatValue( BaseParam::CriticalHit, critHitRate );
@@ -1551,6 +1679,20 @@ void BNpc::updateAggroTarget()
   {
     aggro( highestAggro );
   }
+}
+
+uint32_t BNpc::stunDurationMs( uint32_t baseMs, uint64_t now ) const
+{
+  if( now >= m_stunResistanceUntil )
+    return baseMs;
+  // Shared between all attackers. Halve in whole seconds (6, 3, 1, immune).
+  return ( ( baseMs / 1000 ) >> m_stunCount ) * 1000;
+}
+
+void BNpc::recordStun( uint64_t now )
+{
+  m_stunCount = now >= m_stunResistanceUntil ? 1 : std::min< uint8_t >( 3, m_stunCount + 1 );
+  m_stunResistanceUntil = now + 60000;
 }
 
 uint32_t BNpc::getRank() const

@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "ALogUp466",
+  "name": "A Log Up",
+  "arena": {"type": "cylinder", "center": [232.336, 222.257, 297.29], "radius": 50.8781, "height": 24.8627},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 466,
+    "level": 35,
+    "syncLevel": 40,
+    "rangeId": 4316817,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2975,
+    "gil": 70,
+    "seals": 210
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 4316839,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 16800,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "Dragonfly",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4298932,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1575,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 35,
+      "baseId": 2094,
+      "nameId": 637
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "A Log Up",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Dragonfly",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[224.771, 222.149, 322.458], [215.771, 222.149, 327.458], [215.771, 222.149, 317.458]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

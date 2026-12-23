@@ -18,26 +18,10 @@ public:
   {
   }
 
-  static constexpr auto Radius = 5;
-  static constexpr auto Potency = 100;
-  static constexpr uint32_t Flags = static_cast< uint32_t >( Common::StatusEffectFlag::BuffCategory );
-
   void onExecute( Sapphire::World::Action::Action& action ) override
   {
-    auto pSource = action.getSourceChara();
-    auto pActionBuilder = action.getActionResultBuilder();
-
-    auto dmg = action.calcDamage( Potency );
-
-    for( auto& pActor : pSource->getInRangeActors() )
-    {
-      auto pTarget = pActor->getAsChara();
-
-      if( !pTarget->isBattleNpc() || Common::Util::distance( pSource->getPos(), pTarget->getPos() ) > Radius || pTarget->isFriendly( *pSource ) )
-        continue;
-
-      pActionBuilder->damage( pSource, pTarget, dmg.first, dmg.second );
-    }
+    // Use the ordinary encounter filter and the caster's trait-adjusted potency.
+    action.enableGenericHandler();
   }
 };
 

@@ -37,6 +37,7 @@ namespace Sapphire::Network::ActorControl
     ExpChainMsg = 0x0C,
     ResetPhysicalBonus = 0x1C,
     SetPhysicalBonus = 0x1D,
+    SetPartState = 0x1E,
     TargetMark = 0x1F6,
     HpSetStat = 0x0D,
     DeathAnimation = 0x0E,
@@ -161,6 +162,7 @@ namespace Sapphire::Network::ActorControl
     CompanionMsg1 = 0x102,
     CompanionMsg2 = 0x103,
     ShowPetHotbar = 0x104,
+    BuddyCommand = 0x108,
 
     ActionLearnMsg = 0x109,
     ActorFadeOut = 0x10A,

@@ -64,7 +64,7 @@ void InventoryMgr::sendInventoryContainer( Entity::Player& player, ItemContainer
         itemInfoPacket->data().item.materiaType[ i ] = itM.second->materia[ i ].type;
         itemInfoPacket->data().item.materiaGrade[ i ] = itM.second->materia[ i ].grade;
       }
-//      itemInfoPacket->data().spiritBond = itM->second->getSpiritbond();
+      itemInfoPacket->data().item.refine = itM.second->getSpiritbond();
 //      itemInfoPacket->data().reservedFlag = itM->second->getReservedFlag();
       // todo: not sure if correct flag?
       itemInfoPacket->data().item.flags = static_cast< uint8_t >( itM.second->isHq() ? 1 : 0 );

@@ -1,9 +1,9 @@
-#include <ScriptObject.h>
+#include "TimelineQuestBattle.h"
 #include <Territory/QuestBattle.h>
 
 using namespace Sapphire;
 
-class TheBeastWithin : public Sapphire::ScriptAPI::QuestBattleScript
+class TheBeastWithin : public Sapphire::ScriptAPI::TimelineQuestBattle
 {
 private:
   static constexpr auto INIT_ENPC_POP_1_EXC_A = 4305701;
@@ -52,11 +52,12 @@ private:
   static constexpr auto JOB_STORY_MES = 3686;
 
 public:
-  TheBeastWithin() : Sapphire::ScriptAPI::QuestBattleScript( 85 )
+  TheBeastWithin() : Sapphire::ScriptAPI::TimelineQuestBattle( 85, "TheBeastWithin", { 186.729f, -14.145f, 290.364f }, 1, 2 )
   { }
 
   void onInit( QuestBattle& instance ) override
   {
+    TimelineQuestBattle::onInit( instance );
     instance.addEObj( "unknown_0", 2001809, 0, 4177841, 4, { 134.115601f, -17.997431f, 473.641693f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "Shortcut", 2000700, 0, 4177843, 4, { 137.299393f, -17.990360f, 454.401398f }, 0.991760f, 0.000048f, 0); 
     instance.addEObj( "Exit", 2000139, 0, 4178207, 4, { 73.105957f, 9.994568f, -475.590790f }, 0.991760f, 0.000048f, 0); 

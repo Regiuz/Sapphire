@@ -5,6 +5,11 @@
 
 namespace Sapphire::World::Action
 {
+  constexpr bool resistsCastControl( uint32_t action )
+  {
+    return action == 650; // Landslide
+  }
+
   constexpr bool isDirectional( Common::CastType shape )
   {
     return shape == Common::CastType::Cone || shape == Common::CastType::Box;
@@ -13,6 +18,7 @@ namespace Sapphire::World::Action
   // Result to first ActionIntegrity, in ms. Rounded medians from
   // docs/capture-audit/npc-timing.csv with at least 30 distinct pairs.
   // Additional scheduled skills require >=10 pairs and p90 - p10 <= 250 ms.
+  // For smaller ARR samples require >=6 pairs with <=100 ms spread.
   constexpr uint32_t integrityDelayMs( bool battleNpc, uint32_t action )
   {
     if( !battleNpc )
@@ -21,26 +27,38 @@ namespace Sapphire::World::Action
     {
       case 9: return 724;
       case 11: return 552;
+      case 12: return 730;
       case 14: return 1098;
       case 17: return 553;
       case 21: return 1649;
       case 75: return 910;
       case 76: return 373;
+      case 83: return 550;
+      case 98: return 1489;
       case 119: return 1210;
       case 120: return 1068;
       case 127: return 1208;
       case 129: return 717;
+      case 148: return 1169;
       case 321: return 919;
       case 370: return 914;
       case 373: return 940;
       case 387: return 919;
       case 405: return 1272;
+      case 407: return 881;
       case 510: return 737;
       case 575: return 910;
       case 633: return 844;
       case 637: return 847;
+      case 650: return 733; // Landslide impact, mon_sp007 frame 22.
+      case 652: return 2133; // Earthen Fury impact, mon_sp009 frame 64.
+      case 1027: return 1533; // Touchdown impact VFX starts on frame 46 at 30 fps.
       case 720: return 2124;
       case 722: return 808;
+      case 739: return 561;
+      case 792: return 745;
+      case 827: return 444;
+      case 828: return 748;
       case 866: return 1585;
       case 870: return 590;
       case 871: return 570;
@@ -48,6 +66,7 @@ namespace Sapphire::World::Action
       case 873: return 753;
       case 907: return 731;
       case 937: return 1101;
+      case 965: return 878;
       case 966: return 1010;
       case 967: return 839;
       case 968: return 976;

@@ -1,0 +1,148 @@
+{
+  "version": 31,
+  "key": "DeepInTheHeartOfSagolii413",
+  "name": "Deep in the Heart of Sagolii",
+  "arena": {"type": "cylinder", "center": [-193.983, -36.7903, 131.094], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 7},
+  "fate": {
+    "start": "immediate",
+    "id": 413,
+    "level": 17,
+    "syncLevel": 22,
+    "rangeId": 4106697,
+    "duration": 900,
+    "cooldown": 480,
+    "exp": 1445,
+    "gil": 34,
+    "seals": 102
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ElderLonghorn",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4108062,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "LonghornBillygoat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168487,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "LonghornBillygoat3",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168488,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "LonghornBillygoat4",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168489,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "LonghornNannygoat",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168490,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "LonghornNannygoat6",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168491,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "LonghornNannygoat7",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4168492,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 728,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Deep in the Heart of Sagolii",
+            "loopType": "none",
+            "loopCount": 1,
+            "timepoints": [
+              {"id": 1, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "ElderLonghorn"}},
+              {"id": 2, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornBillygoat"}},
+              {"id": 3, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornBillygoat3"}},
+              {"id": 4, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornBillygoat4"}},
+              {"id": 5, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornNannygoat"}},
+              {"id": 6, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornNannygoat6"}},
+              {"id": 7, "type": "bNpcSpawn", "startTime": 0, "data": {"spawnActor": "LonghornNannygoat7"}}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TheCorpseBribe420",
+  "name": "The Corpse Bribe",
+  "arena": {"type": "cylinder", "center": [-57.7079, 4.7076, -651.927], "radius": 55.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 420,
+    "level": 27,
+    "syncLevel": 32,
+    "rangeId": 4106708,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2295,
+    "gil": 54,
+    "seals": 162
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CorpseBrigadeFootsoldier",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4130432,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 999,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 27,
+      "baseId": 363,
+      "nameId": 1997
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Corpse Bribe",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CorpseBrigadeFootsoldier",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[-63.511, 7.476, -669.236], [-65.09, 4.25, -634.668], [-62.007, 3.03, -631.86], [-56.611, 6.68, -675.225]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

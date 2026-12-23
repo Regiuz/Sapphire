@@ -287,13 +287,20 @@ namespace Sapphire::World::AI
         m_due.push_back( now + rule.delayMs );
 
     m_nextCheck = now + 250;
+    // Prefer the longest overdue eligible skill. Keep profile order on
+    // ties, so a short recast cannot starve the rest of the rotation.
+    size_t selected = m_rules->size();
     for( size_t i = 0; i < m_rules->size(); ++i )
     {
       const auto& s = ( *m_rules )[ i ];
-      if( now >= m_due[ i ] && hp >= s.minHp && hp <= s.maxHp && distance >= s.minRange && distance <= s.range )
-        return &s;
+      if( now < m_due[ i ] || hp < s.minHp || hp > s.maxHp || distance < s.minRange || distance > s.range )
+        continue;
+      if( s.effects.curePotency && hp >= 100.f )
+        continue;
+      if( selected == m_rules->size() || m_due[ i ] < m_due[ selected ] )
+        selected = i;
     }
-    return nullptr;
+    return selected == m_rules->size() ? nullptr : &( *m_rules )[ selected ];
   }
 
   void EnemySkills::recordCast( const EnemySkill& skill, uint64_t now )

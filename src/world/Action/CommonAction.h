@@ -129,6 +129,6 @@ namespace Sapphire::World::Action
     Deliverance = 729,
     TheWanderersMinuetStatus = 865,
     TheWardensPaeanStatus = 866,
-    HiddenStatus = 1108
+    HiddenStatus = 614
   };
 }

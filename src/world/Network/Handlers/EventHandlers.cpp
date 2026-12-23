@@ -14,6 +14,8 @@
 #include <Service.h>
 
 #include "Manager/EventMgr.h"
+#include "xiv_offline/Cactpot.h"
+#include "xiv_offline/JumboCactpot.h"
 #include "Manager/FateMgr.h"
 #include "Manager/PlayerMgr.h"
 #include "Manager/TerritoryMgr.h"
@@ -66,7 +68,9 @@ void Sapphire::Network::GameConnection::eventHandlerTalk( const Packets::FFXIVAR
   }
   else
   {
-    scriptMgr.onTalk( player, actorId, eventId );
+    if( !World::Cactpot::tryTalk( player, actorId, eventId ) &&
+        !World::JumboCactpot::tryTalk( player, actorId, eventId ) )
+      scriptMgr.onTalk( player, actorId, eventId );
   }
 
   eventMgr.checkEvent( player, eventId );

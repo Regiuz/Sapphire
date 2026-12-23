@@ -29,15 +29,15 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
   if( auto pBNpc = pEntity->getAsBNpc() )
   {
     auto& bnpc = *pBNpc;
-    if( bnpc.hasStatusEffectByFlag( Sapphire::Common::StatusEffectFlag::LockControl ) )
+    const bool controlled = bnpc.hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl );
+    const bool rooted = controlled || bnpc.hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement );
+    if( rooted && pNaviProvider && bnpc.getAgentId() != -1 && bnpc.getNaviIsPathing() )
     {
-      if( pNaviProvider && bnpc.getAgentId() != -1 && bnpc.getNaviIsPathing() )
-      {
-        pNaviProvider->resetMoveTarget( bnpc.getAgentId() );
-        bnpc.setNaviIsPathing( false );
-      }
-      return;
+      pNaviProvider->resetMoveTarget( bnpc.getAgentId() );
+      bnpc.setNaviIsPathing( false );
     }
+    if( controlled )
+      return;
 
     const bool hasQueuedAction = bnpc.hasAction() || bnpc.isFacingLocked();
 
@@ -55,6 +55,19 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
       bnpc.deaggro( pHatedActor );
       m_routeTarget = 0;
       return;
+    }
+
+    // Razor Plumes fly to different monoliths. Keep player enmity intact
+    // so the encounter still tracks the party and resets on a wipe.
+    if( bnpc.getBNpcNameId() == 1647 && ( bnpc.getLayoutId() == 4246290 || bnpc.getLayoutId() == 4246291 ) )
+    {
+      const auto first = bnpc.getLayoutId() == 4246290 ? 0u : 3u;
+      for( unsigned i = 0; i < 4; ++i )
+        if( auto rock = pZone->getActiveBNpcByLayoutId( 4246138 + ( first + i ) % 4 ); rock && rock->isAlive() )
+        {
+          pHatedActor = rock;
+          break;
+        }
     }
 
     auto distance = Common::Util::distance( bnpc.getPos(), pHatedActor->getPos() );
@@ -91,12 +104,12 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     const bool inReach = distance <= startDistance &&
       ( !pNaviProvider || pNaviProvider->visible( bnpc.getPos(), pHatedActor->getPos(), pHatedActor->getId() ) );
     // A tile rebuild, ledge or temporarily blocked approach must not reset a fight.
-    if( inReach || m_routeTarget != pHatedActor->getId() )
+    if( rooted || inReach || m_routeTarget != pHatedActor->getId() )
     {
       m_routeTarget = pHatedActor->getId();
       m_unreachableSince = m_nextRouteCheck = 0;
     }
-    if( !inReach && pNaviProvider && !bnpc.hasFlag( Entity::Immobile ) &&
+    if( !rooted && !inReach && pNaviProvider && !bnpc.hasFlag( Entity::Immobile ) &&
         !bnpc.hasFlag( Entity::NoDeaggro ) && !bnpc.getBoundEncounterId() &&
         ( tickCount >= m_nextRouteCheck || m_routeRevision != pNaviProvider->revision() ) )
     {
@@ -121,7 +134,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     bool isPathing = bnpc.getNaviIsPathing();
 
     // movement
-    if( !bnpc.hasFlag( Entity::Immobile ) && !hasQueuedAction )
+    if( !rooted && !bnpc.hasFlag( Entity::Immobile ) )
     {
       if( !inReach )
       {
@@ -144,7 +157,7 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     }
 
     // ensure navi pos == bnpc pos
-    if( bnpc.getAgentId() != -1 )
+    if( pNaviProvider && bnpc.getAgentId() != -1 )
     {
       auto pos = pNaviProvider->getAgentPos( bnpc.getAgentId() );
       auto myPos = bnpc.getPos();
@@ -181,9 +194,11 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     }
 
     // combat
-    if( !hasQueuedAction && inReach )
+    if( inReach && !bnpc.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) )
     {
       bnpc.processGambits( tickCount );
+      if( bnpc.hasAction() || bnpc.isFacingLocked() )
+        return;
 
       // in combat range. ATTACK!
       if( !bnpc.hasFlag( Entity::BNpcFlag::AutoAttackDisabled ) && bnpc.isFacingTarget( *pHatedActor, 0.99f ) )

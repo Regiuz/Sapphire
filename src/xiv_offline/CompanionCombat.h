@@ -8,10 +8,12 @@
 #include <Service.h>
 #include <Util/Util.h>
 #include "Action/Action.h"
+#include "Action/NpcTiming.h"
 #include "Actor/BNpc.h"
 #include "Actor/Player.h"
 #include "Math/CalcStats.h"
 #include "StatusEffect/StatusEffect.h"
+#include "Action/Job/Arcanist.h"
 
 namespace Sapphire::World::CompanionCombat
 {
@@ -30,8 +32,16 @@ namespace Sapphire::World::CompanionCombat
 
     // Avoid selecting an unaffordable skill over a usable fallback. The
     // normal action checks still validate and consume resources on execution.
+    if( id == 3581 )
+      return !player.hasStatusEffect( 808 ) && Action::Arcanist::spend( player, 807, false );
+    if( id == 3582 )
+      return player.hasStatusEffect( 808 );
+    if( id == 186 && player.hasStatusEffect( 166 ) )
+      return true;
     switch( static_cast< Common::ActionPrimaryCostType >( data.CostType ) )
     {
+      case Common::ActionPrimaryCostType::StatusEffect:
+        return data.CostValue != 304 || Action::Arcanist::spend( player, 304, false );
       case Common::ActionPrimaryCostType::TacticsPoints:
       case Common::ActionPrimaryCostType::TacticsPoints1:
         return player.getTp() >= data.CostValue;
@@ -40,7 +50,8 @@ namespace Sapphire::World::CompanionCombat
         const auto modifier = static_cast< Common::ParamModifier >(
           static_cast< uint16_t >( Common::ParamModifier::ElementalNoneMpCostPercent ) + data.Element );
         return player.getMp() >= static_cast< uint32_t >(
-          Math::CalcStats::calculateMpCost( player, data.CostValue ) * player.getModifier( modifier ) );
+          Math::CalcStats::calculateMpCost( player, id == 3579 && player.hasStatusEffect( 808 ) ? 2 : data.CostValue ) *
+          player.getModifier( modifier ) );
       }
       default:
         return true;
@@ -67,7 +78,8 @@ namespace Sapphire::World::CompanionCombat
   inline uint16_t interruptAction( Entity::Player& player, Entity::BNpc& enemy, const Recasts& recasts, uint64_t tick )
   {
     const auto pCast = enemy.getCurrentAction();
-    if( enemy.getRank() || !pCast || pCast->isInterrupted() || !pCast->getCastTimeRest() )
+    if( enemy.getRank() || !pCast || pCast->isInterrupted() || !pCast->getCastTimeRest() ||
+        Action::resistsCastControl( pCast->getId() ) )
       return 0;
 
     using Common::ClassJob;
@@ -309,6 +321,25 @@ namespace Sapphire::World::CompanionCombat
       case ClassJob::Arcanist:
       case ClassJob::Summoner:
       case ClassJob::Scholar:
+      {
+        const auto trance = player.getStatusEffectById( 808 );
+        if( job == ClassJob::Summoner )
+        {
+          if( trance && available( 3582 ) &&
+              ( finishing || Action::Arcanist::remaining( *trance ) < 3500 || ( lowMp && !available( 3579 ) ) ) )
+            return 3582;
+          if( available( 3581 ) )
+            return 3581;
+          if( !finishing && refresh( 179 ) && refresh( 180 ) && refresh( 189 ) && available( 3580 ) )
+            return 3580;
+          if( available( 181 ) && Action::Arcanist::fester( player, enemy ) == 300 )
+            return 181;
+        }
+        if( !player.hasStatusEffect( 304 ) && available( 166 ) &&
+            ( lowMp || ( !finishing && player.getEffectiveLevel() >= 8 && !refresh( 179 ) ) ) )
+          return 166;
+        if( ( lowMp || job == ClassJob::Arcanist ) && available( 167 ) )
+          return 167;
         if( !finishing && !lowMp )
         {
           if( refresh( 189 ) && available( 178 ) )
@@ -320,9 +351,10 @@ namespace Sapphire::World::CompanionCombat
         }
         if( job == ClassJob::Scholar && !lowMp && available( 3584 ) )
           return 3584;// Broil
-        if( job == ClassJob::Summoner && player.getMp() * 2 > player.getMaxMp() && available( 3579 ) )
+        if( job == ClassJob::Summoner && ( trance || player.getMp() * 2 > player.getMaxMp() ) && available( 3579 ) )
           return 3579;// Ruin III
         return firstReady( { 163 } );
+      }
 
       case ClassJob::Astrologian:
         if( !lowMp && !finishing )

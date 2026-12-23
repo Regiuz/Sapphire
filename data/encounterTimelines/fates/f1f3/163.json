@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "KickinItWithTheKedtraps163",
+  "name": "Kickin' It with the Kedtraps",
+  "arena": {"type": "cylinder", "center": [59.0255, 11.0219, -6.28544], "radius": 38.1322, "height": 10.2733},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 163,
+    "level": 22,
+    "syncLevel": 27,
+    "rangeId": 3878580,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 1870,
+    "gil": 44,
+    "seals": 132
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Kedtrap",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1144748,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 704,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 22,
+      "baseId": 23,
+      "nameId": 23
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Kickin' It with the Kedtraps",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Kedtrap",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[65.025, 11.022, -6.285], [56.026, 11.022, -1.285], [56.026, 11.022, -11.285]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

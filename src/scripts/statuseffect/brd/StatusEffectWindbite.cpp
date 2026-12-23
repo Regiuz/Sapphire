@@ -11,7 +11,8 @@
 #include <Network/CommonActorControl.h>
 
 #include <Math/CalcStats.h>
-#include <stdlib.h>
+#include <Action/Job/Traits.h>
+#include <Random/RNGMgr.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World::Action;
@@ -39,7 +40,9 @@ public:
 
     statusEffectMgr().damage( pSource, actor.getAsChara(), static_cast< int32_t >( damageVal ) );
 
-    if( pPlayer && damageType == Common::CalcResultType::TypeCriticalDamageHp && pPlayer->getLevel() >= 48 && ( float ) rand() / ( float ) RAND_MAX <= 0.5 )
+    if( pPlayer && pPlayer->isAlive() && damageType == Common::CalcResultType::TypeCriticalDamageHp &&
+        traitLevel( *pPlayer, Common::ClassJob::Archer ) >= 48 &&
+        Common::Service< Common::Random::RNGMgr >::ref().getRandGenerator< int >( 1, 100 ).next() <= 50 )
     {
       playerMgr().onSkillProc( *pPlayer, 1 );
     }

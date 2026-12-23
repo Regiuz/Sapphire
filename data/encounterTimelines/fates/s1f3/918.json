@@ -1,0 +1,112 @@
+{
+  "version": 31,
+  "key": "FeelingGroggy918",
+  "name": "Feeling Groggy",
+  "arena": {"type": "cylinder", "center": [471.481, 13.1573, 259.288], "radius": 35.0, "height": 20.0},
+  "completion": {
+    "type": "deliverItems",
+    "count": 12,
+    "item": 2001895,
+    "graceSeconds": 60,
+    "dialogue": {"intro": 266, "request": 267, "empty": 268, "extra": 270, "complete": 269},
+    "object": 2006562,
+    "nodes": [
+      {"layoutId": 6056681, "position": [494.379, 12.5158, 248.526]},
+      {"layoutId": 6056682, "position": [478.579, 11.4213, 255.628]},
+      {"layoutId": 6056683, "position": [473.63, 11.8899, 236.887]},
+      {"layoutId": 6056684, "position": [453.502, 13.7554, 240.262]},
+      {"layoutId": 6056685, "position": [459.265, 14.661, 265.474]},
+      {"layoutId": 6056686, "position": [459.042, 13.805, 252.29]},
+      {"layoutId": 6056687, "position": [484.088, 12.0004, 242.648]},
+      {"layoutId": 6056688, "position": [495.82, 10.1428, 263.373]}
+    ]
+  },
+  "fate": {
+    "start": "interaction",
+    "id": 918,
+    "level": 30,
+    "syncLevel": 35,
+    "rangeId": 6046903,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2550,
+    "gil": 60,
+    "seals": 180,
+    "startLayout": 4323554
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CrazedCorsair",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 4323555,
+      "onDefeat": [{"type": "grantFateItem", "data": {"amount": 1}}],
+      "hp": 1200,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 30,
+      "baseId": 348,
+      "nameId": 4498
+    },
+    {
+      "id": 2,
+      "name": "Collector",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial", "position": [465.481, 13.1573, 259.288]},
+      "layoutId": 4323554,
+      "hp": 720,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "friendly": true,
+      "level": 30,
+      "baseId": 1192,
+      "nameId": 4497
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Feeling Groggy",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "CrazedCorsair",
+                  "count": 2,
+                  "maxCount": 2,
+                  "positions": [[494.379, 12.5158, 248.526], [459.265, 14.661, 265.474]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

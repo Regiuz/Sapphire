@@ -1,4 +1,5 @@
 #include <Common.h>
+#include "FreeCompany/FcBonuses.h"
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <Logging/Logger.h>
@@ -23,6 +24,7 @@
 #include "Manager/MgrUtil.h"
 #include "Manager/ActionMgr.h"
 #include "Action/ItemAction.h"
+#include "Action/Job/Arcanist.h"
 #include "xiv_offline/OfflineParty.h"
 
 #include "Territory/InstanceContent.h"
@@ -143,7 +145,6 @@ Player::Player() :
 
   m_objSpawnIndexAllocator.init( MAX_DISPLAYED_EOBJS );
   m_actorSpawnIndexAllocator.init( MAX_DISPLAYED_ACTORS, true );
-  initHateSlotQueue();
   initSpawnIdQueue();
 }
 
@@ -342,6 +343,25 @@ void Player::removeOnlineStatus( const std::vector< Common::OnlineStatus >& stat
   Network::Util::Packet::sendOnlineStatus( *this );
 }
 
+std::array< uint32_t, 5 > Player::getFcStatBonusSnapshot() const
+{
+  using namespace World::FcBonuses;
+  return { value( *this, Attributes ), value( *this, Gathering ), value( *this, Perception ),
+           value( *this, Craftsmanship ), value( *this, Control ) };
+}
+
+void Player::updateFcBonuses( uint64_t now )
+{
+  if( m_fcBonusCheckedAt == now )
+    return;
+  m_fcBonusCheckedAt = now;
+  if( getFcStatBonusSnapshot() == m_fcStatBonuses )
+    return;
+  calculateStats();
+  Network::Util::Packet::sendBaseParams( *this );
+  Network::Util::Packet::sendHudParam( *this );
+}
+
 void Player::calculateStats()
 {
   calculateBonusStats();
@@ -382,12 +402,57 @@ void Player::calculateStats()
   inte += applied( 3 );
   mnd += applied( 4 );
   pie += applied( 5 );
+  // Each learned attribute trait adds its own points, independent of the
+  // player's saved allocation and shared class/job work index.
+  const auto attributeBonus = [ level ]( int first, int second, int third ) {
+    return ( level >= first ? 2 : 0 ) + ( level >= second ? 4 : 0 ) + ( level >= third ? 6 : 0 );
+  };
+  switch( getClass() )
+  {
+    case ClassJob::Gladiator: case ClassJob::Paladin:
+    case ClassJob::Marauder: case ClassJob::Warrior:
+    case ClassJob::Darkknight:
+      vit += attributeBonus( 8, 16, 24 );
+      break;
+    case ClassJob::Lancer: case ClassJob::Dragoon:
+    case ClassJob::Pugilist: case ClassJob::Monk:
+      str += attributeBonus( 8, 16, 24 );
+      break;
+    case ClassJob::Conjurer: case ClassJob::Whitemage: case ClassJob::Astrologian:
+      mnd += attributeBonus( 8, 14, 24 );
+      break;
+    case ClassJob::Arcanist: case ClassJob::Summoner: case ClassJob::Scholar:
+      inte += attributeBonus( 14, 16, 32 );
+      break;
+    case ClassJob::Rogue: case ClassJob::Ninja: case ClassJob::Machinist:
+      dex += attributeBonus( 8, 16, 24 );
+      break;
+    case ClassJob::Archer: case ClassJob::Bard:
+      dex += attributeBonus( 14, 16, 32 );
+      break;
+    case ClassJob::Thaumaturge: case ClassJob::Blackmage:
+      inte += attributeBonus( 8, 14, 32 );
+      break;
+    default: break;
+  }
   setStatValue( BaseParam::Strength, str );
   setStatValue( BaseParam::Dexterity, dex );
   setStatValue( BaseParam::Vitality, vit );
   setStatValue( BaseParam::Intelligence, inte );
   setStatValue( BaseParam::Mind, mnd );
   setStatValue( BaseParam::Piety, pie );
+
+  m_fcStatBonuses = getFcStatBonusSnapshot();
+  if( const auto percent = m_fcStatBonuses[ 0 ] )
+  {
+    for( auto param : { BaseParam::Strength, BaseParam::Dexterity, BaseParam::Vitality,
+                        BaseParam::Intelligence, BaseParam::Mind, BaseParam::Piety } )
+      m_bonusStats[ static_cast< uint32_t >( param ) ] += getStatValue( param ) * percent / 100;
+  }
+  m_bonusStats[ static_cast< uint32_t >( BaseParam::Gathering ) ] += m_fcStatBonuses[ 1 ];
+  m_bonusStats[ static_cast< uint32_t >( BaseParam::Perception ) ] += m_fcStatBonuses[ 2 ];
+  m_bonusStats[ static_cast< uint32_t >( BaseParam::Craftsmanship ) ] += m_fcStatBonuses[ 3 ];
+  m_bonusStats[ static_cast< uint32_t >( BaseParam::Control ) ] += m_fcStatBonuses[ 4 ];
 
   auto determination = static_cast< uint32_t >( base );
   auto skillSpeed = paramGrowthInfo->data().ParamBase;
@@ -734,6 +799,8 @@ uint8_t Player::getLevel() const
 void Player::setLevelSync( uint8_t level )
 {
   m_levelSync = level;
+  if( hasStatusEffect( 304 ) || hasStatusEffect( 807 ) || hasStatusEffect( 808 ) )
+    World::Action::Arcanist::sync( *this );
 }
 
 uint8_t Player::getLevelForClass( Common::ClassJob classJobId ) const
@@ -772,6 +839,20 @@ bool Player::isInCombat() const
 
 void Player::setClassJob( Common::ClassJob classJob )
 {
+  if( m_class != classJob )
+  {
+    if( summon().kind() )
+      summon().dismiss( *this );
+    removeStatusEffectById( { 304, 807, 808, 792, 166, 190, 298, 173, 174, 175, 176, 177, 178,
+                              164, 165, 737, 738, 867, 868, 122, 128, 130, 133, 135, 137, 139, 865,
+                              99, 100, 101, 103, 104, 105, 107, 108, 109, 110, 111, 112, 113,
+                              488, 489, 490, 496, 497, 500, 501, 507, 614, 788, 790, 793, 794, 795, 796, 797 } );
+    removeStatusEffectById( { 740, 742, 743, 744, 745, 746, 747, 749, 751, 752, 810, 811, 812, 813, 814,
+                              815, 816, 817, 818, 839, 840, 841, 842, 845, 848, 851, 853, 855, 856, 857, 858, 862,
+                              913, 914, 915, 916, 917, 918, 920, 921, 922, 923, 924, 925 } );
+    m_reprisalUntil = 0;
+    m_haymakerUntil = 0;
+  }
   m_class = classJob;
 }
 
@@ -1161,52 +1242,35 @@ void Player::updateHowtosSeen( uint32_t howToId )
   m_howTo[ index ] |= value;
 }
 
-void Player::initHateSlotQueue()
+void Player::resetEnemyLetters()
 {
-  m_freeHateSlotQueue = std::queue< uint8_t >();
-  for( int32_t i = 0; i < 26; ++i )
-    m_freeHateSlotQueue.push( i );
+  // Both full recordings cycle A..Z across pulls. Only a transfer clears
+  // all previously displayed letters, including those of defeated enemies.
+  if( !m_actorIdTohateSlotMap.empty() && isInCombat() )
+  {
+    removeCondition( PlayerCondition::InCombat );
+    Network::Util::Packet::sendActorControl( *this, getId(), SetBattle, 0 );
+  }
+  for( uint8_t i = 0; i < m_lettersUsed; ++i )
+    Network::Util::Packet::sendActorControl( *this, getId(), SetHateLetter, i, Common::INVALID_GAME_OBJECT_ID );
+  m_nextLetter = m_lettersUsed = 0;
+  m_actorIdTohateSlotMap.clear();
+  m_enmityDisplay = {};
 }
 
 void Player::hateListAdd( const BNpc& bnpc )
 {
-  // todo: fix letter assignment. It doesn't seem to perfectly replicate retail yet.
-  if( !m_freeHateSlotQueue.empty() )
-  {
-    uint8_t hateId = m_freeHateSlotQueue.front();
-    m_freeHateSlotQueue.pop();
-    m_actorIdTohateSlotMap[ bnpc.getId() ] = hateId;
-    Network::Util::Packet::sendHateList( *this );
-    Network::Util::Packet::sendActorControl( *this, bnpc.getId(), SetHateLetter, hateId, bnpc.getId(), 0 );
-  }
-  else
-  {
-    uint8_t hateId = m_actorIdTohateSlotMap.size();
-    m_actorIdTohateSlotMap[ bnpc.getId() ] = hateId;
-    Network::Util::Packet::sendHateList( *this );
-    Network::Util::Packet::sendActorControl( *this, bnpc.getId(), SetHateLetter, hateId, bnpc.getId(), 0 );
-}
+  // Keep excess attackers in combat without sending a slot past Z.
+  if( !m_actorIdTohateSlotMap.emplace( bnpc.getId(), LetterCount ).second )
+    return;
+  Network::Util::Packet::sendHateList( *this );
+  hateListLetterUpdate( bnpc );
 }
 
 void Player::hateListRemove( const BNpc& bnpc )
 {
-  auto bnpcId = bnpc.getId();
-  auto result = m_actorIdTohateSlotMap.find( bnpcId );
-  if( result == m_actorIdTohateSlotMap.end() )
-    return;
-
-  uint8_t hateSlot = m_actorIdTohateSlotMap[ bnpcId ];
-  if( hateSlot < 26 )
-  {
-      m_freeHateSlotQueue.push( hateSlot );
-    m_actorIdTohateSlotMap.erase( bnpcId );
-      Network::Util::Packet::sendHateList( *this );
-    }
-  else
-  {
-    m_actorIdTohateSlotMap.erase( bnpcId );
+  if( m_actorIdTohateSlotMap.erase( bnpc.getId() ) )
     Network::Util::Packet::sendHateList( *this );
-  }
 }
 
 bool Player::hateListHasEntry( const BNpc& bnpc )
@@ -1262,17 +1326,20 @@ void Player::onMobDeaggro( const BNpc& bnpc )
 void Player::hateListLetterUpdate( const BNpc& bnpc )
 {
   auto pos = m_actorIdTohateSlotMap.find( bnpc.getId() );
-  if( pos == m_actorIdTohateSlotMap.end() )
+  if( pos == m_actorIdTohateSlotMap.end() || pos->second < LetterCount )
     return;
-
-  uint8_t hateId = pos->second;
-  if( hateId < 26 || m_freeHateSlotQueue.empty() )
+  for( uint8_t i = 0; i < LetterCount; ++i )
+  {
+    const auto slot = m_nextLetter;
+    m_nextLetter = ( slot + 1 ) % LetterCount;
+    if( std::any_of( m_actorIdTohateSlotMap.begin(), m_actorIdTohateSlotMap.end(),
+                     [ slot ]( const auto& entry ) { return entry.second == slot; } ) )
+      continue;
+    pos->second = slot;
+    m_lettersUsed = std::max< uint8_t >( m_lettersUsed, slot + 1 );
+    Network::Util::Packet::sendActorControl( *this, getId(), SetHateLetter, slot, bnpc.getId() );
     return;
-
-  hateId = m_freeHateSlotQueue.front();
-  m_freeHateSlotQueue.pop();
-  m_actorIdTohateSlotMap[ bnpc.getId() ] = hateId;
-  Network::Util::Packet::sendActorControl( *this, bnpc.getId(), SetHateLetter, hateId, bnpc.getId(), 0 );
+  }
 }
 
 bool Player::isLogin() const
@@ -1501,7 +1568,10 @@ bool Player::isDirectorInitialized() const
 void Player::teleportQuery( uint16_t aetheryteId, bool useAetheryteTicket )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
-  // TODO: only register this action if enough gil is in possession
+  // A failed replacement must not leave the previous quote spendable.
+  clearTeleportQuery();
+  if( !aetheryteId )
+    return;
   auto targetAetheryte = exdData.getRow< Excel::Aetheryte >( aetheryteId );
 
   if( !targetAetheryte )
@@ -1522,6 +1592,8 @@ void Player::teleportQuery( uint16_t aetheryteId, bool useAetheryteTicket )
 
   // cap at 999 gil
   cost = std::min< uint16_t >( 999, cost );
+  if( cost > 0 )
+    cost = World::FcBonuses::reduce( cost, World::FcBonuses::value( *this, World::FcBonuses::Teleport ) );
 
   bool insufficientGil = getCurrency( Common::CurrencyType::Gil ) < cost;
   Network::Util::Packet::sendActorControlSelf( *this, getId(), OnExecuteTelepo, insufficientGil ? 2 : 0, aetheryteId );
@@ -1790,6 +1862,7 @@ void Player::processActions()
     if( hasQueuedAction() )
     {
       PlayerMgr::sendDebug( *this, "Queued skill start: {0}", m_pQueuedAction->getId() );
+      m_pQueuedAction->prepareSpellCast();
       if( m_pQueuedAction->hasCastTime() )
         setCurrentAction( m_pQueuedAction );
       m_pQueuedAction->start();
@@ -1897,6 +1970,8 @@ void Player::setFalling( bool state, const Common::Vector3& pos, bool ignoreDama
       float hpPer = std::min( 0.1f + ( deltaMax - 10.f ) / 20.f, 1.f );
 
       auto damage = static_cast< uint32_t >( getMaxHp() * hpPer );
+      if( ( getClass() == ClassJob::Rogue || getClass() == ClassJob::Ninja ) && getEffectiveLevel() >= 14 )
+        damage = damage * 90 / 100;
 
       // check if player has aggro - if not, player should "live"
       if( m_actorIdTohateSlotMap.empty() )
@@ -2021,6 +2096,8 @@ void Entity::Player::setPos( const Common::Vector3& pos, bool broadcastUpdate, b
 
 void Entity::Player::setPos( float x, float y, float z, bool broadcastUpdate, bool sendPacketToSelf )
 {
+  if( hasStatusEffect( 848 ) && ( x != getPos().x || y != getPos().y || z != getPos().z ) )
+    removeSingleStatusEffectById( 848 );
   Chara::setPos( x, y, z, broadcastUpdate );
 
   auto observers = getInRangePlayerIds();

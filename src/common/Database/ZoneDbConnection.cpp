@@ -32,7 +32,8 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     "Aetheryte, HowTo, Minions, Mounts, Orchestrion, EquippedMannequin, ConfigFlags, "
                     "QuestCompleteFlags, OpeningSequence, QuestTracking, GrandCompany, "
                     "GrandCompanyRank, Discovery, GMRank, EquipDisplayFlags, Unlocks, CFPenaltyUntil, "
-                    "Pose, DutyUnlocks, DutyClears, ChocoboTaxiStands, LeveJournal, LeveHistory, LeveRefresh, LeveAllowances, BuddyName "
+                    "Pose, DutyUnlocks, DutyClears, ChocoboTaxiStands, LeveJournal, LeveHistory, LeveRefresh, LeveAllowances, BuddyName, "
+                    "BuddyExp, BuddyRank, BuddyCap, BuddyDefender, BuddyAttacker, BuddyHealer "
                     "FROM charainfo WHERE CharacterId = ?;",
                     CONNECTION_SYNC );
 
@@ -49,7 +50,8 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     "EquippedMannequin = ?, ConfigFlags = ?, QuestCompleteFlags = ?, OpeningSequence = ?, "
                     "QuestTracking = ?, GrandCompany = ?, GrandCompanyRank = ?, Discovery = ?, GMRank = ?, EquipDisplayFlags = ?, Unlocks = ?, "
                     "CFPenaltyUntil = ?, Pose = ?, DutyUnlocks = ?, DutyClears = ?, ChocoboTaxiStands = ?, "
-                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ?, BuddyName = ?, UPDATE_DATE = CURRENT_TIMESTAMP WHERE CharacterId = ?;",
+                    "LeveJournal = ?, LeveHistory = ?, LeveRefresh = ?, LeveAllowances = ?, BuddyName = ?, BuddyExp = ?, BuddyRank = ?, "
+                    "BuddyCap = ?, BuddyDefender = ?, BuddyAttacker = ?, BuddyHealer = ?, UPDATE_DATE = CURRENT_TIMESTAMP WHERE CharacterId = ?;",
                     CONNECTION_ASYNC );
 
 
@@ -291,7 +293,7 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     CONNECTION_BOTH );
 
   prepareStatement( CHARA_ITEMGLOBAL_UP,
-                    "UPDATE charaglobalitem SET stack = ?, durability = ?, stain = ?, pattern = ?, "
+                    "UPDATE charaglobalitem SET stack = ?, durability = ?, stain = ?, pattern = ?, refine = ?, "
                     "materia_0 = ?, materia_1 = ?, materia_2 = ?, materia_3 = ?, materia_4 = ? WHERE ItemId = ?;",
                     CONNECTION_BOTH );
 
@@ -375,28 +377,97 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
 
   prepareStatement( FC_SEL_ALL,
                     "SELECT FreeCompanyId, MasterCharacterId, FcName, FcTag, FcCredit, FcCreditAccumu, FcRank, FcPoint, CrestId, CreateDate, GrandCompanyID, "
-                            "ReputationList, FcStatus, FcBoard, FcMotto, ActiveActionList, ActiveActionLeftTimeList, StockActionList "
+                            "ReputationList, FcStatus, FcBoard, FcMotto, ActiveActionList, ActiveActionLeftTimeList, StockActionList, RankData, "
+                            "FcActivity, FcRole, FcActiveTime, FcJoinRequest, ActivityData, RosterOwnerId "
                     "FROM freecompany "
                     "ORDER BY FreeCompanyId ASC;",
                     CONNECTION_SYNC );
 
   prepareStatement( FC_INS,
                     "INSERT INTO freecompany ( FreeCompanyId, MasterCharacterId, FcName, FcTag, FcCredit, FcCreditAccumu, FcRank, FcPoint,"
-                                "ReputationList, CrestId, CreateDate, GrandCompanyID, FcStatus, FcBoard, FcMotto ) VALUES ( ?, ?, ?, ?, ?, ?, ?,"
-                                "?, ?, ?, ?, ?, ?, ?, ? );",
+                                "ReputationList, CrestId, CreateDate, GrandCompanyID, FcStatus, FcBoard, FcMotto, RosterOwnerId ) VALUES ( ?, ?, ?, ?, ?, ?, ?,"
+                                "?, ?, ?, ?, ?, ?, ?, ?, ? );",
                     CONNECTION_BOTH );
 
   prepareStatement( FC_UP,
                     "UPDATE freecompany SET MasterCharacterId = ?, FcName = ?, FcTag = ?, FcCredit = ?, FcCreditAccumu = ?,"
                             "FcRank = ?, FcPoint = ?, ReputationList = ?, CrestId = ?,"
                             "CreateDate = ?, GrandCompanyID = ?, FcStatus = ?, FcBoard = ?, "
-                            "FcMotto = ?, ActiveActionList = ?, ActiveActionLeftTimeList = ?, StockActionList = ? "
+                            "FcMotto = ?, ActiveActionList = ?, ActiveActionLeftTimeList = ?, StockActionList = ?, RankData = ?, "
+                            "FcActivity = ?, FcRole = ?, FcActiveTime = ?, FcJoinRequest = ?, ActivityData = ? "
                             "WHERE FreeCompanyId = ?;",
                     CONNECTION_BOTH );
 
   prepareStatement( FC_DEL,
                     "DELETE FROM freecompany WHERE FreeCompanyId = ?;",
                     CONNECTION_BOTH );
+
+  prepareStatement( JUMBO_SEL,
+                    "SELECT jumbo_draw, jumbo_number, jumbo_winning, jumbo_previous_draw, jumbo_previous_number, jumbo_previous_winning, jumbo_claimed_draw, "
+                    "(SELECT COUNT(*) FROM charaitemcurrency c2 WHERE c2.jumbo_draw = ? OR c2.jumbo_previous_draw = ?) "
+                    "FROM charaitemcurrency "
+                    "WHERE CharacterId = ?;",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_UP,
+                    "UPDATE charaitemcurrency "
+                    "SET jumbo_draw = ?, jumbo_number = ?, jumbo_winning = ?, jumbo_previous_draw = ?, "
+                    "jumbo_previous_number = ?, jumbo_previous_winning = ?, jumbo_claimed_draw = ?, container_9 = ? "
+                    "WHERE CharacterId = ?;",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_CREATE,
+                    "INSERT IGNORE INTO jumbo_draws (draw_id, winning) VALUES (?, ?);",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_CATCHUP,
+                    "INSERT IGNORE INTO jumbo_draws (draw_id, winning) "
+                    "SELECT d.id, FLOOR(RAND() * 10000) "
+                    "FROM ( "
+                    "  SELECT jumbo_draw AS id FROM charaitemcurrency "
+                    "  UNION "
+                    "  SELECT jumbo_previous_draw AS id FROM charaitemcurrency "
+                    ") d "
+                    "LEFT JOIN jumbo_draws j ON j.draw_id = d.id "
+                    "WHERE j.draw_id IS NULL "
+                    "  AND d.id > 0 AND d.id < ?; ",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_ARCHIVE,
+                    "INSERT IGNORE INTO jumbo_winners (draw_id, character_id, name, winning) "
+                    "SELECT d.draw_id, t.CharacterId, c.name, d.winning "
+                    "FROM charaitemcurrency t "
+                    "JOIN charainfo c "
+                    "    ON c.CharacterId = t.CharacterId "
+                    "JOIN jumbo_draws d "
+                    "    ON d.draw_id > 0 AND d.draw_id <= ? "
+                    "   AND (   (d.draw_id = t.jumbo_draw "
+                    "        AND d.winning = t.jumbo_number) "
+                    "       OR  (d.draw_id = t.jumbo_previous_draw "
+                    "        AND d.winning = t.jumbo_previous_number)) "
+                    "WHERE t.jumbo_draw <> 0; ",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_HISTORY,
+                    "SELECT draw_id, winning, name FROM jumbo_winners WHERE draw_id <= ? "
+                    "ORDER BY draw_id DESC, character_id LIMIT 20;",
+                    CONNECTION_SYNC );
+
+  prepareStatement( JUMBO_RESULT,
+                    "SELECT winning FROM jumbo_draws WHERE draw_id = ?;",
+                    CONNECTION_SYNC );
+
+  prepareStatement( CACTPOT_SEL,
+                    "SELECT cactpot_day, cactpot_used, cactpot_board, cactpot_mask "
+                    "FROM charaitemcurrency "
+                    "WHERE CharacterId = ?;",
+                    CONNECTION_SYNC );
+
+  prepareStatement( CACTPOT_UP,
+                    "UPDATE charaitemcurrency "
+                    "SET cactpot_day = ?, cactpot_used = ?, cactpot_board = ?, cactpot_mask = ?, container_9 = ? "
+                    "WHERE CharacterId = ?;",
+                    CONNECTION_SYNC );
 
   prepareStatement( FC_MEMBERS_SEL_ALL,
                     "SELECT FreeCompanyId, FcMemberId, HierarchyType, LastLogout "
@@ -405,7 +476,7 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     CONNECTION_SYNC );
 
   prepareStatement( FC_MEMBERS_SEL_FC,
-                    "SELECT FcMemberId, HierarchyType, LastLogout "
+                    "SELECT FcMemberId, HierarchyType, LastLogout, FcMemo "
                     "FROM fcmember "
                     "WHERE FreeCompanyId = ?;",
                     CONNECTION_SYNC );
@@ -415,11 +486,16 @@ void Sapphire::Db::ZoneDbConnection::doPrepareStatements()
                     CONNECTION_BOTH );
 
   prepareStatement( FC_MEMBERS_UP,
-                    "UPDATE fcmember SET HierarchyType = ?, LastLogout = ? "
-                    "WHERE FcMemberId = ?;",
+                    "UPDATE fcmember SET HierarchyType = ?, LastLogout = ?, FcMemo = ? "
+                    "WHERE FcMemberId = ? AND FreeCompanyId = ?;",
                     CONNECTION_BOTH );
 
-  prepareStatement( FC_DEL,
+  prepareStatement( FC_STATUS, "UPDATE freecompany AS fc "
+                    "LEFT JOIN charaitemcurrency AS c ON c.CharacterId = fc.MasterCharacterId "
+                    "SET fc.FcStatus = ?, c.container_0 = IF(?, ?, c.container_0) WHERE fc.FreeCompanyId = ?;", CONNECTION_SYNC );
+  prepareStatement( FC_RENAME, "UPDATE freecompany SET FcName = ?, FcTag = ? WHERE FreeCompanyId = ?;", CONNECTION_SYNC );
+  prepareStatement( FC_CLEAR_MEMBERS, "DELETE FROM fcmember WHERE FreeCompanyId = ?;", CONNECTION_SYNC );
+  prepareStatement( FC_MEMBERS_DEL,
                     "DELETE FROM fcmember WHERE FcMemberId = ?;",
                     CONNECTION_BOTH );
 

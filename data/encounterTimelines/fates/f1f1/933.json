@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "TheWayOfTheSamurai933",
+  "name": "The Way of the Samurai",
+  "arena": {"type": "cylinder", "center": [-501.828, 65.2395, 69.2384], "radius": 35.0, "height": 20.0},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 933,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 6143034,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "OrderlyImp",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 1411197,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 21,
+      "nameId": 4668
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Way of the Samurai",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "OrderlyImp",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[-520.154, 65.24, 61.103], [-501.091, 65.293, 90.318], [-508.782, 65.293, 40.635]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

@@ -1,0 +1,78 @@
+{
+  "version": 31,
+  "key": "YouCallThatAToad",
+  "name": "You Call That a Toad",
+  "arena": {"type": "cylinder", "center": [140.841, 40.4793, 47.4943], "radius": 50.0, "height": 10.0},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 249,
+    "level": 4,
+    "syncLevel": 9,
+    "rangeId": 4104243,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 340,
+    "gil": 8,
+    "seals": 24
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Rivertoad",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3761096,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 56,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 4,
+      "baseId": 313,
+      "nameId": 349
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "You Call That a Toad",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "Rivertoad",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [[148.845, 38.711, 41.285], [131.579, 35.965, 45.853], [156.634, 34.653, 70.542], [124.489, 36.345, 15.758]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

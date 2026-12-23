@@ -7,7 +7,7 @@
         "baseInfo": {
           "activeType": 0, "baseId": 1541, "bnpcRankId": 1, "boundInstanceId": 0,
           "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 91729,
-          "instanceId": 70001301, "level": 44, "nameId": 1397, "position": [54, -12, 104], "rotation": 1.2
+          "instanceId": 70001301, "level": 44, "nameId": 1397, "position": [50.3, -15, 75.3], "rotation": 0.8
         },
         "linkData": { "linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0 },
         "popInfo": { "horizontalPopRange": 0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1 }

@@ -1,0 +1,92 @@
+{
+  "version": 31,
+  "key": "TheBigIssue187",
+  "name": "The Big Issue",
+  "arena": {"type": "cylinder", "center": [88.5295, -35.7808, 234.615], "radius": 58.2345, "height": 20.4142},
+  "completion": {"type": "defeatCount", "count": 9},
+  "fate": {
+    "start": "immediate",
+    "id": 187,
+    "level": 25,
+    "syncLevel": 30,
+    "rangeId": 3867947,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2125,
+    "gil": 50,
+    "seals": 150
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 2,
+      "name": "Defender",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "initial"},
+      "layoutId": 3923992,
+      "onDefeat": [{"type": "failFate"}],
+      "hp": 9500,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "friendly": true,
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 1,
+      "name": "IxaliScout",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3741123,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 875,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 25,
+      "baseId": 113,
+      "nameId": 190
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "The Big Issue",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "IxaliScout",
+                  "count": 3,
+                  "maxCount": 3,
+                  "positions": [[74.181, -37.6, 256.277], [65.181, -37.6, 261.277], [65.181, -37.6, 251.277]]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}

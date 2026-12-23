@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "JustAMatterOfRut",
+  "name": "Just a Matter of Rut",
+  "arena": {"type": "cylinder", "center": [304.316, 37.7109, 367.979], "radius": 50.7152, "height": 28.8223},
+  "completion": {"type": "defeatCount", "count": 12},
+  "fate": {
+    "start": "immediate",
+    "id": 287,
+    "level": 31,
+    "syncLevel": 36,
+    "rangeId": 4142080,
+    "duration": 900,
+    "cooldown": 300,
+    "exp": 2635,
+    "gil": 62,
+    "seals": 186
+  },
+  "lockout": {"enabled": false, "delayMs": 0, "entrances": [], "exits": []},
+  "bgm": {},
+  "lifecycle": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "LargeBuffalo",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 3966021,
+      "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
+      "hp": 1271,
+      "flags": ["NoRoam"],
+      "completionRole": "supporting",
+      "phases": [],
+      "subactors": [],
+      "level": 31,
+      "baseId": 322,
+      "nameId": 1313
+    }
+  ],
+  "director": {
+    "name": "Director",
+    "phases": [
+      {
+        "id": 1,
+        "name": "Active",
+        "onEnter": [],
+        "onExit": [],
+        "triggers": [],
+        "schedules": [
+          {
+            "id": 1,
+            "name": "Engagement",
+            "description": "Just a Matter of Rut",
+            "loopType": "infinite",
+            "loopCount": 0,
+            "timepoints": [
+              {
+                "id": 1,
+                "type": "bNpcSpawner",
+                "startTime": 0,
+                "data": {
+                  "spawnActor": "LargeBuffalo",
+                  "count": 4,
+                  "maxCount": 4,
+                  "positions": [
+                    [288.453, 42.365, 363.513],
+                    [299.928, 41.764, 350.499],
+                    [282.919, 42.499, 402.77],
+                    [334.525, 38.941, 327.367]
+                  ]
+                }
+              }
+            ],
+            "loopIntervalMs": 12000
+          }
+        ]
+      }
+    ]
+  },
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {}
+}
