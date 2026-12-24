@@ -77,6 +77,7 @@ namespace Sapphire::World
     void setBitFlag48( uint8_t index, bool val );
 
     Common::QuestData getQuestData() const;
+    Common::QuestData getClientQuestData() const;
 
     bool operator==( const Quest& rhs ) const;
     bool operator!=( const Quest& rhs ) const;

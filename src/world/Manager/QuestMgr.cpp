@@ -138,6 +138,24 @@ void QuestMgr::clearEnemies( uint32_t owner, uint16_t questId )
   }
 }
 
+// Second Lives counts all six searches in AH. Only sites 1, 4 and 5 yield items.
+// Rebuild their markers from the site bits on login too, since older saves
+// used the site 4 marker for site 1 and could hide the last unsearched spot.
+static void syncSecondLivesSearches( Sapphire::World::Quest& quest )
+{
+  if( quest.getId() != 914 || quest.getSeq() != 1 )
+    return;
+
+  const uint8_t site1 = quest.getBitFlag8( 1 ) ? 1 : 0;
+  const uint8_t site4 = quest.getBitFlag8( 4 ) ? 1 : 0;
+  const uint8_t site5 = quest.getBitFlag8( 5 ) ? 1 : 0;
+  quest.setUI8AL( site1 );
+  quest.setUI8BH( site4 );
+  quest.setUI8BL( site5 );
+  quest.setUI8CH( 0 );
+  quest.setUI8DL( static_cast< uint8_t >( site1 + site4 + site5 ) );
+}
+
 void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& event )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
@@ -145,6 +163,8 @@ void QuestMgr::onActiveQuestChanged( const Notifications::ActiveQuestChanged& ev
   using Kind = Notifications::ActiveQuestChanged::Kind;
   if( event.kind == Kind::Removed || event.kind == Kind::Completed )
     clearEnemies( player.getId(), event.questId );
+  else
+    syncSecondLivesSearches( player.getQuestByIndex( event.slot ) );
   server.queueForPlayer( player.getCharacterId(), makeQuestUpdatePackets( event ) );
   // Completion sends the flag before refreshing tracking. Abandon has no flag.
   if( event.kind == Kind::Completed )
@@ -298,6 +318,36 @@ void QuestMgr::sendQuestTracker( Entity::Player& player )
   server.queueForPlayer( player.getCharacterId(), trackerPacket );
 }
 
+// The original routes asked for every alternative, even after the 3.3
+// client stopped offering them. Advance only when the saved sites prove
+// the corrected stage is complete, exactly as QuestRoute::advance would.
+static void recoverCompletedSearches( Sapphire::World::Quest& quest )
+{
+  const auto handler = 65536u + quest.getId();
+  const auto sites = quest.getUI8F();
+  if( handler == 66272 && quest.getSeq() == 1 ) // Buried Truth
+  {
+    const auto oblong = sites & 0x3c;
+    if( !( sites & 0xc0 ) || !( oblong & ( oblong - 1 ) ) )
+      return;
+
+    quest = Sapphire::World::Quest( quest.getId(), 255, quest.getFlags() );
+    quest.setUI8BH( 2 );
+    quest.setUI8BL( 1 );
+  }
+  else if( handler >= 65783 && handler <= 65785 ) // The Gift of Joy
+  {
+    if( quest.getSeq() == 1 && ( sites & 0xf0 ) )
+    {
+      quest = Sapphire::World::Quest( quest.getId(), 2, quest.getFlags() );
+      quest.setUI8BH( 1 );
+      quest.setUI8BL( 1 );
+    }
+    else if( quest.getSeq() == 3 && ( sites & 0xe0 ) )
+      quest = Sapphire::World::Quest( quest.getId(), 255, quest.getFlags() );
+  }
+}
+
 void QuestMgr::sendQuestsInfo( Entity::Player &player )
 {
   auto& server = Common::Service< World::WorldServer >::ref();
@@ -307,7 +357,11 @@ void QuestMgr::sendQuestsInfo( Entity::Player &player )
   for( int32_t i = 0; i < 30; i++ )
   {
     if( quests[ i ].getId() != 0 )
-      activeQuestListPacket->data().activeQuests[ i ] = quests[ i ].getQuestData();
+    {
+      syncSecondLivesSearches( quests[ i ] );
+      recoverCompletedSearches( quests[ i ] );
+      activeQuestListPacket->data().activeQuests[ i ] = quests[ i ].getClientQuestData();
+    }
   }
 
   server.queueForPlayer( player.getCharacterId(), activeQuestListPacket );

@@ -165,6 +165,24 @@ namespace Sapphire::World::Workshop
 
     void gather( Entity::Player& player, Activity& state, uint32_t item, uint64_t now )
     {
+      // What's in the Dish uses the Rhotano Privateer forecastle. FishingSpot
+      // 107 on map 17 is (1950, 1100) with a 100% scale and no offset.
+      if( ( !item || item == 2001889 ) && player.getClass() == Common::ClassJob::Fisher &&
+          player.getTerritoryTypeId() == 137 )
+      {
+        auto quest = player.getQuest( 67662 - 65536 );
+        if( quest && quest->getSeq() == 1 )
+        {
+          if( Common::Util::distance( player.getPos(), { 926.f, 21.f, 76.f } ) > 40.f )
+            return reply( player, "Fish from the bow of the Rhotano privateer." );
+          quest->setUI8BH( 1 );
+          quest->setSeq( 255 );
+          player.updateQuest( *quest );
+          state.ready = now + 2500;
+          return reply( player, "You caught a fresh haddock. Return to Espan." );
+        }
+      }
+
       for( const auto& request : Ixal::requests )
       {
         if( request.job != player.getClass() || ( item && item != request.item && item != request.second ) )

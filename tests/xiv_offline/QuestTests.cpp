@@ -4707,6 +4707,92 @@ namespace Sapphire::World::Tests
           interact( npc( 1006408 ), 7 ) || !interact( npc( 1006410 ), 11 ) || !interact( npc( 1006409 ), 9 ) ||
           !interact( npc( 1006407 ), 14 ) || !finishTalk( npc( 1006384 ), 15 ) )
         return failed( __LINE__ );
+      if( !start( 66447, npc( 1006384 ) ) || !interact( npc( 1006412 ), 2 ) ||
+          !interact( npc( 1006413 ), 3 ) )
+        return failed( __LINE__ );
+      const auto beforeSearch = quest;
+      if( !interact( objectId( 2002139 ), 10, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL ) ||
+          quest.getUI8AH() || quest.getUI8CH() || quest.getBitFlag16( 1 ) ||
+          !interact( objectId( 2002141 ), 12 ) || quest.getUI8CH() != 0 || !quest.getBitFlag16( 2 ) ||
+          interact( objectId( 2002141 ), 12 ) || !interact( objectId( 2002140 ), 14 ) ||
+          quest.getUI8AH() != 2 || quest.getUI8CH() != 1 || !interact( objectId( 2002139 ), 10 ) ||
+          quest.getSeq() != 4 || quest.getUI8BH() != 2 )
+        return failed( __LINE__ );
+      // An older save can have one successful find recorded only in BitFlag8.
+      quest = beforeSearch;
+      quest.setBitFlag8( 1, true );
+      quest.setUI8AH( 1 );
+      if( interact( objectId( 2002139 ), 10 ) || !interact( objectId( 2002140 ), 14 ) ||
+          quest.getUI8CH() != 2 || quest.getUI8AH() != 2 || !interact( objectId( 2002141 ), 12 ) ||
+          quest.getSeq() != 4 || quest.getUI8BH() != 2 )
+        return failed( __LINE__ );
+      quest.setUI8BH( 1 );
+      if( !interact( npc( 1006413 ), 27 ) || quest.getSeq() != 4 || quest.getUI8BH() != 2 ||
+          !trade( npc( 1006413 ), 27 ) || quest.getSeq() != 255 || quest.getUI8BH() != 2 )
+        return failed( __LINE__ );
+      quest.setUI8BH( 0 );
+      if( !interact( npc( 1006384 ), 40 ) || quest.getUI8BH() != 2 ||
+          !trade( npc( 1006384 ), 40 ) )
+        return failed( __LINE__ );
+      Logger::info( "Following the Evidence object interactions, cancel restoration and turn-ins passed" );
+      if( !start( 66450, npc( 1006430 ) ) || !interact( objectId( 2002409 ), 3 ) ||
+          quest.getUI8AL() != 1 || quest.getUI8BH() || quest.getUI8DL() != 1 ||
+          interact( objectId( 2002409 ), 3 ) )
+        return failed( __LINE__ );
+      if( !interact( objectId( 2002410 ), 5 ) || !defeat( *snow, 4293168 ) ||
+          !interact( objectId( 2002413 ), 11 ) ||
+          !interact( objectId( 2002411 ), 7 ) || !defeat( *snow, 4293169 ) ||
+          !interact( objectId( 2002414 ), 13 ) || !defeat( *snow, 4293167 ) ||
+          quest.getUI8AH() != 5 || quest.getUI8AL() != 1 || quest.getUI8BH() ||
+          quest.getUI8BL() != 1 || quest.getUI8DL() != 2 || quest.getBitFlag8( 4 ) )
+        return failed( __LINE__ );
+      // Old saves had the first and fifth finds in BH and CH, hiding site 4.
+      const auto legacyE = quest.getUI8E();
+      const auto legacyF = quest.getUI8F();
+      quest.setUI8A( 0x50 );
+      quest.setUI8B( 0x10 );
+      quest.setUI8C( 0x10 );
+      quest.setUI8D( 0 );
+      Common::Service< Manager::QuestMgr >::ref().sendQuestsInfo( *pPlayer );
+      if( quest.getUI8AL() != 1 || quest.getUI8AH() != 5 || quest.getUI8BL() != 1 ||
+          quest.getUI8BH() || quest.getUI8C() || quest.getUI8DL() != 2 ||
+          quest.getUI8E() != legacyE || quest.getUI8F() != legacyF || quest.getBitFlag8( 4 ) )
+        return failed( __LINE__ );
+      if( !interact( objectId( 2002412 ), 9 ) || quest.getSeq() != 255 ||
+          quest.getUI8BH() != 3 || !trade( npc( 1006430 ), 15 ) )
+        return failed( __LINE__ );
+      Logger::info( "Second Lives object interactions, legacy recovery and turn-in passed" );
+      // Old routes required both round fossils or every Starlight sentinel.
+      // Loading a partial save must only advance a satisfied stage.
+      auto refreshQuests = [ & ] { Common::Service< Manager::QuestMgr >::ref().sendQuestsInfo( *pPlayer ); };
+      quest = World::Quest( 66272 - 65536, 1, 0 );
+      quest.setBitFlag8( 2, true );
+      quest.setBitFlag8( 4, true );
+      quest.setUI8AL( 1 );
+      quest.setUI8BH( 1 );
+      refreshQuests();
+      if( quest.getSeq() != 1 || !quest.getBitFlag8( 4 ) )
+        return failed( __LINE__ );
+      quest.setBitFlag8( 6, true );
+      quest.setUI8BH( 2 );
+      refreshQuests();
+      if( quest.getSeq() != 255 || quest.getUI8BH() != 2 || quest.getUI8BL() != 1 || quest.getUI8F() )
+        return failed( __LINE__ );
+      for( uint32_t id : { 65783u, 65784u, 65785u } )
+      {
+        quest = World::Quest( static_cast< uint16_t >( id ), 1, 0 );
+        quest.setBitFlag8( 4, true );
+        refreshQuests();
+        refreshQuests();
+        if( quest.getSeq() != 2 || quest.getUI8BH() != 1 || quest.getUI8BL() != 1 || quest.getUI8F() )
+          return failed( __LINE__ );
+        quest = World::Quest( static_cast< uint16_t >( id ), 3, 0 );
+        quest.setBitFlag8( 2, true );
+        refreshQuests();
+        if( quest.getSeq() != 255 || quest.getUI8F() )
+          return failed( __LINE__ );
+      }
+      Logger::info( "Legacy fossil and Starlight objectives recovered on login" );
       if( !start( 66461, npc( 1006445 ) ) )
         return failed( __LINE__ );
       kill( 395, 784, 5 );

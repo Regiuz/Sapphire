@@ -517,6 +517,21 @@ namespace Sapphire::World::Tests
         }
         return false;
       };
+      if( !equip( ClassJob::Fisher ) )
+        return false;
+      auto& fishing = player.getQuestByIndex( 0 );
+      const auto savedQuest = fishing;
+      fishing = Quest( 67662 - 65536, 1, 0 );
+      player.setTerritoryTypeId( 137 );
+      player.setPos( { 883.f, 21.f, 139.f }, false ); // Ferry landing
+      if( !Workshop::handleCommand( player, "!gather 2001889" ) || fishing.getSeq() != 1 || fishing.getUI8BH() )
+        return false;
+      player.setPos( { 926.f, 21.f, 76.f }, false );
+      if( !Workshop::handleCommand( player, "!gather 2001889" ) || fishing.getSeq() != 255 || fishing.getUI8BH() != 1 )
+        return false;
+      Workshop::logout( player );
+      fishing = savedQuest;
+      Logger::info( "Privateer haddock catch and ferry boundary passed" );
       if( !equip( ClassJob::Miner ) )
         return false;
       player.setTerritoryTypeId( 140 );

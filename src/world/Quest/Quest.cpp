@@ -1,4 +1,5 @@
 #include "Quest.h"
+#include "QuestClientData.h"
 
 Sapphire::World::Quest::Quest()
 {
@@ -392,6 +393,11 @@ void Sapphire::World::Quest::setId( uint16_t id )
 Sapphire::Common::QuestData Sapphire::World::Quest::getQuestData() const
 {
   return m_data;
+}
+
+Sapphire::Common::QuestData Sapphire::World::Quest::getClientQuestData() const
+{
+  return clientQuestData( m_data );
 }
 
 bool Sapphire::World::Quest::operator==( const Sapphire::World::Quest& rhs ) const

@@ -8,6 +8,7 @@
 #include <xiv_offline/OfflineMode.h>
 
 #include "Manager/TerritoryMgr.h"
+#include "Quest/Quest.h"
 #include "Territory/Territory.h"
 #include "WorldServer.h"
 
@@ -16,6 +17,66 @@ using namespace Sapphire::World;
 
 namespace
 {
+  bool testQuestClientData()
+  {
+    const auto fail = []( const char* what )
+    {
+      Logger::error( "Quest client data check failed: {0}", what );
+      return false;
+    };
+
+    {
+      Quest quest( static_cast< uint16_t >( 66606 - 65536 ), 255, 0 );
+      quest.setUI8BL( 1 );
+      const auto client = quest.getClientQuestData();
+      if( client.b.UI8BH != 1 || client.b.UI8BL != 1 || quest.getUI8BH() != 0 )
+        return fail( "Double Dragoon projection or raw mutation" );
+
+      Quest other( static_cast< uint16_t >( 66606 - 65536 ), 1, 0 );
+      other.setUI8BH( 5 );
+      other.setUI8BL( 1 );
+      const auto otherClient = other.getClientQuestData();
+      if( otherClient.b.UI8BH != 5 || otherClient.b.UI8BL != 1 )
+        return fail( "Double Dragoon non-255 sequence changed" );
+    }
+
+    {
+      Quest quest( static_cast< uint16_t >( 66711 - 65536 ), 1, 0 );
+      quest.setUI8AL( 1 );
+      quest.setUI8F( 0x40 ); // bit8 index 2 / site 2 done
+      const auto client = quest.getClientQuestData();
+      if( client.b.UI8AL != 0 || client.b.UI8BH != 1 || quest.getUI8AL() != 1 )
+        return fail( "The Price of Principles site projection" );
+    }
+
+    for( unsigned mask = 0; mask < 8; ++mask )
+    {
+      const uint8_t sites = static_cast< uint8_t >(
+        ( ( mask & 1 ) ? 0x80 : 0 ) |
+        ( ( mask & 2 ) ? 0x40 : 0 ) |
+        ( ( mask & 4 ) ? 0x20 : 0 ) );
+      Quest quest( static_cast< uint16_t >( 66613 - 65536 ), 1, 0 );
+      quest.setUI8F( sites );
+      const auto client = quest.getClientQuestData();
+      if( client.b.UI8CH != ( ( mask & 1 ) ? 0 : 1 ) ||
+          client.b.UI8CL != ( ( mask & 2 ) ? 0 : 1 ) ||
+          client.b.UI8DH != ( ( mask & 4 ) ? 0 : 1 ) )
+        return fail( "The Blood Must Flow usable bottles" );
+    }
+
+    {
+      Quest quest( static_cast< uint16_t >( 66996 - 65536 ), 2, 0 );
+      quest.setUI8AL( 3 );
+      quest.setUI8BH( 2 );
+      const auto client = quest.getClientQuestData();
+      if( client.b.UI8BH != 5 || client.b.UI8AL != 3 || quest.getUI8AL() != 3 || quest.getUI8BH() != 2 )
+        return fail( "Brave New Companions remaining deliveries or raw mutation" );
+    }
+
+    Logger::info( "Quest client data checks passed" );
+    return true;
+  }
+
   bool runTests()
   {
     using namespace Sapphire::World::Tests;
@@ -26,6 +87,10 @@ namespace
       Common::Vector3 start{};
       return testNavigation( start ) && testParty( start );
     }
+
+    Logger::info( "Testing quest client data" );
+    if( !testQuestClientData() )
+      return false;
 
     Logger::info( "Testing encounter definitions and instances" );
     if( !testEncounterDefinitions() || !testEncounterInstances() )

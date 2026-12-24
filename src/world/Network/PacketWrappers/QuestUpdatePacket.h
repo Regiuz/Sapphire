@@ -66,7 +66,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       return { update };
     }
 
-    data.questInfo = player.getQuestByIndex( event.slot ).getQuestData();
+    data.questInfo = player.getQuestByIndex( event.slot ).getClientQuestData();
     const auto sequence = data.questInfo.c.sequence;
     const uint32_t handler = 0x10000u | event.questId;
     auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Quest >( handler );
