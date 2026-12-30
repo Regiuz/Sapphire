@@ -263,7 +263,10 @@ namespace
     if( s.phase == Phase::Failed )
       status.error = s.error.empty() ? "benchmark failed" : s.error;
 
-    const auto target = s.config.directory / "benchmark.json";
+    // A final result is immutable. It must not replace the progress file
+    // while the launcher is sampling it: Windows can deny that rename, and
+    // a completed encounter has no later update to publish another result.
+    const auto target = s.config.directory / ( terminal( s ) ? "benchmark.json" : "progress.json" );
     const auto temp = s.config.directory / "benchmark.json.tmp";
     {
       std::ofstream out( temp, std::ios::binary | std::ios::trunc );
@@ -271,6 +274,7 @@ namespace
         if( m.role != Role::Mover )
           status.fighters.push_back( { m.name, m.hits, m.heals, m.accepted, m.rejected, m.approaches, m.travelled } );
       out << RendererBenchmark::statusJson( status ) << '\n';
+      out.close();
       if( !out )
       {
         Logger::warn( "Cannot write benchmark status {}", temp.string() );
@@ -1058,6 +1062,13 @@ namespace
               owner, Common::WARP_TYPE_NORMAL_POS, gridaniaType, { 73.17382f, -6.02972f, 99.95702f }, -0.295477f );
     }
 
+    // A delayed update may wake well past the end of the run. Keep the
+    // elapsed overshoot, but don't schedule another round of attacks.
+    if( elapsed >= RendererBenchmark::windowMs )
+    {
+      finish( s, owner );
+      return;
+    }
     if( !s.arrived && !s.members.empty() )
     {
       for( const auto& m : s.members )
@@ -1077,11 +1088,6 @@ namespace
           tickMember( s, owner, m, tick );
     }
 
-    if( elapsed >= RendererBenchmark::windowMs )
-    {
-      finish( s, owner );
-      return;
-    }
     writeStatus( s, false );
   }
 
