@@ -94,7 +94,7 @@ namespace Sapphire::World::Encounter
     m_pTimeline->setEncounter( shared_from_this() );
     m_nextWave = 0;
     m_odinNextAt = 0;
-    clearOdinMarkers();
+    clearOdinTargets();
     m_nextSwitch = 0;
     m_staggerUntil.clear();
     m_partRegenerated = false;
@@ -1046,20 +1046,8 @@ namespace Sapphire::World::Encounter
     return false;
   }
 
-  void Encounter::odinMarker( uint32_t targetId, uint32_t icon )
+  void Encounter::clearOdinTargets()
   {
-    if( m_pTeri->getTerritoryTypeId() != 394 )
-      return;
-    for( const auto& [ key, pPlayer ] : m_pTeri->getPlayers() )
-      Network::Util::Packet::sendActorControl( *pPlayer, targetId,
-                                               icon ? Network::ActorControl::CombatIndicationShow : 0x24, icon );
-  }
-
-  void Encounter::clearOdinMarkers()
-  {
-    for( auto targetId : m_odinMarkerIds )
-      odinMarker( targetId, 0 );
-    m_odinMarkerIds.clear();
     m_odinTargets.clear();
     m_odinWarnAt = 0;
   }
@@ -1076,7 +1064,7 @@ namespace Sapphire::World::Encounter
       if( !boss || !boss->isAlive() || boss->getHpPercent() <= 15 )
       {
         // Cancel pending landings and leave the final cast free to start.
-        clearOdinMarkers();
+        clearOdinTargets();
         m_nextWave = m_completedWaves = m_definition.waves.size();
       }
       else if( m_status == EncounterStatus::ACTIVE && m_nextWave == m_definition.waves.size() &&
@@ -1244,9 +1232,7 @@ namespace Sapphire::World::Encounter
           if( pVictim && pVictim->isAlive() && pVictim->getTerritoryId() == pSource->getTerritoryId() &&
               isPositionInside( pVictim->getPos() ) )
             continue;
-          odinMarker( m_odinMarkerIds[ i - 1 ], 0 );
           m_odinTargets.erase( m_odinTargets.begin() + i - 1 );
-          m_odinMarkerIds.erase( m_odinMarkerIds.begin() + i - 1 );
         }
         if( time < m_odinWarnAt + 3000 )
           return;
@@ -1256,7 +1242,7 @@ namespace Sapphire::World::Encounter
         if( m_status != EncounterStatus::ACTIVE || pSource->getHpPercent() > wave.hpMax )
           return;
         std::vector< uint32_t > chosen;
-        clearOdinMarkers();
+        clearOdinTargets();
         for( size_t i = 0; i < wave.layouts.size() && i < 3; ++i )
         {
           auto pVictim = randomParticipant( *pSource, [ & ]( const auto& pCandidate ) {
@@ -1267,9 +1253,11 @@ namespace Sapphire::World::Encounter
             break;
           chosen.push_back( pVictim->getId() );
           m_odinTargets.emplace_back( pVictim );
-          m_odinMarkerIds.push_back( pVictim->getId() );
-          // Lockon 38 (gun_rain0f) follows the target until Gungnir lands.
-          odinMarker( pVictim->getId(), 38 );
+          constexpr uint32_t GungnirLockon = 38;
+          for( const auto& [ id, viewer ] : m_pTeri->getPlayers() )
+          {
+            Network::Util::Packet::sendActorControl( *viewer, pVictim->getId(), Network::ActorControl::CreateLockon, GungnirLockon );
+          }
           if( auto pPlayer = pVictim->getAsPlayer() )
             Manager::PlayerMgr::sendServerNotice( *pPlayer, "Gungnir will strike your position in 3 seconds." );
         }
@@ -1387,7 +1375,7 @@ namespace Sapphire::World::Encounter
         if( auto pVictim = pWeak.lock(); pVictim && pVictim->isAlive() &&
             pVictim->getTerritoryId() == pSource->getTerritoryId() && isPositionInside( pVictim->getPos() ) )
           landings.push_back( pVictim->getPos() );
-      clearOdinMarkers();
+      clearOdinTargets();
     }
     if( spawn( wave.layouts, engageTarget, wave.spawnAtSource || pCaptive ? &position : nullptr,
                landings.empty() ? nullptr : &landings ) )
@@ -4418,7 +4406,7 @@ namespace Sapphire::World::Encounter
     // Territory actors persist through a boss wipe, including defeated groups and opened doors.
     if( !m_pTimeline || m_definition.ambient || m_definition.preserveDefeated )
       return;
-    clearOdinMarkers();
+    clearOdinTargets();
     m_retreatEnd = 0;
     m_vigilHard.reset();
     if( m_qarnHard )
@@ -4713,7 +4701,7 @@ namespace Sapphire::World::Encounter
   void Encounter::onChangeStatus( EncounterStatus oldStatus, EncounterStatus newStatus )
   {
     if( oldStatus == EncounterStatus::ACTIVE )
-      clearOdinMarkers();
+      clearOdinTargets();
     if( oldStatus == EncounterStatus::ACTIVE && m_pTeri->getTerritoryTypeId() == 363 && !m_definition.ambient )
       resetLostCity();
     if( oldStatus == EncounterStatus::ACTIVE && m_qarnHard )

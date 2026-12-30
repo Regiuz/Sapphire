@@ -470,9 +470,7 @@ namespace Sapphire::World::Encounter
     uint64_t m_odinWarnAt{ 0 };
     uint64_t m_odinNextAt{ 0 };
     std::vector< std::weak_ptr< Entity::Chara > > m_odinTargets;
-    std::vector< uint32_t > m_odinMarkerIds;
-    void odinMarker( uint32_t targetId, uint32_t icon );
-    void clearOdinMarkers();
+    void clearOdinTargets();
     uint64_t m_waveDeadline{ 0 };
     uint64_t m_nextConsume{ 0 };
     uint32_t m_consumingLayout{ 0 };
