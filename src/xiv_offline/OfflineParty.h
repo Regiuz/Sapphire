@@ -39,6 +39,7 @@ namespace Sapphire::World
   private:
     friend class OfflinePartyTest;
     friend class LivingWorld;
+    friend class RendererBenchmark;
 
     static void setEnlistment( Entity::Player& member, uint16_t slot );
     static void setAppearance( Entity::Player& member, const std::string& name, uint8_t race, size_t variant );

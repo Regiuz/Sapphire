@@ -6,6 +6,7 @@
 #include "Job/Astrologian.h"
 #include <Exd/ExdData.h>
 #include <xiv_offline/OfflineParty.h>
+#include <xiv_offline/RendererBenchmark.h>
 #include <cmath>
 #include <Math/CalcStats.h>
 
@@ -440,6 +441,8 @@ void ActionResult::execute()
     {
       const auto hp = m_target->getHp();
       m_target->heal( m_result.Value, false );
+      if( m_source && World::RendererBenchmark::isActor( m_source->getId() ) )
+        World::RendererBenchmark::recordHeal( *m_source, hp, m_target->getHp() );
       if( hp && m_target->isAlive() && m_source->isPlayer() && m_healingSpell >= 3594 && m_healingSpell <= 3610 )
         Astrologian::healed( m_source, m_target, m_healingSpell, m_result.Value );
       if( ( m_healingSpell == 185 || m_healingSpell == 186 ) && hp && m_target->isAlive() )

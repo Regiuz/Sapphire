@@ -1,5 +1,6 @@
 #include "TestSuites.h"
 #include <cstdlib>
+#include <string_view>
 #include "SimulationClock.h"
 #include "FateSmokeTest.h"
 
@@ -119,6 +120,10 @@ namespace
     if( !testQuestClientData() )
       return false;
 
+    Logger::info( "Testing renderer benchmark configuration" );
+    if( !testRendererBenchmark() )
+      return false;
+
     Logger::info( "Testing encounter definitions and instances" );
     if( !testEncounterDefinitions() || !testEncounterInstances() )
       return false;
@@ -157,6 +162,8 @@ int main( int32_t argc, char* argv[] )
 {
   Common::Service< Common::Util::TimeSource >::set< Tests::SimulationClock >();
   Logger::init( "log/xiv_offline_tests" );
+  if( argc == 2 && std::string_view( argv[ 1 ] ) == "--renderer-benchmark" )
+    return Tests::testRendererBenchmark() ? 0 : 2;
   if( !Common::isOfflineSession() )
   {
     Logger::error( "Run test.cmd to initialize the offline test environment" );

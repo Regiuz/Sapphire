@@ -1,4 +1,5 @@
 #include "LivingWorld.h"
+#include "RendererBenchmark.h"
 #include "AdventurerTasks.h"
 #include "AdventurerLife.h"
 #include "SimCompanies.h"
@@ -1459,6 +1460,9 @@ void LivingWorld::credit( Entity::Player& visitor, Entity::BNpc& mob )
 
 void LivingWorld::update( Entity::Player& owner, uint64_t tickCount )
 {
+  // A benchmark owns the observer's population.
+  if( RendererBenchmark::reserved() )
+    return;
   const auto& rules = OfflineRules::get().visitors;
   if( rules.townLimit || rules.fieldLimit )
     simulate( owner, tickCount, rules );

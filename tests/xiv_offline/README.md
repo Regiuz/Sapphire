@@ -17,6 +17,7 @@ The executable links the production `world` library. Its [main function](main.cp
 | [InventoryTests.cpp](InventoryTests.cpp) | Crystal stacks, Armoury Chest placement, reward capacity, gathering, synthesis, gear repairs and materia persistence |
 | [NavigationTests.cpp](NavigationTests.cpp) | Terrain, crowd movement and avoidance |
 | [ShopTests.cpp](ShopTests.cpp) | Merchant stock, purchase and sale replies, rejected and partial buybacks, gear restoration and shop exit |
+| [RendererBenchmarkTests.cpp](RendererBenchmarkTests.cpp) | Renderer benchmark environment validation, status file contract and per-scenario outcome requirements |
 | [PartyTests.cpp](PartyTests.cpp) | Level-20 Ifrit light party simulation, party lifecycle, teleport packets, rapid recall and dismissal cleanup, gear, combat, speed tiers, recasts, periodic damage and healing, movement, player-only EXP and companion level sync |
 | [DutyFinderTests.cpp](DutyFinderTests.cpp) | Eight duty unlocks and clears, return locations, registration, companion selection, level sync, wipes and cleanup |
 

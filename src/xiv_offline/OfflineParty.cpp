@@ -3,6 +3,7 @@
 #include "CompanionTactics.h"
 #include <Action/Job/Astrologian.h>
 #include "LivingWorld.h"
+#include "RendererBenchmark.h"
 #include "AdventurerLife.h"
 #include "OfflineMode.h"
 
@@ -1470,6 +1471,7 @@ void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::Ga
   if( !enabled )
     return;
 
+  RendererBenchmark::addActionTargets( source, targets, includeSelf );
   LivingWorld::addActionTargets( source, targets );
   for( const auto& [ id, state ] : rosters )
   {
@@ -1504,6 +1506,8 @@ void OfflineParty::addActionTargets( Entity::Chara& source, std::set< Entity::Ga
 
 bool OfflineParty::canResolveAction( Entity::Chara& source, Entity::Chara& target, bool includeDead )
 {
+  if( RendererBenchmark::isActor( source.getId() ) || RendererBenchmark::isActor( target.getId() ) )
+    return RendererBenchmark::canResolveAction( source, target );
   if( LivingWorld::isVisitor( source.getId() ) || LivingWorld::isVisitor( target.getId() ) )
     return LivingWorld::canResolveAction( source, target );
 
@@ -2265,6 +2269,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   state.nextUpdate = tickCount + CompanionReactions::updateInterval;
+  RendererBenchmark::update( owner, tickCount );
   if( state.ownerLevel != owner.getEffectiveLevel() && owner.getEffectiveLevel() )
   {
     state.ownerLevel = owner.getEffectiveLevel();
@@ -3262,6 +3267,7 @@ void OfflineParty::endDuty( Entity::Player& owner )
 
 void OfflineParty::logout( Entity::Player& owner )
 {
+  RendererBenchmark::logout( owner );
   LivingWorld::logout( owner );
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() )

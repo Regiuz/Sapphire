@@ -29,4 +29,5 @@ namespace Sapphire::World::Tests
   bool testTravel();
   bool testDutyFinder( Entity::Player& player );
   bool testParty( const Common::Vector3& start );
+  bool testRendererBenchmark();
 }// namespace Sapphire::World::Tests

@@ -45,6 +45,8 @@ target_sources( world PRIVATE
   OfflinePartyInternal.h
   OfflineRoster.h
   OfflineRules.h
+  RendererBenchmark.cpp
+  RendererBenchmark.h
 )
 
 target_sources( nav_export PRIVATE GroundMesh.h )
