@@ -375,7 +375,7 @@ namespace Sapphire::World::AI
         case 1955: case 1957:
           hp = 4305; break;
         case 1951: case 1952: case 1953: case 1954: case 1956:
-        case 1966: case 2251: case 2252: case 2253:
+        case 1966: case 1967: case 2251: case 2252: case 2253:
           hp = 8611; break;
         default: break;
       }

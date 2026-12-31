@@ -98,6 +98,18 @@ namespace
     const auto& row = model->data();
     return data.getRow< Excel::ModelSkeleton >( row.SkeletonId + ( row.ModelType == 2 ? 10000 : 0 ) );
   }
+
+  bool startsImmobile( const Common::BNpcCacheEntry& info, const Sapphire::Territory& zone )
+  {
+    if( info.BoundInstanceID != 0 )
+      return true;
+
+    if( info.WanderingRange != 0 )
+      return false;
+
+    // A patrol can follow its assigned route without a random wandering radius.
+    return info.MoveAI != 2 || !info.ServerPathId || zone.getServerPathPoints( info.ServerPathId ).size() < 2;
+  }
 }
 
 BNpc::BNpc() : Npc( ObjKind::BattleNpc ), m_flags( 0 )
@@ -151,7 +163,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_modelChara = bNpcBaseData->data().Model;
   m_enemyType = bNpcBaseData->data().Battalion;
 
-  if( pInfo->WanderingRange == 0 || pInfo->BoundInstanceID != 0 )
+  if( startsImmobile( *pInfo, zone ) )
     setFlag( NoRoam | Immobile );
 
   m_class = ClassJob::Gladiator;
@@ -253,7 +265,7 @@ BNpc::BNpc( uint32_t id, std::shared_ptr< Common::BNpcCacheEntry > pInfo, const 
   m_territoryTypeId = zone.getTerritoryTypeId();
   m_territoryId = zone.getGuId();
 
-  if( pInfo->WanderingRange == 0 || pInfo->BoundInstanceID != 0 )
+  if( startsImmobile( *pInfo, zone ) )
     setFlag( Immobile | NoRoam );
 
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -521,7 +533,9 @@ static bool usesEncounterVisibility( const BNpc& mob )
   return mob.getBNpcNameId() == 1801 ||
          ( mob.getTerritoryTypeId() == 367 && mob.getLayoutId() == 4893332 ) ||
          ( mob.getTerritoryTypeId() == 167 && mob.getLayoutId() == 3995259 ) ||
-         ( mob.getTerritoryTypeId() == 160 && mob.getLayoutId() == 4378135 );
+         ( mob.getTerritoryTypeId() == 160 && mob.getLayoutId() == 4378135 ) ||
+         ( mob.getTerritoryTypeId() == 224 &&
+           ( mob.getLayoutId() == 4304853 || mob.getLayoutId() == 4311177 || mob.getLayoutId() == 4311512 ) );
 }
 
 void BNpc::spawn( PlayerPtr pTarget )
@@ -694,7 +708,7 @@ void BNpc::sendPositionUpdate( uint64_t tickCount )
   m_lastPosUpdate = tickCount;
   const uint64_t elapsedMs = previousPosUpdate && tickCount > previousPosUpdate ?
                             tickCount - previousPosUpdate : 0;
-  const bool magitekRider = isCastrumMagitekRider( *this );
+  const bool magitekRider = magitekMountId( *this ) != 0;
 
   uint8_t animationType = 2;
 
@@ -713,9 +727,13 @@ void BNpc::sendPositionUpdate( uint64_t tickCount )
     }
 
     uint16_t animationSpeed = 0;
-    if( magitekRider )
+    const bool trialMove = hasFlag( Immobile ) &&
+      ( ( getTerritoryTypeId() == 292 && getBNpcNameId() == 1185 ) ||
+        ( getTerritoryTypeId() == 281 && getLayoutId() == 4600253 ) ||
+        ( getTerritoryTypeId() == 377 && getLayoutId() == 72002401 ) );
+    if( magitekRider || trialMove )
     {
-      // Mounted magitek riders use actual displacement over the elapsed tick,
+      // Scripted movement uses actual displacement over the elapsed tick,
       // in tenths of a yalm per second, instead of encoding speed as a rotation.
       const auto displacement = Common::Util::distance( m_lastPos, m_pos );
       if( displacement > 0.0001f && elapsedMs > 0 )
@@ -1621,7 +1639,8 @@ void BNpc::resetFlags( uint32_t flags )
   // Remove the broken Adjudicator until it reforms after the crawler wave.
   if( ( changed & Invisible ) && hasFlag( Invisible ) &&
       ( ( getTerritoryTypeId() == 160 && getLayoutId() == 4378135 ) ||
-        ( getTerritoryTypeId() == 367 && getLayoutId() == 4893332 ) ) )
+        ( getTerritoryTypeId() == 367 && getLayoutId() == 4893332 ) ||
+        ( getTerritoryTypeId() == 224 && ( getLayoutId() == 4311177 || getLayoutId() == 4311512 ) ) ) )
     for( const auto& viewer : m_inRangePlayers )
       if( viewer->hasSpawnedActor( getId() ) )
         despawn( viewer );
@@ -1689,9 +1708,10 @@ void BNpc::clearFlags()
   resetFlags( 0 );
 }
 
-void BNpc::setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs )
+void BNpc::setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs, uint16_t autoAttackPotency )
 {
   m_autoAttackId = autoAttackId;
+  m_autoAttackPotency = autoAttackPotency;
   m_autoAttackIntervalMs = intervalMs;
   m_combatRange = range;
 }

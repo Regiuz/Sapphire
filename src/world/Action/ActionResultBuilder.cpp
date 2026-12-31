@@ -188,6 +188,10 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
   m_applyHealAggro = false; // Heal as a secondary effect does not apply aggro
   m_applyStatusAggro = false; // Status effects only apply aggro if there is no damage or heal from the action itself
   amount = palaceAmount( *m_sourceChara, *damagingTarget, amount, false );
+  if( m_sourceChara->isBattleNpc() && m_sourceChara->getTerritoryTypeId() == 374 &&
+      damagingTarget->isPlayer() && damagingTarget->hasStatusEffect( 517 ) &&
+      ( ( m_actionId >= 2274 && m_actionId <= 2278 ) || m_actionId == 2282 ) )
+    amount /= 4;
   auto recipient = damagingTarget;
   auto& exdData = Common::Service< Data::ExdData >::ref();
   auto actionData = exdData.getRow< Excel::Action >( m_actionId );
@@ -308,6 +312,43 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     auto counter = make_ActionResult( damagingTarget, m_sourceChara );
     counter->damage( spikes, Common::TypeDamageHp, magic, Common::ActionResultFlag::Reflected, 1.f );
     addResultToActor( damagingTarget, counter );
+  }
+
+  // Leviathan Hard reflects ranged physical hits off the head and magic off
+  // the tail. Build the return hit with the same reflected result as spikes.
+  if( amount && ( hitType == Common::TypeDamageHp || hitType == Common::TypeCriticalDamageHp ) &&
+      m_sourceChara->isPlayer() && damagingTarget->isBattleNpc() &&
+      damagingTarget->getTerritoryTypeId() == 281 &&
+      damagingTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+  {
+    const auto layoutId = damagingTarget->getAsBNpc()->getLayoutId();
+    const bool physical = attackType >= static_cast< int8_t >( Common::ActionType::Slashing ) &&
+                          attackType <= static_cast< int8_t >( Common::ActionType::Blunt );
+    bool reflect = false;
+    if( layoutId == 4600253 && physical )
+    {
+      // Shot inherits its range from the equipped weapon, so bow and gun
+      // auto-attacks cannot be identified from SelectRange alone.
+      reflect = m_actionId == 8 || actionData->data().SelectRange > 3;
+      if( !reflect )
+      {
+        const auto job = m_sourceChara->getAsPlayer()->getClass();
+        reflect = job == Common::ClassJob::Archer || job == Common::ClassJob::Bard || job == Common::ClassJob::Machinist;
+      }
+    }
+    else if( layoutId == 4600281 )
+      reflect = attackType == static_cast< int8_t >( Common::ActionType::Magical );
+
+    if( reflect && !triggersSpikes( *m_sourceChara->getAsPlayer(), *damagingTarget, m_actionId,
+                                    actionData->data().SelectRange, attackType ) )
+    {
+      auto attacker = m_sourceChara->getAsPlayer();
+      const auto raw = 3u + damagingTarget->getEffectiveLevel() / 2;
+      const auto reflected = Math::CalcStats::calcBNpcDamageTaken( *damagingTarget, *attacker, raw, attackType );
+      auto counter = make_ActionResult( damagingTarget, m_sourceChara );
+      counter->damage( reflected, Common::TypeDamageHp, attackType, Common::ActionResultFlag::Reflected, 1.f );
+      addResultToActor( damagingTarget, counter );
+    }
   }
 
   // Bloodbath applies per direct physical hit, including auto-attacks and scripted attacks.

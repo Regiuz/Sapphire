@@ -44,7 +44,21 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"},
+        {"name": "Field6"},
+        {"name": "Field7"},
+        {"name": "Field8"},
+        {"name": "Field9"},
+        {"name": "Field10"},
+        {"name": "Field11"},
+        {"name": "Field12"}
+      ]
     },
     {
       "id": 2,
@@ -196,10 +210,13 @@
       "priorityTarget": true
     }
   ],
+  "combatProfiles": [
+    {"nameId": 1801, "baseId": 247, "autoAttackId": 872, "autoAttackPotency": 288, "intervalMs": 3000, "range": 3}
+  ],
   "actions": [
     {
       "nameId": 1801,
-      "actionId": 652,
+      "actionId": 1366,
       "cooldownMs": 60000,
       "range": 100,
       "fallbackPotency": 260,
@@ -209,7 +226,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 651,
+      "actionId": 1365,
       "cooldownMs": 60000,
       "range": 100,
       "fallbackPotency": 155,
@@ -222,7 +239,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 651,
+      "actionId": 1365,
       "cooldownMs": 60000,
       "range": 100,
       "fallbackPotency": 170,
@@ -235,7 +252,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 651,
+      "actionId": 1365,
       "cooldownMs": 60000,
       "range": 100,
       "fallbackPotency": 170,
@@ -248,7 +265,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 650,
+      "actionId": 1364,
       "cooldownMs": 12000,
       "range": 35,
       "fallbackPotency": 195,
@@ -257,7 +274,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 642,
+      "actionId": 1361,
       "cooldownMs": 18000,
       "range": 100,
       "fallbackPotency": 120,
@@ -266,7 +283,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 644,
+      "actionId": 1362,
       "cooldownMs": 15000,
       "range": 3,
       "fallbackPotency": 180,
@@ -283,32 +300,32 @@
       "hpMax": 50
     },
     {
-      "nameId": 1803,
-      "actionId": 1471,
-      "cooldownMs": 15000,
-      "range": 5,
-      "fallbackPotency": 245,
-      "initialDelayMs": 6000,
+      "nameId": 1801,
+      "actionId": 1360,
+      "cooldownMs": 8500,
+      "range": 6,
+      "fallbackPotency": 135,
+      "initialDelayMs": 2700,
       "targetSelf": true
     }
   ],
   "waves": [
     {
-      "hpMax": 78,
-      "actors": [
-        4256192
-      ],
-      "captiveStatus": 292,
-      "source": 4145873
-    },
-    {
-      "hpMax": 65,
+      "hpMax": 75,
       "actors": [
         4256198,
         4256211,
         4256214,
         4256217
       ],
+      "source": 4145873
+    },
+    {
+      "hpMax": 65,
+      "actors": [
+        4256192
+      ],
+      "captiveStatus": 292,
       "source": 4145873
     },
     {

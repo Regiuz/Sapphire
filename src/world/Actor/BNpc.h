@@ -174,9 +174,10 @@ namespace Sapphire::Entity
 
     void onDeath() override;
 
-    void setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs = 2500 );
+    void setCombatProfile( uint32_t autoAttackId, float range, uint32_t intervalMs = 2500, uint16_t autoAttackPotency = 0 );
     bool isDungeonHazard() const { return m_hazard.actionId != 0; }
     uint32_t getAutoAttackId() const { return m_autoAttackId; }
+    uint16_t getAutoAttackPotency() const { return m_autoAttackPotency; }
     float getCombatRange() const { return m_combatRange; }
     void autoAttack( CharaPtr pTarget ) override;
 
@@ -267,6 +268,7 @@ namespace Sapphire::Entity
     uint32_t m_bNpcNameId;
     World::AI::DungeonHazard m_hazard{};
     uint32_t m_autoAttackId{ 7 };
+    uint16_t m_autoAttackPotency{ 0 };
     uint32_t m_autoAttackIntervalMs{ 2500 };
     uint64_t m_facingLockedUntil{ 0 };
     uint64_t m_stunResistanceUntil{};

@@ -2,6 +2,7 @@
   "version": 31,
   "key": "Nero",
   "name": "Nero tol Scaeva",
+  "placeName": 454,
   "arena": {"type": "cylinder", "center": [-168.63, -104.45, -0.2], "radius": 28, "height": 20},
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
@@ -12,7 +13,7 @@
     "entrances": ["EntryWall"],
     "exits": ["ExitWall"],
     "markers": ["Boundary"],
-    "despawnSeals": true
+    "despawnSeals": false
   },
   "bgm": {},
   "lifecycle": {},

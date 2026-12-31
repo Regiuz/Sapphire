@@ -183,10 +183,18 @@ namespace Sapphire::World::Encounter
           rule.intervalMs = positive( profile.at( "intervalMs" ) );
         if( profile.contains( "roamingHp" ) )
           rule.roamingHp = positive( profile.at( "roamingHp" ) );
+        if( profile.contains( "autoAttackPotency" ) )
+        {
+          const auto potency = positive( profile.at( "autoAttackPotency" ) );
+          require( potency <= UINT16_MAX, "Invalid combat auto attack potency" );
+          rule.autoAttackPotency = static_cast< uint16_t >( potency );
+        }
         require( rule.range > 0.f && rule.range <= 50.f, "Invalid combat range" );
         const auto baseId = profile.contains( "baseId" ) ? positive( profile.at( "baseId" ) ) : 0u;
         const auto layoutId = profile.contains( "layoutId" ) ? positive( profile.at( "layoutId" ) ) : 0u;
         require( !layoutId || baseId, "A layout combat profile requires a base ID" );
+        require( !rule.autoAttackPotency || ( rule.autoAttackId && baseId && !def.fate.id && !def.ambient ),
+                 "Auto attack potency requires a non-FATE, non-ambient combat profile with an auto attack and base ID" );
         require( def.combatProfiles.emplace( std::make_tuple( nameId, baseId, layoutId ), rule ).second, "Duplicate combat profile" );
       }
     }

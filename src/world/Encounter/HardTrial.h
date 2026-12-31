@@ -1,0 +1,126 @@
+#pragma once
+
+#include "Encounter.h"
+#include <map>
+
+namespace Sapphire::World::Encounter
+{
+  // Per-pull state. Each trial owns its timers and persistent objects.
+  class HardTrial
+  {
+  public:
+    using Point = Common::Vector3;
+    using Player = Entity::PlayerPtr;
+    using Enemy = Entity::BNpcPtr;
+    struct Guidance
+    {
+      Point center;
+      float radius;
+      bool inside;
+      uint32_t actor; // zero applies to the whole party
+    };
+
+    static bool supports( uint32_t territory, const std::string& key );
+    HardTrial( Encounter& encounter, uint32_t territory, uint64_t time );
+    void update( uint64_t time );
+    void clear();
+    bool allows( uint32_t action );
+    void onCast( const Enemy& source, uint32_t action, const Entity::CharaPtr& target, uint64_t time );
+    const std::vector< Guidance >& guidance() const { return hints; }
+    unsigned count( uint32_t action ) const;
+    bool finished( uint32_t action ) const { return completed.count( action ) != 0; }
+    bool guardWaveDue( size_t wave ) const;
+    bool summonKing();
+    uint16_t mementoPotency( uint16_t base ) const;
+    bool frozen( const Entity::Chara& actor ) const;
+    uint16_t aerialBlastPotency( uint16_t base ) const;
+
+  private:
+    Encounter& fight;
+    const uint32_t zone;
+    const uint64_t start;
+    uint64_t now{};
+    Enemy boss;
+    std::vector< Player > party; // living players and virtual party, sorted by ID
+    std::vector< Guidance > hints; // rebuilt each update
+    std::map< uint32_t, uint64_t > timers;
+    std::map< uint32_t, unsigned > counts;
+    struct Applied { std::weak_ptr< Entity::Chara > target; uint16_t status; uint32_t source; };
+    std::vector< Applied > applied;
+
+    // due advances the timer on success. Use a distinct key for each independent event.
+    bool due( uint32_t key, uint32_t firstMs, uint32_t periodMs );
+    bool castDue( const Enemy& source, uint32_t action, uint32_t firstMs, uint32_t periodMs );
+    bool resolved( uint32_t action, uint32_t firstMs, uint32_t periodMs );
+    std::map< uint32_t, Action::ActionPtr > pending;
+    std::set< uint32_t > completed;
+    Action::ActionPtr transition;
+    void updateTransition();
+    void record( uint32_t action );
+    void notice( const std::string& text ) const;
+    void hit( const Player& player, uint32_t amount ) const;
+    void status( const Entity::CharaPtr& target, uint16_t id, uint32_t durationMs, bool lock = false );
+    void remove( const Entity::CharaPtr& target, uint16_t id );
+    // Ground casts use independent native subactors with their own telegraphs.
+    bool circle( uint32_t action, Point pos, uint16_t potency );
+    bool signal( const Enemy& source, uint32_t action, const Entity::CharaPtr& target );
+    void avoid( Point pos, float radius, uint32_t actor = 0 );
+    void seek( Point pos, float radius, uint32_t actor = 0 );
+    static float distance( Point a, Point b );
+
+    struct Lightning;
+    struct Wind;
+    struct Ice;
+    struct Guard;
+    struct Deck;
+    struct Motion
+    {
+      uint32_t action{}, flags{};
+      uint64_t since{};
+      bool ready{};
+      Point from{}, to{};
+      Action::ActionPtr cast;
+    } motion;
+    void updateMotion();
+    void endMotion();
+    void vanish( const Enemy& actor );
+    static void travel( const Enemy& actor, Point pos, float heading, uint64_t time );
+    struct Fire
+    {
+      struct Double
+      {
+        Enemy actor;
+        Action::ActionPtr cast;
+        Point from{}, to{};
+        uint64_t dashAt{};
+      };
+      std::vector< Double > doubles;
+      Action::ActionPtr cyclone;
+      float heading{};
+      uint64_t dashAt{};
+      unsigned lanes{}, nextLane{}, plume{};
+    } fire;
+    struct Earth;
+    std::shared_ptr< Lightning > lightning;
+    std::shared_ptr< Wind > wind;
+    std::shared_ptr< Ice > ice;
+    std::shared_ptr< Guard > guard;
+    std::shared_ptr< Deck > deck;
+    std::shared_ptr< Earth > earth;
+    void ramuh();
+    void clearRamuh();
+    void garuda();
+    void clearGaruda();
+    void strikePillar( Point pos, float range );
+    void clearGuards();
+    void clearIce();
+    void shiva();
+    bool shivaAllows( uint32_t action ) const;
+    void moogles();
+    bool deckMoving() const;
+    void clearDeck();
+    void leviathan();
+    void titan();
+    void ifrit();
+  };
+}

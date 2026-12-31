@@ -6,7 +6,8 @@
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "placeName": 453,
+  "lockout": {"enabled": true, "delayMs": 15000, "entrances": [], "exits": []},
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -21,20 +22,23 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Terminus"},
+        {"name": "Judgment"}
+      ]
     }
   ],
   "eobjs": [],
   "actions": [
-    {"nameId": 2136, "baseId": 1441, "actionId": 1195, "initialDelayMs": 3900, "cooldownMs": 7000, "range": 6, "fallbackPotency": 120, "hpMin": 51},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1196, "initialDelayMs": 7000, "cooldownMs": 12500, "range": 35, "fallbackPotency": 115, "target": "randomPlayer", "hpMin": 51},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 1100, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 50, "once": true},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 3450, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 50, "once": true},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 5800, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 50, "once": true},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 8150, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 50, "once": true},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 10500, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 50, "once": true},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1196, "initialDelayMs": 14400, "cooldownMs": 12500, "range": 35, "fallbackPotency": 115, "target": "randomPlayer", "hpMax": 50},
-    {"nameId": 2136, "baseId": 1441, "actionId": 1195, "initialDelayMs": 18200, "cooldownMs": 7000, "range": 6, "fallbackPotency": 120, "hpMax": 50}
+    {"nameId": 2136, "baseId": 1441, "actionId": 1195, "initialDelayMs": 3900, "cooldownMs": 7000, "range": 6, "fallbackPotency": 120, "hpMin": 56},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1196, "initialDelayMs": 7000, "cooldownMs": 12500, "range": 35, "fallbackPotency": 115, "target": "randomPlayer", "hpMin": 56},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 3000, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 55, "once": true},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 5350, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 55, "once": true},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 7700, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 55, "once": true},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 10050, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 55, "once": true},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1197, "initialDelayMs": 12400, "cooldownMs": 30000, "range": 40, "fallbackPotency": 110, "target": "randomPlayer", "hpMax": 55, "once": true},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1196, "initialDelayMs": 16300, "cooldownMs": 12500, "range": 35, "fallbackPotency": 115, "target": "randomPlayer", "hpMax": 55},
+    {"nameId": 2136, "baseId": 1441, "actionId": 1195, "initialDelayMs": 20100, "cooldownMs": 7000, "range": 6, "fallbackPotency": 120, "hpMax": 55}
   ],
   "selectors": [],
   "mechanics": {},

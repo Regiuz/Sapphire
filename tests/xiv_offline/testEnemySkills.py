@@ -57,6 +57,20 @@ class EnemySkillTests(unittest.TestCase):
         self.assertEqual([p["autoAttackId"] for p in reef["combatProfiles"]
                           if p["nameId"] == 344 and p.get("baseId") == 982], [872])
         self.assertEqual(special[217, 2206, 1885], ("static cannon", 0))
+        self.assertEqual(groups[224, 510, 434], [(4301950, 50)])
+        self.assertEqual(special[224, 510, 434], ("passive craft", 0))
+        layout = {int(lid): npc for section in mapper.read(
+            mapper.DATA / "bnpcs/w1d5/w1d5.json").values()
+            for lid, npc in section["bnpcs"].items()}
+        craft = layout[4301950]["baseInfo"]
+        self.assertEqual((craft["nameId"], craft["baseId"], craft["level"]), (510, 434, 50))
+        self.assertEqual(craft["activeType"], 1)
+        self.assertEqual(layout[4301950]["SenseInfo"]["Sense"], [0, 0])
+        self.assertEqual(layout[4301950]["SenseInfo"]["SenseRange"], [0, 0])
+        # The passive-craft classification is limited to the singleton layout.
+        moved = {**groups, (224, 510, 434): [(4301951, 50)]}
+        self.assertNotIn((224, 510, 434),
+                         mapper.dungeon_behaviors(catalogue, moved, enabled, ambient, actions))
         self.assertEqual(special[161, 629, 1395], ("auto-attack", 870))
         self.assertEqual(special[161, 984, 1399], ("auto-attack", 872))
         self.assertEqual(enabled[161, 631, 1396], {401, 402})
@@ -122,7 +136,8 @@ class EnemySkillTests(unittest.TestCase):
         expected = {
             1951: (870, {717, 10}), 1952: (870, {720}), 1953: (871, {722}),
             1954: (872, {475, 55}), 1955: (0, {968, 1305}), 1956: (873, {100, 113}),
-            1957: (0, {969, 120}), 1966: (870, {525, 526, 527}), 2251: (0, {1172, 1204}),
+            1957: (0, {969, 120}), 1966: (870, {525, 526, 527}), 1967: (870, {717, 10, 20}),
+            2251: (0, {1172, 1204}),
             2252: (870, {534, 537, 539}), 2253: (870, {607, 608, 609}),
         }
         for row in catalogue["profiles"]:
@@ -135,6 +150,7 @@ class EnemySkillTests(unittest.TestCase):
             self.assertEqual((row["autoAttackId"], skills), expected.pop(base))
             self.assertTrue(all(str(action) in catalogue["effects"] for action in skills))
         self.assertFalse(expected)
+        self.assertEqual({layout for layout, _ in groups[224, 2130, 1967]}, {4303132, 4304969})
 
     def test_castrum_patrols(self):
         _, _, groups, _ = mapper.inventory()

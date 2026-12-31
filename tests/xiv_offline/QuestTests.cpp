@@ -2313,6 +2313,49 @@ namespace Sapphire::World::Tests
       Logger::info( "Way Down in the Hole passed cookie trades, cancellation, reminder, ruins and Wystan turn before rescue dialogue" );
     }
     {
+      constexpr uint32_t id = 65994, boat = 4265079;
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Arcanist );
+      player->setLevel( 15 );
+      player->setLoadingComplete( true );
+      player->initInventory();
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 4, 0 );
+      auto failed = [ & ]( int line ) {
+        Logger::error( "Over the Rails sequence {} failed at {}", quest.getSeq(), line );
+        return false;
+      };
+      auto interact = [ & ] {
+        if( !talk( *player, boat, id ) || !player->getCurrentAction() ||
+            player->getCurrentAction()->getId() != 1 )
+          return false;
+        player->getCurrentAction()->execute();
+        player->setCurrentAction( nullptr );
+        events.checkEvent( *player, id );
+        auto event = player->getEvent( id );
+        return event && event->acceptsReturn( 19 );
+      };
+      if( !enter( *player, boat ) || player->getTerritoryTypeId() != 138 || !interact() )
+        return failed( __LINE__ );
+      // Decline must clear the event and leave the boat usable without transferring.
+      events.handleReturnEventScene( *player, id, 19, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( player->getEvent( id ) || quest.getSeq() != 4 || player->getPrevTerritoryTypeId() == 138 ||
+          !interact() )
+        return failed( __LINE__ );
+      // Proceed sends no values. The introduction must play before the battle transfer.
+      events.handleReturnEventScene( *player, id, 19, Common::EVENT_SCENE_SUCCESS, 0, {} );
+      if( !player->getEvent( id ) || !player->getEvent( id )->acceptsReturn( 20 ) ||
+          quest.getSeq() != 4 || player->getPrevTerritoryTypeId() == 138 )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *player, id, 20, Common::EVENT_SCENE_SUCCESS, 1, { 1 } );
+      if( player->getEvent( id ) || quest.getSeq() != 4 || player->getPrevTerritoryTypeId() != 138 )
+        return failed( __LINE__ );
+      auto& warps = Common::Service< Manager::WarpMgr >::ref();
+      warps.cancelWarp( *player );
+      Logger::info( "Over the Rails decline, empty success retry and battle transfer passed" );
+    }
+    {
       constexpr uint32_t id = 66079, monument = 4081044;
       auto player = Entity::make_Player();
       player->setId( 0x1000000f );

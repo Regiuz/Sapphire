@@ -369,6 +369,12 @@ void ActionResult::execute()
         damage = std::min( damage, hp - 1 );
       if( ordinary && hp && damage >= hp ) DarkKnight::survive( m_target, damage );
       Entity::applyCombatDamage( *m_target, m_source, damage, aggro, false );
+      // A real Thunderspark or Thunderstorm hit can also free a player
+      // before the assigned companion brings lightning to them.
+      if( m_damageAction >= 2275 && m_damageAction <= 2278 && m_target->isPlayer() &&
+          m_source->isBattleNpc() && m_source->getTerritoryTypeId() == 374 &&
+          m_target->isAlive() && m_target->hasStatusEffect( 516 ) )
+        m_target->removeSingleStatusEffectById( 516, m_source->getId() );
       if( ordinary && damage && m_target->isAlive() && m_target->hasStatusEffect( DarkKnight::Price ) )
         DarkKnight::restore( *m_target, 5 );
       if( damage && hp > m_target->getHp() && m_source->isPlayer() && m_target->isBattleNpc() &&

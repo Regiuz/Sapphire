@@ -44,7 +44,22 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"},
+        {"name": "Field6"},
+        {"name": "Field7"},
+        {"name": "Field8"},
+        {"name": "Field9"},
+        {"name": "Field10"},
+        {"name": "Field11"},
+        {"name": "Field12"},
+        {"name": "Field13"}
+      ]
     },
     {
       "id": 2,
@@ -121,7 +136,19 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
-    }
+    },
+    {"id": 6, "name": "IceBoulder1", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002410, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 7, "name": "IceBoulder2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002411, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 8, "name": "IceBoulder3", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002412, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 9, "name": "IceBoulder4", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002413, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 10, "name": "IceBoulder5", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002414, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 11, "name": "IceBoulder6", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002415, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 12, "name": "IceBoulder7", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002416, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 13, "name": "IceBoulder8", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002417, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true}
+  ],
+  "combatProfiles": [
+    {"nameId": 2994, "baseId": 3100, "autoAttackId": 2458, "autoAttackPotency": 417, "intervalMs": 3000, "range": 5},
+    {"nameId": 2995, "baseId": 3104, "autoAttackId": 870, "autoAttackPotency": 213, "intervalMs": 3000, "range": 3}
   ],
   "actions": [
     {
@@ -145,30 +172,12 @@
     },
     {
       "nameId": 2994,
-      "actionId": 2455,
-      "cooldownMs": 16000,
-      "range": 3,
-      "fallbackPotency": 155,
-      "initialDelayMs": 8000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 2994,
       "actionId": 2465,
       "cooldownMs": 18000,
       "range": 8,
       "fallbackPotency": 175,
       "initialDelayMs": 14000,
       "targetSelf": true
-    },
-    {
-      "nameId": 2994,
-      "actionId": 2462,
-      "cooldownMs": 17000,
-      "range": 10,
-      "fallbackPotency": 165,
-      "targetSelf": true,
-      "hpMax": 70
     },
     {
       "nameId": 2994,

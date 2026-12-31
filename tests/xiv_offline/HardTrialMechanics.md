@@ -1,0 +1,58 @@
+# ARR Hard trial mechanics
+
+These duties use their existing encounters, rewards, enrage deadlines and reset logic. The HardTrial object belongs to one active encounter. Death or reset drops pending work and clears its statuses, markers and navigation hints. Companion positioning uses the same danger regions and cast objects as the rest of the offline party system.
+
+| Duty | Mechanics and companion behavior |
+|---|---|
+| Bowl of Embers | Sear and Radiant Plume use native damage actions. Alternating perimeter and inner rings give way to a mixed pattern with an opening near Ifrit. Each circle has its own cast. |
+| Navel | Hard actions include Rock Buster, directed Landslide, Geocrush and separate Weight impacts. The four existing bomb actors start staggered fuses. Later rows of explosions use subactors. The heart, gaols and floor breaks keep their shared logic. |
+| Howling Eye | Razor plumes and Friction wear down the four pillar positions. Mistral Song checks the segment from Garuda to each player. Companions seek surviving cover. Great Whirlwind and a shrinking safe eye apply pressure later. |
+| Thornmarch | Both phases have role-specific attacks, a delayed Pom Cure, a timed guard damage buff and forced target selection. Companions can tank different linked guards. |
+| Whorleater | Damage on either end reaches the head once. Physical ranged players should target the tail and spellcasters the head. Whorl reflection uses direct hit results. The deck sequence gives side warnings, displacement and a lane strike. Companions seek the safe side and can operate the converter beyond the usual regroup distance. |
+| Striking Tree | Chaotic Strike assigns a rescuer. A nearby lightning hit releases the captive. Rolling Thunder links a pair through Causality. Completed combat actions cause backlash. Either member can collect three orbs for Surge Protection and release both. A companion runner seeks the nearest available orb. |
+| Akh Afah Amphitheatre | Shiva changes weapons on one attack clock. Staff and sword gate different actions. Hailstorm snapshots the party, Icicle Impact leaves an escape sector, Permafrost extends movement, and Dreams of Ice increases damage. Companions seek the interior while the floor is slippery. |
+
+## Cast and phase boundaries
+
+- Mistral Song checks cover at cast completion. Chaotic Strike, Rolling Thunder, Dreams of Ice and Permafrost wait for their casts to finish. Interruptions cancel those effects. A short retry gives the boss another opportunity after a cancelled cast.
+- Interrupting Radiant Plume, Weight of the Land or Hailstorm also cancels that attack's ground warnings. Titan has thirteen independent emitters for three rows of three bombs and four overlapping Weight targets. Bomb and ice emitters use their own circular radius.
+- Pom Cure checks its original patient on completion. A dead patient receives no heal and another guard cannot inherit the cast. March applies once on completion and restores the original damage when it expires.
+- Converter protection drops outstanding Body Slam, dive and tide warnings. Companions move across the deck at their own position along its length. Ramuh's orb runner is excluded from lightning rescue assignments.
+
+## Heavensward timing reference
+
+The local 3.3 Action rows supply cast lengths. For example, Radiant Plume has a 2.2 s setup and a 3 s ground warning, Weight of the Land has a 2 s setup and a 2.5 s impact, Aerial Blast takes 4 s, Judgment Bolt takes 3 s and Diamond Dust takes 9 s. Ground warnings start with their parent cast. The client data gives no boss rotation. The following references supply the order of events. Later wiki summaries are cross-checks and may describe other patches.
+
+| Hard duty and reference | Timing used in the simulation | Remaining approximation |
+|---|---|---|
+| [Ifrit](https://www.ffxivinfo.com/trials/ifrit-hard) and [Ifrit strategy](https://ffxivguild.com/ffxiv-arr-ifrit-hard-mode-guide-strategy/) | Introduce plumes and a second Cyclone lane around 75%. Four nails at 50%. Start a new outer, inner and mixed plume cycle after Hellfire. Add the third Cyclone lane after Hellfire. | Ifrit and untargetable doubles cross the warned lanes in 1.5 s. The line emitters own the hits so the visible doubles cannot apply them a second time. The 900 ms offset and 3.6 s plume spacing are estimates. |
+| [Titan](https://www.ffxivinfo.com/trials/titan-hard) | Weight follows the first jump. Bombs precede gaol after the second. The heart follows the third. Mountain Buster and nine-bomb rows wait for Earthen Fury. Tumult hits twice early, three times later, then increases each post-heart burst. | The 900 ms stomp interval, eight-hit safety cap and individual bomb fuses are estimates. Normal attacks still use cooldowns. |
+| [Garuda](https://www.gameskinny.com/tips/ffxiv-garuda-hard-mode-fight-guide/) and [pillar effects](https://consolegameswiki.com/wiki/The_Howling_Eye_%28Hard%29) | First cover check begins around 90%. One Aerial Blast at or below 50% after opening plumes. Only after completion does the storm eye start. | Each lost stone layer adds one twelfth of base potency to Aerial Blast. Garuda alternates north and south for the cover check, then returns to center for Aerial Blast. The damage curve, storm timings and exact positions are estimates. |
+| [Thornmarch](https://www.ffxivinfo.com/trials/thornmarch-hard) | Whiskerwall opens alone. Archer and caster, then axe, healer and knife, then bard arrive by 20, 50 and 90 seconds respectively. | Clearing all seven advances early. At 150 s any survivors are counted and retired. The King summons seven fresh guards. The first Memento uses the survivor count. Damage scaling is estimated at half base potency per survivor and a lethal hit for four or more. A King retry clears the previous count. |
+| [Leviathan](https://ffxiv.consolegameswiki.com/wiki/The_Whorleater_%28Hard%29) | Opening Body Slam from the west after 90% HP or a timeout. Subsequent cycles telegraph a dive before the slam. | The 25 s timeout, 3 s dive warning, 3.8 s slam warning and later cadence are estimates. The head crosses the warned lane in 1.6 s. The head and tail then surface on opposing sides before Body Slam. |
+| [Ramuh](https://www.ffxivinfo.com/trials/ramuh-hard) and [lightning rescue](https://consolegameswiki.com/wiki/The_Striking_Tree_%28Hard%29) | Three Arbiters at 60%. Only a completed Judgment Bolt unlocks Rolling Thunder. Thunderspark and Thunderstorm can release Chaos. | The rescue fallback, orb schedule, link lifetime and 1.5 s delay are estimates. A possible later individual Arbiter is unconfirmed for 3.3. |
+| [Shiva](https://www.gameskinny.com/tips/ffxiv-guide-shiva-primal-battle/) and [ice patterns](https://ffxiv.consolegameswiki.com/wiki/The_Akh_Afah_Amphitheatre_%28Hard%29) | Five early circles. Four soldiers at 60%, then Deep Freeze during Diamond Dust. Nine staggered circles and Permafrost follow the transition. Dreams of Ice stacks after thaw up to 16. | Circle spacing, freeze duration within the transition, weapon rotation and slide length are estimates. Shiva circles inward for 4 s before Diamond Dust. An [ice boulder](https://www.thonky.com/final-fantasy-xiv/duties/akh-afah-amphitheatre-hard) traps anyone crossing the wall after that cast, including a player sliding across it. |
+
+The November 2016 index has Leviathan segments of 31-132 s, Titan segments of 57-246 s and Shiva segments of 96-115 s. Segments may include wipes or encounter splits. Party gear, damage and completion status are unknown. No HP or DPS multiplier has been fitted to these durations.
+
+## Assumptions
+
+The [November 2016 report](https://www.fflogs.com/reports/wQR8y24DmhndbGxZ) includes Titan, Leviathan and Shiva. The indexes for the other four duties are from 2019-2021. Report-wide action lists and the 3.3 client identify actions, but they do not supply a frame-by-frame rotation. Timers, hit strength, orb locations, cover durability, slide length, target counts and pattern geometry are approximations. The movement paths use native movement packets, warps and the existing action casts. The exact client animation blends remain unverified. The lightning link uses paired statuses and a message. The tests do not establish native animation or visual parity.
+
+## Prison and movement boundaries
+
+Each party member can have one boulder. The eight independent supporting layouts use base 3103 and name 3218. A wall contact at 19 yalms anchors the boulder at 16 yalms for melee access. Each has 700 HP. The captive cannot move or act. Destroying the matching boulder removes Deep Freeze, and the 15 s vulnerability can outlast the rescue. Position, HP and vulnerability strength are estimates. Boulders are priority targets, excluded from victory requirements and removed on reset or victory.
+
+The third Thornmarch pull holds the last guard alive through the timer. All three groups continue into the King phase without a travel break, repositioning or a manual pull. The test requires seven live guards and an opening Memento. Its expected potency is 225 on an early clear and 337 with one survivor.
+
+The third Shiva pull places the player and a companion on the wall in the same update. The test checks two distinct priority targets, independent release and status cleanup. Movement checks sample actual actor positions during the casts and crossings. Two Ifrit groups can clear at full speed. The third keeps Ifrit alive after Hellfire until both doubles have crossed the middle and despawned.
+
+## Verification
+
+Run the Release runner with one selector at a time in the isolated lab.
+
+- `XIV_ARR_HARD_TRIAL_TEST_ONLY=1` runs each of seven duties with three seeds. The two Thornmarch encounters account for 24 pulls. Checks include actual combat events across the seeds, tank engagement, linked HP, companion rescue, orb collection, status cleanup and completion. The suite checks the timing of post-ultimate mechanics, freeze application and cleanup, a second Cyclone lane, groups of five early icicles, a complete late sequence and nine simultaneous bomb warnings. A controlled hit verifies that Shock Strike leaves Chaos intact and Thunderspark breaks it. The third seed interrupts the first plume pattern, Chaotic Strike and Permafrost in their respective duties. The latter two must resolve successfully on a later cast. The third King pull holds one guard at 1 HP until Pom Cure and checks the exact HP increase before releasing the guard. A fast clear can skip a later mechanic.
+- `XIV_ACTION_TEST_ONLY=1` exercises the attack profiles and checks reflected-hit packets for both parts and five player actions, with territory 359 as the control.
+- `XIV_SERVER_PATH_TEST_ONLY=1` covers duty objectives, waves, resets, exits and the floor and music transitions during Titan's jumps.
+
+For the next client pass, check that the Cyclone doubles match their warning lines, Garuda faces the pillars, Leviathan crosses the marked lane, and Shiva's spiral ends at the center. Check that ice boulders are visible and selectable and that controls return on rescue. Confirm the King and seven guards appear together without a new pull. Server positions and combat assertions alone cannot verify client rendering.

@@ -44,7 +44,16 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"},
+        {"name": "Field6"},
+        {"name": "Field7"}
+      ]
     },
     {
       "id": 2,
@@ -243,20 +252,29 @@
       "priorityTarget": true
     }
   ],
+  "combatProfiles": [
+    {"nameId": 1644, "baseId": 242, "autoAttackId": 870, "autoAttackPotency": 260, "intervalMs": 3000, "range": 3},
+    {"nameId": 1646, "baseId": 1566, "autoAttackId": 870, "autoAttackPotency": 200, "intervalMs": 3000, "range": 3},
+    {"nameId": 1645, "baseId": 1567, "autoAttackId": 870, "autoAttackPotency": 200, "intervalMs": 3000, "range": 3},
+    {"nameId": 1647, "baseId": 241, "autoAttackId": 870, "autoAttackPotency": 100, "intervalMs": 3000, "range": 3},
+    {"nameId": 1647, "baseId": 1534, "autoAttackId": 870, "autoAttackPotency": 100, "intervalMs": 3000, "range": 3},
+    {"nameId": 1648, "baseId": 1535, "autoAttackId": 870, "autoAttackPotency": 100, "intervalMs": 3000, "range": 3}
+  ],
   "actions": [
     {
       "nameId": 1644,
-      "actionId": 662,
+      "actionId": 1385,
       "cooldownMs": 60000,
       "range": 50,
       "fallbackPotency": 260,
       "targetSelf": true,
       "afterWave": 1,
+      "hpMax": 50,
       "once": true
     },
     {
       "nameId": 1644,
-      "actionId": 658,
+      "actionId": 1381,
       "cooldownMs": 9000,
       "range": 7,
       "fallbackPotency": 145,
@@ -265,7 +283,7 @@
     },
     {
       "nameId": 1644,
-      "actionId": 659,
+      "actionId": 1382,
       "cooldownMs": 13000,
       "range": 10,
       "fallbackPotency": 165,
@@ -273,29 +291,8 @@
       "targetSelf": true
     },
     {
-      "nameId": 1644,
-      "actionId": 660,
-      "cooldownMs": 24000,
-      "range": 30,
-      "fallbackPotency": 235,
-      "initialDelayMs": 14000,
-      "targetSelf": true,
-      "party": {
-        "response": "cover"
-      }
-    },
-    {
-      "nameId": 1644,
-      "actionId": 662,
-      "cooldownMs": 50000,
-      "range": 50,
-      "fallbackPotency": 235,
-      "targetSelf": true,
-      "afterWave": 2
-    },
-    {
       "nameId": 1646,
-      "actionId": 659,
+      "actionId": 1382,
       "cooldownMs": 15000,
       "range": 10,
       "fallbackPotency": 125,
@@ -304,12 +301,21 @@
     },
     {
       "nameId": 1645,
-      "actionId": 658,
+      "actionId": 1381,
       "cooldownMs": 13000,
       "range": 7,
       "fallbackPotency": 125,
       "initialDelayMs": 6000,
       "targetSelf": true
+    },
+    {
+      "nameId": 1644,
+      "actionId": 1379,
+      "cooldownMs": 8000,
+      "range": 40,
+      "fallbackPotency": 110,
+      "initialDelayMs": 2200,
+      "target": "randomPlayer"
     }
   ],
   "waves": [

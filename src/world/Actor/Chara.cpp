@@ -508,6 +508,29 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId
   if( m_invincibilityType == InvincibilityIgnoreDamage )
     damage = 0;
 
+  // Direct and periodic damage share one pool. Only the head resolves
+  // phase protections and death, even if the last hit landed on the tail.
+  Entity::BNpcPtr linkedTail;
+  if( damage && isBattleNpc() && getTerritoryTypeId() == 281 )
+  {
+    auto area = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
+    if( area )
+    {
+      auto head = area->getActiveBNpcByLayoutId( 4600253 );
+      auto tail = area->getActiveBNpcByLayoutId( 4600281 );
+      if( head && tail && head != tail && head->isAlive() && tail->isAlive() )
+      {
+        if( tail.get() == this )
+        {
+          head->takeDamage( damage, broadcastUpdate, sourceId, periodic );
+          return;
+        }
+        if( head.get() == this )
+          linkedTail = tail;
+      }
+    }
+  }
+
   // The opening Behemoth encounter ends in retreat, even on a lethal hit.
   if( damage && getFateId() == 505 && isBattleNpc() && getAsBNpc()->getBNpcNameId() == 655 )
     damage = std::min( damage, m_hp > m_maxHp / 2 ? m_hp - m_maxHp / 2 : 0u );
@@ -542,6 +565,15 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId
                                              Network::ActorControl::ActorControlType::HPFloatingText, 0,
                                              Common::CalcResultType::TypeDamageHp, damage );
     Network::Util::Packet::sendHudParam( *this );
+  }
+
+  // Keep the tail mirrored to the head's post-invincibility HP. On a lethal
+  // head hit, leave the tail at 1 for the encounter cleanup instead of
+  // killing it here through takeDamage (which would also duplicate hate).
+  if( linkedTail && linkedTail->isAlive() )
+  {
+    linkedTail->setHp( std::max( 1u, getHp() ) );
+    Network::Util::Packet::sendHudParam( *linkedTail );
   }
 }
 

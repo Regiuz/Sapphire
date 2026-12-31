@@ -89,6 +89,9 @@ namespace
   {
     using namespace Sapphire::World::Tests;
 
+    if( std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" ) )
+      return testParty( {} );
+
     if( std::getenv( "XIV_TRAVEL_TEST_ONLY" ) )
       return testTravel();
 

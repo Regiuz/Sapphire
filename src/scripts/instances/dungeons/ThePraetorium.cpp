@@ -3,12 +3,14 @@
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
+#include <Manager/EventMgr.h>
+#include <Util/UtilMath.h>
 
 using namespace Sapphire;
 
 class ThePraetorium : public Sapphire::ScriptAPI::InstanceContentScript
 {
-  static uint32_t liftAccessor( uint32_t base )
+  static uint32_t promptEventId( uint32_t base )
   {
     switch( base )
     {
@@ -26,8 +28,95 @@ class ThePraetorium : public Sapphire::ScriptAPI::InstanceContentScript
       case 2001148: return 0xF010F;
       case 2001045: return 0xF0110;
       case 2000825: return 0xF0095;
+      case 2000872: return 0xF00F8;
       default: return 0;
     }
+  }
+
+  static uint32_t lockEventId( uint32_t base )
+  {
+    switch( base )
+    {
+      case 2000792: return 0xF00EF;
+      case 2000799: return 0xF009D;
+      case 2000841: return 0xF00F2;
+      case 2000857: return 0xF0103;
+      default: return 0;
+    }
+  }
+
+  static uint32_t keyEventId( uint32_t base )
+  {
+    switch( base )
+    {
+      case 2000837: return 0xF00EE;
+      case 2000838: return 0xF009C;
+      case 2000839: return 0xF00F1;
+      case 2000840: return 0xF0102;
+      case 2000808: return 0xF00F7;
+      default: return 0;
+    }
+  }
+
+  static bool isValidInteraction( InstanceContent& instance, Entity::Player& player,
+                                  Entity::EventObject& eobj )
+  {
+    return !eobj.getPermissionInvisibility() &&
+           instance.isPlayerBound( player.getId() ) && player.getTerritoryId() == instance.getGuId() &&
+           player.isAlive() && !player.hasAction() &&
+           Common::Util::distance( player.getPos(), eobj.getPos() ) <= 7.f;
+  }
+
+  void startInterruptibleInteract( InstanceContent& instance, Entity::Player& player,
+                                   Entity::EventObject& eobj, uint32_t eventId )
+  {
+    auto pInstance = instance.getAsInstanceContent();
+    const auto objectId = eobj.getId();
+    const auto baseId = eobj.getBaseId();
+    const auto playerId = player.getId();
+    eventMgr().eventActionStart( player, eventId, 24,
+      [ pInstance, objectId, baseId, playerId ]( Entity::Player& user, uint32_t, uint64_t )
+      {
+        // Dungeon::interact rechecks range, visibility, life and instance binding.
+        if( user.getId() != playerId )
+          return;
+
+        auto pEObj = pInstance->getEObj( objectId );
+        if( !pEObj || pEObj->getBaseId() != baseId )
+          return;
+
+        pInstance->getDungeon().interact( user, *pEObj );
+      }, nullptr, 0 );
+  }
+
+  void playScenePrompt( InstanceContent& instance, Entity::Player& player,
+                        Entity::EventObject& eobj, uint32_t eventId, bool interruptible )
+  {
+    auto pInstance = instance.getAsInstanceContent();
+    const auto objectId = eobj.getId();
+    const auto baseId = eobj.getBaseId();
+    const auto playerId = player.getId();
+    eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
+      [ this, pInstance, objectId, baseId, playerId, eventId, interruptible ]( Entity::Player& player, const Event::SceneResult& result ) {
+        if( result.errorCode != 0 || result.numOfResults == 0 || result.getResult( 0 ) != 0 ||
+            player.getId() != playerId )
+          return;
+
+        auto pEObj = pInstance->getEObj( objectId );
+        if( !pEObj || pEObj->getBaseId() != baseId )
+          return;
+
+        if( interruptible )
+        {
+          if( !isValidInteraction( *pInstance, player, *pEObj ) ||
+              !pInstance->getDungeon().hasPraetoriumKeyFor( pEObj->getName() ) )
+            return;
+          startInterruptibleInteract( *pInstance, player, *pEObj, eventId );
+          return;
+        }
+
+        pInstance->getDungeon().interact( player, *pEObj );
+      } );
   }
 
 public:
@@ -56,7 +145,7 @@ public:
     pEObj->addCollisionBox( { 149.954788, 189.039200, 5.492751 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
     pEObj = instance.addEObj( "unknown_13", 2000791, 4118536, 4301808, 4, { 226.850998f, 155.775497f, 3.640267f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 226.850998, 151.775497, 3.640267 }, -0.000000, 12.000000, 8.000000, 0.300000 );
+    pEObj->addCollisionBox( { 0.f, -4.f, 0.f }, Common::Vector3{}, 12.f, 8.f, 0.3f );
 
     pEObj = instance.addEObj( "unknown_14", 2000836, 4178897, 4301837, 4, { 230.933899f, 156.818100f, 25.887810f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -69,9 +158,9 @@ public:
     pEObj = instance.addEObj( "unknown_17", 2000795, 4118533, 4301987, 4, { 171.986206f, 160.259903f, -32.392151f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "sgpl_w_transparent06", 2000796, 4317691, 4301996, 4, { 177.690002f, 155.500000f, -35.500401f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 177.690002, 159.324356, -35.500401 }, -0.000000, 6.000000, 4.000000, 1.000000 );
-    pEObj->addCollisionBox( { 182.650696, 159.324356, -31.403465 }, -1.570451, 4.596936, 4.000000, 1.000000 );
-    pEObj->addCollisionBox( { 172.696716, 159.324356, -31.403465 }, -1.570451, 4.596936, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 6.f, 4.f, 1.f );
+    pEObj->addCollisionBox( { 4.960693f, 3.824353f, 4.096936f }, { 0.f, 1.570451f, 0.f }, 4.596936f, 4.f, 1.f );
+    pEObj->addCollisionBox( { -4.993286f, 3.824353f, 4.096936f }, { 0.f, 1.570451f, 0.f }, 4.596936f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "unknown_21", 2000797, 4118552, 4303003, 4, { 227.155396f, 72.000000f, -43.219952f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { 227.155396, 68.000000, -43.219952 }, -0.000000, 12.000000, 8.000000, 0.300000 );
@@ -79,11 +168,7 @@ public:
     pEObj = instance.addEObj( "unknown_22", 2000798, 4119463, 4303020, 4, { 190.957703f, 72.355438f, -64.773132f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { 190.957703, 78.652657, -64.773132 }, -0.000000, 4.193633, 6.926942, 0.264193 );
 
-    pEObj = instance.addEObj( "Imperialidentificationkey", 2000837, 0, 4303033, 4, { 226.065094f, 155.807800f, 7.053694f }, 1.000000f, 0.000000f, 0 ); 
-
     pEObj = instance.addEObj( "Magitekterminal_7", 2000799, 0, 4303080, 4, { 268.474396f, 67.031410f, -49.967129f }, 0.991760f, -0.501567f, 0 ); 
-
-    pEObj = instance.addEObj( "Imperialidentificationkey_1", 2000838, 0, 4303112, 4, { 263.129395f, 66.381569f, -71.274437f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "unknown_23", 2000667, 4119461, 4303114, 4, { 271.022614f, 68.049881f, -45.787529f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { 271.022614, 74.449883, -45.787529 }, -0.000000, 3.800000, 6.400000, 0.250000 );
@@ -97,8 +182,6 @@ public:
     pEObj = instance.addEObj( "unknown_26", 2000844, 0, 4304804, 4, { 254.749405f, 72.098747f, -36.545410f }, 0.991760f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "Magitekterminal_8", 2000841, 0, 4304808, 4, { 234.100006f, 72.101990f, -5.516209f }, 1.000000f, 0.000000f, 0 ); 
-
-    pEObj = instance.addEObj( "Imperialidentificationkey_2", 2000840, 0, 4304809, 4, { 242.130798f, 72.250000f, 26.153481f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "unknown_27", 2000842, 4186210, 4304810, 4, { 224.041794f, 75.715820f, -0.347510f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { 224.041794, 82.208336, -0.369021 }, -0.000000, 6.983866, 7.141770, 1.304007 );
@@ -141,12 +224,12 @@ public:
     pEObj = instance.addEObj( "unknown_39", 2000815, 4190796, 4305252, 4, { 81.888397f, -107.400002f, -45.959042f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "sgpl_w_transparent05_4", 2000816, 4323560, 4305259, 4, { 38.618160f, -107.400002f, -72.955917f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 38.618160, -103.575645, -72.955917 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 38.618160, -103.575645, -72.955917 }, 1.57045f, 6.000000, 4.000000, 1.000000 );
 
     pEObj = instance.addEObj( "unknown_40", 2000817, 4190794, 4305261, 4, { 37.580742f, -107.400002f, -70.481018f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "sgpl_w_transparent05_5", 2000819, 4323562, 4305311, 4, { -38.041451f, -103.786201f, 0.069122f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { -38.041451, -99.961845, 0.069122 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { -38.041451, -99.961845, 0.069122 }, 1.57045f, 6.000000, 4.000000, 1.000000 );
 
     pEObj = instance.addEObj( "unknown_41", 2000818, 4200594, 4305318, 4, { -31.718330f, -103.400002f, 2.561740f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -186,8 +269,6 @@ public:
 
     pEObj = instance.addEObj( "Magitekterminal_11", 2000849, 0, 4307931, 4, { 173.793900f, 47.632881f, 4.163035f }, 0.991760f, 0.694225f, 0 ); 
 
-    pEObj = instance.addEObj( "Imperialidentificationkey_3", 2000839, 0, 4307952, 4, { 155.484695f, 46.000000f, -57.763378f }, 0.991760f, 0.000048f, 0 ); 
-
     pEObj = instance.addEObj( "Magitekterminal_15", 2000850, 0, 4307953, 4, { 154.192307f, 101.909103f, -34.226189f }, 0.991760f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "Magitekterminal", 2000851, 0, 4307954, 4, { 133.745193f, 22.964720f, -0.015320f }, 0.991760f, 0.000048f, 0 ); 
@@ -215,7 +296,7 @@ public:
     pEObj = instance.addEObj( "unknown_4", 2000831, 0, 4309358, 4, { -781.198120f, -344.000000f, 0.127800f }, 0.900000f, -1.570451f, 0 ); 
 
     pEObj = instance.addEObj( "sgpl_w_transparent04", 2000845, 4316977, 4316988, 4, { 221.255707f, 156.000000f, 6.591867f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 221.255707, 159.824356, 6.591867 }, -0.000000, 12.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 12.f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "unknown_20", 2000871, 0, 4317032, 4, { 174.414993f, 102.515198f, -88.973930f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -230,7 +311,7 @@ public:
     pEObj->addCollisionBox( { 214.862503, 53.879005, 39.169617 }, 0.000048, 3.768689, 6.347266, 0.247940 );
 
     pEObj = instance.addEObj( "sgpl_w_transparent05", 2000877, 4317555, 4317508, 4, { 178.867599f, 76.089233f, -0.117565f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 178.867599, 79.913589, -0.117565 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 6.f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "sgvf_w1d5_bossA_lvd_b0118", 2000876, 4317513, 4317511, 4, { 180.458893f, 76.089233f, -0.360356f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
@@ -239,13 +320,13 @@ public:
     pEObj = instance.addEObj( "unknown_9", 2000976, 0, 4317579, 4, { 180.548401f, 76.089943f, 0.959593f }, 1.000000f, -0.000248f, 0 ); 
 
     pEObj = instance.addEObj( "sgpl_w_transparent05_1", 2000878, 4317536, 4317580, 4, { 168.665405f, 46.519169f, 1.801311f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 168.665405, 50.343521, 1.801311 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 6.f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "sgpl_w_transparent05_2", 2000879, 4317581, 4317585, 4, { 145.143005f, 46.118488f, -33.631050f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 145.143005, 49.942841, -33.631050 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 6.f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "sgpl_w_transparent05_3", 2000880, 4317584, 4317586, 4, { 144.416595f, 102.000000f, -35.715260f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { 144.416595, 105.824356, -35.715260 }, -0.000000, 6.000000, 4.000000, 1.000000 );
+    pEObj->addCollisionBox( { 0.f, 3.824353f, 0.f }, Common::Vector3{}, 6.f, 4.f, 1.f );
 
     pEObj = instance.addEObj( "PortaDecumanaentryway", 2001045, 0, 4317611, 4, { -792.387329f, -343.440887f, -0.126096f }, 1.500000f, -1.570451f, 0 ); 
 
@@ -302,32 +383,41 @@ public:
   void onEnterEventRange( InstanceContent& instance, Entity::Player& player,
                           const InstanceObjectCache::GimmickRect& range ) override
   {
-    if( range.header.InstanceID == 4305225 || range.header.InstanceID == 4322610 )
-      instance.getDungeon().enterPraetoriumRange( player, range.header.InstanceID );
+    instance.getDungeon().enterPraetoriumRange( player, range.header.InstanceID );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-    if( const auto accessor = liftAccessor( eobj.getBaseId() ) )
+    if( const auto promptEvent = promptEventId( eobj.getBaseId() ) )
     {
-      if( accessor != eventId || eobj.getPermissionInvisibility() )
+      if( promptEvent != eventId || eobj.getPermissionInvisibility() )
         return;
-      auto pInstance = instance.getAsInstanceContent();
-      const auto name = eobj.getName();
-      const auto baseId = eobj.getBaseId();
-      const auto playerId = player.getId();
-      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
-                            [ pInstance, name, baseId, playerId ]( Entity::Player& player, const Event::SceneResult& result ) {
-                              if( result.errorCode != 0 || result.numOfResults == 0 || result.getResult( 0 ) != 0 ||
-                                  player.getId() != playerId )
-                                return;
 
-                              auto pEObj = pInstance->getEObjByName( name );
-                              if( !pEObj || pEObj->getBaseId() != baseId )
-                                return;
+      playScenePrompt( instance, player, eobj, eventId, false );
+      return;
+    }
 
-                              pInstance->getDungeon().interact( player, *pEObj );
-                            } );
+    if( const auto lockEvent = lockEventId( eobj.getBaseId() ) )
+    {
+      if( lockEvent != eventId || eobj.getPermissionInvisibility() )
+        return;
+
+      if( !instance.getDungeon().hasPraetoriumKeyFor( eobj.getName() ) )
+      {
+        instance.getDungeon().interact( player, eobj );
+        return;
+      }
+
+      playScenePrompt( instance, player, eobj, eventId, true );
+      return;
+    }
+
+    if( const auto keyEvent = keyEventId( eobj.getBaseId() ) )
+    {
+      if( keyEvent != eventId || !isValidInteraction( instance, player, eobj ) )
+        return;
+
+      startInterruptibleInteract( instance, player, eobj, eventId );
       return;
     }
 

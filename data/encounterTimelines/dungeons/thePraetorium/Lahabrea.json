@@ -6,7 +6,8 @@
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "placeName": 457,
+  "lockout": {"enabled": true, "delayMs": 15000, "entrances": [], "exits": []},
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -34,7 +35,12 @@
       "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Pitch0"},
+        {"name": "Pitch1"},
+        {"name": "Pitch2"},
+        {"name": "Pitch3"}
+      ]
     },
     {
       "id": 3,
@@ -54,9 +60,8 @@
   "actions": [
     {"nameId": 2183, "baseId": 2234, "actionId": 1436, "initialDelayMs": 2900, "cooldownMs": 30000, "range": 40, "targetSelf": true, "once": true},
     {"nameId": 2143, "baseId": 1976, "actionId": 1376, "initialDelayMs": 1800, "cooldownMs": 12500, "range": 6, "fallbackPotency": 55},
-    {"nameId": 2143, "baseId": 1976, "actionId": 1374, "initialDelayMs": 1200, "cooldownMs": 3900, "range": 28, "fallbackPotency": 70},
-    {"nameId": 2143, "baseId": 1976, "actionId": 1377, "initialDelayMs": 37000, "cooldownMs": 45000, "range": 40, "fallbackPotency": 135, "targetSelf": true},
-    {"nameId": 2143, "baseId": 434, "actionId": 1391, "initialDelayMs": 28000, "cooldownMs": 20000, "range": 40, "fallbackPotency": 85, "target": "randomPlayer"}
+    {"nameId": 2143, "baseId": 1976, "actionId": 1374, "initialDelayMs": 1200, "cooldownMs": 3900, "range": 28, "fallbackPotency": 70, "target": "randomPlayer"},
+    {"nameId": 2143, "baseId": 1976, "actionId": 1377, "initialDelayMs": 37000, "cooldownMs": 45000, "range": 40, "fallbackPotency": 135, "targetSelf": true}
   ],
   "selectors": [],
   "mechanics": {},

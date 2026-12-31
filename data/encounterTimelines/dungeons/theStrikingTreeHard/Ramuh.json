@@ -45,7 +45,16 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"},
+        {"name": "Field6"},
+        {"name": "Field7"}
+      ]
     },
     {
       "id": 2,
@@ -108,6 +117,10 @@
       "priorityTarget": true
     }
   ],
+  "combatProfiles": [
+    {"nameId": 2832, "baseId": 2987, "autoAttackId": 2446, "autoAttackPotency": 333, "intervalMs": 3000, "range": 50},
+    {"nameId": 2833, "baseId": 2989, "autoAttackId": 872, "autoAttackPotency": 179, "intervalMs": 3000, "range": 3}
+  ],
   "actions": [
     {
       "nameId": 2832,
@@ -161,11 +174,20 @@
       "fallbackPotency": 95,
       "initialDelayMs": 5000,
       "target": "randomPlayer"
+    },
+    {
+      "nameId": 2833,
+      "actionId": 2282,
+      "cooldownMs": 9500,
+      "range": 48,
+      "fallbackPotency": 105,
+      "initialDelayMs": 1400,
+      "target": "randomPlayer"
     }
   ],
   "waves": [
     {
-      "hpMax": 65,
+      "hpMax": 60,
       "actors": [
         72002201,
         72002202,

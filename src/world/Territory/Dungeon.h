@@ -22,7 +22,9 @@ namespace Sapphire::World
     void load( const std::string& name );
     bool spawnCastrumBattery( size_t slot );
     bool firePraetoriumWeapon( Entity::Player& player, uint32_t action, const Common::Vector3& aim, uint32_t requestId );
+    uint32_t firePraetoriumCompanionWeapon( Entity::Player& owner, Entity::Player& member, Entity::BNpc& target );
     void leavePraetorium( Entity::Player& player );
+    bool hasPraetoriumKeyFor( const std::string& terminal ) const;
     void enterPraetoriumRange( Entity::Player& player, uint32_t range );
     bool startCastrumGun( Entity::Player& player, uint32_t entityId );
     bool fireCastrumGun( Entity::Player& player, const Common::Vector3& pos, uint32_t requestId );
@@ -91,15 +93,33 @@ namespace Sapphire::World
         std::map< uint32_t, std::weak_ptr< Entity::Player > > passengers;
       };
       std::array< Lift, 2 > lifts{};
-      uint64_t echelonDue{}, loopDue{};
-      Entity::BNpcPtr bulkhead, blastDoor;
+      uint64_t deckGateDue{}, echelonDue{}, loopDue{};
+      std::array< uint64_t, 10 > breachDue{};
+      Entity::BNpcPtr hallGuard, bulkhead, blastDoor;
       std::vector< Entity::BNpcPtr > arms;
       std::map< uint32_t, uint64_t > nextSweep;
       std::map< uint32_t, bool > right;
-      bool key{}, northKey{}, southKey{}, bulkheadOpen{}, blastDoorOpen{};
+      struct Key
+      {
+        Entity::BNpcPtr carrier;
+        enum { Waiting, Dropped, Held, Used } state = Waiting;
+      };
+      std::array< Key, 4 > keys{};
+      bool bulkheadOpen{}, blastDoorOpen{};
       uint64_t clock{};
     } m_prae;
+    struct PraetoriumCues
+    {
+      uint32_t bossId{ 0 };
+      uint64_t start{ 0 }, last{ 0 };
+      size_t next{ 0 };
+      uint32_t lastRow{ 0 };
+    } m_praeCues;
     void initPraetorium();
+    bool resolvePraetoriumShot( Entity::Player& source, uint32_t action, const Common::Vector3& aim,
+                                uint32_t requestId, const Entity::BNpc* target );
+    void startPraetoriumBreach( size_t index );
+    void syncPraetoriumKeys();
     void setPraetoriumLift( size_t index, bool enabled );
     void updatePraetoriumLifts( uint64_t now );
     void warpPraetorium( Entity::Player& player, const Common::Vector3& landing, float facing );

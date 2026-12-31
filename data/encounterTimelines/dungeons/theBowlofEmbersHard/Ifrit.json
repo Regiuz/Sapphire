@@ -44,7 +44,24 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"},
+        {"name": "Field6"},
+        {"name": "Field7"},
+        {"name": "Field8"},
+        {"name": "Field9"},
+        {"name": "Field10"},
+        {"name": "Field11"},
+        {"name": "Field12"},
+        {"name": "Field13"},
+        {"name": "Cyclone1"},
+        {"name": "Cyclone2"}
+      ]
     },
     {
       "id": 2,
@@ -129,12 +146,17 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
-    }
+    },
+    {"id": 6, "name": "CycloneDouble1", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3640608, "hp": 100, "flags": ["PassiveObject", "Untargetable", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 7, "name": "CycloneDouble2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3640610, "hp": 100, "flags": ["PassiveObject", "Untargetable", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
+  ],
+  "combatProfiles": [
+    {"nameId": 1185, "baseId": 209, "autoAttackId": 870, "autoAttackPotency": 244, "intervalMs": 3000, "range": 3}
   ],
   "actions": [
     {
       "nameId": 1185,
-      "actionId": 458,
+      "actionId": 1357,
       "cooldownMs": 60000,
       "range": 30,
       "fallbackPotency": 260,
@@ -144,7 +166,7 @@
     },
     {
       "nameId": 1185,
-      "actionId": 453,
+      "actionId": 1353,
       "cooldownMs": 8000,
       "range": 10,
       "fallbackPotency": 145,
@@ -153,7 +175,7 @@
     },
     {
       "nameId": 1185,
-      "actionId": 454,
+      "actionId": 1354,
       "cooldownMs": 16000,
       "range": 16,
       "fallbackPotency": 105,
@@ -162,7 +184,7 @@
     },
     {
       "nameId": 1185,
-      "actionId": 733,
+      "actionId": 1358,
       "cooldownMs": 12000,
       "range": 100,
       "fallbackPotency": 150,
@@ -179,9 +201,17 @@
       "cooldownMs": 22000,
       "range": 38,
       "fallbackPotency": 195,
-      "initialDelayMs": 14000,
-      "targetSelf": true,
-      "hpMax": 80
+      "initialDelayMs": 8000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1185,
+      "actionId": 452,
+      "cooldownMs": 6700,
+      "range": 8,
+      "fallbackPotency": 55,
+      "initialDelayMs": 2100,
+      "targetSelf": true
     }
   ],
   "waves": [

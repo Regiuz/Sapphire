@@ -96,6 +96,7 @@ namespace Sapphire::World::Encounter
     float range;
     uint32_t intervalMs{ 2500 };
     uint32_t roamingHp{ 0 };
+    uint16_t autoAttackPotency{ 0 };
   };
 
   struct EncounterAction
@@ -322,6 +323,7 @@ namespace Sapphire::World::Encounter
     bool despawnSeals{ false };
   };
 
+  class HardTrial;
   class Encounter : public std::enable_shared_from_this< Encounter >
   {
   public:
@@ -387,6 +389,7 @@ namespace Sapphire::World::Encounter
     bool isSpawnedParticipant( const Entity::BNpc& actor ) const;
     bool isPriorityTarget( const Entity::BNpc& actor ) const;
     bool isCaptive( const Entity::Chara& actor ) const;
+    const HardTrial* hardTrial() const { return m_hardTrial.get(); }
     float getSafeRadius() const;
     float getPlatformRadius() const { return m_arenaRadius; }
     bool hasPlatform() const { return m_arenaRadius > 0.f || m_landingAt != 0 || m_jump.actor != 0; }
@@ -479,11 +482,48 @@ namespace Sapphire::World::Encounter
       };
       std::vector< Field > fields;
       std::vector< std::weak_ptr< Entity::Chara > > shocked;
+      std::vector< std::weak_ptr< Entity::Chara > > blessed;
+      uint32_t blessSource{ 0 };
+      uint32_t rays[ 3 ]{ 1421, 1422, 1423 };
+      uint64_t blessAt{ 0 };
       uint64_t nextTick{ 0 };
       uint64_t nextClaw{ 0 };
       unsigned threshold{ 75 };
+      struct GaiusState
+      {
+        uint64_t handsStart{ 0 };
+        uint64_t handsEnd{ 0 };
+        uint64_t nextMove{ 0 };
+        uint64_t nextTerminus{ 0 };
+        uint64_t lineAt{ 0 };
+        uint64_t nextJudgment{ 0 };
+      } gaius;
+      struct LahabreaPool
+      {
+        Entity::GameObjectPtr marker;
+        Common::Vector3 pos{};
+        unsigned slot{ 0 };
+        uint64_t expires{ 0 };
+      };
+      struct LahabreaState
+      {
+        uint64_t nextPlace{ 0 };
+        uint64_t armAt{ 0 };
+        std::vector< LahabreaPool > pools;
+      } lahabrea;
+      struct RebornState
+      {
+        Entity::GameObjectPtr warning;
+        size_t next{ 0 };
+        Entity::CharaPtr mark;
+        uint64_t last{ 0 };
+        bool exploded{ false };
+      } reborn;
     } m_prae;
+    void updateUltimaReborn( uint64_t now );
     void updatePraetoriumFields( uint64_t now );
+    void updateGaius( uint64_t now );
+    void updateLahabrea( uint64_t now );
     void clearPraetoriumFields();
     std::vector< std::weak_ptr< Entity::Chara > > m_odinTargets;
     std::vector< uint32_t > m_odinMarkerIds;
@@ -654,6 +694,10 @@ namespace Sapphire::World::Encounter
     void armGungnir( Entity::BNpc& odin, uint64_t time );
     void updateGungnir( uint64_t time );
     void clearGungnir();
+    friend class HardTrial;
+    std::shared_ptr< HardTrial > m_hardTrial;
+    // The following King encounter reads this snapshot after the guard phase ends.
+    uint8_t m_guardSurvivors{};
     void updateActions( uint64_t time );
     void assistParticipants();
     bool loadEncounterShape( const std::string& path );

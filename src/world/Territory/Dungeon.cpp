@@ -310,7 +310,21 @@ namespace Sapphire::World
           object->setPermissionInvisibility( 0 );
         }
     for( const auto& key : step.encounters )
-      m_instance.getEncounter( key )->init();
+    {
+      auto encounter = m_instance.getEncounter( key );
+      encounter->init();
+
+      // The King's arrival continues the same fight, even if everyone is
+      // outside his normal pull range. A later wipe still resets to idle.
+      if( m_instance.getInstanceContentId() == 20011 && key == "KingMoggleMog" )
+        if( auto king = encounter->getBNpc( 4405798 ) )
+          for( const auto& [ id, player ] : m_instance.getPlayers() )
+            if( player && player->isAlive() && encounter->isPositionInside( player->getPos() ) )
+            {
+              king->aggro( player );
+              break;
+            }
+    }
   }
 
   void Dungeon::finishStep()
@@ -520,8 +534,18 @@ namespace Sapphire::World
     if( !m_bossIntroTriggered )
       m_bossIntroTriggered = std::any_of( players.begin(), players.end(), [&]( const auto& entry ) {
         const auto& player = entry.second;
-        return player && player->isAlive() && !player->isInCombat() &&
-               fight->isPositionInside( player->getPos() ) && m_instance.canViewDutyMovie( *player );
+        if( !player || !player->isAlive() || player->isInCombat() )
+          return false;
+        const auto& pos = player->getPos();
+        if( fight->isPositionInside( pos ) )
+          return m_instance.canViewDutyMovie( *player );
+
+        // Lahabrea takes over without moving the party. Include the outer
+        // edge of the previous fight until everyone has seen the transition.
+        if( m_instance.getInstanceContentId() != 16 || key != "Lahabrea" )
+          return false;
+        auto previous = m_instance.getEncounter( "UltimaReborn" );
+        return previous && previous->isPositionInside( pos ) && m_instance.canViewDutyMovie( *player );
       } );
     if( !m_bossIntroTriggered )
       return;
@@ -537,6 +561,13 @@ namespace Sapphire::World
       m_bossIntroSent.insert( id );
       m_instance.playDutyMovie( *viewer, intro.movie, intro.music, true );
     }
+
+    // The Colossus waits hidden and untargetable until its scene has played.
+    // After a wipe the sent viewers remain recorded, so reveal starts there.
+    if( m_instance.getInstanceContentId() == 16 && key == "Colossus" && !m_bossIntroSent.empty() )
+      if( auto colossus = fight->getBNpc( 4304853 ); colossus && colossus->hasFlag( Entity::Invisible ) &&
+          !watchingBossIntro( *colossus ) )
+        colossus->removeFlag( Entity::Invisible | Entity::Untargetable );
   }
 
   bool Dungeon::watchingBossIntro( const Entity::BNpc& actor ) const

@@ -230,6 +230,12 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     }
   }
 
+  // The two primal helpers stand off-centre. Garuda and Titan share the
+  // centre of the lift (w1d5 layout 4255770), independent of their target.
+  const bool praetorium = m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 224;
+  if( praetorium && ( getId() == 1410 || getId() == 1407 ) )
+    m_pos = { -772.f, -400.f, -600.f };
+
   m_lutEntry = {};
   // A roaming enemy and a scripted encounter can use different versions of the same skill.
   // Catalogue actions can share IDs with player jobs. Their effects replace the job script.
@@ -326,8 +332,38 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     } );
   }
 
+  if( getId() == 1364 && m_pSource->getTerritoryTypeId() == 293 && m_pSource->isBattleNpc() )
+  {
+    m_lutEntry.potency = fallbackPotency;
+    m_lutEntry.knockback = 3;
+  }
   if( fallbackPotency && !m_lutEntry.isValid() )
     m_lutEntry.potency = fallbackPotency;
+
+  if( praetorium )
+  {
+    const auto layout = m_pSource->getAsBNpc()->getLayoutId();
+    // Magitek Ray applies Burns only to players inside the ground circle.
+    if( layout == 4304853 && getId() == 1370 && m_lutEntry.statuses.target.empty() )
+    {
+      auto& burn = m_lutEntry.statuses.target.emplace_back();
+      burn.id = 284;
+      burn.duration = burn.maxDuration = 9000;
+      burn.statusRefreshPolicy = 1;
+      burn.flag = static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) |
+                  static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath ) |
+                  static_cast< uint32_t >( StatusEffectFlag::CanDispel );
+      burn.modifiers.push_back( { Common::ParamModifier::TickDamage, 25 } );
+    }
+    // The short pushes use row 2. Nero's strikes and the claw push farther.
+    if( ( layout == 4305689 && getId() == 1182 ) || ( layout == 4304853 && getId() == 1372 ) ||
+        ( layout == 4305650 && getId() == 1199 ) )
+      m_lutEntry.knockback = 2;
+    if( layout == 4305469 && ( getId() == 1155 || getId() == 1157 ) )
+      m_lutEntry.knockback = 1;
+    if( layout == 4326208 && getId() == 1455 )
+      m_lutEntry.knockback = 3;
+  }
 
   if( m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 361 )
   {
@@ -588,12 +624,13 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
 
   // The relic trial also uses Ram's Breath. Only the Cutter's Cry hit
   // has a confirmed 30-second Heavy.
-  if( getId() == 1102 && m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 170 &&
-      m_lutEntry.statuses.target.empty() )
+  const bool uprising = praetorium && getId() == 1157 && m_pSource->getAsBNpc()->getLayoutId() == 4305469;
+  if( m_lutEntry.statuses.target.empty() &&
+      ( uprising || ( getId() == 1102 && m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 170 ) ) )
   {
     auto& heavy = m_lutEntry.statuses.target.emplace_back();
     heavy.id = 14;
-    heavy.duration = heavy.maxDuration = 30000;
+    heavy.duration = heavy.maxDuration = uprising ? 10000 : 30000;
     heavy.statusRefreshPolicy = 1;
     heavy.flag = static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) |
                  static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath ) |
@@ -602,7 +639,8 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
 
   // Only apply the stun to actual hits by the observed variants of these shared actions.
   if( m_pSource->isBattleNpc() && m_lutEntry.statuses.target.empty() &&
-      ( ( getId() == 659 && m_pSource->getAsBNpc()->getLayoutId() == 4246177 ) ||
+      ( ( getId() == 1201 && praetorium && m_pSource->getAsBNpc()->getLayoutId() == 4305650 ) ||
+        ( getId() == 659 && m_pSource->getAsBNpc()->getLayoutId() == 4246177 ) ||
         ( getId() == 935 && m_pSource->getTerritoryTypeId() == 163 && m_pSource->getAsBNpc()->getBNpcBaseId() == 1767 ) ) )
   {
     auto& stun = m_lutEntry.statuses.target.emplace_back();
@@ -618,13 +656,20 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   }
 
   // Adjust only this action's copy, after encounter-specific potencies and before
-  // validation. Two retail swings have no default LUT effect to scale.
+  // validation. Some retail swings have no default LUT effect to scale.
   if( auto npc = m_pSource->getAsBNpc(); npc && !m_enemySkill && npc->getBNpcType() == Common::Enemy &&
       !npc->getFateId() && getId() == npc->getAutoAttackId() && !npc->getBuddyOwner() &&
       ( m_lutEntry.potency || !m_lutEntry.isValid() ) )
   {
-    m_lutEntry.potency = dungeonAutoPotency( npc->getTerritoryTypeId(), npc->getLevel(), npc->getRank(),
-                                            npc->getBNpcBaseId(), npc->getBNpcNameId(), getId(), m_lutEntry.potency );
+    const auto autoAttackPotency = npc->getAutoAttackPotency();
+    if( autoAttackPotency )
+    {
+      if( !fallbackPotency && ( !m_lutEntry.potency || m_lutEntry.potency == 110 ) )
+        m_lutEntry.potency = autoAttackPotency;
+    }
+    else
+      m_lutEntry.potency = dungeonAutoPotency( npc->getTerritoryTypeId(), npc->getLevel(), npc->getRank(),
+                                              npc->getBNpcBaseId(), npc->getBNpcNameId(), getId(), m_lutEntry.potency );
   }
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
@@ -648,7 +693,7 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
       m_rot = std::atan2( -std::sin( m_rot ), -std::cos( m_rot ) );
     // Landslide uses the chosen player only to aim. The omen and effect
     // both begin under Titan, even if the player moves during the cast.
-    if( getId() == 650 )
+    if( getId() == 650 || getId() == 1364 )
     {
       m_targetId = m_pSource->getId();
       m_pos = m_pSource->getPos();
@@ -1044,7 +1089,7 @@ void Action::Action::start()
     {
       if( auto npc = m_pSource->getAsBNpc() )
       {
-        if( getId() == 650 && npc->getAgentId() != -1 && npc->getNaviIsPathing() )
+        if( ( getId() == 650 || getId() == 1364 ) && npc->getAgentId() != -1 && npc->getNaviIsPathing() )
         {
           auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
           if( zone && zone->getNaviProvider() )
@@ -1129,7 +1174,7 @@ static bool isEncounterAnnouncement( const Entity::Chara& source, uint32_t actio
            ( action == 1493 || action == 1495 || action == 1501 || action == 1545 || action == 1666 ) ) ||
          ( action == 949 && source.getTerritoryTypeId() == 159 ) ||
          ( action == 1151 && source.getTerritoryTypeId() == 217 ) ||
-         ( action == 1436 && source.getTerritoryTypeId() == 224 ) ||
+         ( ( action == 1436 || action == 1198 ) && source.getTerritoryTypeId() == 224 ) ||
          ( action == 644 && source.getTerritoryTypeId() == 206 ) ||
          ( source.getTerritoryTypeId() == 170 && ( action == 1107 || action == 1110 ) ) ||
          action == 645 || action == 653 || action == 654 || action == 655 || action == 1477 ||
@@ -1176,6 +1221,23 @@ void Action::Action::interrupt()
     endLimitBreak( false );
   if( m_interruptType == ActionInterruptType::None )
     m_interruptType = ActionInterruptType::RegularInterrupt;
+  // These trial casts start their independent ground telegraphs at cast start.
+  // An interruption must leave unrelated fields (bombs or icicles) alone.
+  if( !m_castOrigin && ( getId() == 457 || getId() == 1356 || getId() == 1362 || getId() == 2455 ) )
+  {
+    if( auto npc = m_pSource->getAsBNpc() )
+    {
+      const auto zone = npc->getTerritoryTypeId();
+      const uint32_t child = zone == 292 && getId() == 457 ? 457 :
+                             zone == 292 && getId() == 1356 ? 1359 :
+                             zone == 293 && getId() == 1362 ? 1363 :
+                             zone == 377 && getId() == 2455 ? 2456 : 0;
+      if( child )
+        for( const auto& field : npc->getSubActors() )
+          if( field.pAction && field.pAction->getId() == child )
+            field.pAction->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
+    }
+  }
   // things that aren't players don't care about cooldowns and state flags
   if( m_pSource->isPlayer() )
   {
@@ -1252,7 +1314,7 @@ void Action::Action::execute()
 
   // Geocrush reveals the existing actor on frame zero. Register any viewers
   // who joined mid-jump before the result arrives.
-  if( getId() == 651 )
+  if( getId() == 651 || getId() == 1365 )
     if( auto titan = m_pSource->getAsBNpc(); titan && titan->getBNpcNameId() == 1801 )
       titan->removeFlag( Entity::Invisible );
 
@@ -1317,6 +1379,11 @@ void Action::Action::execute()
   }
 
   m_pSource->removeStatusEffectByFlag( Common::StatusEffectFlag::RemoveOnActionUse );
+  // Rolling Thunder punishes completed player actions until the pair clears Causality.
+  if( m_pSource->getTerritoryTypeId() == 374 && m_pSource->isPlayer() && !isInterrupted() &&
+      ( isSpell() || isWeaponskill() || isAbility() ) )
+    if( auto link = m_pSource->getStatusEffectById( 514 ) )
+      m_pSource->takeDamage( 90, true, link->getSrcActorId() );
 }
 
 std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32_t potency, bool forceCritical )
@@ -1949,7 +2016,8 @@ void Action::Action::buildActionResults()
         hitPotency = potency * ( 10 - std::min< uint16_t >( 5, holyTargets++ ) ) / 10;
       if( getId() == 29 && m_pSource->isPlayer() )
         hitPotency = potency * m_pSource->getHp() / std::max( 1u, m_pSource->getMaxHp() );
-      if( ( getId() == 651 || getId() == 4999 ) && m_pSource->isBattleNpc() ) // Geocrush and Meteor Impact
+      if( m_pSource->isBattleNpc() && ( getId() == 651 || getId() == 1365 || getId() == 4999 ||
+          ( ( getId() == 1407 || getId() == 1192 ) && m_pSource->getTerritoryTypeId() == 224 ) ) ) // Geocrush, Freefire and Meteor Impact
       {
         const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
         hitPotency = static_cast< uint32_t >( potency * ( 1.f - std::min( distance / 30.f, 0.65f ) ) );
@@ -2788,7 +2856,7 @@ void Action::Action::addDefaultActorFilters()
   auto aim = m_pos;
   const auto distance = std::hypot( aim.x - origin.x, aim.z - origin.z );
   const bool tailDrive = isTailDrive( *m_pSource, getId() );
-  const auto heading = ( m_castOrigin || getId() == 650 || tailDrive ) ? m_rot : m_pSource->getRot();
+  const auto heading = ( m_castOrigin || getId() == 650 || getId() == 1364 || tailDrive ) ? m_rot : m_pSource->getRot();
   Common::Vector3 direction{ std::sin( heading ), 0.f, std::cos( heading ) };
   if( !tailDrive && distance > 0.001f )
   {
@@ -2813,9 +2881,15 @@ void Action::Action::addDefaultActorFilters()
     case Common::CastType::Unknown:
     case Common::CastType::Circle:
     {
-      const auto radius = m_actionData->data().SelectGround ? m_effectRange : m_effectRange + m_pSource->getRadius();
+      // Independent bombs and falling ice are centred on their own emitters.
+      const bool trialField = m_castOrigin &&
+        ( ( ( getId() == 1192 || getId() == 1203 ) && m_pSource->getTerritoryTypeId() == 224 ) ||
+          ( getId() == 1052 && m_pSource->getTerritoryTypeId() == 293 ) ||
+          ( ( getId() == 2456 || getId() == 2462 ) && m_pSource->getTerritoryTypeId() == 377 ) );
+      const bool primal = m_pSource->getTerritoryTypeId() == 224 && ( getId() == 1410 || getId() == 1407 );
+      const auto radius = m_actionData->data().SelectGround || trialField || primal ? m_effectRange : m_effectRange + m_pSource->getRadius();
       // Dragon's Voice, Eye of the Storm and Ultimate Terror have a safe center.
-      const auto inner = getId() == 1105 ? 8.f : getId() == 664 ? 12.f :
+      const auto inner = getId() == 1105 ? 8.f : getId() == 664 || ( primal && getId() == 1410 ) ? 12.f :
                          getId() == 1894 && m_pSource->getTerritoryTypeId() == 363 ? 5.f : 0.f;
       auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, radius, inner );
       addActorFilter( filter );

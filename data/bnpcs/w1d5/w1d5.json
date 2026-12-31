@@ -54,7 +54,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -119,7 +119,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -184,7 +184,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -249,7 +249,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -314,7 +314,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1426,7 +1426,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1491,7 +1491,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1556,7 +1556,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1621,7 +1621,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1686,7 +1686,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1751,7 +1751,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1816,7 +1816,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1881,7 +1881,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -1946,7 +1946,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -3123,7 +3123,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -3188,7 +3188,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -3253,7 +3253,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -3318,7 +3318,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 1,
-          "nonpop": 1,
+          "nonpop": 0,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,
@@ -5954,35 +5954,63 @@
       "70001601": {
         "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
         "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
-        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001601, "level": 50, "nameId": 2142, "position": [-713, -185.53, 487], "rotation": 1.4957292079925537},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001601, "level": 50, "nameId": 2142, "position": [-689.812, -185.53, 490.266], "rotation": 1.4957292079925537},
         "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
         "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
       },
       "70001602": {
         "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
         "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
-        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001602, "level": 50, "nameId": 2142, "position": [-716, -185.53, 475], "rotation": 1.4957292079925537},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001602, "level": 50, "nameId": 2142, "position": [-698.562, -185.53, 496.623], "rotation": 1.4957292079925537},
         "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
         "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
       },
       "70001603": {
         "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
         "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
-        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001603, "level": 50, "nameId": 2142, "position": [-708, -185.53, 475], "rotation": 1.4957292079925537},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001603, "level": 50, "nameId": 2142, "position": [-709.378, -185.53, 496.623], "rotation": 1.4957292079925537},
         "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
         "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
       },
       "70001604": {
         "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
         "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
-        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001604, "level": 50, "nameId": 2142, "position": [-708, -185.53, 484], "rotation": 1.4957292079925537},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001604, "level": 50, "nameId": 2142, "position": [-718.128, -185.53, 490.266], "rotation": 1.4957292079925537},
         "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
         "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
       },
       "70001605": {
         "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
         "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
-        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001605, "level": 50, "nameId": 2142, "position": [-716, -185.53, 484], "rotation": 1.4957292079925537},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001605, "level": 50, "nameId": 2142, "position": [-721.47, -185.53, 479.98], "rotation": 1.4957292079925537},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "70001606": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001606, "level": 50, "nameId": 2142, "position": [-718.128, -185.53, 469.694], "rotation": 1.4957292079925537},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "70001607": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001607, "level": 50, "nameId": 2142, "position": [-709.378, -185.53, 463.336], "rotation": 1.4957292079925537},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "70001608": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001608, "level": 50, "nameId": 2142, "position": [-698.562, -185.53, 463.336], "rotation": 1.4957292079925537},
+        "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
+        "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
+      },
+      "70001609": {
+        "Behaviour": {"dropItem": 0, "moveAI": 0, "normalAI": 0, "routeId": 0, "serverPathId": 0, "territoryRange": 2000, "wanderingRange": 6},
+        "SenseInfo": {"Sense": [9, 0], "SenseRange": [14, 10], "senseRangeRate": 0.0, "territoryRange": 40},
+        "baseInfo": {"activeType": 1, "baseId": 2037, "bnpcRankId": 0, "boundInstanceId": 0, "customizeId": 0, "equipmentId": 0, "fateLayoutLabelId": 0, "groupId": 93870, "instanceId": 70001609, "level": 50, "nameId": 2142, "position": [-689.812, -185.53, 469.694], "rotation": 1.4957292079925537},
         "linkData": {"linkCountLimit": 0, "linkFamily": 0, "linkGroup": 0, "linkOverride": 0, "linkParent": 0, "linkRange": 0, "linkReply": 0},
         "popInfo": {"horizontalPopRange": 0.0, "invalidRepop": 1, "nonpop": 1, "nonpopInitZone": 0, "popEvent": 0, "popInterval": 120, "popRate": 1, "popTimeEnd": 0, "popTimeStart": 0, "popWeather": 0, "repopId": 1, "verticalPopRange": 1.0}
       },
@@ -6021,9 +6049,9 @@
           "level": 50,
           "nameId": 2142,
           "position": [
-            -714.1995239257813,
-            -185.53160095214844,
-            472.9305114746094
+            -686.47,
+            -185.53,
+            479.98
           ],
           "rotation": 1.4957292079925537
         },
@@ -6696,7 +6724,7 @@
         "popInfo": {
           "horizontalPopRange": 0.0,
           "invalidRepop": 0,
-          "nonpop": 0,
+          "nonpop": 1,
           "nonpopInitZone": 0,
           "popEvent": 0,
           "popInterval": 120,

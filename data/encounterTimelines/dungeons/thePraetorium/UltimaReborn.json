@@ -2,11 +2,12 @@
   "version": 31,
   "key": "UltimaReborn",
   "name": "The Ultima Weapon - second phase",
-  "arena": {"type": "cylinder", "center": [-719.31, -185.53, 478.72], "radius": 28, "height": 20},
+  "arena": {"type": "cylinder", "center": [-704, -185.65, 480], "radius": 32, "height": 20},
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "placeName": 457,
+  "lockout": {"enabled": true, "delayMs": 15000, "entrances": [], "exits": []},
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -34,7 +35,7 @@
       "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [{"name": "Freefire"}]
     },
     {
       "id": 3,
@@ -43,7 +44,7 @@
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 4311512,
       "hp": 1,
-      "flags": ["NoRoam", "Immobile", "Untargetable", "Invincible", "AutoAttackDisabled"],
+      "flags": ["NoRoam", "Immobile", "Invisible", "Untargetable", "Invincible", "AutoAttackDisabled"],
       "completionRole": "supporting",
       "triggers": [],
       "phases": [],
@@ -132,18 +133,71 @@
       "phases": [],
       "subactors": [],
       "priorityTarget": true
+    },
+    {
+      "id": 10,
+      "name": "Npc70001606",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 70001606,
+      "hp": 1111,
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 11,
+      "name": "Npc70001607",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 70001607,
+      "hp": 1111,
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 12,
+      "name": "Npc70001608",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 70001608,
+      "hp": 1111,
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 13,
+      "name": "Npc70001609",
+      "type": "bnpc",
+      "binding": {"source": "definition", "activation": "timeline"},
+      "layoutId": 70001609,
+      "hp": 1111,
+      "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
     }
   ],
   "eobjs": [],
   "actions": [
-    {"nameId": 2137, "baseId": 1975, "actionId": 1193, "initialDelayMs": 0, "cooldownMs": 30000, "range": 40, "fallbackPotency": 6000, "targetSelf": true, "hpMax": 6, "once": true},
-    {"nameId": 2142, "baseId": 2037, "actionId": 1191, "initialDelayMs": 1000, "cooldownMs": 5900, "range": 45, "fallbackPotency": 95, "target": "randomPlayer"},
+    {"nameId": 2137, "baseId": 1975, "actionId": 1193, "initialDelayMs": 0, "cooldownMs": 30000, "range": 40, "fallbackPotency": 6000, "targetSelf": true, "hpMax": 7, "once": true},
+    {"nameId": 2142, "baseId": 2037, "actionId": 1191, "initialDelayMs": 1000, "cooldownMs": 5850, "range": 45, "fallbackPotency": 95, "target": "randomPlayer"},
     {"nameId": 2137, "baseId": 434, "actionId": 1421, "initialDelayMs": 14600, "cooldownMs": 52000, "range": 40, "fallbackPotency": 150, "target": "randomPlayer"},
     {"nameId": 2137, "baseId": 434, "actionId": 1422, "initialDelayMs": 17600, "cooldownMs": 52000, "range": 40, "fallbackPotency": 150, "target": "randomPlayer"},
     {"nameId": 2137, "baseId": 434, "actionId": 1423, "initialDelayMs": 20600, "cooldownMs": 52000, "range": 40, "fallbackPotency": 150, "target": "randomPlayer"},
-    {"nameId": 2137, "baseId": 434, "actionId": 1192, "initialDelayMs": 34200, "cooldownMs": 52000, "range": 40, "fallbackPotency": 75, "target": "randomPlayer"},
-    {"nameId": 2137, "baseId": 434, "actionId": 1192, "initialDelayMs": 52600, "cooldownMs": 52000, "range": 40, "fallbackPotency": 75, "target": "randomPlayer"},
-    {"nameId": 2138, "baseId": 2036, "actionId": 1174, "initialDelayMs": 65500, "cooldownMs": 52000, "range": 35, "fallbackPotency": 95, "target": "randomPlayer"},
     {"nameId": 2137, "baseId": 1975, "actionId": 1179, "initialDelayMs": 1800, "cooldownMs": 89800, "range": 8, "fallbackPotency": 65, "targetSelf": true},
     {"nameId": 2137, "baseId": 1975, "actionId": 1180, "initialDelayMs": 6100, "cooldownMs": 89800, "range": 35, "fallbackPotency": 75, "target": "randomPlayer"},
     {"nameId": 2137, "baseId": 1975, "actionId": 1179, "initialDelayMs": 24200, "cooldownMs": 89800, "range": 8, "fallbackPotency": 65, "targetSelf": true},
@@ -165,6 +219,7 @@
   "waves": [
     {"source": 4305719, "hpMax": 100, "actors": [4334406, 4311512]},
     {"source": 4305719, "hpMax": 86, "actors": [4311184, 70001601]},
-    {"source": 4305719, "hpMax": 70, "actors": [70001602, 70001603, 70001604, 70001605]}
+    {"source": 4305719, "hpMax": 70, "actors": [70001602, 70001603, 70001604, 70001605]},
+    {"source": 4305719, "hpMax": 40, "actors": [70001606, 70001607, 70001608, 70001609]}
   ]
 }

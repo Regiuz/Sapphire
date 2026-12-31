@@ -41,6 +41,7 @@
 #include "CompanionCombat.h"
 #include "CompanionCrossClass.h"
 #include "Encounter/Encounter.h"
+#include "Encounter/HardTrial.h"
 #include "CompanionGear.h"
 #include "CompanionNavigation.h"
 #include "CompanionReactions.h"
@@ -597,6 +598,10 @@ namespace Sapphire::World::OfflinePartyDetail
           return;
 
         encounters.push_back( pEncounter );
+        if( auto trial = pEncounter->hardTrial() )
+          for( const auto& hint : trial->guidance() )
+            regions.push_back( { hint.inside ? Region::Rule::StayInside : Region::Rule::StayOutside,
+                                 hint.center, hint.radius, 0, {}, hint.actor } );
         if( pInstance->getInstanceContentId() == 21 )
         {
           if( auto beast = pEncounter->getBNpc( 4600223 ); beast && beast->getCurrentAction() &&
@@ -748,8 +753,11 @@ namespace Sapphire::World::OfflinePartyDetail
             } } );
 
         auto pObject = pEncounter->getAvailableDevice();
+        // Whorleater Hard (20017) places the converter well beyond 30 yalms
+        // from the boss, so skip the owner range check during phase switches.
         if( !pDevice && pObject && ( pInstance->getInstanceContentId() == 21 || pInstance->getInstanceContentId() == 22 ||
                                     pInstance->getInstanceContentId() == 23 ||
+                                    pInstance->getInstanceContentId() == 20017 ||
                                     Common::Util::distance( owner.getPos(), pObject->getPos() ) <= 30.f ) )
         {
           pDeviceEncounter = pEncounter;
@@ -864,6 +872,10 @@ namespace Sapphire::World::OfflinePartyDetail
           return;
         }
       }
+      // Cover and slippery ground have explicit guidance in the trial.
+      if( ( source.getTerritoryTypeId() == 294 && pAction->getId() == 1390 ) ||
+          ( source.getTerritoryTypeId() == 377 && pAction->getId() == 2457 ) )
+        return;
       // Lunar Cry is blocked by the remaining icicle, not ordinary terrain.
       if( source.getTerritoryTypeId() == 371 && pAction->getId() == 3103 )
         return;
@@ -906,7 +918,7 @@ namespace Sapphire::World::OfflinePartyDetail
         return;
       // Geocrush covers the entire platform. Its centre is dangerous, but
       // treating the whole cast as forbidden leaves no path off the rim.
-      if( pAction->getId() == 651 )
+      if( pAction->getId() == 651 || pAction->getId() == 1365 )
       {
         regions.push_back( { Region::Rule::StayOutside, source.getPos(), 12.f } );
         return;
@@ -943,6 +955,40 @@ namespace Sapphire::World::OfflinePartyDetail
     return ( state.inDuty || incoming ) && std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
       return ally.visible && ally.pActor && actor.hateListHasActor( ally.pActor );
     } );
+  }
+
+  // The target may be inside its own collision box. Exempt only that box
+  // from the sight ray, leaving all intervening obstacles in place.
+  const char* mountedObjectiveBarrier( uint32_t layout )
+  {
+    switch( layout )
+    {
+      case 4305204: return "unknown_35";
+      case 4305338: return "unknown_43";
+      case 4305246: return "sgpl_w_transparent05_6";
+      case 4305285: return "sgpl_w_transparent05_4";
+      case 4305328:
+      case 4305330: return "sgpl_w_transparent05_5";
+      default: return nullptr;
+    }
+  }
+
+  // Passive Praetorium mounted-weapon targets have no enmity. Only the two
+  // damaged barriers and the four fixed arms qualify while riding Reaper.
+  bool isMountedObjective( const Roster& state, Entity::Player& owner, const Entity::BNpcPtr& pActor )
+  {
+    if( !pActor || !pActor->isAlive() || state.travel != TravelMode::Follow ||
+        !state.party || state.party != owner.getPartyId() || owner.getCurrentMount() != 17 ||
+        owner.getTerritoryTypeId() != 224 || pActor->getTerritoryId() != owner.getTerritoryId() ||
+        pActor->getBoundEncounterId() != owner.getBoundEncounterId() ||
+        !owner.isInRangeSet( pActor ) || !pActor->hasFlag( Entity::PassiveObject ) )
+      return false;
+    const auto layout = pActor->getLayoutId();
+    if( layout == 4305204 || layout == 4305338 )
+      return pActor->getHp() < pActor->getMaxHp();
+    return mountedObjectiveBarrier( layout ) &&
+           ( pActor->getHp() < pActor->getMaxHp() ||
+             Common::Util::distance( owner.getPos(), pActor->getPos() ) < 12.f );
   }
 
   bool activeTank( const Roster& state, const EncounterPlan& plan, const Entity::CharaPtr& actor )
@@ -1053,6 +1099,7 @@ namespace Sapphire::World::OfflinePartyDetail
       return owner.isInRangeSet( actor.getAsBNpc() ) &&
              ( ( incoming && ( state.inDuty || owner.getBoundEncounterId() ) && actor.isHostile( owner ) ) ||
                actor.getAsBNpc()->isDungeonHazard() || engagedWithParty( state, owner, *actor.getAsBNpc(), incoming ) ||
+               isMountedObjective( state, owner, actor.getAsBNpc() ) ||
                isDutyObjective( state, *actor.getAsBNpc() ) ||
                ( owner.getBoundEncounterId() && actor.getAsBNpc()->getSubActorCount() ) );
     }
@@ -2375,14 +2422,19 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   // Follow the completed summon, including when a member joins mid-ride.
   // A new actor's first spawn already includes both Mount.Id and Mode.
   constexpr uint8_t companyChocobo = 1;
-  const bool riding = state.travel == TravelMode::Follow && !state.inDuty && owner.isAlive() &&
-                      owner.getCurrentMount() == companyChocobo;
+  constexpr uint8_t reaper = 17;
+  auto zone = state.inDuty ? Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( state.territory ) : nullptr;
+  auto duty = zone ? zone->getAsInstanceContent() : nullptr;
+  const bool reaperRiding = duty && duty->getInstanceContentId() == 16 && owner.getCurrentMount() == reaper;
+  const bool riding = state.travel == TravelMode::Follow && owner.isAlive() &&
+                      ( ( !state.inDuty && owner.getCurrentMount() == companyChocobo ) || reaperRiding );
+  const auto rideMount = reaperRiding ? reaper : companyChocobo;
   for( auto& companion : state.companions )
   {
     auto& member = companion.pActor;
     if( !member )
       continue;
-    const auto mount = riding && member->isAlive() ? companyChocobo : 0;
+    const auto mount = riding && member->isAlive() ? rideMount : 0;
     if( member->getCurrentMount() == mount )
       continue;
     if( mount )
@@ -2420,13 +2472,10 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   }
 
   std::optional< InstanceContent::StartCircle > start;
-  InstanceContentPtr duty;
   InstanceContentPtr darkhold;
   bool assembling = false;
   if( state.inDuty )
   {
-    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( state.territory );
-    duty = zone ? zone->getAsInstanceContent() : nullptr;
     if( duty )
     {
       if( duty->getInstanceContentId() == 13 )
@@ -2496,15 +2545,16 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
             Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
           tankTargets.enemies.push_back( pMob );
       }
-      if( state.inDuty && owner.isInCombat() && attackable &&
+      if( state.inDuty && attackable &&
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       {
         if( isDutyObjective( state, *pMob ) )
         {
-          if( prefer( pMob, pObjective ) )
+          if( owner.isInCombat() && prefer( pMob, pObjective ) )
             pObjective = pMob;
         }
-        else if( engagedWithParty( state, owner, *pMob ) && prefer( pMob, pAssist ) )
+        else if( engagedWithParty( state, owner, *pMob ) && ( owner.isInCombat() || pMob->isHostile( owner ) ) &&
+                 prefer( pMob, pAssist ) )
           pAssist = pMob;
       }
       plan.considerCast( state, owner, *pMob, pMob->getCurrentAction() );
@@ -2579,10 +2629,12 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     }
     // Normal combat positioning can take a member up to 29 yalms from the owner.
     constexpr float regroupDistance = 30.f;
-    // A far corner of Amandine's room can be over 40 yalms from the tank.
+    // A far corner of Amandine's room can be over 40 yalms from the tank, and
+    // the Whorleater Hard converter sits beyond the 30-yalm regroup distance.
     // Let the assigned runner reach it without warping back mid-interaction.
-    const bool runningLamp = plan.lampRoom && plan.pDevice && !pObjective &&
-                             OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
+    const bool converter = plan.pDevice && owner.getTerritoryTypeId() == 281 && plan.pDevice->getBaseId() == 2003498;
+    const bool runningDevice = ( ( plan.lampRoom && plan.pDevice ) || converter ) && !pObjective &&
+                               OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
     // A closing entrance can strand a follower well inside the usual 30y
     // catch-up distance. Only recover at bind, on the far side of the wall.
     const auto separatedAtSeal = [&] {
@@ -2623,9 +2675,35 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       return across( "CellGate", { 80.f, 1.f, 160.f } ) || across( "GulletGate", { 144.f, -7.f, 160.f } ) ||
              across( "Grandhallgate", { 96.f, -7.f, 112.f }, true ) || across( "TaulurdGate", { -111.f, -23.f, 0.f } );
     };
-    if( !runningLamp && !plan.onPlatform && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
+    // A destroyed Praetorium wall leaves its static mesh blocking companions.
+    // Catch up one way only while the leader is on the outer deck past it.
+    const auto separatedAtBreach = [&] {
+      if( !duty || duty->getInstanceContentId() != 16 )
+        return false;
+      auto gate = duty->getEObjByName( "unknown_18" );
+      if( !gate || gate->getAnimation() != 4 )
+        return false;
+      const Common::Vector3 center{ 235.f, 156.f, -34.f };
+      const Common::Vector3 normal{ 0.44f, 0.f, -0.90f };
+      const auto side = [&]( const Common::Vector3& point ) {
+        const auto delta = point - center;
+        return normal.x * delta.x + normal.z * delta.z;
+      };
+      const auto lateral = [&]( const Common::Vector3& point ) {
+        const auto delta = point - center;
+        return 0.90f * delta.x + 0.44f * delta.z;
+      };
+      const auto& memberPos = pMember->getPos();
+      const float leaderSide = side( anchor );
+      const float memberSide = side( memberPos );
+      return leaderSide > 4.f && leaderSide < 16.f && memberSide < 0.f && memberSide > -24.f &&
+             std::abs( lateral( anchor ) ) <= 8.f && std::abs( lateral( memberPos ) ) <= 8.f &&
+             std::abs( anchor.y - center.y ) <= 3.f && std::abs( memberPos.y - center.y ) <= 3.f &&
+             !state.pNavigation->hasClearPath( memberPos, anchor );
+    };
+    if( !runningDevice && !plan.onPlatform && state.travel == TravelMode::Follow && companion.visible && owner.isAlive() &&
         ( Common::Util::distance( pMember->getPos(), anchor ) > regroupDistance || separatedAtSeal() ||
-          separatedAtDoor() ) )
+          separatedAtDoor() || separatedAtBreach() ) )
     {
       Common::Vector3 landing{};
       if( state.pNavigation->regroup( i, anchor, landing ) )
@@ -2652,7 +2730,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const auto attackReach = std::min( 25.f, OfflineRoster::attackReach( member.job ) );
     // Virtual players share their owner's combat state while following. Support
     // gambits can run without an enemy target, including between pulls.
-    const bool fighting = !waiting && !riding && owner.isAlive() && owner.isInCombat() && pMember->isAlive();
+    const bool fighting = !waiting && !riding && owner.isAlive() &&
+                          ( owner.isInCombat() || ( state.inDuty && pAssist != nullptr ) ) && pMember->isAlive();
     // A fallen leader can still be rescued during an active pull.
     const bool combatCondition = !waiting && !riding && inBattle;
     if( combatCondition && !pMember->isInCombat() )
@@ -2661,7 +2740,20 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       pMember->removeCondition( Common::PlayerCondition::InCombat );
     const bool tank = fighting && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank;
     auto assigned = tank ? tankTargets.choose( state, plan, companion, pSelected ) : nullptr;
-    const auto pEnemy = assigned ? assigned : pObjective ? pObjective : pSelected;
+    auto pEnemy = assigned ? assigned : pObjective ? pObjective : pSelected;
+    // The Whorl reflects arrows off the head and spells off the tail.
+    if( owner.getTerritoryTypeId() == 281 && pEnemy && !tank &&
+        ( pEnemy->getLayoutId() == 4600253 || pEnemy->getLayoutId() == 4600281 ) )
+    {
+      const auto role = pMember->getClass();
+      const bool bow = role == Common::ClassJob::Archer || role == Common::ClassJob::Bard ||
+                       role == Common::ClassJob::Machinist;
+      if( bow || OfflineRoster::isRanged( member.job ) )
+        for( const auto& encounter : plan.encounters )
+          if( auto part = encounter->getBNpc( bow ? 4600281 : 4600253 );
+              part && part->isAlive() && !part->hasFlag( Entity::Untargetable ) )
+            pEnemy = part;
+    }
     const bool recovering = assigned && assigned->hateListGetHighest() != pMember;
     const bool assisting = tank && !assigned && pEnemy &&
                            ( tankTargets.assigned.count( pEnemy->getId() ) ||
@@ -2846,11 +2938,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       const auto skill = CompanionCombat::stance( *pMember, companion.recasts, tickCount, defending, wantsBarrier(), false );
       if( skill ) buff = { skill, 0, pMember };
     }
-    if( !buff.action && ( preparing || assistingAttack ) && !pFallen && !evading && !riding && !runningLamp &&
+    if( !buff.action && ( preparing || assistingAttack ) && !pFallen && !evading && !riding && !runningDevice &&
         state.travel == TravelMode::Follow && companion.visible && owner.isAlive() && pMember->isAlive() &&
         tickCount >= companion.nextAction )
       buff = selectPartyBuff( state, owner, i, tickCount, fighting );
-    if( !buff.action && !pFallen && !evading && !runningLamp && fighting && companion.visible &&
+    if( !buff.action && !pFallen && !evading && !runningDevice && fighting && companion.visible &&
         tickCount >= companion.nextAction && OfflineRoster::effectiveRole( member ) == OfflineRoster::Healer &&
         ( assistingAttack || ( healingReserve && action == OfflineRoster::Wait ) ) )
     {
@@ -2872,7 +2964,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                               !inActionRange( *pMember, *pAlly, 25.f, *state.pNavigation );
     const bool rescue = plan.pDevice && owner.getTerritoryTypeId() == 360 &&
                         plan.pDevice->getName().find( "Thalsscepter" ) == 0;
-    const bool operate = plan.pDevice && ( !plan.lampRoom || runningLamp ) && fighting && !evading && !support && companion.visible &&
+    const bool operate = plan.pDevice && ( ( !plan.lampRoom && !converter ) || runningDevice ) && fighting && !evading && !support && companion.visible &&
                          !pMember->hasAction() && ( !hasEnemy || assistingAttack ) &&
                          ( rescue || OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage );
     const bool trackEnemy = hasEnemy && !approachAlly && !operate;
@@ -2892,7 +2984,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         OfflineRoster::effectiveRole( member ) == OfflineRoster::Damage && pEnemy->hateListGetHighest() != pMember )
       facing = CompanionCombat::preferredFacing( *pMember, *pEnemy, companion.recasts, tickCount );
     Common::Vector3 dest{};
-    auto movementAnchor = operate && ( runningLamp || owner.getTerritoryTypeId() == 363 || owner.getTerritoryTypeId() == 361 ) ? focus : anchor;
+    auto movementAnchor = operate && ( runningDevice || owner.getTerritoryTypeId() == 363 || owner.getTerritoryTypeId() == 361 ) ? focus : anchor;
     // Keep Garuda outside the ring of stones, facing away from the party.
     // Leave telegraph dodges and the reduced storm arena to normal navigation.
     if( tanking && !evading && pEnemy->getLayoutId() == 4246177 && !pEnemy->hasFlag( Entity::TurningDisabled ) )
@@ -2998,6 +3090,48 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
           plan.pDeviceEncounter->activateDevice( plan.pDevice->getName(), pMember.get() );
       }
       plan.pDevice.reset();
+      continue;
+    }
+
+    if( reaperRiding && riding )
+    {
+      if( !companion.visible || !pMember->isAlive() || tickCount < companion.nextAction )
+        continue;
+      Entity::BNpcPtr pWeaponTarget;
+      float nearest = 30.f;
+      for( const auto& pMob : owner.m_inRangeBNpc )
+      {
+        if( !pMob || !pMob->isAlive() ||
+            pMob->getTerritoryId() != owner.getTerritoryId() ||
+            std::abs( pMob->getPos().y - pMember->getPos().y ) > 3.f )
+          continue;
+        const auto layout = pMob->getLayoutId();
+        const bool barrier = layout == 4305204 || layout == 4305338;
+        const bool selected = pMob->getId() == owner.getTargetId();
+        const bool objective = isMountedObjective( state, owner, pMob );
+        if( !objective && ( barrier || !pMob->isHostile( owner ) || !engagedWithParty( state, owner, *pMob ) ) )
+          continue;
+        auto sightId = pMob->getId();
+        if( objective )
+          if( auto gate = duty->getEObjByName( mountedObjectiveBarrier( layout ) ) )
+            sightId = gate->getId();
+        const auto distance = Common::Util::distance( pMember->getPos(), pMob->getPos() );
+        if( distance > ( selected ? 30.f : nearest ) ||
+            !state.pNavigation->hasLineOfSight( pMember->getPos(), pMob->getPos(), sightId ) )
+          continue;
+        pWeaponTarget = pMob;
+        nearest = distance;
+        if( selected )
+          break;
+      }
+      if( pWeaponTarget )
+      {
+        const auto delta = pWeaponTarget->getPos() - pMember->getPos();
+        pMember->setRot( std::atan2( delta.x, delta.z ) );
+        const auto cooldown = duty->getDungeon().firePraetoriumCompanionWeapon( owner, *pMember, *pWeaponTarget );
+        if( cooldown )
+          companion.nextAction = tickCount + cooldown;
+      }
       continue;
     }
 

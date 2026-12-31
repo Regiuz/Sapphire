@@ -46,7 +46,14 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Field0"},
+        {"name": "Field1"},
+        {"name": "Field2"},
+        {"name": "Field3"},
+        {"name": "Field4"},
+        {"name": "Field5"}
+      ]
     },
     {
       "id": 2,
@@ -62,13 +69,13 @@
         ]
       },
       "layoutId": 4600281,
-      "hp": 6800,
+      "hp": 40200,
       "flags": [
         "NoRoam",
         "Immobile",
         "NoDeaggro"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
@@ -280,6 +287,12 @@
       "priorityTarget": true
     }
   ],
+  "combatProfiles": [
+    {"nameId": 2550, "baseId": 2663, "autoAttackId": 1853, "autoAttackPotency": 305, "intervalMs": 3000, "range": 50},
+    {"nameId": 2551, "baseId": 2694, "autoAttackId": 872, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
+    {"nameId": 2553, "baseId": 2692, "autoAttackId": 871, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
+    {"nameId": 2552, "baseId": 2691, "autoAttackId": 870, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3}
+  ],
   "actions": [
     {
       "nameId": 2550,
@@ -312,15 +325,6 @@
     },
     {
       "nameId": 2550,
-      "actionId": 1861,
-      "cooldownMs": 22000,
-      "range": 46,
-      "fallbackPotency": 170,
-      "initialDelayMs": 11000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 2550,
       "actionId": 1873,
       "cooldownMs": 17000,
       "range": 100,
@@ -340,6 +344,32 @@
       "fallbackPotency": 115,
       "initialDelayMs": 7000,
       "target": "randomPlayer"
+    },
+    {
+      "nameId": 2551,
+      "actionId": 1856,
+      "cooldownMs": 11000,
+      "range": 10,
+      "fallbackPotency": 102,
+      "initialDelayMs": 2700,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2551,
+      "actionId": 1857,
+      "cooldownMs": 8000,
+      "range": 48,
+      "fallbackPotency": 88,
+      "initialDelayMs": 4300
+    },
+    {
+      "nameId": 2550,
+      "actionId": 1868,
+      "cooldownMs": 23000,
+      "range": 60,
+      "fallbackPotency": 80,
+      "initialDelayMs": 13000,
+      "targetSelf": true
     }
   ],
   "waves": [

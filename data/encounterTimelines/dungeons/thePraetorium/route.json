@@ -1,12 +1,13 @@
 {
+  "scriptedDirector": true,
   "steps": [
-    {"encounter": "Cohort", "sequence": 1},
-    {"encounter": "Colossus", "sequence": 2},
-    {"encounter": "Nero", "sequence": 3},
-    {"encounter": "Gaius", "sequence": 4},
-    {"encounter": "Ultima", "sequence": 5, "destination": [-711, -185.73, 479], "checkpoint": [-711, -185.73, 479]},
-    {"encounter": "UltimaReborn", "sequence": 6},
-    {"encounter": "Lahabrea", "sequence": 7}
+    {"encounter": "Cohort"},
+    {"encounter": "Colossus", "objectiveMask": 1},
+    {"encounter": "Nero", "objectiveMask": 15},
+    {"encounter": "Gaius", "objectiveMask": 31},
+    {"encounter": "Ultima", "checkpoint": [-685.452, -185.578, 479.945]},
+    {"encounter": "UltimaReborn", "objectiveMask": 63},
+    {"encounter": "Lahabrea", "objectiveMask": 127}
   ],
   "treasure": []
 }

@@ -22,6 +22,7 @@
 #include "Action/ActionResultBuilder.h"
 #include "Action/NpcTiming.h"
 #include "Action/DungeonDamage.h"
+#include "Encounter/Encounter.h"
 #include "Manager/TerritoryMgr.h"
 #include "AI/EnemySkills.h"
 #include "Task/ActionIntegrityTask.h"
@@ -1797,6 +1798,105 @@ namespace
           return false;
         }
       }
+    }
+    // Every configured hard trial swing must resolve using the shipped action data,
+    // including the attacks that have no default potency.
+    struct Trial { uint32_t territory; const char* path; size_t profiles; };
+    for( const auto& trial : {
+           Trial{ 292, "theBowlofEmbersHard/Ifrit", 1 }, Trial{ 293, "theNavelHard/Titan", 1 },
+           Trial{ 294, "theHowlingEyeHard/Garuda", 6 }, Trial{ 207, "thornmarchHard/Mogglesguard", 7 },
+           Trial{ 207, "thornmarchHard/KingMoggleMog", 8 }, Trial{ 281, "theWhorleaterHard/Leviathan", 4 },
+           Trial{ 374, "theStrikingTreeHard/Ramuh", 2 }, Trial{ 377, "akhAfahAmphitheatreHard/Shiva", 2 } } )
+    {
+      const auto def = Encounter::EncounterDefinition::load( std::string( "dungeons/" ) + trial.path );
+      if( def.combatProfiles.size() != trial.profiles )
+        return false;
+      for( const auto& [ key, rule ] : def.combatProfiles )
+      {
+        auto info = std::make_shared< Common::BNpcCacheEntry >();
+        info->NameId = std::get< 0 >( key );
+        info->BaseId = std::get< 1 >( key );
+        info->Level = 50;
+        auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff02, info, *zone, 10000, Common::Enemy );
+        enemy->setTerritoryTypeId( trial.territory );
+        enemy->setCombatProfile( rule.autoAttackId, rule.range, rule.intervalMs, rule.autoAttackPotency );
+        TestAction swing( enemy, rule.autoAttackId, 0 );
+        if( !swing.init() || !rule.autoAttackPotency || swing.entry().potency != rule.autoAttackPotency ||
+            !swing.calcDamage( swing.entry().potency ).first )
+        {
+          Logger::error( "Hard trial {} attack {} failed for base {}", trial.path, rule.autoAttackId, info->BaseId );
+          return false;
+        }
+      }
+    }
+    Logger::info( "ARR hard trial swing profiles passed" );
+    // Reflections are sent back on the caster side of the original hit.
+    for( uint32_t layout : { 4600253, 4600281 } )
+    {
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->instanceId = layout;
+      info->BaseId = layout == 4600253 ? 2663 : 2694;
+      info->NameId = layout == 4600253 ? 2550 : 2551;
+      info->Level = 50;
+      Entity::CharaPtr part = std::make_shared< Entity::BNpc >( 0x4fffff03, info, *zone, 40200, Common::Enemy );
+      Entity::CharaPtr source = Entity::make_Player();
+      source->setId( 0x10000003 );
+      for( auto territory : { 281, 359 } )
+      {
+        part->setTerritoryTypeId( territory );
+        for( unsigned id : { 75, 97, 141, 8, 24 } ) // True Thrust, Heavy Shot, Fire, Shot, Shield Lob
+        {
+          source->getAsPlayer()->setClassJob( id == 97 ? Common::ClassJob::Bard : id == 8 ? Common::ClassJob::Machinist :
+                                               id == 141 ? Common::ClassJob::Thaumaturge : id == 24 ? Common::ClassJob::Gladiator :
+                                               Common::ClassJob::Lancer );
+          source->getAsPlayer()->setLevel( 50 );
+          const bool expected = territory == 281 && ( layout == 4600253 ?
+                                ( id == 97 || id == 8 || id == 24 ) : id == 141 );
+          Action::ActionResultBuilder hit( source, id, 1.f, 42, 17 );
+          hit.damage( source, part, 100, Common::TypeDamageHp );
+          auto packet = std::dynamic_pointer_cast< Network::Packets::WorldPackets::Server::EffectPacket1 >(
+            hit.createActionResultPacket( { part } ) );
+          source->invalidatePendingImpacts();
+          part->invalidatePendingImpacts();
+          if( !packet ) return false;
+          const auto& row = packet->data().CalcResult;
+          const auto& back = row.CalcResultCt[ 0 ];
+          if( ( back.Flag == static_cast< uint8_t >( Common::ActionResultFlag::Reflected ) ) != expected ||
+              ( expected && ( !back.Value || row.CalcResultCt[ 1 ].Type ) ) )
+          {
+            Logger::error( "Whorl reflection territory={} layout={} id={} flag={} value={}",
+                           territory, layout, id, back.Flag, back.Value );
+            return false;
+          }
+        }
+      }
+    }
+    Logger::info( "Whorl melee, ranged and magical reflection checks passed" );
+    // Ramuh's trial swing has no usable LUT default, so its profile supplies the hit.
+    {
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = 2987;
+      info->NameId = 2832;
+      info->BNPCRankId = 0;
+      info->Level = 50;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff02, info, *zone, 10000, Common::Enemy );
+      enemy->setTerritoryTypeId( 374 );
+      enemy->setCombatProfile( 2446, 3.f, 2500, 343 );
+      TestAction ramuh( enemy, 2446, 0 );
+      if( !ramuh.init() || ramuh.entry().potency != 343 )
+        return false;
+      if( !ramuh.calcDamage( ramuh.entry().potency ).first )
+        return false;
+      TestAction other( enemy, 870, 0 );
+      if( !other.init() || other.entry().potency != 110 )
+        return false;
+      TestAction fallback( enemy, 2446, 0 );
+      if( !fallback.init( 95 ) || fallback.entry().potency != 95 )
+        return false;
+      enemy->setCombatProfile( 2446, 3.f );
+      TestAction cleared( enemy, 2446, 0 );
+      if( !cleared.init() || enemy->getAutoAttackPotency() || cleared.entry().potency )
+        return false;
     }
     // Use real action data and the normal damage path without spawning into the test zone.
     auto sample = [&]( uint32_t base, uint32_t name, uint32_t territory, uint32_t configured,

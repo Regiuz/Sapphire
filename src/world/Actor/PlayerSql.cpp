@@ -168,6 +168,12 @@ bool Player::loadFromDb( uint64_t characterId, bool forLogin )
   m_mp = res->get< uint32_t >( "Mp" );
   m_tp = res->get< uint32_t >( "Tp" );
   m_mount = res->get< uint8_t >( "Mount" );
+  // A disconnect can save the character before the duty leave handler
+  // runs. Praetorium's borrowed armor has no rider authorization on login.
+  if( zoneId == 224 && m_mount == 17 )
+    m_mount = 0;
+  if( m_mount == 0 && m_status == ActorStatus::Mounted )
+    m_status = ActorStatus::Idle;
   const World::Action::ItemAction::SavedMeal meal{ res->get< uint16_t >( "MealParam" ), res->get< uint32_t >( "MealRemainingMs" ) };
 
   if( !loadTribalJournal() || !loadActiveQuests() || !loadClassData() || !loadSearchInfo() || !loadHuntingLog() || !loadFriendList() || !loadBlacklist() || !loadAchievements() )
@@ -453,13 +459,14 @@ void Player::updateDbChara() const
   std::vector< uint8_t > unlockVec( m_unlocks.size() );
   std::memcpy( unlockVec.data(), m_unlocks.data(), m_unlocks.size() );
 
+  const bool borrowedMount = m_territoryTypeId == 224 && m_mount == 17;
   writePlayer( m_change, Db::CHARA_UP,
               getHp(), // 1
               getMp(), // 2
               getTp(), // 3 TP
               0, // 4 GP
               0, // 5 Mode
-              m_mount, // 6 Mount
+              static_cast< uint8_t >( borrowedMount ? 0 : m_mount ), // 6 Mount
               0, // 7 InvicibleGM
               m_voice, // 8
               std::move( customVec ), // 9 Customize
@@ -484,7 +491,7 @@ void Player::updateDbChara() const
               m_prevPos.z, // 28
               m_prevRot, // 29
               static_cast< uint8_t >( getClass() ), // 30
-              static_cast< uint8_t >( getStatus() ), // 31
+              static_cast< uint8_t >( borrowedMount && getStatus() == ActorStatus::Mounted ? ActorStatus::Idle : getStatus() ), // 31
               m_playTime, // 32
               m_homePoint, // 33
               std::vector< uint8_t >{ 0, 0, 0 }, // 34 FavoritePoint

@@ -324,9 +324,9 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
       !std::isfinite( data.pos.y ) || !std::isfinite( data.pos.z ) )
     return;
 
-  bool bPosChanged = true;
-  if( data.pos.x == player.getPos().x && data.pos.y == player.getPos().y && data.pos.z == player.getPos().z )
-    bPosChanged = false;
+  const auto previousPos = player.getPos();
+  const bool movedHorizontally = data.pos.x != previousPos.x || data.pos.z != previousPos.z;
+  const bool bPosChanged = movedHorizontally || data.pos.y != previousPos.y;
 
   // The client may have sent a movement update before receiving Fetters.
   // Keep the prisoner at the gaol until the encounter releases them.
@@ -366,7 +366,8 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
   auto headRotation = data.flag_unshared;
   uint8_t orgAnimationType = animationType;
   uint8_t unknownRotation = 0;
-  uint16_t animationSpeed = MoveSpeed::Walk;
+  // Instance runs carry 0x40. Only the walk bit in the first byte selects the gait.
+  const uint16_t animationSpeed = ( data.flag & Walking ) ? MoveSpeed::Walk : MoveSpeed::Run;
 
   animationType |= clientAnimationType;
 
@@ -380,10 +381,7 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
       headRotation -= 0x7F;
   }
   if( animationType == Running )
-  {
     headRotation = 0x7F;
-    animationSpeed = MoveSpeed::Run;
-  }
   if( animationType & Jumping )
   {
 
@@ -401,10 +399,9 @@ void Sapphire::Network::GameConnection::moveHandler( const Packets::FFXIVARR_PAC
     }
   }
 
-  if( animationSpeed == MoveSpeed::Run )
-    player.setRunning( true );
-  else if( animationSpeed == MoveSpeed::Walk )
-    player.setRunning( false );
+  // A stop update can include a final position correction.
+  constexpr uint8_t stopMask = 0x20;
+  player.setRunning( movedHorizontally && !( data.flag2 & stopMask ) && animationSpeed == MoveSpeed::Run );
 
   if( animColType == MoveState::EnterCollision )
   {

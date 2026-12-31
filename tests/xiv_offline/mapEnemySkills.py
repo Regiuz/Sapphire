@@ -89,6 +89,11 @@ def dungeon_behaviors(catalogue, groups, enabled, existing, actions):
         if key == (217, 2206, 1885):
             result[key] = ("static cannon", 0)
 
+    # The Praetorium assault craft at this layout has no senses, ranges or casts.
+    craft = (224, 510, 434)
+    if groups.get(craft) == [(4301950, 50)]:
+        result[craft] = ("passive craft", 0)
+
     for rule in catalogue["hazards"]:
         key = rule["territory"], rule["nameId"], rule["baseId"]
         aid = rule["actionId"]

@@ -250,6 +250,12 @@ void Util::Packet::sendHateList( Entity::Player& player )
     if( !pBNpc || !pBNpc->isAlive() || !pBNpc->hateListHasActor( player.getAsChara() ) )
       continue;
 
+    // Praetorium's effect emitters borrow the boss's threat targets.
+    // Keep them out of the enemy list without interrupting their casts.
+    if( pBNpc->getTerritoryTypeId() == 224 && pBNpc->hasFlag( Entity::Untargetable ) &&
+        pBNpc->hasFlag( Entity::Invincible ) )
+      continue;
+
     // The enemy list retains zero-percent entries while the party is engaged.
     auto& entry = attackers.List[ attackers.Count++ ];
     entry.Id = id;
