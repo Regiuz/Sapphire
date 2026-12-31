@@ -64,6 +64,9 @@ using namespace Sapphire::Network::Packets::WorldPackets::Server;
 using namespace Sapphire::Network::ActorControl;
 using namespace Sapphire::World::Manager;
 
+// Both ends of the tallest moving platform must remain visible (55.14 yalms).
+static constexpr float PraetoriumObjectRange = 60.f;
+
 #define START_EOBJ_ID 0x400D0000
 #define START_GAMEOBJECT_ID 0x500D0000
 
@@ -939,7 +942,16 @@ void Territory::updateActorPosition( Entity::GameObject& actor )
   if( actor.getTerritoryTypeId() != getTerritoryTypeId() )
     return;
 
-  //actor.checkInRangeActors();
+  // Stacked Praetorium decks share 40 client object slots. A warp can skip the
+  // old cells entirely. Release distant objects before allocating the new deck.
+  if( getTerritoryTypeId() == 224 && actor.isPlayer() )
+    for( const auto& other : actor.getInRangeActors() )
+      if( ( other->isEventObj() || other->isArea() ) &&
+          Common::Util::distance( other->getPos(), actor.getPos() ) > PraetoriumObjectRange )
+      {
+        other->removeInRangeActor( actor );
+        actor.removeInRangeActor( *other );
+      }
 
   uint32_t cellX = getPosX( actor.getPos().x );
   uint32_t cellY = getPosY( actor.getPos().z );
@@ -1033,6 +1045,10 @@ void Territory::updateInRangeSet( Entity::GameObjectPtr pActor, CellPtr pCell )
     float distance = Common::Util::distance( pCurAct->getPos(), pActor->getPos() );
 
     bool isInRange = ( fRange == 0.0f || distance <= fRange );
+    if( getTerritoryTypeId() == 224 &&
+        ( ( pActor->isPlayer() && ( pCurAct->isEventObj() || pCurAct->isArea() ) ) ||
+          ( pCurAct->isPlayer() && ( pActor->isEventObj() || pActor->isArea() ) ) ) )
+      isInRange = distance <= PraetoriumObjectRange;
 
     bool isInRangeSet = pActor->isInRangeSet( pCurAct );
 

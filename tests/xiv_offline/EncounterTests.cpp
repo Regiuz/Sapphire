@@ -2919,6 +2919,24 @@ namespace Sapphire::World::Tests
             Common::Service< Scripting::ScriptMgr >::ref().onEnterEventRange( instance, *pPlayer, *passage );
             return finishWarp();
           };
+          // Walk the busiest overlapping decks, then skip cells as the Echelon does.
+          if( key == "Colossus" )
+          {
+            for( const auto name : { "unknown_36", "Magitekterminal_10", "Imperialidentificationkey_3",
+                                     "Magitekterminal_14", "Magitekterminal_15", "PortaDecumanaentryway" } )
+            {
+              auto obj = instance.getEObjByName( name );
+              pPlayer->setPos( obj->getPos(), true );
+              size_t occupied = 0;
+              for( const auto& visible : pPlayer->getInRangeActors() )
+                if( visible->isEventObj() || visible->isArea() )
+                  ++occupied;
+              if( occupied >= Common::MAX_DISPLAYED_EOBJS || !pPlayer->isInRangeSet( obj ) )
+                return failed( __LINE__ );
+            }
+            if( pPlayer->isInRangeSet( instance.getEObjByName( "unknown_33" ) ) )
+              return failed( __LINE__ );
+          }
           auto finishMovie = [&] {
             auto& events = Common::Service< Manager::EventMgr >::ref();
             if( !pPlayer->isInCutscene() )
