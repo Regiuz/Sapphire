@@ -32,7 +32,7 @@ public:
 
     pEObj = instance.addEObj( "sgpl_w_lvd_b0118_f1d2", 2002872, 4497628, 4497626, 4, { 0.000000f, 0.000000f, 0.000000f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 0.000000, 2.500000, 0.198503 }, -0.000000, 4.250000, 4.000000, 0.260000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.1985f }, Common::Vector3{}, 4.25f, 4.0f, 0.26f );
 
     pEObj = instance.addEObj( "sgbg_f1d4_c1_ori01", 2002873, 4498555, 4498558, 4, { -1.869557f, 17.000000f, 15.055300f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_fire_on0 (id: 9) vf_fire_on (id: 10) vf_fire_oｆ0 (id: 11) vf_fire_oｆ (id: 12) 
@@ -55,7 +55,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2002872, 4505837, 4505832, 4, { 23.084200f, 0.000000f, -1.591900f }, 1.000000f, -1.570796f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 23.084200, 2.500000, -1.591900 }, -1.570796, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_14", 2002913, 0, 4506640, 4, { 81.361702f, 0.249998f, -0.409441f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -95,7 +95,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2002872, 4509134, 4509169, 4, { -22.072941f, -18.814390f, -0.320496f }, 0.991760f, 0.000048f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -22.072823, -16.334990, -0.320614 }, 0.000048, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "Voidlamp", 2002939, 4488368, 4509718, 4, { -29.871300f, -0.015320f, -70.456650f }, 0.991760f, 1.074421f, 0 ); 
     // States -> vf_slamp_on0 (id: 6) vf_slamp_of (id: 12) vf_slamp_hide (id: 22) vf_slamp_on1 (id: 23) 
@@ -107,7 +107,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2003126, 4521780, 4521781, 4, { -20.141510f, -0.000000f, -0.141697f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -20.141510, 2.500000, -0.141697 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgbg_f1d4_d1_gago1_1", 2003319, 4544200, 4544363, 4, { -36.143250f, 17.000000f, 7.445584f }, 1.000000f, 0.000000f, 0 ); 
     // States -> bg_gago1_on (id: 2) bg_gago1_oｆｆ (id: 3) bg_gago1_out (id: 4) 

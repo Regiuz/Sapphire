@@ -147,8 +147,8 @@ namespace
     auto scene = [ & ]( uint16_t id ) {
       events.handleReturnEventScene( *pPlayer, director, id, 0, 0, {} );
     };
-    // Nouveau Riche goes straight into combat and returns after the victory banner.
-    const bool directBattle = scenario.battle == 13;
+    // These duties go straight into combat and return after the victory banner.
+    const bool directBattle = scenario.battle == 13 || scenario.battle == 20;
     if( directBattle )
       events.checkEvent( *pPlayer, director );
     else
@@ -228,9 +228,10 @@ namespace
       else
         result.recovery += hp - before;
     };
+    uint32_t aldisMinimum = UINT32_MAX;
     uint64_t nextAction = 0;
     // Whole-duty runs use the same deadline as QuestBattle::onUpdate.
-    const uint64_t limit = opening ? pBattle->getQuestBattleDetails()->data().LimitTime * 60000ULL : 180000ULL;
+    const uint64_t limit = ( opening || scenario.battle == 20 ) ? pBattle->getQuestBattleDetails()->data().LimitTime * 60000ULL : 180000ULL;
     for( ; result.elapsed < limit && pBattle->getState() == Event::Director::DutyInProgress; result.elapsed += 100 )
     {
       clock.advance( 100 );
@@ -255,6 +256,16 @@ namespace
       }
       if( !result.firstPoison && pPlayer->hasStatusEffect( 18 ) )
         result.firstPoison = result.elapsed;
+      if( scenario.battle == 20 )
+      {
+        const auto aldis = pEncounter->getBNpc( 3993254 );
+        if( !aldis || !aldis->isAlive() )
+        {
+          Logger::error( "Aldis fell after {} ms with {} actors spawned", result.elapsed, result.spawns.size() );
+          break;
+        }
+        aldisMinimum = std::min( aldisMinimum, aldis->getHp() );
+      }
       auto pFirst = pEncounter->getBNpc( scenario.targets.front() );
       if( result.elapsed == result.intermission + scenario.openingDelayMs + 30000 && pFirst )
         result.openingDamage = pFirst->getMaxHp() - pFirst->getHp();
@@ -328,8 +339,10 @@ namespace
         // close the gap before landing a swing or reaching healing range.
         pActor->face( pTarget->getPos() );
         const auto distance = Common::Util::distance( pActor->getPos(), pTarget->getPos() );
-        const auto reach = pTarget->getRadius() + pActor->getNaviTargetReachedDistance() + 3.5f;
-        if( distance > reach )
+        // Match StateCombat's engagement distance, including ranged auto-attacks.
+        const auto reach = pTarget->getRadius() + pActor->getNaviTargetReachedDistance() + pActor->getCombatRange() + 0.5f;
+        const auto nav = pZone->getNaviProvider();
+        if( distance > reach || ( nav && !nav->visible( pActor->getPos(), pTarget->getPos(), pTarget->getId() ) ) )
         {
           if( !pActor->hasFlag( Entity::Immobile ) )
           {
@@ -356,7 +369,8 @@ namespace
         auto pEnemy = pEncounter->getBNpc( layout );
         if( !pEnemy || !pEnemy->isAlive() || pEnemy->hasFlag( Entity::Untargetable ) )
           continue;
-        if( pPlayer->getTargetId() != pEnemy->getId() )
+        if( pPlayer->getTargetId() != pEnemy->getId() ||
+            ( scenario.battle == 20 && Common::Util::distance( pPlayer->getPos(), pEnemy->getPos() ) > 3.f ) )
         {
           const auto enemyPos = pEnemy->getPos();
           auto position = enemyPos;
@@ -442,6 +456,12 @@ namespace
     result.cleared = pBattle->getState() == Event::Director::DutyFinished;
     if( result.cleared )
     {
+      if( scenario.battle == 20 )
+      {
+        Logger::info( "Aldis survived {} ms with a minimum of {} HP", result.elapsed, aldisMinimum );
+        if( result.spawns.size() != 22 || !result.skills || !result.swings || aldisMinimum == UINT32_MAX )
+          return false;
+      }
       if( !directBattle )
         scene( 60001 );
       auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
@@ -466,6 +486,12 @@ bool Tests::simulateQuestBattles()
 {
   const Tests::Equipment lanceGear{ 1821, 0, 2665, 3022, 3539, 3967, 3321, 3772, 0, 0, 4092, 4422 };
   const Scenario scenarios[] = {
+    // Take the reinforcements first. Only use Fast Blade and Savage Blade.
+    { 65798, 20, "ThatOldFamiliarFeeling", 4,
+      { 3993618, 3993617, 3993616, 3993615, 3993614,
+        3993250, 3993251, 3993222, 3993221, 3993220, 3993219, 3993218,
+        3993399, 3993528, 3993529, 3993544, 3993392, 3993391, 3993390, 3993389, 3993388 },
+      {}, {}, { 9, 11 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Gladiator, 15, 255 },
     { 66276, 13, "NouveauRiche", 6, { 4293092, 4293093, 4293095, 4293110, 4293109, 4293111, 4293099, 4293096 },
       {}, {}, { 75, 78 }, 0, Goal::ClearEveryAttempt, Common::ClassJob::Lancer, 0, 255 },
     // At the quest level with standard gear and Spinning Edge / Gust Slash.

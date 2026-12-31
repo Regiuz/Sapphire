@@ -22,12 +22,12 @@ using namespace Sapphire::Network::Packets::WorldPackets::Client;
 
 namespace
 {
-  Sapphire::World::Dungeon* castrumDungeon( Sapphire::Entity::Player& player )
+  Sapphire::World::Dungeon* boundDungeon( Sapphire::Entity::Player& player, uint32_t content )
   {
     auto& teriMgr = Sapphire::Common::Service< Sapphire::World::Manager::TerritoryMgr >::ref();
     auto pZone = teriMgr.getTerritoryByGuId( player.getTerritoryId() );
     auto duty = pZone ? pZone->getAsInstanceContent() : nullptr;
-    if( !duty || !duty->isPlayerBound( player.getId() ) || duty->getInstanceContentId() != 15 )
+    if( !duty || !duty->isPlayerBound( player.getId() ) || duty->getInstanceContentId() != content )
       return nullptr;
     return &duty->getDungeon();
   }
@@ -59,7 +59,14 @@ void Sapphire::Network::GameConnection::actionRequest( const Packets::FFXIVARR_P
     }
     case Common::ActionKind::ACTION_KIND_NORMAL:
     {
-      if( type == Common::ActionKind::ACTION_KIND_NORMAL && actionId == 1437 && castrumDungeon( player ) )
+      if( player.getTerritoryTypeId() == 224 && ( actionId == 1128 || actionId == 1129 ) )
+      {
+        if( actionId == 1129 && type == Common::ActionKind::ACTION_KIND_NORMAL )
+          if( auto* duty = boundDungeon( player, 16 ) )
+            duty->firePraetoriumWeapon( player, actionId, player.getPos(), requestId );
+        return;
+      }
+      if( type == Common::ActionKind::ACTION_KIND_NORMAL && actionId == 1437 && boundDungeon( player, 15 ) )
         return;
 
       auto action = exdData.getRow< Excel::Action >( actionId );
@@ -140,9 +147,16 @@ void Sapphire::Network::GameConnection::selectGroundActionRequest( const Packets
       PlayerMgr::sendDebug( player, "Skill type: {0}, requestId: {1}, actionId: {2}, x:{3}, y:{4}, z:{5}",
                             type, requestId, actionId, pos.x, pos.y, pos.z );
 
+      if( player.getTerritoryTypeId() == 224 && ( actionId == 1128 || actionId == 1129 ) )
+      {
+        if( actionId == 1128 )
+          if( auto* duty = boundDungeon( player, 16 ) )
+            duty->firePraetoriumWeapon( player, actionId, { pos.x, pos.y, pos.z }, requestId );
+        return;
+      }
       if( actionId == 1437 )
       {
-        if( auto* dungeon = castrumDungeon( player ) )
+        if( auto* dungeon = boundDungeon( player, 15 ) )
         {
           dungeon->fireCastrumGun( player, Common::Vector3{ pos.x, pos.y, pos.z }, requestId );
           break;

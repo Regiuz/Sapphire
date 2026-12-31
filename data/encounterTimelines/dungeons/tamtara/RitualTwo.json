@@ -18,8 +18,10 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [ "EntryWall" ],
-    "exits": []
+    "entrances": ["EntryWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
   },
   "bgm": { "combat": 37 },
   "lifecycle": {},
@@ -122,7 +124,8 @@
       "binding": { "source": "instance", "name": "sgvf_w_lvd_b0118_3" },
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 7, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_3"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "waves": [
     {

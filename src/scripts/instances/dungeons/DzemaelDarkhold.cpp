@@ -43,9 +43,10 @@ public:
     openGate( "GulletGate", 2000066, 3328664, 4229634, { 144.020004f, -6.834667f, 162.001907f } );
     pEObj = instance.addEObj( "Grandhallgate", 2000438, 3328665, 4229635, eDoorState::Closed, { 98.210373f, -6.834594f, 111.974403f }, 1.000000f, 0.000000f, 0 );
     pEObj->addCollisionBox( { 98.210373, -6.834594, 111.974403 }, -0.000000, 3.932497, 3.932499, 0.250000 );
+    instance.addEObj( "AllSeeingEyeBoundary", 2000453, 0, 4229636, 4, { 79.384338f, -10.733530f, 106.701599f }, 1.000000f, 0.706750f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2000452, 4229638, 4229637, 4, { 76.745064f, -11.090400f, 105.321198f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
-    pEObj->addCollisionBox( { 76.745064, -8.590400, 105.321198 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
     pEObj = instance.addEObj( "Magitektransporter", 2000458, 0, 4229639, 4, { 23.358509f, -12.304620f, 57.612831f }, 1.000000f, 0.000000f, 0 );
     pEObj = instance.addEObj( "MagitekterminalI", 2000476, 4256808, 4233731, 4, { 80.927979f, 1.365243f, 173.289703f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_tarmn1_on (id: 3) vf_tarmn1_of (id: 4) vf_tarmn2_on (id: 12) vf_bg_on (id: 18) vf_bg_of (id: 28)
@@ -54,9 +55,10 @@ public:
     pEObj = instance.addEObj( "MagitekterminalIV", 2000479, 4256811, 4233734, 4, { 140.853195f, -11.962310f, 113.256302f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_tarmn1_on (id: 3) vf_tarmn1_of (id: 4) vf_tarmn2_on (id: 12) vf_bg_on (id: 18) vf_bg_of (id: 28)
     pEObj = instance.addEObj( "Magitektransporter_1", 2000474, 0, 4233741, 4, { -96.800278f, -30.000010f, -41.821941f }, 1.000000f, 0.000000f, 0 );
+    instance.addEObj( "TaulurdBoundary", 2000455, 0, 4233742, 4, { -106.309601f, -26.688049f, -16.372990f }, 0.991760f, -0.737616f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2000454, 4233746, 4233744, 4, { -107.679703f, -26.639919f, -15.815070f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
-    pEObj->addCollisionBox( { -107.679703, -24.139919, -15.815070 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
     // No trigger: the client defaults this door to closed and blocks the Taulurd approach after the first transporter.
     openGate( "TaulurdGate", 2000487, 4184823, 4233750, { -111.157799f, -22.833250f, 2.271249f } );
     pEObj = instance.addEObj( "HoldGate", 2000488, 4233760, 4233762, 4, { 13.842580f, -15.160090f, -143.072693f }, 1.000000f, 0.000000f, 0 );
@@ -66,9 +68,10 @@ public:
     // States -> vf_tarmn1_on (id: 3) vf_tarmn1_of (id: 4) vf_tarmn2_on (id: 12) vf_bg_on (id: 18) vf_bg_of (id: 28)
     pEObj = instance.addEObj( "MagitekterminalIX", 2000484, 4256819, 4233768, 4, { -14.914310f, -21.075211f, -144.145996f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_tarmn1_on (id: 3) vf_tarmn1_of (id: 4) vf_tarmn2_on (id: 12) vf_bg_on (id: 18) vf_bg_of (id: 28)
+    instance.addEObj( "BatraalBoundary", 2000457, 0, 4233769, 4, { 56.778809f, -36.148682f, -150.835495f }, 0.991760f, -0.957075f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2000456, 4233771, 4233770, 4, { 55.222290f, -35.782471f, -150.255600f }, 0.991760f, 0.000048f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
-    pEObj->addCollisionBox( { 55.222408, -33.303070, -150.255722 }, 0.000048, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
     pEObj = instance.addEObj( "Exit", 2000139, 0, 4233773, 4, { 79.243332f, -38.930771f, -182.480194f }, 1.000000f, 0.000000f, 0 );
     pEObj = instance.addEObj( "sgvf_r1r1_b0173", 2000276, 4255636, 4255649, 4, { 36.155140f, 8.079000f, 207.374298f }, 1.000000f, 0.000000f, 0 );
     // States -> vfbright_b_on (id: 5) vfbright_b_off (id: 6)

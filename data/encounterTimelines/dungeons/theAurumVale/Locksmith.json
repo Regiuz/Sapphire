@@ -19,14 +19,15 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [
-      "EntryWall"
-    ],
-    "exits": []
+    "entrances": ["EntryWall"],
+    "exits": ["ExitWall"],
+    "markers": ["Boundary"],
+    "despawnSeals": true
   },
   "bgm": {},
   "lifecycle": {},
   "eobjs": [
+    {"id": 82, "name": "ExitWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0250"}, "initialPhaseId": 1, "triggers": [], "phases": []},
     {
       "id": 80,
       "name": "EntryWall",
@@ -36,7 +37,8 @@
       },
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 81, "name": "Boundary", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0094"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "selectors": [],
   "mechanics": {},

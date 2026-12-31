@@ -6,7 +6,14 @@
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": ["EntryWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
+  },
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -136,13 +143,16 @@
       "priorityTarget": true
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {"id": 10, "name": "EntryWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0118"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 11, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_2"}, "initialPhaseId": 1, "triggers": [], "phases": []}
+  ],
   "actions": [
     {"nameId": 2117, "baseId": 1884, "actionId": 1373, "initialDelayMs": 200, "cooldownMs": 6000, "range": 50, "targetSelf": true, "hpMax": 80, "once": true},
     {"nameId": 2117, "baseId": 1884, "actionId": 1373, "initialDelayMs": 200, "cooldownMs": 6000, "range": 50, "targetSelf": true, "hpMax": 55, "once": true},
     {"nameId": 2117, "baseId": 1884, "actionId": 1373, "initialDelayMs": 200, "cooldownMs": 6000, "range": 50, "targetSelf": true, "hpMax": 30, "once": true},
-    {"nameId": 2117, "baseId": 1884, "actionId": 1425, "initialDelayMs": 23000, "cooldownMs": 12000, "range": 6, "fallbackPotency": 135},
-    {"nameId": 2117, "baseId": 1884, "actionId": 1427, "initialDelayMs": 26500, "cooldownMs": 16300, "range": 30, "fallbackPotency": 145, "target": "randomPlayer"},
+    {"nameId": 2117, "baseId": 1884, "actionId": 1425, "initialDelayMs": 31700, "cooldownMs": 12000, "range": 6, "fallbackPotency": 135},
+    {"nameId": 2117, "baseId": 1884, "actionId": 1427, "initialDelayMs": 34000, "cooldownMs": 16300, "range": 30, "fallbackPotency": 145, "target": "randomPlayer"},
     {"nameId": 2117, "baseId": 1884, "actionId": 1426, "initialDelayMs": 1600, "cooldownMs": 20000, "range": 25, "fallbackPotency": 130, "target": "randomPlayer", "hpMax": 35},
     {"nameId": 2117, "baseId": 1884, "actionId": 1428, "initialDelayMs": 4700, "cooldownMs": 19500, "range": 30, "fallbackPotency": 150, "target": "randomPlayer", "hpMax": 35},
     {"nameId": 2106, "baseId": 2279, "actionId": 720, "initialDelayMs": 1000, "cooldownMs": 6000, "range": 4, "fallbackPotency": 80},

@@ -15,12 +15,9 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [
-      "EntranceWall"
-    ],
-    "exits": [
-      "ExitDoor"
-    ]
+    "entrances": ["EntranceWall"],
+    "exits": ["ExitDoor"],
+    "markers": ["Boundary"]
   },
   "placeName": 670,
   "bgm": {
@@ -551,7 +548,8 @@
       "initialPhaseId": 1,
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 9, "name": "Boundary", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0094_1"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "selectors": [],
   "mechanics": {},

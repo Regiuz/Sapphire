@@ -36,19 +36,19 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2002872, 4569379, 4569378, 4, { 130.018494f, 4.509536f, 217.130295f }, 0.991760f, 0.000048f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 130.018616, 6.988936, 217.130173 }, 0.000048, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_4", 2002735, 0, 4569382, 4, { -50.385818f, -10.178000f, -114.820198f }, 0.991760f, -1.005012f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2002872, 4569384, 4569383, 4, { -48.920971f, -10.792460f, -116.285103f }, 0.991760f, -1.062825f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -48.920925, -8.313060, -116.285278 }, -1.062825, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_6", 2002735, 0, 4569387, 4, { -233.786301f, 17.622999f, 16.764700f }, 1.000000f, -1.486617f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2002872, 4569389, 4569388, 4, { -233.389206f, 17.622990f, 16.739140f }, 0.991760f, 0.000048f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -233.389084, 20.102390, 16.739021 }, 0.000048, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "Shortcut", 2000700, 0, 4569432, 4, { 139.879395f, -0.228372f, -31.551029f }, 0.991760f, 0.000048f, 0 ); 
 
@@ -186,11 +186,7 @@ public:
 
     pEObj = instance.addEObj( "unknown_40", 2005290, 0, 5935143, 4, { -85.771057f, -10.208310f, -92.973328f }, 0.991760f, -1.007025f, 0 ); 
 
-    pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2002872, 5936468, 5936469, 4, { -50.078831f, -10.236320f, -115.087196f }, 0.991760f, -1.062825f, 0 ); 
-    // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -50.078785, -7.756919, -115.087372 }, -1.062825, 7.438202, 3.967041, 0.743820 );
-
-
+    // The second Pyracmon wall (5936468) belongs to a quest battle on this map.
     for( const auto* name : { "Thalsscepter", "Thalsscepter_1", "Thalsscepter_2", "Thalsscepter_3" } )
       instance.getEObjByName( name )->setHidden( true );
     instance.registerEncounterDefinition( World::Encounter::EncounterDefinition::load( "dungeons/halataliHard/HalataliHardPacks" ),

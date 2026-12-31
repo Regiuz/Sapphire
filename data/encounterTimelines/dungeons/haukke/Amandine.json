@@ -19,10 +19,9 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [
-      "LilyDoor"
-    ],
-    "exits": []
+    "entrances": ["LilyDoor"],
+    "exits": [],
+    "markers": ["Boundary"]
   },
   "bgm": {},
   "lifecycle": {},
@@ -235,7 +234,8 @@
       },
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 21, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_1"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "waves": [
     {

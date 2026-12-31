@@ -20,6 +20,10 @@ namespace Sapphire::World
   public:
     explicit Dungeon( InstanceContent& instance );
     void load( const std::string& name );
+    bool spawnCastrumBattery( size_t slot );
+    bool firePraetoriumWeapon( Entity::Player& player, uint32_t action, const Common::Vector3& aim, uint32_t requestId );
+    void leavePraetorium( Entity::Player& player );
+    void enterPraetoriumRange( Entity::Player& player, uint32_t range );
     bool startCastrumGun( Entity::Player& player, uint32_t entityId );
     bool fireCastrumGun( Entity::Player& player, const Common::Vector3& pos, uint32_t requestId );
     void meetPathfinder( Entity::Player& player );
@@ -67,21 +71,73 @@ namespace Sapphire::World
     bool ultimaDone() const { return m_ultima.done; }
 
   private:
+    struct Praetorium
+    {
+      enum class Stop { Start, Deck, Transporter, Command, Reader, Bay, Bulkhead, Research, Nero, Lift, Gaius, Porta, Ultima, Reborn };
+      Stop furthest = Stop::Start;
+      struct Rider
+      {
+        bool authorized{}, boarded{};
+        uint32_t movie{};
+        bool playing{};
+        uint64_t nextShot{};
+        Stop transfer = Stop::Start;
+      };
+      std::map< uint32_t, Rider > riders;
+      struct Lift
+      {
+        bool upper{};
+        uint64_t due{};
+        std::map< uint32_t, std::weak_ptr< Entity::Player > > passengers;
+      };
+      std::array< Lift, 2 > lifts{};
+      uint64_t echelonDue{}, loopDue{};
+      Entity::BNpcPtr bulkhead, blastDoor;
+      std::vector< Entity::BNpcPtr > arms;
+      std::map< uint32_t, uint64_t > nextSweep;
+      std::map< uint32_t, bool > right;
+      bool key{}, northKey{}, southKey{}, bulkheadOpen{}, blastDoorOpen{};
+      uint64_t clock{};
+    } m_prae;
+    void initPraetorium();
+    void setPraetoriumLift( size_t index, bool enabled );
+    void updatePraetoriumLifts( uint64_t now );
+    void warpPraetorium( Entity::Player& player, const Common::Vector3& landing, float facing );
+    void checkpointPraetorium( Praetorium::Stop stop, const Common::Vector3& position );
+    void advancePraetorium( const std::string& cleared );
+    void updatePraetorium( uint64_t now );
+    void interactPraetorium( Entity::Player& player, const std::string& name );
+    void movePraetorium( Entity::Player& player, const Common::Vector3& position );
     struct Castrum {
       uint64_t clock{};
       std::array< uint64_t, 2 > pumpAt{};
       Entity::BNpcPtr cid, wall, generator, craft;
       std::array< Entity::BNpcPtr, 12 > formation{};
+      std::array< Entity::BNpcPtr, 3 > batteries{};
+      std::array< uint64_t, 3 > batteryRepair{}, batteryMelee{};
       bool batteryStarted{};
       std::set< uint32_t > shipViewers, pendingCrashViewers;
       std::vector< Common::Vector3 > path;
       size_t segment{}, point{};
-      uint64_t last{}, nextShot{}, nextCast{}, crash{};
-      unsigned shots{}, hits{};
+      uint64_t last{}, nextShot{}, nextCast{}, crash{}, nextCidShot{};
+      unsigned shots{}, hits{}, cidShots{};
       Common::Vector3 origin{};
     } m_castrum;
     void updateCastrum( uint64_t now );
     void fireCastrumBattery( Entity::Player& player, Entity::EventObject& object );
+    // Route mini cannons keep their own aims and cooldowns. The Livia artillery
+    // state resets whenever the armor phase restarts.
+    struct MiniCannons {
+      std::map< uint32_t, Entity::EventObjectPtr > controls;
+      std::map< uint32_t, uint32_t > aims;
+      std::map< uint32_t, uint64_t > fired;
+    } m_miniCannons;
+    Entity::BNpcPtr findCastrumMiniCannon( uint32_t entityId ) const;
+    void updateCastrumMiniCannons( uint64_t now );
+    void sendCastrumGunStart( Entity::Player& player, uint32_t entityId, const Common::Vector3& pos,
+                              uint16_t dir, uint8_t dataIndex );
+    void fireCastrumGunShot( Entity::Player& player, const Entity::BNpcPtr& body, const Common::Vector3& pos,
+                             uint16_t rot, uint32_t requestId, const Entity::BNpcPtr& armor = nullptr );
     struct Artillery {
       uint64_t now{};
       uint32_t armorId{};
@@ -93,7 +149,8 @@ namespace Sapphire::World
       std::map< uint32_t, uint32_t > aims;
       std::array< Loader, 2 > loaders{};
       std::array< bool, 4 > loaded{};
-      std::array< uint64_t, 6 > restore{};
+      std::array< uint64_t, 2 > restore{};
+      std::array< uint64_t, 4 > cannonRepair{};
     } m_artillery;
     void updateCastrumArtillery( uint64_t now );
     void loadCastrumMissile( Entity::Player& player, size_t side );

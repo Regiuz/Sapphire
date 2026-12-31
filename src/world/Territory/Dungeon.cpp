@@ -56,6 +56,24 @@ namespace Sapphire::World
     if( !input )
       throw std::runtime_error( "Missing dungeon route " + name );
     const auto route = nlohmann::json::parse( input );
+    if( m_instance.getInstanceContentId() == 15 )
+    {
+      // The two four-gun emplacements belong to the route, independent of
+      // the anti-aircraft objective and Livia's missile loaders.
+      for( auto layout : { 4249439u, 4334948u, 4334949u, 4334950u, 4334959u, 4334960u, 4334961u, 4334962u } )
+      {
+        m_instance.reserveBNpcLayout( layout );
+        auto gun = m_instance.createBNpcFromLayoutIdNoPush( layout, 2778, Common::Friendly );
+        if( !gun || gun->getBNpcBaseId() != 1885 )
+          throw std::runtime_error( "Missing Castrum mini cannon layout " + std::to_string( layout ) );
+        gun->setEncounterHp( 2778 );
+        gun->resetFlags( Entity::PassiveObject | Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled );
+        m_instance.pushActor( gun );
+        m_miniCannons.controls.emplace( gun->getId(),
+          m_instance.addEObj( "MiniCannon" + std::to_string( layout ), 2000595, 0, layout, 4,
+                              gun->getPos(), 1.f, gun->getRot(), 0 ) );
+      }
+    }
     m_visibleObjectives = route.value( "visibleObjectives", false );
     m_scriptedDirector = route.value( "scriptedDirector", false );
     auto point = []( const auto& data ) -> Common::Vector3 {
@@ -125,14 +143,6 @@ namespace Sapphire::World
           throw std::invalid_argument( name + " lift must start with its upper cabin lever" );
         m_lifts.push_back( std::move( lift ) );
       }
-      for( const auto& key : step.open )
-      {
-        auto pGate = object( key );
-        if( m_instance.getInstanceContentId() == 15 && key.find( "sgvf_" ) == 0 )
-          pGate->setState( 3 );
-        pGate->setPermissionInvisibility( 0 );
-        pGate->setCollisionEnabled( true );
-      }
       if( data.contains( "destination" ) )
         step.destination = point( data.at( "destination" ) );
       if( data.contains( "checkpoint" ) )
@@ -166,6 +176,18 @@ namespace Sapphire::World
       }
       m_steps.push_back( std::move( step ) );
     }
+    // A gate may lead into a later encounter. Close it after all encounters
+    // have registered their seals so the preceding objective still controls it.
+    for( const auto& step : m_steps )
+      for( const auto& key : step.open )
+      {
+        auto gate = object( key );
+        if( m_instance.getInstanceContentId() == 2 &&
+            ( gate->getBaseId() == 2001697 || gate->getBaseId() == 2001698 ) )
+          gate->prepareArenaSeal( false ); // Deepcroft orb exits
+        gate->setBarrier( true );
+      }
+
     // The 3.3 client reserves forty independent treasure object slots.
     if( route.at( "treasure" ).size() > 40 )
       throw std::invalid_argument( name + " exceeds the treasure object limit" );
@@ -232,6 +254,8 @@ namespace Sapphire::World
             pFlow->setState( 4 );
       }
       initObjectives();
+      if( m_instance.getInstanceContentId() == 16 )
+        initPraetorium();
       for( auto& lift : m_lifts )
         setLiftControls( lift );
       beginStep();
@@ -368,12 +392,16 @@ namespace Sapphire::World
                                                                   *step.destination, player->getRot() );
     m_bossIntroTriggered = false;
     m_bossIntroSent.clear();
+    if( m_instance.getInstanceContentId() == 16 && !step.encounters.empty() )
+      advancePraetorium( step.encounters.front() );
     ++m_step;
     beginStep();
   }
 
   void Dungeon::update( uint64_t tickCount )
   {
+    if( m_instance.getInstanceContentId() == 16 && m_instance.getState() == InstanceContentState::DutyInProgress )
+      updatePraetorium( tickCount );
     if( m_instance.getInstanceContentId() == 15 )
     {
       m_castrum.clock = tickCount;
@@ -504,6 +532,8 @@ namespace Sapphire::World
           !m_instance.canViewDutyMovie( *viewer ) )
         continue;
 
+      if( m_instance.getInstanceContentId() == 16 && m_prae.riders[ id ].movie )
+        continue;
       m_bossIntroSent.insert( id );
       m_instance.playDutyMovie( *viewer, intro.movie, intro.music, true );
     }
@@ -684,6 +714,11 @@ namespace Sapphire::World
       if( m_instance.getInstanceContentId() == 15 )
         OfflineParty::rideLift( player, target );
     };
+    if( m_instance.getInstanceContentId() == 16 )
+    {
+      interactPraetorium( player, name );
+      return;
+    }
     if( name == "Shortcut" && m_checkpoint && !player.isInCombat() )
     {
       move( *m_checkpoint );

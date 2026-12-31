@@ -85,9 +85,10 @@ namespace Sapphire::World::Tests
     auto pPlayer = std::make_shared< TestPlayer >();
     pPlayer->setId( 0x10000001 );
     const bool summoner = ( battleId >= 79 && battleId <= 82 ) || battleId == 148 || battleId == 149;
-    const auto job = summoner ? Common::ClassJob::Summoner : Common::ClassJob::Lancer;
+    const bool glad15 = battleId == 20;
+    const auto job = summoner ? Common::ClassJob::Summoner : glad15 ? Common::ClassJob::Gladiator : Common::ClassJob::Lancer;
     pPlayer->setClassJob( job );
-    pPlayer->setLevel( 20 );
+    pPlayer->setLevel( glad15 ? 15 : 20 );
     pPlayer->setTerritoryId( pBattle->getGuId() );
     pPlayer->setTerritoryTypeId( pBattle->getTerritoryTypeId() );
     pPlayer->setHp( 100 );
@@ -699,6 +700,19 @@ namespace Sapphire::World::Tests
     {
       size_t seen = 0;
       size_t allies = 0;
+      // Battle 20. Estimate direct hits over a 150s clear, without healing or
+      // Sentinel. NPC targets don't get the player armour calculation.
+      auto medianHit = []( const Entity::BNpcPtr& source, uint32_t id ) {
+        Action::Action attack( source, id, 0 );
+        attack.init();
+        std::array< uint32_t, 15 > samples{};
+        for( auto& sample : samples )
+          sample = attack.calcDamage( Action::ActionLut::getEntry( id ).potency ).first;
+        std::sort( samples.begin(), samples.end() );
+        return samples[ samples.size() / 2 ];
+      };
+      int32_t aldisHp = 0;
+      uint32_t aldisSwing = 0;
       for( const auto& wave : waves )
       {
         seen += wave.size();
@@ -845,17 +859,41 @@ namespace Sapphire::World::Tests
               Entity::applyCombatDamage( *pEnemy, pPlayer, pEnemy->getHp(), 1, false );
             continue;
           }
-          if( battleId == 20 )
+          if( glad15 )
           {
-            // Each wave starts on Aldis. Taking one opponent off him leaves the others alone.
             auto aldis = actor( 3993254 );
             if( !aldis || pEnemy->hateListGetHighest() != aldis || pEnemy->getTargetId() != aldis->getId() )
               return failed( __LINE__ );
-            if( layout == wave.front() )
+            const auto base = pEnemy->getBNpcBaseId();
+            if( aldis->getAutoAttackId() != 870 || pEnemy->getAutoAttackId() != ( base == 670 ? 871 : 873 ) )
+              return failed( __LINE__ );
+            // Take the reinforcements first, leaving the stronger archers on Aldis.
+            const size_t index = std::find( wave.begin(), wave.end(), layout ) - wave.begin();
+            const auto remaining = ( wave.size() + 1 ) / 2;
+            if( wipe ? layout == wave.front() : index >= remaining )
             {
               pEnemy->onActionHostile( pPlayer, 10 );
               if( pEnemy->hateListGetHighest() != pPlayer || pEnemy->getTargetId() != pPlayer->getId() )
                 return failed( __LINE__ );
+            }
+            else if( !wipe )
+            {
+              if( !aldisSwing )
+              {
+                aldisHp = aldis->getMaxHp();
+                aldisSwing = medianHit( aldis, aldis->getAutoAttackId() );
+              }
+              // Defeat one archer at a time, spread evenly across the wave.
+              const auto life = ( wave.size() == 5 ? 54000 : 48000 ) * ( index + 1 ) / remaining;
+              const auto interval = definition.combatProfiles.at( { pEnemy->getBNpcNameId(), base, 0 } ).intervalMs;
+              aldisHp -= static_cast< int32_t >( ( 1 + life / interval ) * medianHit( pEnemy, pEnemy->getAutoAttackId() ) );
+              for( const auto& rule : definition.actions.at( pEnemy->getBNpcNameId() ) )
+              {
+                const auto id = rule.rotation.front();
+                const auto delay = rule.initialDelayMs.value_or( 0 );
+                if( rule.baseId == base && ( id == 97 || id == 100 || id == 106 ) && life >= delay )
+                  aldisHp -= static_cast< int32_t >( ( 1 + ( life - delay ) / rule.cooldownMs ) * medianHit( pEnemy, id ) );
+              }
             }
           }
           else if( allies ? !pEnemy->hateListHasActor( pPlayer ) : pEnemy->hateListGetHighest() != pPlayer )
@@ -870,6 +908,12 @@ namespace Sapphire::World::Tests
           break;
         }
         advance();
+      }
+      if( glad15 && !wipe )
+      {
+        Logger::info( "Aldis estimated HP after three waves {}, median swing {}", aldisHp, aldisSwing );
+        if( aldisHp < 1000 || aldisSwing < 205 || aldisSwing > 255 )
+          return failed( __LINE__ );
       }
     }
     else if( grotto || sultantree )

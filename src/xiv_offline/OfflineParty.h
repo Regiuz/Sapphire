@@ -24,6 +24,8 @@ namespace Sapphire::World
     static void logout( Entity::Player& owner );
     static void displace( Entity::Player& player, const Common::Vector3& destination, bool knockback = false );
     static void fall( Entity::Player& player, uint64_t now, float distance );
+    static void carryLift( Entity::Player& owner, const Common::Vector3& center );
+    static void endLift( Entity::Player& owner );
     static void rideLift( Entity::Player& owner, const Common::Vector3& destination );
     static Entity::PlayerPtr find( uint32_t id );
     static bool isCompanion( uint32_t id );

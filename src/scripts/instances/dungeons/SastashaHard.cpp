@@ -86,17 +86,17 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2002872, 4887881, 4887889, 4, { 157.156601f, 14.074050f, -62.918228f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 157.156601, 16.574051, -62.918228 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2002872, 4887882, 4887890, 4, { 143.947693f, 14.031430f, -75.422539f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 143.947693, 16.531429, -75.422539 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_1", 2002735, 0, 4887920, 4, { -103.378998f, 15.750010f, 113.646400f }, 0.991760f, 0.000048f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2002872, 4887934, 4887958, 4, { -102.988998f, 14.900710f, 111.903198f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -102.988998, 17.400711, 111.903198 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_2", 2002872, 4868757, 4887973, 4, { -120.026100f, 15.610280f, 152.360199f }, 1.000000f, 0.000000f, 0 ); 
     pEObj->addCollisionBox( { -120.026100, 15.610280, 152.360199 }, -0.000000, 2.919049, 3.531481, 0.190005 );
@@ -109,7 +109,9 @@ public:
     pEObj->addCollisionBox( { -130.635056, 21.329359, 156.933258 }, 0.000048, 7.200181, 5.747872, 0.297531 );
 
     pEObj = instance.addEObj( "sgpl_w_lvd_board_col_on_off", 2004428, 4890021, 4890022, 4, { -295.493286f, 5.576687f, 275.610901f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> col_on (id: 17) col_off (id: 18) 
+    // States -> col_on (id: 17) col_off (id: 18)
+    pEObj->addCollisionBox( { -4.2899f, 0.0f, 0.0f }, Common::Vector3{ -3.1416f, 0.0f, -3.1416f }, 9.8899f, 9.4f, 0.25f );
+    pEObj->addCollisionBox( { 6.3462f, 0.9204f, 0.8701f }, Common::Vector3{ -3.1416f, -0.8574f, 0.0f }, 1.1344f, 9.4f, 0.001f );
 
 
     instance.getDungeon().load( "sastashaHard" );

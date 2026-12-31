@@ -6,7 +6,14 @@
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": ["EntryWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
+  },
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -80,7 +87,10 @@
       "priorityTarget": true
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {"id": 6, "name": "EntryWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0118_2"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 7, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_4"}, "initialPhaseId": 1, "triggers": [], "phases": []}
+  ],
   "actions": [
     {"nameId": 2116, "baseId": 1883, "actionId": 1434, "initialDelayMs": 7800, "cooldownMs": 14100, "range": 6, "fallbackPotency": 130},
     {"nameId": 2116, "baseId": 1883, "actionId": 1433, "initialDelayMs": 22000, "cooldownMs": 21500, "range": 30, "fallbackPotency": 160, "target": "randomPlayer"},

@@ -256,11 +256,13 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       return false;
     owner->setPos( object->getPos(), false );
     auto id = area.getDirectorId();
-    if( area.getInstanceContentId() == 11 || area.getInstanceContentId() == 15 )
+    if( area.getInstanceContentId() == 11 || area.getInstanceContentId() == 15 || area.getInstanceContentId() == 16 )
       if( const auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EObj >( object->getBaseId() ) )
         id = row->data().EventHandler;
     events.eventStart( *owner, object->getId(), id, Event::EventHandler::Talk, 0, 0 );
     area.onTalk( *owner, id, object->getId() );
+    if( area.getInstanceContentId() == 16 )
+      events.handleReturnEventScene( *owner, id, 1, 0, 1, { 0 } );
     events.checkEvent( *owner, id );
     if( auto action = owner->getCurrentAction() )
     {
@@ -590,6 +592,64 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     pulls = { { "FirstCoeurl", 3642541 }, { "SecondCoeurl", 3642543 }, { "Graffias", 3446839 } };
   for( const auto& pull : pulls )
   {
+    if( content == 16 && pull.layout == 4305469 )
+    {
+      auto ride = [&]( const char* terminal, uint64_t duration, float middle, float landing ) {
+        dungeon.update( Common::Util::getTimeMs() );
+        if( !use( terminal ) )
+          return false;
+        clock.advance( duration / 2 );
+        dungeon.update( Common::Util::getTimeMs() );
+        OfflineParty::update( *owner, Common::Util::getTimeMs() );
+        size_t aboard = 0;
+        for( const auto& member : rosters.at( owner->getCharacterId() ).companions )
+          if( member.pActor && member.visible && member.pActor->isAlive() )
+          {
+            if( std::abs( member.pActor->getPos().y - middle ) > 1.f )
+              return false;
+            ++aboard;
+          }
+        Logger::info( "Praetorium {} mid-ride companions {}", terminal, aboard );
+        if( aboard != 7 )
+          return false;
+        clock.advance( duration / 2 );
+        dungeon.update( Common::Util::getTimeMs() );
+        Logger::info( "Praetorium {} arrival owner {} tank {}", terminal, owner->getPos().y, tank->getPos().y );
+        return std::abs( owner->getPos().y - landing ) < 0.2f && std::abs( tank->getPos().y - landing ) < 2.f;
+      };
+      if( !ride( "Magitekterminal_10", 10000, 61.394f, 46.788f ) ||
+          !ride( "Magitekterminal_14", 14000, 74.26f, 101.831f ) )
+        return false;
+    }
+    if( content == 16 && ( pull.layout == 4305650 || pull.layout == 4305689 ) )
+    {
+      // Return the previous fight's departure movie before entering the next arena.
+      dungeon.update( Common::Util::getTimeMs() );
+      if( !owner->isInCutscene() )
+        return false;
+      events.handleReturnEventScene( *owner, area.getDirectorId(), 3, 0, 1, { 0 } );
+      events.checkEvent( *owner, area.getDirectorId() );
+      dungeon.update( Common::Util::getTimeMs() );
+      if( pull.layout == 4305650 )
+      {
+        if( Common::Util::distance( owner->getPos(), area.getEObjByName( "Magitekterminal_18" )->getPos() ) > 7.f ||
+            !use( "Magitekterminal_18" ) )
+          return false;
+        clock.advance( 10000 );
+        dungeon.update( Common::Util::getTimeMs() );
+        if( !area.getEncounter( "Gaius" )->isPositionInside( owner->getPos() ) )
+          return false;
+      }
+      else
+      {
+        if( Common::Util::distance( owner->getPos(), area.getEObjByName( "PortaDecumanaentryway" )->getPos() ) > 7.f ||
+            !use( "PortaDecumanaentryway", true ) )
+          return false;
+        dungeon.update( Common::Util::getTimeMs() );
+        if( !area.getEncounter( "Ultima" )->isPositionInside( owner->getPos() ) )
+          return false;
+      }
+    }
     if( content == 15 )
     {
       if( pull.layout == 4248226 && ( !use( "Searchlightterminal_1" ) || !use( "Searchlightterminal" ) ) )
@@ -688,6 +748,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     std::set< uint32_t > shieldCrystals;
     std::set< uint32_t > ledgeSlaves, eyeAdds;
     std::map< uint32_t, unsigned > valeOpener, imperialOpener;
+    std::map< uint32_t, unsigned > primalCasts;
+    std::set< Action::ActionPtr > observedPrimalCasts;
     bool magitekField = false;
     Action::ActionPtr lastDust;
     unsigned dustStart = 0;
@@ -1051,14 +1113,35 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           dungeon.interact( *owner, *rack );
         }
         if( elapsed % 12000 >= 8000 )
-          for( auto layout : { 4302687, 4302686, 4302689, 4302690 } )
-            if( auto gun = fight->getBNpc( layout ); gun && !gun->hasFlag( Entity::Untargetable ) )
+          for( const auto* name : { "ArtilleryCannon1", "ArtilleryCannon2", "ArtilleryCannon3", "ArtilleryCannon4" } )
+          {
+            auto gun = area.getEObjByName( name );
+            if( !gun || gun->getPermissionInvisibility() )
+              continue;
+            // Livia can chase the tank to the far side of the arena.
+            // Aim inside the firing range or try another loaded cannon.
+            const auto distance = Common::Util::distance( gun->getPos(), boss->getPos() );
+            if( distance > 45.f )
+              continue;
+            const auto aim = distance > 40.f
+              ? gun->getPos() + ( boss->getPos() - gun->getPos() ) * ( 39.9f / distance )
+              : boss->getPos();
+            owner->setPos( gun->getPos(), false );
+            const auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::EObj >( gun->getBaseId() );
+            if( !row || !row->data().EventHandler )
+              return false;
+            const auto id = row->data().EventHandler;
+            events.eventStart( *owner, gun->getId(), id, Event::EventHandler::Talk, 0, 0 );
+            area.onTalk( *owner, id, gun->getId() );
+            events.checkEvent( *owner, id );
+            if( !dungeon.fireCastrumGun( *owner, aim, 1 ) )
             {
-              owner->setPos( gun->getPos(), false );
-              if( dungeon.startCastrumGun( *owner, gun->getId() ) )
-                dungeon.fireCastrumGun( *owner, boss->getPos(), 1 );
-              break;
+              Logger::error( "{} rejected at {} ms, distance {}, HP {}, events {}, action {}", name, elapsed,
+                             distance, owner->getHp(), owner->getEventCount(), owner->hasAction() );
+              return false;
             }
+            break;
+          }
         owner->setPos( previous, false );
       }
       if( pull.layout == 4090078 && breach && !dungeon.earthbreak() && boss->isAlive() )
@@ -1626,6 +1709,11 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( content == 15 || content == 16 )
       {
         magitekField |= boss->hasStatusEffect( 350 );
+        if( pull.layout == 4305689 )
+          if( auto helper = fight->getBNpc( 4323731 ) )
+            for( const auto& slot : helper->getSubActors() )
+              if( slot.pAction && observedPrimalCasts.insert( slot.pAction ).second )
+                ++primalCasts[ slot.pAction->getId() ];
         for( const auto& member : mobs )
           if( auto cast = member->getCurrentAction(); cast && fight->getBNpc( member->getLayoutId() ) == member )
             imperialOpener.emplace( cast->getId(), elapsed );
@@ -2138,6 +2226,13 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         const auto start = imperialOpener.find( action );
         return start != imperialOpener.end() && start->second >= earliest && start->second <= latest;
       };
+      if( pull.layout == 4305689 )
+      {
+        Logger::info( "Ultima cast {} plumes, {} weights and {} eruptions", primalCasts[ 1403 ],
+                      primalCasts[ 1424 ], primalCasts[ 1402 ] );
+        if( primalCasts[ 1403 ] != 8 || primalCasts[ 1424 ] != 4 || primalCasts[ 1402 ] != 3 )
+          return false;
+      }
       // The stationary Bits must be reachable by the party on both waves.
       // An out-of-bounds Bit used to stall the fight at the second spawn.
       if( pull.layout == 4305719 )
@@ -2147,7 +2242,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( area.getDirectorVar( 0 ) != sequence ||
           ( pull.layout == 4248226 && !opened( 1432, 11800, 16000 ) ) ||
           ( pull.layout == 4248840 && !opened( 1433, 22000, 28000 ) ) ||
-          ( pull.layout == 4249473 && ( !magitekField || !imperialOpener.count( 1427 ) ) ) ||
+          ( pull.layout == 4249473 && ( !magitekField || !opened( 1427, 34000, 40000 ) ) ) ||
           ( pull.layout == 4249676 && ( elapsed < 90000 || elapsed > 130000 ) ) ||
           ( pull.layout == 4302710 && !imperialOpener.count( 1149 ) ) ||
           ( pull.layout == 4304853 && !opened( 1370, 9000, 15000 ) ) ||
@@ -3449,14 +3544,15 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
 {
   const bool qarnHard = std::getenv( "XIV_QARN_HARD_TEST_ONLY" ) != nullptr;
   const bool castrum = std::getenv( "XIV_CASTRUM_TEST_ONLY" ) != nullptr;
-  if( castrum || qarnHard || std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) )
+  const bool praetorium = std::getenv( "XIV_PRAETORIUM_TEST_ONLY" ) != nullptr;
+  if( praetorium || castrum || qarnHard || std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) )
   {
     const auto original = partyFolder;
     partyFolder = "../../../build/dungeon-party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
     fs::create_directories( partyFolder );
     bool passed = true;
-    const unsigned duty = castrum ? 15 : qarnHard ? 26 : 28;
-    const unsigned firstSeed = castrum ? 16901 : qarnHard ? 36701 : 38701;
+    const unsigned duty = praetorium ? 16 : castrum ? 15 : qarnHard ? 26 : 28;
+    const unsigned firstSeed = praetorium ? 17901 : castrum ? 16901 : qarnHard ? 36701 : 38701;
     for( unsigned seed = firstSeed; seed < firstSeed + 3 && passed; ++seed )
     {
       Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );

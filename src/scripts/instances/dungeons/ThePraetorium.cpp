@@ -2,11 +2,34 @@
 #include <Territory/Dungeon.h>
 #include <Territory/InstanceContent.h>
 #include <Actor/EventObject.h>
+#include <Actor/Player.h>
 
 using namespace Sapphire;
 
 class ThePraetorium : public Sapphire::ScriptAPI::InstanceContentScript
 {
+  static uint32_t liftAccessor( uint32_t base )
+  {
+    switch( base )
+    {
+      case 2000802: return 0xF00FA;
+      case 2000803: return 0xF00FB;
+      case 2000805: return 0xF00FC;
+      case 2000849: return 0xF00FD;
+      case 2000904: return 0xF00FE;
+      case 2000850: return 0xF00FF;
+      case 2000809: return 0xF0100;
+      case 2000810: return 0xF0101;
+      case 2001145: return 0xF010C;
+      case 2001146: return 0xF010D;
+      case 2001147: return 0xF010E;
+      case 2001148: return 0xF010F;
+      case 2001045: return 0xF0110;
+      case 2000825: return 0xF0095;
+      default: return 0;
+    }
+  }
+
 public:
   ThePraetorium() : Sapphire::ScriptAPI::InstanceContentScript( 16 )
   { }
@@ -82,7 +105,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2000828, 4305491, 4304858, 4, { 212.974304f, 75.866501f, -0.668073f }, 1.000000f, 1.568613f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 212.974304, 78.366501, -0.668073 }, 1.568613, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_6", 2000829, 0, 4304859, 4, { 215.905304f, 76.000000f, -0.131676f }, 0.700000f, 1.568640f, 0 ); 
 
@@ -133,7 +156,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2000822, 4305462, 4305456, 4, { -135.017593f, -103.976402f, -1.129792f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -135.017593, -101.476402, -1.129792 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_7", 2000823, 0, 4305457, 4, { -129.654205f, -104.027000f, -0.290400f }, 1.000000f, -1.570451f, 0 ); 
 
@@ -211,7 +234,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w1d5_bossA_lvd_b0118", 2000876, 4317513, 4317511, 4, { 180.458893f, 76.089233f, -0.360356f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 180.549164, 78.589233, -0.360356 }, -0.000000, 14.188180, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0903f, 2.5f, 0.0f }, Common::Vector3{}, 14.1882f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_9", 2000976, 0, 4317579, 4, { 180.548401f, 76.089943f, 0.959593f }, 1.000000f, -0.000248f, 0 ); 
 
@@ -235,7 +258,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_4", 2001135, 4326381, 4326383, 4, { -196.318497f, -104.078903f, -0.786835f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -196.318497, -101.578903, -0.786835 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_46", 2001138, 4125125, 4328785, 4, { -249.059494f, -104.000000f, -3.238936f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -276,8 +299,38 @@ public:
     instance.getDungeon().load( "thePraetorium" );
   }
 
+  void onEnterEventRange( InstanceContent& instance, Entity::Player& player,
+                          const InstanceObjectCache::GimmickRect& range ) override
+  {
+    if( range.header.InstanceID == 4305225 || range.header.InstanceID == 4322610 )
+      instance.getDungeon().enterPraetoriumRange( player, range.header.InstanceID );
+  }
+
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
+    if( const auto accessor = liftAccessor( eobj.getBaseId() ) )
+    {
+      if( accessor != eventId || eobj.getPermissionInvisibility() )
+        return;
+      auto pInstance = instance.getAsInstanceContent();
+      const auto name = eobj.getName();
+      const auto baseId = eobj.getBaseId();
+      const auto playerId = player.getId();
+      eventMgr().playScene( player, eventId, 1, HIDE_HOTBAR, { 1 },
+                            [ pInstance, name, baseId, playerId ]( Entity::Player& player, const Event::SceneResult& result ) {
+                              if( result.errorCode != 0 || result.numOfResults == 0 || result.getResult( 0 ) != 0 ||
+                                  player.getId() != playerId )
+                                return;
+
+                              auto pEObj = pInstance->getEObjByName( name );
+                              if( !pEObj || pEObj->getBaseId() != baseId )
+                                return;
+
+                              pInstance->getDungeon().interact( player, *pEObj );
+                            } );
+      return;
+    }
+
     instance.getDungeon().interact( player, eobj );
   }
 };

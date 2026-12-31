@@ -128,9 +128,17 @@ public:
 
     pEObj = instance.addEObj( "Magitekmissile", 2000662, 0, 4302698, 4, { -108.687798f, 70.343590f, -8.558592f }, 1.400000f, -0.605074f, 0 ); 
 
-    pEObj = instance.addEObj( "Magitekmissile_1", 2000663, 0, 4302699, 4, { -116.665100f, 70.390266f, -53.063919f }, 1.400000f, -0.849513f, 0 ); 
+    pEObj = instance.addEObj( "Magitekmissile_1", 2000663, 0, 4302699, 4, { -116.665100f, 70.390266f, -53.063919f }, 1.400000f, -0.849513f, 0 );
 
-    pEObj = instance.addEObj( "unknown_5", 2000860, 3168876, 4312442, 4, { 197.143005f, 92.716309f, -155.744797f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "ArtilleryCannon1", 2000595, 0, 4302687, 4, { -100.313103f, 70.328857f, -19.000999f }, 1.000000f, 1.386644f, 1 );
+
+    pEObj = instance.addEObj( "ArtilleryCannon2", 2000595, 0, 4302686, 4, { -91.667549f, 70.350082f, -8.355627f }, 1.000000f, 1.071406f, 1 );
+
+    pEObj = instance.addEObj( "ArtilleryCannon3", 2000595, 0, 4302689, 4, { -105.128304f, 70.328857f, -46.280399f }, 1.000000f, 1.443637f, 1 );
+
+    pEObj = instance.addEObj( "ArtilleryCannon4", 2000595, 0, 4302690, 4, { -100.914803f, 70.350082f, -59.638889f }, 1.000000f, 1.559267f, 1 );
+
+    pEObj = instance.addEObj( "unknown_5", 2000860, 3168876, 4312442, 4, { 197.143005f, 92.716309f, -155.744797f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "unknown_6", 2000861, 3168877, 4312444, 4, { 211.024704f, 89.452042f, -70.152588f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -168,21 +176,21 @@ public:
     instance.getDungeon().load( "castrumMeridianum" );
 
     // Each battery has an interaction object and a separate cannon model.
-    for( auto layout : { 4308645u, 4308649u, 4308651u } )
-    {
-      auto cannon = instance.createBNpcFromLayoutIdNoPush( layout, 1, Common::Friendly );
-      if( !cannon )
+    auto& dungeon = instance.getDungeon();
+    for( size_t slot = 0; slot < 3; ++slot )
+      if( !dungeon.spawnCastrumBattery( slot ) )
         throw std::runtime_error( "Missing Castrum anti-aircraft cannon model" );
-      cannon->resetFlags( Entity::PassiveObject | Entity::Untargetable | Entity::Invincible | Entity::AutoAttackDisabled );
-      cannon->setInvincibilityType( Common::InvincibilityIgnoreDamage );
-      instance.pushActor( cannon );
-    }
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
     auto& dungeon = instance.getDungeon();
     const std::string name = eobj.getName();
+    if( name.find( "ArtilleryCannon" ) == 0 || name.find( "MiniCannon" ) == 0 )
+    {
+      dungeon.startCastrumGun( player, eobj.getId() );
+      return;
+    }
     const bool missile = name == "Magitekmissile" || name == "Magitekmissile_1";
     const bool bar = missile || name.find( "MarkXLIIIantiaircraftcannon" ) == 0 ||
                      name.find( "Searchlightterminal" ) == 0 ||

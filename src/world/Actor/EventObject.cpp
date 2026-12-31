@@ -209,6 +209,9 @@ void EventObject::spawn( PlayerPtr pTarget )
   const bool panelGroup = boundId == 3956106 || boundId == 3956104;
   eobjStatePacket->data().BindLayoutId = boundId;
   if( boundId && ( m_state == eDoorState::Open || m_state == eDoorState::Closed ||
+                   ( boundId == 4890021 && ( m_state == 17 || m_state == 18 ) ) ||
+                   ( boundId == 4981816 && ( m_state == 6 || m_state == 7 ) ) ||
+                   ( ( boundId == 3653862 || boundId == 3653864 ) && ( m_state == 14 || m_state == 15 ) ) ||
                    ( getBaseId() == 2005058 && getInstanceId() == 5571069 ) ||
                    ( getBaseId() == 2005059 && getInstanceId() >= 5674998 && getInstanceId() <= 5675001 ) ||
                    pumpGroup || panelGroup || ( boundId == 3642033 && m_state == 10 ) ) )
@@ -277,8 +280,42 @@ void EventObject::setCollisionSurface( Navi::Surface surface, uint32_t targetAct
     setCollisionEnabled( true );
 }
 
+void EventObject::prepareArenaSeal( bool marker )
+{
+  // Registration runs before players enter. The controller and the visible
+  // shared group can have different origins and even perpendicular axes.
+  auto& cache = Common::Service< InstanceObjectCache >::ref();
+  auto group = getBoundInstanceId() ? cache.getSharedGroup( getTerritoryTypeId(), getBoundInstanceId() ) : nullptr;
+  auto layout = cache.getEObj( getInstanceId() );
+  if( group || layout )
+  {
+    const auto& rotation = group ? group->header.Transformation.Rotation : layout->header.Transformation.Rotation;
+    const auto yaw = Common::Util::eulerToDirection( { rotation.x, rotation.y, rotation.z } );
+    m_initialRotation = m_rot = yaw;
+  }
+  setSpawnFlag( 1 );
+  setHideMask( 7 );
+  if( !marker )
+  {
+    m_arenaSeal = true;
+    setBarrier( false );
+  }
+}
+
 void EventObject::setBarrier( bool closed, uint32_t targetActor )
 {
+  // Both route objectives and encounter lockouts can operate the same seal.
+  // Shared group timeline IDs are local to the model. Compound walls without
+  // a timeline use only visibility and collision.
+  if( m_arenaSeal )
+  {
+    if( getBoundInstanceId() == 4890021 ) // Sastasha (Hard) deck
+      setState( closed ? 17 : 18 );
+    else if( getBoundInstanceId() == 4981816 ) // Qarn (Hard) double wall
+      setState( closed ? 6 : 7 );
+    else if( getBaseId() != 2001508 && getBaseId() != 2001815 && getBaseId() != 2000138 )
+      setState( closed ? 3 : 4 ); // vf_bextwall_on / vf_bextwall_of
+  }
   m_collisionTarget = targetActor;
   setCollisionEnabled( closed );
   if( m_collisionEnabled == closed && getPermissionInvisibility() != ( closed ? 0 : m_hideMask ) )

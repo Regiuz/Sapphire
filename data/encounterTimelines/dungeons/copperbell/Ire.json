@@ -16,10 +16,10 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [
-      "EntryWall"
-    ],
-    "exits": []
+    "entrances": ["EntryWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
   },
   "bgm": {},
   "lifecycle": {},
@@ -146,7 +146,8 @@
       },
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 8, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_1"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "waves": [
     {

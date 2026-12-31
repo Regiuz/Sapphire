@@ -34,7 +34,16 @@
       "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {"name": "Primal0"},
+        {"name": "Primal1"},
+        {"name": "Primal2"},
+        {"name": "Primal3"},
+        {"name": "Primal4"},
+        {"name": "Primal5"},
+        {"name": "Primal6"},
+        {"name": "Primal7"}
+      ]
     },
     {
       "id": 3,
@@ -62,9 +71,11 @@
     {"nameId": 2137, "baseId": 1974, "actionId": 1182, "initialDelayMs": 53200, "cooldownMs": 30000, "range": 16, "fallbackPotency": 75, "targetSelf": true, "once": true},
     {"nameId": 2137, "baseId": 410, "actionId": 1410, "initialDelayMs": 70900, "cooldownMs": 90000, "range": 35, "fallbackPotency": 70, "target": "randomPlayer", "once": true},
     {"nameId": 2140, "baseId": 2039, "actionId": 1407, "initialDelayMs": 73500, "cooldownMs": 90000, "range": 35, "fallbackPotency": 90, "target": "randomPlayer", "once": true},
-    {"nameId": 2137, "baseId": 410, "actionId": 1403, "initialDelayMs": 104000, "cooldownMs": 42000, "range": 35, "fallbackPotency": 100, "target": "randomPlayer"},
-    {"nameId": 2137, "baseId": 410, "actionId": 1424, "initialDelayMs": 108000, "cooldownMs": 42000, "range": 35, "fallbackPotency": 120, "target": "randomPlayer"},
-    {"nameId": 2137, "baseId": 410, "actionId": 1402, "initialDelayMs": 150000, "cooldownMs": 42000, "range": 35, "fallbackPotency": 145, "target": "randomPlayer"},
+    {"nameId": 2137, "baseId": 410, "actionId": 1403, "initialDelayMs": 99300, "cooldownMs": 42000, "range": 35, "fallbackPotency": 100, "target": "randomPlayer", "once": true},
+    {"nameId": 2137, "baseId": 410, "actionId": 1424, "initialDelayMs": 103300, "cooldownMs": 42000, "range": 35, "fallbackPotency": 120, "target": "randomPlayer", "once": true},
+    {"nameId": 2137, "baseId": 410, "actionId": 1402, "initialDelayMs": 127900, "cooldownMs": 42000, "range": 35, "fallbackPotency": 145, "target": "randomPlayer", "once": true},
+    {"nameId": 2137, "baseId": 410, "actionId": 1402, "initialDelayMs": 129900, "cooldownMs": 42000, "range": 35, "fallbackPotency": 145, "target": "randomPlayer", "once": true},
+    {"nameId": 2137, "baseId": 410, "actionId": 1402, "initialDelayMs": 131900, "cooldownMs": 42000, "range": 35, "fallbackPotency": 145, "target": "randomPlayer", "once": true},
     {"nameId": 2137, "baseId": 1974, "actionId": 1179, "initialDelayMs": 1200, "cooldownMs": 8200, "range": 8, "fallbackPotency": 65, "targetSelf": true, "hpMax": 20},
     {"nameId": 2137, "baseId": 1974, "actionId": 1180, "initialDelayMs": 5500, "cooldownMs": 16200, "range": 35, "fallbackPotency": 75, "target": "randomPlayer", "hpMax": 20}
   ],

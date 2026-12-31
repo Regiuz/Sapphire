@@ -110,6 +110,7 @@ namespace Sapphire::Entity
     void setRot( float rot ) override;
     void setCollisionEnabled( bool enabled );
     void setBarrier( bool closed, uint32_t targetActor = 0 );
+    void prepareArenaSeal( bool marker );
     void setCollisionSurface( Common::Navi::Surface surface, uint32_t targetActor = 0 );
 
     void addCollisionBox( Common::Vector3 pos, float rot, float width, float height, float depth );
@@ -153,6 +154,7 @@ namespace Sapphire::Entity
     OnTalkEventHandler m_onTalkEventHandler;
     std::vector< EventObjectCollision > m_collision;
     uint32_t m_animation{ 0 };
+    bool m_arenaSeal{ false };
     uint8_t m_hideMask{ 1 };
     uint8_t m_spawnFlag{ 0 };
     bool m_collisionEnabled{ false };

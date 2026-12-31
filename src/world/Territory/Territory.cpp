@@ -1226,6 +1226,13 @@ World::Encounter::EncounterPtr Territory::registerEncounterDefinition( const Wor
   {
     for( const auto& actor : def.participants )
       reserveBNpcLayout( actor.layoutId );
+
+    // Later rooms stream in before their encounters are initialized.
+    for( const auto& [ side, aliases ] : def.lockoutObjects )
+      if( def.despawnSeals || side == "markers" )
+        for( const auto& alias : aliases )
+          if( auto object = getEObjByName( def.objectBindings.at( alias ) ) )
+            object->prepareArenaSeal( side == "markers" );
   }
   auto pEncounter = std::make_shared< World::Encounter::Encounter >( shared_from_this(), pDirector, def );
   addEncounter( def.key, pEncounter );

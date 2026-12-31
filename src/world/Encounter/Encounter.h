@@ -319,6 +319,7 @@ namespace Sapphire::World::Encounter
     uint16_t bgmOnFinishTeriCombat{ 0 };// new teri bgm in combat after encounter success // todo: implement this, sastasha uses different combat bgm for trash after first boss
 
     bool hasLockout{ false };
+    bool despawnSeals{ false };
   };
 
   class Encounter : public std::enable_shared_from_this< Encounter >
@@ -469,6 +470,21 @@ namespace Sapphire::World::Encounter
     size_t m_nextWave{ 0 };
     uint64_t m_odinWarnAt{ 0 };
     uint64_t m_odinNextAt{ 0 };
+    struct PraetoriumFields
+    {
+      struct Field
+      {
+        Entity::GameObjectPtr marker;
+        uint64_t expires;
+      };
+      std::vector< Field > fields;
+      std::vector< std::weak_ptr< Entity::Chara > > shocked;
+      uint64_t nextTick{ 0 };
+      uint64_t nextClaw{ 0 };
+      unsigned threshold{ 75 };
+    } m_prae;
+    void updatePraetoriumFields( uint64_t now );
+    void clearPraetoriumFields();
     std::vector< std::weak_ptr< Entity::Chara > > m_odinTargets;
     std::vector< uint32_t > m_odinMarkerIds;
     void odinMarker( uint32_t targetId, uint32_t icon );

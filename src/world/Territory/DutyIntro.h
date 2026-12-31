@@ -20,6 +20,20 @@ namespace Sapphire::World
     {
       if( contentId == 38 && encounter == "Ascians" )
         return { 900, 173 };
+
+      if( contentId == 16 )
+      {
+        if( encounter == "Colossus" )
+          return { 280, 173 };
+        if( encounter == "Nero" )
+          return { 283, 173 };
+        if( encounter == "Gaius" )
+          return { 118, 173 };
+        if( encounter == "Ultima" )
+          return { 119, 173 };
+        if( encounter == "UltimaReborn" )
+          return { 120, 173 };
+      }
       return {};
     }
 

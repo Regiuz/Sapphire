@@ -92,10 +92,13 @@ namespace
     if( std::getenv( "XIV_TRAVEL_TEST_ONLY" ) )
       return testTravel();
 
+    if( std::getenv( "XIV_DUNGEON_SEAL_TEST_ONLY" ) )
+      return testEncounterInstances();
+
     if( std::getenv( "XIV_ARR_LATE_TEST_ONLY" ) )
       return testEncounterInstances();
 
-    if( std::getenv( "XIV_CASTRUM_TEST_ONLY" ) || std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) || std::getenv( "XIV_QARN_HARD_TEST_ONLY" ) )
+    if( std::getenv( "XIV_PRAETORIUM_TEST_ONLY" ) || std::getenv( "XIV_CASTRUM_TEST_ONLY" ) || std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) || std::getenv( "XIV_QARN_HARD_TEST_ONLY" ) )
       return testEncounterInstances() && testParty( {} );
 
     if( std::getenv( "XIV_INVENTORY_TEST_ONLY" ) )

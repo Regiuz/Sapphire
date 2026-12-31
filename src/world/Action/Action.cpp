@@ -21,6 +21,7 @@
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include "NpcTiming.h"
+#include "DungeonDamage.h"
 #include "Common.h"
 #include "Script/ScriptMgr.h"
 
@@ -614,6 +615,16 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
                 static_cast< uint32_t >( StatusEffectFlag::LockMovement ) |
                 static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath );
     stun.requiresHit = true;
+  }
+
+  // Adjust only this action's copy, after encounter-specific potencies and before
+  // validation. Two retail swings have no default LUT effect to scale.
+  if( auto npc = m_pSource->getAsBNpc(); npc && !m_enemySkill && npc->getBNpcType() == Common::Enemy &&
+      !npc->getFateId() && getId() == npc->getAutoAttackId() && !npc->getBuddyOwner() &&
+      ( m_lutEntry.potency || !m_lutEntry.isValid() ) )
+  {
+    m_lutEntry.potency = dungeonAutoPotency( npc->getTerritoryTypeId(), npc->getLevel(), npc->getRank(),
+                                            npc->getBNpcBaseId(), npc->getBNpcNameId(), getId(), m_lutEntry.potency );
   }
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
@@ -1324,6 +1335,27 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcDamage( uint32
   const auto wepDmg = magical ? m_pSource->getMagicalWeaponDamage() : m_pSource->getPhysicalWeaponDamage();
   if( m_category == ActionCategory::Autoattack && m_pSource->isPlayer() )
     return truncate( Math::CalcStats::calcAutoAttackDamage( *m_pSource->getAsPlayer(), calcStat, wepDmg ) );
+
+  // That Old Familiar Feeling. The four archer groups share their actions
+  // but hit for very different amounts. Scale direct hits before crits and
+  // buffs, leaving the level 20 archers (630) at their normal strength.
+  if( m_pSource->getTerritoryTypeId() == 254 && m_pSource->isBattleNpc() )
+  {
+    const auto npc = m_pSource->getAsBNpc();
+    const auto id = getId();
+    if( id == npc->getAutoAttackId() || id == 9 || id == 11 || id == 21 ||
+        id == 97 || id == 100 || id == 106 )
+    {
+      switch( npc->getBNpcBaseId() )
+      {
+        case 629: potency = potency * 145 / 100; break; // Aldis, ~228 per swing
+        case 669: potency = potency * 60 / 100; break;  // opening archers, ~12
+        case 631: potency = potency * 40 / 100; break;  // stout ambushers, ~6
+        case 632: potency = potency * 17 / 100; break;  // last pair of archers, ~2
+        case 670: potency = potency * 72 / 100; break;  // melee attackers, ~11
+      }
+    }
+  }
 
   // Estimate potency from unblocked hits in the level 16 capture. These
   // actions use a shared LUT, including two strengths of Deepcroft miteling.
@@ -2853,6 +2885,24 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
 
   auto pChara = actor.getAsChara();
   auto pSrc = m_pSource->getAsChara();
+  // These unsealed fights have no bound encounter ID. Keep the native
+  // attack geometry, but only allow hostile NPC attacks on friendly equipment.
+  if( pSrc->getTerritoryTypeId() == 217 && actor.isBattleNpc() )
+  {
+    const auto base = actor.getAsBNpc()->getBNpcBaseId();
+    if( base == 1950 || base == 1960 || base == 2244 || base == 1885 )
+    {
+      auto enemy = pSrc->getAsBNpc();
+      if( !enemy || enemy->getBNpcType() != Common::Enemy || !pChara->isAlive() ||
+          !enemy->isAlive() || enemy->getTerritoryId() != actor.getTerritoryId() )
+        return false;
+      if( base == 1950 || base == 1960 )
+        return ( enemy->getBNpcBaseId() == 2027 && ( getId() == 1431 || getId() == 1432 ) ) ||
+               ( enemy->getBNpcBaseId() == 2028 && ( getId() == 720 || getId() == 870 ) ) ||
+               ( enemy->getBNpcBaseId() == 2029 && ( getId() == 722 || getId() == 871 ) );
+      return m_lutEntry.potency > 0 || m_canTargetHostile;
+    }
+  }
   if( pSrc->getTerritoryTypeId() == 371 )
   {
     if( getId() == 3103 && pSrc->isBattleNpc() && actor.isPlayer() )

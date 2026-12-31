@@ -97,7 +97,7 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2000041, 3879345, 3873128, 4, { 191.261795f, -36.122822f, -143.910904f }, 1.267374f, -1.570451f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 191.261795, -33.622822, -143.910904 }, -1.570451, 9.505305, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "Exit", 2000683, 0, 3877346, 4, { 237.565506f, -38.900299f, -144.195099f }, 1.000000f, 0.000048f, 0 ); 
 
@@ -121,12 +121,12 @@ public:
 
     pEObj = instance.addEObj( "sgpl_f1r1_subboss1wall", 2000137, 4127387, 4127388, 4, { -119.798599f, -4.165526f, 104.508904f }, 0.991760f, 0.000048f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -119.798477, -1.686125, 104.508781 }, 0.000048, 7.438202, 3.967041, 0.743820 );
-    pEObj->addCollisionBox( { -135.444214, -1.684659, 119.457832 }, -1.570748, 7.438202, 3.967041, 0.743820 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
+    pEObj->addCollisionBox( { -15.775f, 2.5f, 15.074f }, Common::Vector3{ 0.0f, 1.5708f, 0.0f }, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgpl_f1r1_subboss2wall", 2000138, 4127414, 4127421, 4, { -78.310173f, -8.133030f, -44.002850f }, 1.000000f, 0.000000f, 0 ); 
-    pEObj->addCollisionBox( { -78.310173, -5.633030, -44.002850 }, -0.000000, 7.500000, 4.000000, 0.750000 );
-    pEObj->addCollisionBox( { -66.533173, -5.633030, -60.255852 }, -1.570451, 5.779858, 4.000000, 0.510000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
+    pEObj->addCollisionBox( { 11.777f, 2.5f, -16.253f }, Common::Vector3{ 0.0f, 1.5705f, 0.0f }, 5.7799f, 4.0f, 0.51f );
 
     pEObj = instance.addEObj( "Entrance", 2000182, 4127435, 4127446, 5, { -322.238495f, 11.991770f, -78.470192f }, 0.991760f, 0.000048f, 0 ); 
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 

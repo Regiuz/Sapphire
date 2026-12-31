@@ -15,7 +15,7 @@ DATA = ROOT / "data"
 DUTIES = {157: "sastasha", 164: "tamtara", 161: "copperbell", 169: "totorak",
           162: "halatali", 166: "haukke", 158: "brayflox", 163: "theSunkenTempleofQarn",
           170: "cuttersCry", 168: "stoneVigil", 171: "dzemaelDarkhold", 172: "theAurumVale",
-          159: "theWanderersPalace", 167: "amdaporKeep", 217: "castrumMeridianum"}
+          159: "theWanderersPalace", 167: "amdaporKeep", 217: "castrumMeridianum", 224: "thePraetorium"}
 
 
 def read(path):
@@ -35,6 +35,7 @@ def inventory():
         names[int(row["name_id"])] = row["enemy"]
     # The original capture review predates the Castrum patrol audit.
     zones.setdefault(217, ("w1d4", "Castrum Meridianum"))
+    zones.setdefault(224, ("w1d5", "The Praetorium"))
     for territory, (zone, _) in zones.items():
         for group in read(DATA / "bnpcs" / zone / (zone + ".json")).values():
             for layout, obj in group.get("bnpcs", {}).items():

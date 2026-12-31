@@ -1363,8 +1363,40 @@ void OfflineParty::syncBoundEncounterId( Entity::Player& owner )
   }
 }
 
+void OfflineParty::carryLift( Entity::Player& owner, const Common::Vector3& center )
+{
+  auto it = rosters.find( owner.getCharacterId() );
+  if( it == rosters.end() || !it->second.pNavigation || !it->second.inDuty )
+    return;
+  auto& state = it->second;
+  const auto now = Common::Util::getTimeMs();
+  // Refresh only while the owner is aboard. Never keep navigation suspended after a reset.
+  state.liftUntil = now + 600;
+  if( now < state.nextLiftMove )
+    return;
+  state.nextLiftMove = now + 150;
+  for( size_t i = 0; i < state.companions.size(); ++i )
+  {
+    auto& companion = state.companions[ i ];
+    auto member = companion.pActor;
+    if( !member || !companion.visible || !member->isAlive() || member->getTerritoryId() != owner.getTerritoryId() )
+      continue;
+    state.pNavigation->stop( i );
+    const auto angle = 2.f * PI * i / state.companions.size();
+    const auto pos = center + Common::Vector3{ 1.6f * std::sin( angle ), 0.f, 1.6f * std::cos( angle ) };
+    getWorldServer().queueForPlayer( owner.getCharacterId(), moveCompanion( *member, pos, 4.f ) );
+  }
+}
+
+void OfflineParty::endLift( Entity::Player& owner )
+{
+  if( auto it = rosters.find( owner.getCharacterId() ); it != rosters.end() )
+    it->second.liftUntil = it->second.nextLiftMove = 0;
+}
+
 void OfflineParty::rideLift( Entity::Player& owner, const Common::Vector3& destination )
 {
+  endLift( owner );
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() || !it->second.pNavigation )
     return;
@@ -2370,7 +2402,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   // An event can start between two combat decisions, including mid-cast.
-  if( owner.isOccupiedByEvent() || owner.hasCondition( Common::PlayerCondition::BetweenAreas ) )
+  if( ( state.liftUntil && Common::Util::getTimeMs() < state.liftUntil ) || owner.isOccupiedByEvent() || owner.hasCondition( Common::PlayerCondition::BetweenAreas ) )
   {
     for( size_t i = 0; i < state.companions.size(); ++i )
     {
@@ -3210,6 +3242,7 @@ void OfflineParty::resetDuty( Entity::Player& owner )
   state.pNavigation.reset();
   state.navigationPending = false;
   state.nextUpdate = 0;
+  state.liftUntil = state.nextLiftMove = 0;
   state.raiseOffered = false;
   pruneDeparted( owner, state );
   // Restore exactly the accepted duty lineup, including a member whose

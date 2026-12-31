@@ -768,12 +768,18 @@ namespace Sapphire::World::Encounter
     require( lockout.at( "delayMs" ).is_number_integer() && lockout.at( "delayMs" ) >= 0, "Invalid lockout delay" );
     def.lockoutDelayMs = lockout.at( "delayMs" ).get< uint64_t >();
     std::set< std::string > doors;
-    for( const auto& side : { "entrances", "exits" } )
+    def.despawnSeals = lockout.value( "despawnSeals", false );
+    require( !def.despawnSeals || def.hasLockout, "A temporary seal requires lockout" );
+    for( const std::string side : { "entrances", "exits", "markers" } )
+    {
+      if( side == "markers" && !lockout.contains( side ) )
+        continue;
       for( const auto& alias : lockout.at( side ).get< std::vector< std::string > >() )
       {
         require( def.objectBindings.count( alias ) && doors.insert( alias ).second, "Invalid lockout object " + alias );
         def.lockoutObjects[ side ].emplace_back( alias );
       }
+    }
 
     def.lifecycle = data.at( "lifecycle" );
     require( def.lifecycle.is_object(), "Invalid lifecycle" );

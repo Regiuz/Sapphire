@@ -7,6 +7,8 @@
 #include "TimelinePack.h"
 #include "Timepoint.h"
 #include "Manager/ActionMgr.h"
+#include "Manager/StatusEffectMgr.h"
+#include "Actor/AreaObject.h"
 #include <Network/CommonActorControl.h>
 #include "Network/Util/PacketUtil.h"
 #include "StatusEffect/StatusEffect.h"
@@ -387,7 +389,7 @@ namespace Sapphire::World::Encounter
     pBNpc->createSubActors( names );
     // Concurrent plumes, ice circles and meteors need independent cast IDs
     // so one player's warning cannot replace another's.
-    if( layoutId == 4126284 || layoutId == 4270034 || layoutId == 5778003 || layoutId == 4039257 ||
+    if( layoutId == 4323731 || layoutId == 4126284 || layoutId == 4270034 || layoutId == 5778003 || layoutId == 4039257 ||
         layoutId == 4505862 || layoutId == 4598120 || layoutId == 4598126 || layoutId == 4600223 || layoutId == 4620364 ||
         layoutId == 4685199 || layoutId == 4724952 || layoutId == 4297322 || layoutId == 4297360 )
       for( const auto& name : names )
@@ -1110,6 +1112,116 @@ namespace Sapphire::World::Encounter
     m_odinWarnAt = 0;
   }
 
+  void Encounter::clearPraetoriumFields()
+  {
+    for( const auto& field : m_prae.fields )
+      m_pTeri->removeActor( field.marker );
+    if( auto boss = getBNpc( m_definition.key == "Nero" ? 4305469 : 4305650 ) )
+      for( const auto& weak : m_prae.shocked )
+        if( auto player = weak.lock() )
+          player->removeSingleStatusEffectById( 288, boss->getId() );
+    m_prae = {};
+  }
+
+  void Encounter::updatePraetoriumFields( uint64_t now )
+  {
+    const bool perimeter = m_definition.key == "Nero";
+    auto boss = getBNpc( perimeter ? 4305469 : 4305650 );
+    if( !boss || !boss->isAlive() )
+      return;
+
+    // The original client has a ring and a fire marker. Keep each field
+    // fixed at its initial position, including when Gaius moves away.
+    const float radius = perimeter ? 20.f : 5.f;
+    auto& fields = m_prae.fields;
+    // getHpPercent rounds down and would fire a field almost 1% early.
+    auto reachedThreshold = [ & ] {
+      return m_prae.threshold && 100ULL * boss->getHp() <= uint64_t( m_prae.threshold ) * boss->getMaxHp();
+    };
+    if( perimeter ? fields.empty() && now >= m_startTime + 13000 : reachedThreshold() )
+    {
+      const auto pos = perimeter ? m_position : boss->getPos();
+      if( !perimeter )
+        while( reachedThreshold() )
+          m_prae.threshold -= 25;
+      const auto expires = perimeter ? UINT64_MAX : now + 30000;
+      auto previous = std::find_if( fields.begin(), fields.end(), [ & ]( const auto& field ) {
+        return Common::Util::distance( field.marker->getPos(), pos ) < 1.f;
+      } );
+      if( previous != fields.end() )
+        previous->expires = expires;
+      else
+      {
+        auto marker = std::make_shared< Entity::AreaObject >( m_pTeri->getNextActorId(), 0, 0,
+            perimeter ? 217 : 196, radius, boss, pos );
+        m_pTeri->pushActor( marker );
+        fields.push_back( { marker, expires } );
+      }
+      if( !m_prae.nextTick )
+        m_prae.nextTick = now + 3000;
+    }
+    for( auto it = fields.begin(); it != fields.end(); )
+      if( now >= it->expires )
+      {
+        m_pTeri->removeActor( it->marker );
+        it = fields.erase( it );
+      }
+      else
+        ++it;
+
+    if( fields.empty() )
+    {
+      m_prae.nextTick = 0;
+      if( m_prae.shocked.empty() )
+        return;
+    }
+    auto inside = [ & ]( const auto& player ) {
+      if( !player->isAlive() || player->getTerritoryId() != boss->getTerritoryId() ||
+          !isPositionInside( player->getPos() ) || !boss->canResolveAction( *player ) )
+        return false;
+      const auto& pos = player->getPos();
+      return std::any_of( fields.begin(), fields.end(), [ & ]( const auto& field ) {
+        const auto& center = field.marker->getPos();
+        const float distance = Common::Util::distance2D( center.x, center.z, pos.x, pos.z );
+        return perimeter ? distance >= radius : distance <= radius;
+      } );
+    };
+
+    // Track entry separately from the status. Esuna protects the player
+    // until they step out and re-enter. Overlaps only deal one tick.
+    auto& shocked = m_prae.shocked;
+    for( auto it = shocked.begin(); it != shocked.end(); )
+    {
+      auto player = it->lock();
+      if( !player || !inside( player ) )
+      {
+        if( player )
+          player->removeSingleStatusEffectById( 288, boss->getId() );
+        it = shocked.erase( it );
+      }
+      else
+        ++it;
+    }
+    for( const auto& actor : boss->getActionTargets( false ) )
+      if( auto player = actor->getAsPlayer(); player && inside( player ) && !player->hasStatusEffect( 288 ) &&
+          std::none_of( shocked.begin(), shocked.end(), [ & ]( const auto& weak ) { return weak.lock() == player; } ) )
+      {
+        auto effect = StatusEffect::make_StatusEffect( 288, boss, player, 7200000, 3000 );
+        effect->setFlag( static_cast< uint32_t >( Common::StatusEffectFlag::DebuffCategory ) |
+                         static_cast< uint32_t >( Common::StatusEffectFlag::CanDispel ) |
+                         static_cast< uint32_t >( Common::StatusEffectFlag::RemoveOnDeath ) );
+        player->addStatusEffect( effect );
+        shocked.push_back( player );
+      }
+    if( !m_prae.nextTick || now < m_prae.nextTick )
+      return;
+    m_prae.nextTick = now + 3000;
+    for( const auto& weak : shocked )
+      if( auto player = weak.lock() )
+        if( auto effect = player->getStatusEffectById( 288 ); effect && effect->getSrcActorId() == boss->getId() )
+          Common::Service< Manager::StatusEffectMgr >::ref().damage( boss, player, perimeter ? 300 : 200 );
+  }
+
   void Encounter::updateWaves( uint64_t time )
   {
     if( m_definition.waves.empty() || m_status == EncounterStatus::FAIL )
@@ -1178,18 +1290,24 @@ namespace Sapphire::World::Encounter
         auto target = pTarget;
         if( m_pTeri->getTerritoryTypeId() == 217 && m_definition.key == "MagitekArmor" )
         {
-          // The cohort splits between the two missile crews. They can still
-          // be pulled off the equipment by players generating enmity.
-          const uint32_t crew[] = { 4302729, 4302687, 4302686, 4302731, 4302689, 4302690 };
-          for( size_t j = 0; j < 3; ++j )
+          // Eques pursue loaders. Each Laquearius prefers a different gun.
+          constexpr uint32_t loaders[] = { 4302729, 4302731 };
+          constexpr uint32_t laquearius[] = { 4302717, 4302720, 4302723, 4302725 };
+          constexpr uint32_t guns[] = { 4302687, 4302686, 4302689, 4302690 };
+          auto device = getBNpc( loaders[ i % 2 ] );
+          for( size_t slot = 0; slot < std::size( guns ); ++slot )
           {
-            auto device = getBNpc( crew[ ( i % 2 ) * 3 + ( i / 2 + j ) % 3 ] );
-            if( device && device->isAlive() && !device->hasFlag( Entity::Untargetable ) )
-            {
-              target = device;
-              break;
-            }
+            if( layouts[ i ] != laquearius[ slot ] )
+              continue;
+            auto gun = getBNpc( guns[ slot ] );
+            if( gun && gun->isAlive() )
+              device = gun;
+            else if( !device || !device->isAlive() )
+              device = getBNpc( loaders[ ( i + 1 ) % 2 ] );
+            break;
           }
+          if( device && device->isAlive() )
+            target = device;
         }
         auto pNpc = spawnParticipant( layouts[ i ], 0, 0, 0, pPos, 0.f, target );
         if( !pNpc )
@@ -1201,6 +1319,40 @@ namespace Sapphire::World::Encounter
       }
       return true;
     };
+
+    // Nero summons on a timer, even on slow pulls above 65%. The claw is
+    // optional and never grants the boss the usual wave damage protection.
+    if( m_pTeri->getTerritoryTypeId() == 224 && m_definition.waves.front().source == 4305469 )
+    {
+      const auto& wave = m_definition.waves.front();
+      auto nero = getBNpc( wave.source );
+      if( !nero || !nero->isAlive() )
+      {
+        m_nextWave = m_completedWaves = m_definition.waves.size();
+        return;
+      }
+      if( m_status != EncounterStatus::ACTIVE || time < m_startTime + 20000 || time < m_prae.nextClaw )
+        return;
+      // Skip a missed summon slot instead of immediately replacing a late kill.
+      if( auto claw = getBNpc( wave.layouts.front() ); claw && claw->isAlive() )
+      {
+        m_prae.nextClaw = time + 21000;
+        return;
+      }
+      auto tank = nero->hateListGetHighest();
+      auto mark = randomParticipant( *nero, [ & ]( const auto& player ) {
+        return player != tank && isPositionInside( player->getPos() );
+      } );
+      if( !mark && tank && tank->isPlayer() && tank->isAlive() &&
+          tank->getTerritoryId() == nero->getTerritoryId() && isPositionInside( tank->getPos() ) )
+        mark = tank;
+      if( mark && spawn( wave.layouts, mark ) )
+      {
+        m_nextWave = m_completedWaves = m_definition.waves.size();
+        m_prae.nextClaw = time + 21000;
+      }
+      return;
+    }
 
     // Supporting parts can outlive their wave. Follow the actual parent
     // until the part breaks, even after the encounter advances.
@@ -2490,7 +2642,8 @@ namespace Sapphire::World::Encounter
             const bool catalogue = rule.npcSkill || ( m_definition.fate.id && rule.baseId ) ||
                                    ( pEnemy->getTerritoryTypeId() == 332 && pEnemy->getBNpcBaseId() == 1872 ) ||
                                    ( castrum && pEnemy->getBNpcBaseId() == 1881 ) ||
-                                   ( ( castrum || praetorium ) && actionId == 10 );
+                                   ( ( castrum || praetorium ) && actionId == 10 ) ||
+                                   ( praetorium && actionId == 55 );
             const auto* effects = catalogue ? AI::EnemySkills::catalogueEffect( actionId, rule.npcSkill ) : nullptr;
             // For job skills use their data without executing player-only scripts or spending job resources.
             // Provoke already has a shared enmity script that supports NPC sources.
@@ -2502,7 +2655,43 @@ namespace Sapphire::World::Encounter
               continue;
             if( manorHard && ( actionId == 1703 || actionId == 1705 ) )
               effects = &encounterSignal;
-            const bool castStarted = weight ? castWeight( *pEnemy, *pTarget, rule, actionMgr ) :
+            // The six recorded primal patterns each use eight perimeter plumes
+            // and four player snapshots. Eruption starts again before impact.
+            const auto castPrimal = [ & ] {
+              const auto& slots = pEnemy->getSubActors();
+              const size_t count = actionId == 1403 ? 8 : actionId == 1424 ? 4 : 1;
+              std::set< uint32_t > targets;
+              for( size_t i = 0; i < count; ++i )
+              {
+                auto circle = pEnemy->getSubActor( "Primal" + std::to_string( i ) );
+                if( actionId == 1402 )
+                  for( size_t j = 1; circle && circle->pAction && j < slots.size(); ++j )
+                    circle = pEnemy->getSubActor( "Primal" + std::to_string( j ) );
+                if( !circle || circle->pAction )
+                  return false;
+                if( actionId == 1403 )
+                {
+                  const float angle = 0.78539816f * i;
+                  circle->pos = m_position + Common::Vector3{ 17.f * std::sin( angle ), 0.f, 17.f * std::cos( angle ) };
+                }
+                else
+                {
+                  auto victim = i == 0 ? pTarget : randomParticipant( *owner, [ & ]( const auto& player ) {
+                    return inRange( player ) && isPositionInside( player->getPos() ) && !targets.count( player->getId() );
+                  } );
+                  if( !victim )
+                    break;
+                  targets.insert( victim->getId() );
+                  circle->pos = victim->getPos();
+                }
+                if( !actionMgr.handleSubActorAction( *pEnemy, *circle, actionId, 0, circle->pos, rule.fallbackPotency ) )
+                  return i != 0;
+              }
+              return true;
+            };
+            const bool primal = owner && pEnemy->getLayoutId() == 4323731 &&
+                                ( actionId == 1403 || actionId == 1424 || actionId == 1402 );
+            const bool castStarted = primal ? castPrimal() : weight ? castWeight( *pEnemy, *pTarget, rule, actionMgr ) :
                 actionMgr.handleTargetedAction( *pEnemy, actionId, targetId, 0, rule.fallbackPotency, effects );
             if( !castStarted )
               continue;
@@ -4331,6 +4520,10 @@ namespace Sapphire::World::Encounter
     if( m_definition.linkParticipants )
       assistParticipants();
 
+    if( m_status == EncounterStatus::ACTIVE && m_pTeri->getTerritoryTypeId() == 224 &&
+        ( m_definition.key == "Nero" || m_definition.key == "Gaius" ) )
+      updatePraetoriumFields( currTime );
+
     // Keep the opening ward until the first melee swing, measured from pull.
     if( m_status == EncounterStatus::ACTIVE && m_pTeri->getTerritoryTypeId() == 224 &&
         m_definition.key == "Ultima" && currTime >= m_startTime && elapsed >= 37000 )
@@ -4423,7 +4616,7 @@ namespace Sapphire::World::Encounter
     if( m_status == EncounterStatus::ACTIVE && m_playerList.empty() && m_playersInside.empty() )
     {
       // Unsealed linked packs can chase the party outside their spawn region.
-      // Keep them engaged only while a living player in this territory has hate.
+      // Cid can engage the Secutor before the party reaches the breach.
       bool pursuing = false;
       if( m_definition.version == 31 && !m_definition.hasLockout && m_definition.linkParticipants )
       {
@@ -4433,7 +4626,14 @@ namespace Sapphire::World::Encounter
               OfflineParty::isCompanion( player->getId() ) )
             continue;
           if( std::any_of( m_bossBnpcs.begin(), m_bossBnpcs.end(), [&]( const auto& entry ) {
-                return entry.second->isAlive() && entry.second->hateListHasActor( player );
+                if( !entry.second->isAlive() )
+                  return false;
+                if( entry.second->hateListHasActor( player ) )
+                  return true;
+                if( m_pTeri->getTerritoryTypeId() != 217 || entry.second->getLayoutId() != 4249191 )
+                  return false;
+                auto cid = m_pTeri->getActiveBNpcByLayoutId( 4249164 );
+                return cid && cid->isAlive() && entry.second->hateListHasActor( cid );
               } ) )
           {
             pursuing = true;
@@ -4459,6 +4659,8 @@ namespace Sapphire::World::Encounter
     if( !m_pTimeline || m_definition.ambient || m_definition.preserveDefeated )
       return;
     clearOdinMarkers();
+    if( m_pTeri->getTerritoryTypeId() == 224 )
+      clearPraetoriumFields();
     m_retreatEnd = 0;
     m_vigilHard.reset();
     if( m_qarnHard )
@@ -4753,7 +4955,11 @@ namespace Sapphire::World::Encounter
   void Encounter::onChangeStatus( EncounterStatus oldStatus, EncounterStatus newStatus )
   {
     if( oldStatus == EncounterStatus::ACTIVE )
+    {
       clearOdinMarkers();
+      if( m_pTeri->getTerritoryTypeId() == 224 )
+        clearPraetoriumFields();
+    }
     if( oldStatus == EncounterStatus::ACTIVE && m_pTeri->getTerritoryTypeId() == 363 && !m_definition.ambient )
       resetLostCity();
     if( oldStatus == EncounterStatus::ACTIVE && m_qarnHard )
@@ -4838,11 +5044,28 @@ namespace Sapphire::World::Encounter
       m_finishTime = Common::Util::getTimeMs();
       m_lockoutTime = 0;
 
-      // todo: despawn entrance eobjs?
       setEntranceEObjLocked( false );
       setExitEObjLocked( false );
 
       runLifecycle( "onSuccess" );
+
+      // Remove the seal actors themselves so collision and client indexes are released.
+      auto removeSealActor = [ this ]( const Entity::EventObjectPtr& pEObj )
+      {
+        if( pEObj && m_pTeri->getEObj( pEObj->getId() ) == pEObj )
+          m_pTeri->removeActor( pEObj );
+      };
+      if( m_definition.despawnSeals )
+      {
+        for( const auto& eobj : m_entranceEObjs )
+          removeSealActor( eobj.second );
+        for( const auto& eobj : m_exitEObjs )
+          removeSealActor( eobj.second );
+      }
+      if( auto markers = m_definition.lockoutObjects.find( "markers" ); markers != m_definition.lockoutObjects.end() )
+        for( const auto& alias : markers->second )
+          if( auto object = m_eobjs.find( alias ); object != m_eobjs.end() )
+            removeSealActor( object->second );
 
       // Release surviving adds to the territory without interrupting combat.
       for( const auto& actor : m_definition.participants )
@@ -4915,34 +5138,28 @@ namespace Sapphire::World::Encounter
     m_lockoutTime = Common::Util::getTimeMs();
   }
 
+  static void setArenaBarrier( const Entity::EventObjectPtr& wall, bool locked )
+  {
+    if( !wall )
+      return;
+    if( locked )
+      wall->setCollisionSurface( Common::Navi::Surface::ArenaSeal );
+    const auto group = wall->getBoundInstanceId();
+    if( group == 3653862 || group == 3653864 ) // Madison's permanent shutters
+      wall->setState( locked ? 15 : 14 );
+    wall->setBarrier( locked );
+  }
+
   void Encounter::setEntranceEObjLocked( bool locked )
   {
-    for( auto& eobj : m_entranceEObjs )
-    {
-      Entity::EventObjectPtr pEObj = eobj.second;
-
-      if( pEObj )
-      {
-      if( locked )
-        pEObj->setCollisionSurface( Common::Navi::Surface::ArenaSeal );
-      pEObj->setBarrier( locked );
-      }
-    }
+    for( const auto& [ alias, wall ] : m_entranceEObjs )
+      setArenaBarrier( wall, locked );
   }
 
   void Encounter::setExitEObjLocked( bool locked )
   {
-    for( auto& eobj : m_exitEObjs )
-    {
-      Entity::EventObjectPtr pEObj = eobj.second;
-
-      if( pEObj )
-      {
-      if( locked )
-        pEObj->setCollisionSurface( Common::Navi::Surface::ArenaSeal );
-      pEObj->setBarrier( locked );
-      }
-    }
+    for( const auto& [ alias, wall ] : m_exitEObjs )
+      setArenaBarrier( wall, locked );
   }
 
   bool Encounter::Polygon::contains( const Common::Vector3& pos ) const

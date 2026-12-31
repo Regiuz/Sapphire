@@ -116,6 +116,26 @@ class EnemySkillTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mapper.dungeon_behaviors(catalogue, groups, enabled, ambient, actions)
 
+    def test_praetorium_patrols(self):
+        _, _, groups, _ = mapper.inventory()
+        catalogue = mapper.read(mapper.DATA / "enemySkills.json")
+        expected = {
+            1951: (870, {717, 10}), 1952: (870, {720}), 1953: (871, {722}),
+            1954: (872, {475, 55}), 1955: (0, {968, 1305}), 1956: (873, {100, 113}),
+            1957: (0, {969, 120}), 1966: (870, {525, 526, 527}), 2251: (0, {1172, 1204}),
+            2252: (870, {534, 537, 539}), 2253: (870, {607, 608, 609}),
+        }
+        for row in catalogue["profiles"]:
+            if row["territory"] != 224:
+                continue
+            base = row["baseId"]
+            self.assertTrue(groups[224, row["nameId"], base])
+            self.assertEqual((row["minLevel"], row["maxLevel"]), (50, 50))
+            skills = {rule["actionId"] for rule in row["skills"]}
+            self.assertEqual((row["autoAttackId"], skills), expected.pop(base))
+            self.assertTrue(all(str(action) in catalogue["effects"] for action in skills))
+        self.assertFalse(expected)
+
     def test_castrum_patrols(self):
         _, _, groups, _ = mapper.inventory()
         catalogue = mapper.read(mapper.DATA / "enemySkills.json")
@@ -124,11 +144,12 @@ class EnemySkillTests(unittest.TestCase):
             1865: (870, {717, 10}),
             1866: (870, {720}),
             1867: (871, {722}),
-            1869: (0, {968, 1441, 1440}),
             1870: (873, {100, 113}),
             1871: (0, {969, 120}),
-            1878: (870, {510, 511}),
             1879: (870, {1433, 1434}),
+            1952: (870, {720}),
+            1955: (0, {968, 1305}),
+            1959: (870, {510, 511}),
             2248: (0, {1431, 1432}),
             2249: (870, {1425, 1426, 1427}),
             2250: (870, {607, 608, 609}),
@@ -149,6 +170,17 @@ class EnemySkillTests(unittest.TestCase):
                          {4249441, 4249467, 4249469, 4296218})
         self.assertEqual(len(groups[217, 2120, 1867]), 4)
         self.assertEqual(len(groups[217, 2206, 1885]), 8)
+        self.assertEqual(catalogue["effects"]["1305"]["potency"], 90)
+        layout = {int(lid): npc for section in mapper.read(
+            mapper.DATA / "bnpcs/w1d4/w1d4.json").values()
+            for lid, npc in section["bnpcs"].items()}
+        placements = {
+            4248211: 1955, 4248342: 1955, 4248602: 1955, 4249437: 1955, 4325038: 1955,
+            4324043: 1959, 4324083: 1959, 4324090: 1959, 4324101: 1959, 4324102: 1959,
+            4324142: 1952, 4249434: 1952, 4249435: 1952, 4323013: 1866,
+        }
+        self.assertEqual({lid: layout[lid]["baseInfo"]["baseId"] for lid in placements},
+                         placements)
         perimeter = mapper.read(mapper.DATA / "encounterTimelines/dungeons/castrumMeridianum/Searchlights.json")
         centurion = {a["actionId"] for a in perimeter["actions"] if a.get("baseId") == 1881}
         self.assertEqual(centurion, {10, 17, 20, 403, 404, 717, 718})

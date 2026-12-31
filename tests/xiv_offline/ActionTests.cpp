@@ -21,6 +21,8 @@
 #include "Action/ActionResult.h"
 #include "Action/ActionResultBuilder.h"
 #include "Action/NpcTiming.h"
+#include "Action/DungeonDamage.h"
+#include "Manager/TerritoryMgr.h"
 #include "AI/EnemySkills.h"
 #include "Task/ActionIntegrityTask.h"
 #include "Action/CommonAction.h"
@@ -1736,6 +1738,106 @@ namespace
 
   // A shared action name can hide different animations (e.g. Blood Drain).
   // Only test timelines that actually specify a monster or demihuman skeleton.
+  bool testDungeonDamage()
+  {
+    using Action::dungeonAutoPotency;
+    // A standard swing in Cutter's Cry has the same action and level on these two enemies.
+    static_assert( dungeonAutoPotency( 170, 38, 3, 1616, 1591, 870, 110 ) == 81 );
+    static_assert( dungeonAutoPotency( 170, 38, 3, 1617, 1593, 870, 110 ) == 235 );
+    static_assert( dungeonAutoPotency( 363, 50, 3, 2707, 2574, 872, 110 ) == 152 );
+    static_assert( dungeonAutoPotency( 363, 50, 3, 2709, 2576, 872, 110 ) == 284 );
+    static_assert( dungeonAutoPotency( 171, 44, 1, 1546, 1396, 870, 110 ) == 262 );
+    static_assert( dungeonAutoPotency( 170, 38, 3, 9999, 9999, 870, 110 ) == 191 );
+    static_assert( dungeonAutoPotency( 170, 38, 2, 9999, 9999, 870, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 159, 50, 3, 9999, 9999, 870, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 164, 16, 3, 126, 1, 870, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 373, 50, 3, 3048, 1, 872, 35 ) == 35 );
+
+    static_assert( dungeonAutoPotency( 170, 38, 3, 1617, 1593, 871, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 170, 39, 3, 1617, 1593, 870, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 170, 38, 2, 1617, 1593, 870, 110 ) == 110 );
+    static_assert( dungeonAutoPotency( 170, 38, 3, 1617, 1593, 870, 0 ) == 0 );
+    static_assert( dungeonAutoPotency( 363, 50, 2, 2684, 2564, 1882, 0 ) == 343 );
+    static_assert( dungeonAutoPotency( 363, 50, 2, 2684, 2564, 1882, 80 ) == 80 );
+    static_assert( dungeonAutoPotency( 373, 50, 3, 9999, 9999, 878, 0 ) == 0 );
+
+    const auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 148 );
+    if( !zone )
+      return false;
+    // Check every profile through real EXD/LUT initialization, including the
+    // generic swing that layouts without a combat profile use.
+    uint64_t previous = 0;
+    for( const auto& row : Action::dungeonEnemies )
+    {
+      const auto key = ( uint64_t{ row.territory } << 32 ) | ( uint64_t{ row.baseId } << 16 ) | row.nameId;
+      if( key <= previous || !row.perMille )
+        return false;
+      previous = key;
+      const auto& duties = Action::dungeonDuties;
+      auto duty = std::find_if( std::begin( duties ), std::end( duties ),
+        [&]( const auto& d ) { return d.territory == row.territory; } );
+      if( duty == std::end( duties ) )
+        return false;
+      const auto expected = ( ( row.rank == 3 ? duty->pack : duty->boss ) * row.perMille + 500 ) / 1000;
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = row.baseId;
+      info->NameId = row.nameId;
+      info->BNPCRankId = row.rank;
+      info->Level = duty->level;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff02, info, *zone, 10000, Common::Enemy );
+      enemy->setTerritoryTypeId( row.territory );
+      for( auto id : { row.actionId, uint16_t{ 7 } } )
+      {
+        enemy->setCombatProfile( id, 3.f );
+        TestAction swing( enemy, id, 0 );
+        if( !swing.init() || !expected || swing.entry().potency != expected )
+        {
+          Logger::error( "Dungeon auto {} in {} for base {} gave potency {}, expected {}",
+                         id, row.territory, row.baseId, swing.entry().potency, expected );
+          return false;
+        }
+      }
+    }
+    // Use real action data and the normal damage path without spawning into the test zone.
+    auto sample = [&]( uint32_t base, uint32_t name, uint32_t territory, uint32_t configured,
+                       uint16_t fate, uint32_t expected, Common::BNpcType type = Common::Enemy )
+    {
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = base;
+      info->NameId = name;
+      info->BNPCRankId = 3;
+      info->Level = 38;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff01, info, *zone, 10000, type );
+      enemy->setTerritoryTypeId( territory );
+      enemy->setCombatProfile( configured, 3.f );
+      enemy->setFateId( fate );
+      TestAction swing( enemy, 870, 0 );
+      if( !swing.init() || !swing.entry().potency )
+        return false;
+      unsigned normal = 0;
+      for( unsigned i = 0; i < 32; ++i )
+      {
+        const auto hit = swing.calcDamage( swing.entry().potency );
+        if( hit.second != Common::TypeDamageHp )
+          continue;
+        ++normal;
+        if( hit.first < expected * 0.94f - 1.f || hit.first > expected * 1.06f + 1.f )
+        {
+          Logger::error( "Unexpected dungeon hit for base {} in {}: {} (expected around {})",
+                         base, territory, hit.first, expected );
+          return false;
+        }
+      }
+      return normal > 0;
+    };
+    if( !sample( 1616, 1591, 170, 870, 0, 55 ) || !sample( 1617, 1593, 170, 870, 0, 159 ) ||
+        !sample( 1617, 1593, 148, 870, 0, 74 ) || !sample( 1617, 1593, 170, 871, 0, 74 ) ||
+        !sample( 1617, 1593, 170, 870, 1, 74 ) || !sample( 1617, 1593, 170, 870, 0, 74, Common::Friendly ) )
+      return false;
+    Logger::info( "Dungeon auto damage, field, FATE, friendly and action isolation passed" );
+    return true;
+  }
+
   bool testEnemyTimelines()
   {
     auto& exd = Common::Service< Data::ExdData >::ref();
@@ -2033,7 +2135,7 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     player.setHp( hp );
     Logger::info( "Ordinary enemy skill timers, profile matching, damage and Terror passed" );
   }
-  if( !testEnemyTimelines() || !testEnemyCones( player, target ) )
+  if( !testDungeonDamage() || !testEnemyTimelines() || !testEnemyCones( player, target ) )
   {
     Logger::error( "Enemy timeline or directed cone checks failed" );
     return false;

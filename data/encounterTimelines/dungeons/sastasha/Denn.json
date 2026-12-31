@@ -12,10 +12,10 @@
   "lockout": {
     "enabled": true,
     "delayMs": 15000,
-    "entrances": [
-      "EntranceWall"
-    ],
-    "exits": []
+    "entrances": ["EntranceWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
   },
   "placeName": 672,
   "bgm": {
@@ -1807,7 +1807,8 @@
       "initialPhaseId": 1,
       "triggers": [],
       "phases": []
-    }
+    },
+    {"id": 6, "name": "Boundary", "binding": {"source": "instance", "name": "sgpl_s1d1_bossline"}, "initialPhaseId": 1, "triggers": [], "phases": []}
   ],
   "selectors": [],
   "actions": [

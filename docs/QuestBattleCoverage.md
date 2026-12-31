@@ -8,6 +8,12 @@ New encounters model combat groups, selected interactions and quest progression.
 
 The standard-gear Rogue simulations failed all five runs per duty with the imported HP values in Slave to the Code, Grinners in the Mist and Cloying Victory. These duties keep the recorded abilities but use level-based HP for one, three and five enemies respectively. All 15 runs then cleared. Use the XIV_QUEST_SIMULATION_TEST_ONLY test mode to repeat the combat and quest checks.
 
+### That Old Familiar Feeling (Gladiator 15, battle 20)
+
+The two runs linked below lasted 147 and 154 seconds. Aldis hit for about 228 damage per regular swing. He used Cure on the player. The archer groups shared actions but hit for different amounts. The timeline uses per-actor cooldown estimates to avoid repeating the whole group's casts on every attacker.
+
+The level 15 simulation needed shorter waves to keep Aldis alive. Base 669 uses 1,230 HP instead of the imported 1,845 and base 630 uses 800 instead of 1,280. Aldis retains 5,178 HP. Five standard-gear runs using only auto-attacks, Fast Blade and Savage Blade cleared in 145 to 157 seconds. The simulator approximates movement. The separate quest battle test checks individual pulls and estimates incoming direct damage when the Gladiator holds roughly half each wave.
+
 ## Scope and limits
 
 Of 104 existing timelines reviewed, 90 changed and 14 retained their existing rules. The updated timelines have 750 HP assignments, 50 corrected names and 1,050 added ambient action rules. The 36 new duties add 606 actor placements and 631 ambient rules. These counts refer to placements and rules, so repeated enemies and abilities can occur more than once.

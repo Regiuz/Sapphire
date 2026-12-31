@@ -290,6 +290,8 @@ void Sapphire::InstanceContent::onPlayerZoneIn( Entity::Player& player )
 
 void Sapphire::InstanceContent::onLeaveTerritory( Entity::Player& player )
 {
+  if( getInstanceContentId() == 16 )
+    getDungeon().leavePraetorium( player );
   Logger::debug( "InstanceContent::onLeaveTerritory: Territory#{0}|{1}, Entity#{2}",
                  getGuId(), getTerritoryTypeId(), player.getId() );
 
@@ -1349,18 +1351,13 @@ Sapphire::Entity::EventObjectPtr Sapphire::InstanceContent::getEObjByBaseId( uin
 
 Sapphire::Entity::EventObjectPtr Sapphire::InstanceContent::getEObjById( uint32_t eobjId )
 {
-  for( auto& eobj : m_eventIdToObjectMap )
-    if( eobj.second->getId() == eobjId )
-      return eobj.second;
-
-  return nullptr;
+  // Multiple objects can share one interaction handler, including all
+  // four of Livia's cannons. Resolve the specific runtime entity.
+  return Territory::getEObj( eobjId );
 }
 
 void Sapphire::InstanceContent::onTalk( Sapphire::Entity::Player& player, uint32_t eventId, uint64_t actorId )
 {
-  if( getInstanceContentId() == 15 && eventId == getDirectorId() &&
-      getDungeon().startCastrumGun( player, static_cast< uint32_t >( actorId ) ) )
-    return;
   if( getInstanceContentId() == 60001 && Common::isOfflineSession() )
   {
     namespace P = World::Palace;

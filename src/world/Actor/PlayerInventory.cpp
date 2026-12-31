@@ -211,7 +211,8 @@ void Player::updateModels( GearSetSlot equipSlotId, const Sapphire::Item& item )
   {
     case MainHand:
       m_modelMainWeapon = model | ( stain << 48 );
-      m_modelSubWeapon = model2;
+      // Goldsmith hammers list the bench as their second model, but have no off-hand model.
+      m_modelSubWeapon = item.getCategory() == Common::ItemUICategory::GoldsmithsPrimaryTool ? 0 : model2;
 
       if( m_modelSubWeapon > 0 )
         m_modelSubWeapon = m_modelSubWeapon | ( stain << 48 );

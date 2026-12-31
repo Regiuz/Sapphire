@@ -55,7 +55,7 @@ namespace Sapphire::World::AI
              !actor.getBoundEncounterId() && actor.getEnemyType() && actor.getBNpcType() == Common::BNpcType::Enemy;
     }
 
-    Entity::BNpcPtr castrumCureTarget( Entity::BNpc& actor, Sapphire::Territory& zone, float range )
+    Entity::BNpcPtr medicusCureTarget( Entity::BNpc& actor, Sapphire::Territory& zone, float range )
     {
       auto nav = zone.getNaviProvider();
       auto threats = actor.getHateList();
@@ -348,6 +348,40 @@ namespace Sapphire::World::AI
   {
     if( !ordinarySpawn( actor ) )
       return;
+    // Castrum Meridianum's ordinary 50th-level patrols use stronger base stats than the zone default.
+    if( actor.getTerritoryTypeId() == 217 && actor.getLevel() == 50 && actor.getInstanceObjectInfo()->Nonpop == 0 )
+    {
+      uint32_t hp = 0;
+      switch( actor.getBNpcBaseId() )
+      {
+        case 1865: case 1866: case 1867: case 1870: case 1952: case 1959:
+          hp = 8611; break;
+        case 1871: case 1955: case 2250:
+          hp = 4305; break;
+        case 1879: hp = 12917; break;
+        case 2248: hp = 10332; break;
+        case 2249: hp = 25835; break;
+        default: break;
+      }
+      if( hp )
+        actor.setEncounterHp( hp );
+    }
+    // Praetorium's ordinary 50th-level patrols use stronger base stats than the zone default.
+    if( actor.getTerritoryTypeId() == 224 && actor.getLevel() == 50 && actor.getInstanceObjectInfo()->Nonpop == 0 )
+    {
+      uint32_t hp = 0;
+      switch( actor.getBNpcBaseId() )
+      {
+        case 1955: case 1957:
+          hp = 4305; break;
+        case 1951: case 1952: case 1953: case 1954: case 1956:
+        case 1966: case 2251: case 2252: case 2253:
+          hp = 8611; break;
+        default: break;
+      }
+      if( hp )
+        actor.setEncounterHp( hp );
+    }
     auto profile = findProfile( actor.getTerritoryTypeId(), actor.getBNpcNameId(), actor.getBNpcBaseId(),
                                 actor.getLayoutId(), actor.getLevel() );
     if( !profile || !profile->combatRange )
@@ -402,10 +436,11 @@ namespace Sapphire::World::AI
     if( !m_rules || now < m_nextCheck )
       return false;
     Entity::BNpcPtr cureTarget;
-    if( actor.getTerritoryTypeId() == 217 && actor.getBNpcBaseId() == 1871 && actor.getBNpcNameId() == 2111 )
+    if( ( actor.getTerritoryTypeId() == 217 && actor.getBNpcBaseId() == 1871 && actor.getBNpcNameId() == 2111 ) ||
+        ( actor.getTerritoryTypeId() == 224 && actor.getBNpcBaseId() == 1957 && actor.getBNpcNameId() == 2129 ) )
       for( size_t i = 0; i < m_due.size(); ++i )
         if( ( *m_rules )[ i ].id == 120 && now >= m_due[ i ] )
-          cureTarget = castrumCureTarget( actor, zone, ( *m_rules )[ i ].range );
+          cureTarget = medicusCureTarget( actor, zone, ( *m_rules )[ i ].range );
 
     const auto* skill = ready( now, actor.getHpPercent(),
                                std::max( 0.f, distance - target.getRadius() - actor.getRadius() ), !!cureTarget );

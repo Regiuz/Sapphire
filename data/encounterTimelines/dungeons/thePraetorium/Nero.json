@@ -6,7 +6,14 @@
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
   "useEnemySkills": false,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": ["EntryWall"],
+    "exits": ["ExitWall"],
+    "markers": ["Boundary"],
+    "despawnSeals": true
+  },
   "bgm": {},
   "lifecycle": {},
   "actors": [
@@ -38,14 +45,18 @@
       "priorityTarget": true
     }
   ],
-  "eobjs": [],
+  "eobjs": [
+    {"id": 3, "name": "EntryWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0118_2"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 4, "name": "ExitWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0118_4"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 5, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_7"}, "initialPhaseId": 1, "triggers": [], "phases": []}
+  ],
   "actions": [
-    {"nameId": 2135, "baseId": 1437, "actionId": 1152, "initialDelayMs": 2200, "cooldownMs": 9100, "range": 8, "fallbackPotency": 95, "hpMin": 65},
-    {"nameId": 2135, "baseId": 1437, "actionId": 1154, "initialDelayMs": 13500, "cooldownMs": 13200, "range": 8, "fallbackPotency": 95, "targetSelf": true},
-    {"nameId": 2135, "baseId": 1437, "actionId": 1155, "initialDelayMs": 20400, "cooldownMs": 26900, "range": 8, "fallbackPotency": 105},
+    {"nameId": 2135, "baseId": 1437, "actionId": 1152, "initialDelayMs": 2200, "cooldownMs": 8600, "range": 8, "fallbackPotency": 95, "hpMin": 65},
+    {"nameId": 2135, "baseId": 1437, "actionId": 1154, "initialDelayMs": 13500, "cooldownMs": 13600, "range": 8, "fallbackPotency": 95, "targetSelf": true},
+    {"nameId": 2135, "baseId": 1437, "actionId": 1155, "initialDelayMs": 20300, "cooldownMs": 26900, "range": 8, "fallbackPotency": 105},
     {"nameId": 2135, "baseId": 1437, "actionId": 1157, "initialDelayMs": 1900, "cooldownMs": 22100, "range": 8, "fallbackPotency": 140, "hpMax": 35},
     {"nameId": 2135, "baseId": 1437, "actionId": 1158, "initialDelayMs": 7200, "cooldownMs": 26000, "range": 30, "fallbackPotency": 135, "target": "randomPlayer", "hpMax": 20},
-    {"nameId": 2121, "baseId": 1973, "actionId": 1455, "initialDelayMs": 400, "cooldownMs": 6300, "range": 6, "fallbackPotency": 60}
+    {"nameId": 2121, "baseId": 1973, "actionId": 1455, "initialDelayMs": 400, "cooldownMs": 6200, "range": 6, "fallbackPotency": 60}
   ],
   "selectors": [],
   "mechanics": {},
@@ -54,6 +65,6 @@
     {"nameId": 2121, "baseId": 1973, "autoAttackId": 870, "intervalMs": 3000, "range": 3}
   ],
   "waves": [
-    {"source": 4305469, "hpMax": 65, "actors": [4326208]}
+    {"source": 4305469, "hpMax": 100, "actors": [4326208]}
   ]
 }

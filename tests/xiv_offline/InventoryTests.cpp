@@ -1034,6 +1034,39 @@ namespace Sapphire::World::Tests
       return manualFailure( __LINE__ );
     if( player->swapItem( GearSet0, MainHand, bag.first, bag.second ).second < 0 )
       return manualFailure( __LINE__ );
+
+    // The Weathered Chaser Hammer's second model is the crafting bench.
+    auto hammer = player->createItem( 2391 );
+    auto wheel = player->createItem( 2405 );
+    const auto toolSlot = player->getFreeBagSlot();
+    if( !hammer || !wheel || toolSlot.second < 0 || hammer->getModelId2() != 0x100011505ULL || !wheel->getModelId1() )
+      return manualFailure( __LINE__ );
+    player->setClassJob( ClassJob::Goldsmith );
+    player->setLevel( 10 );
+    player->setClassJob( ClassJob::Gladiator );
+    player->updateContainer( toolSlot.first, toolSlot.second, hammer );
+    auto showsHammer = [&]( Entity::Player& wearer, uint64_t sub ) {
+      Server::ModelEquipPacket model( wearer );
+      return model.data().MainWeapon == hammer->getModelId1() && model.data().SubWeapon == sub;
+    };
+    if( player->swapItem( GearSet0, MainHand, toolSlot.first, toolSlot.second ).second < 0 ||
+        player->getClass() != ClassJob::Goldsmith || player->getItemAt( GearSet0, OffHand ) || !showsHammer( *player, 0 ) )
+      return manualFailure( __LINE__ );
+    auto reloadedHammer = Entity::make_Player();
+    reloadedHammer->initInventory();
+    if( !showsHammer( *reloadedHammer, 0 ) )
+      return manualFailure( __LINE__ );
+
+    player->updateContainer( GearSet0, OffHand, wheel );
+    if( !showsHammer( *player, wheel->getModelId1() ) )
+      return manualFailure( __LINE__ );
+    player->updateContainer( GearSet0, OffHand, nullptr );
+    if( !showsHammer( *player, 0 ) ||
+        player->swapItem( GearSet0, MainHand, toolSlot.first, toolSlot.second ).second < 0 ||
+        player->getEquippedWeapon() != sword )
+      return manualFailure( __LINE__ );
+    Logger::info( "Goldsmith hammer, inventory reload and grinding wheel appearance passed" );
+
     player->moveItem( ArmoryOff, 0, GearSet0, OffHand );
     for( auto piece : { ring, other } )
     {

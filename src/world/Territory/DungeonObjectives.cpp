@@ -216,6 +216,10 @@ namespace Sapphire::World
       gate->setHideMask( 7 );
     }
     gate->setBarrier( false );
+    // The first two Deepcroft exits are released by the orb after the kill.
+    if( m_instance.getInstanceContentId() == 2 &&
+        ( gate->getBaseId() == 2001697 || gate->getBaseId() == 2001698 ) )
+      m_instance.removeActor( gate );
     m_completed.insert( name );
   }
 
@@ -1665,9 +1669,69 @@ namespace Sapphire::World
     }
   }
 
+  bool Dungeon::spawnCastrumBattery( size_t slot )
+  {
+    constexpr std::array< uint32_t, 3 > layouts{ 4308645, 4308649, 4308651 };
+    auto& state = m_castrum;
+    if( slot >= layouts.size() )
+      return false;
+    if( state.batteries[ slot ] )
+      return true;
+    auto cannon = m_instance.createBNpcFromLayoutIdNoPush( layouts[ slot ], 2778, Common::Friendly );
+    if( !cannon )
+      return false;
+    cannon->setEncounterHp( 2778 );
+    cannon->resetFlags( Entity::PassiveObject | Entity::NoRoam | Entity::AutoAttackDisabled );
+    cannon->setInvincibilityType( Common::InvincibilityNone );
+    m_instance.pushActor( cannon );
+    state.batteries[ slot ] = cannon;
+    state.batteryRepair[ slot ] = 0;
+    return true;
+  }
+
   void Dungeon::updateCastrum( uint64_t now )
   {
     auto& state = m_castrum;
+    state.clock = now;
+    updateCastrumMiniCannons( now );
+    for( size_t i = 0; i < state.batteries.size(); ++i )
+    {
+      auto& cannon = state.batteries[ i ];
+      if( cannon && !cannon->isAlive() )
+      {
+        m_instance.removeActor( cannon );
+        cannon.reset();
+        state.batteryRepair[ i ] = now + 15000;
+      }
+      else if( !cannon && state.batteryRepair[ i ] && now >= state.batteryRepair[ i ] )
+        spawnCastrumBattery( i );
+    }
+    auto colossusFight = m_instance.getEncounter( "Colossus" );
+    if( colossusFight && colossusFight->getStatus() == Encounter::EncounterStatus::ACTIVE )
+    {
+      for( size_t i = 0; i < state.batteries.size(); ++i )
+      {
+        auto& cannon = state.batteries[ i ];
+        if( !cannon || !cannon->isAlive() || ( state.batteryMelee[ i ] && now < state.batteryMelee[ i ] ) )
+          continue;
+        for( auto layout : { 4373183u, 4373184u } )
+        {
+          auto colossus = colossusFight->getBNpc( layout );
+          if( !colossus || !colossus->isAlive() || colossus->getState() != Entity::BNpcState::Combat ||
+              !colossus->hateListGetHighest() ||
+              Common::Util::distance( cannon->getPos(), colossus->getPos() ) > 4.f )
+            continue;
+          cannon->face( colossus->getPos() );
+          Action::ActionResultBuilder hit( cannon, 870, 1.f, m_instance.getNextActionResultId(), 0 );
+          hit.setMainTarget( colossus->getId() );
+          Entity::CharaPtr victim = colossus;
+          hit.fixedDamage( victim, 130 );
+          hit.sendActionResults( { victim } );
+          state.batteryMelee[ i ] = now + 3000;
+          break;
+        }
+      }
+    }
     const auto announce = [&]( uint32_t message ) {
       if( !m_instance.getPlayers().empty() )
         m_instance.sendEventLogMessage( *m_instance.getPlayers().begin()->second, m_instance, message );
@@ -1711,7 +1775,7 @@ namespace Sapphire::World
       constexpr uint32_t paths[] = { 4249165, 4374284, 4249166, 4374301, 4249176, 4249183, 4312439 };
       if( !state.cid )
       {
-        state.cid = spawn( 4249164, Common::Friendly, 20000 );
+        state.cid = spawn( 4249164, Common::BNpcType::Friendly, 277800 );
         state.wall = spawn( 4249188, Common::Enemy, 25196 );
         state.generator = spawn( 4312520, Common::Enemy, 25196 );
         if( !state.cid || !state.wall || !state.generator )
@@ -1721,6 +1785,12 @@ namespace Sapphire::World
           state.generator.reset();
           return;
         }
+        // Cid is a targetable escort ally: he can be damaged down to a one-HP
+        // progress floor, but never killed by the gauntlet.
+        state.cid->setInvincibilityType( Common::InvincibilityStayAlive );
+        state.cid->resetFlags( Entity::PassiveObject | Entity::NoRoam | Entity::AutoAttackDisabled );
+        state.nextCidShot = 0;
+        state.cidShots = 0;
         for( auto actor : { state.cid, state.wall, state.generator } )
           m_instance.pushActor( actor );
         state.last = now;
@@ -1728,7 +1798,7 @@ namespace Sapphire::World
       // Only Cid damages these objectives. Use the observed pre-rework
       // Photon Stream and Magitek Cannon hits, then wait for the last impact.
       const auto breach = [&]( Entity::BNpcPtr& target, bool wall ) {
-        if( now < state.nextShot )
+        if( !target || now < state.nextShot )
           return false;
         if( target->getHp() == 1 )
         {
@@ -1747,6 +1817,40 @@ namespace Sapphire::World
         state.nextShot = now + ( cannon ? 1900 : 3000 );
         return false;
       };
+      // Between breaches Cid covers nearby fights, including the Secutor ambush.
+      if( !state.wall && state.segment < std::size( paths ) && now >= state.nextCidShot )
+      {
+        state.nextCidShot = now + 250;
+        Entity::BNpcPtr target;
+        float nearest = 20.f;
+        for( const auto& [ id, npc ] : m_instance.getBNpcs() )
+        {
+          if( !npc || !npc->isAlive() || npc->getBNpcType() != Common::Enemy ||
+              npc->hasFlag( Entity::PassiveObject | Entity::Untargetable | Entity::Invisible ) ||
+              npc->getState() == Entity::BNpcState::Retreat ||
+              ( npc->getLayoutId() != 4249191 && npc->getState() != Entity::BNpcState::Combat ) )
+            continue;
+          const float distance = Common::Util::distance( state.cid->getPos(), npc->getPos() );
+          if( distance <= nearest )
+          {
+            target = npc;
+            nearest = distance;
+          }
+        }
+        if( target )
+        {
+          const bool photon = ( state.cidShots++ % 2 ) == 0;
+          state.cid->face( target->getPos() );
+          Action::ActionResultBuilder shot( state.cid, photon ? 1429 : 1430, 1.f, m_instance.getNextActionResultId(), 0 );
+          shot.setMainTarget( target->getId() );
+          Entity::CharaPtr victim = target;
+          shot.fixedDamage( victim, photon ? 581 : 1698 );
+          if( !target->hateListHasActor( state.cid ) )
+            target->aggro( state.cid );
+          shot.sendActionResults( { victim } );
+          state.nextCidShot = now + 4000;
+        }
+      }
       if( state.segment == 4 && !( m_instance.getDirectorVar( 2 ) & 2 ) )
       {
         state.last = now;
@@ -1778,8 +1882,9 @@ namespace Sapphire::World
       }
 
       auto status = m_instance.getEncounter( "Rubricatus" )->getStatus();
-      if( ( status != Encounter::EncounterStatus::ACTIVE && status != Encounter::EncounterStatus::SUCCESS ) ||
-          !breach( state.generator, false ) )
+      if( status != Encounter::EncounterStatus::ACTIVE && status != Encounter::EncounterStatus::SUCCESS )
+        return;
+      if( !breach( state.generator, false ) )
         return;
       m_instance.setVar( 7, 2 );
       if( isCurrentObjective( "Imperialidentificationkey" ) )
@@ -1866,9 +1971,9 @@ namespace Sapphire::World
     if( !state.craft || state.crash )
       return;
     Action::ActionResultBuilder shot( player.getAsPlayer(), 1437, 0.f, m_instance.getNextActionResultId(), 0 );
-    const auto layout = object.getBaseId() == 2000595 ? 4308645u : object.getBaseId() == 2000600 ? 4308649u : 4308651u;
-    auto cannon = m_instance.getActiveBNpcByLayoutId( layout );
-    if( !cannon )
+    const size_t slot = object.getBaseId() == 2000595 ? 0 : object.getBaseId() == 2000600 ? 1 : 2;
+    auto cannon = state.batteries[ slot ];
+    if( !cannon || !cannon->isAlive() )
       return;
     shot.setCastActorId( cannon->getId() );
     shot.setCastPosition( cannon->getPos(), cannon->getRotUInt16() );
@@ -1896,10 +2001,34 @@ namespace Sapphire::World
 
   namespace
   {
+    // Cannon slots 1..4 map to layouts 4302687/4302686/4302689/4302690.
+    constexpr const char* cannonNames[] = { "ArtilleryCannon1", "ArtilleryCannon2", "ArtilleryCannon3", "ArtilleryCannon4" };
+    constexpr uint32_t cannonLayouts[] = { 4302687, 4302686, 4302689, 4302690 };
     // Each loader services the inner and outer cannon on its own side.
-    constexpr uint32_t artilleryLayouts[] = { 4302687, 4302686, 4302689, 4302690, 4302729, 4302731 };
+    constexpr uint32_t loaderLayouts[] = { 4302729, 4302731 };
     constexpr const char* missileRacks[] = { "Magitekmissile", "Magitekmissile_1" };
     constexpr uint64_t deliveryMs = 3000;
+    constexpr std::array< uint32_t, 13 > miniCannonTargets{
+      1865, 1866, 1867, 1868, 1870, 1871, 1879, 1952, 1955, 1959, 2248, 2249, 2250
+    };
+    constexpr std::array< uint32_t, 2 > liviaAdds{ 2028, 2029 };
+
+    bool castrumBlastTarget( Entity::BNpc& npc )
+    {
+      return npc.isAlive() && npc.getBNpcType() == Common::BNpcType::Enemy && npc.getEnemyType() != 0 &&
+             !npc.hasFlag( Entity::PassiveObject | Entity::Invincible | Entity::Untargetable | Entity::Invisible ) &&
+             npc.getInvincibilityType() == Common::InvincibilityNone;
+    }
+
+    bool castrumForwardArc( Entity::BNpc& cannon, const Common::Vector3& pos )
+    {
+      const auto origin = cannon.getPos();
+      const float dx = pos.x - origin.x;
+      const float dz = pos.z - origin.z;
+      const auto forward = cannon.getForwardVector();
+      // Ballista 2 sweeps 45 degrees either side of the placed heading.
+      return dx * forward.x + dz * forward.z >= std::abs( dx * forward.z - dz * forward.x ) - 0.0001f;
+    }
   }
 
   void Dungeon::updateCastrumArtillery( uint64_t now )
@@ -1915,6 +2044,9 @@ namespace Sapphire::World
       guns.armorId = id;
       for( auto rack : missileRacks )
         m_instance.getEObjByName( rack )->setHidden( !id );
+      for( auto name : cannonNames )
+        if( auto cannon = m_instance.getEObjByName( name ) )
+          cannon->setHidden( true );
       if( id && !m_instance.getPlayers().empty() )
         m_instance.sendEventLogMessage( *m_instance.getPlayers().begin()->second, m_instance, 2178 );
     }
@@ -1929,8 +2061,12 @@ namespace Sapphire::World
         return true;
       for( size_t i = 0; i < guns.loaded.size(); ++i )
       {
-        auto gun = fight->getBNpc( artilleryLayouts[ i ] );
-        if( guns.loaded[ i ] && gun && gun->isAlive() && gun->getId() == aim.second )
+        if( !guns.loaded[ i ] )
+          continue;
+        auto gun = m_instance.getEObjByName( cannonNames[ i ] );
+        auto body = fight->getBNpc( cannonLayouts[ i ] );
+        if( gun && body && body->isAlive() && !gun->getPermissionInvisibility() &&
+            body->getId() == aim.second )
           return Common::Util::distance( player->second->getPos(), gun->getPos() ) > 7.f;
       }
       return true;
@@ -1943,48 +2079,65 @@ namespace Sapphire::World
     };
     for( size_t i = 0; i < guns.restore.size(); ++i )
     {
-      auto actor = fight->getBNpc( artilleryLayouts[ i ] );
+      auto actor = fight->getBNpc( loaderLayouts[ i ] );
       if( actor && actor->isAlive() )
         continue;
       auto& repair = guns.restore[ i ];
       if( !repair )
       {
-        const bool loader = i >= 4;
-        if( loader )
+        guns.loaders[ i ] = {};
+        if( actor )
         {
-          guns.loaders[ i - 4 ] = {};
-          if( actor )
-          {
-            // Detonation hits nearby operators and friendly cannons, including
-            // an empty one. Resolve it once per wreck, before starting repairs.
-            Action::ActionResultBuilder blast( actor, 1275, 0.f, m_instance.getNextActionResultId(), 0 );
-            blast.setMainTarget( actor->getId() );
-            std::vector< Entity::CharaPtr > hits;
-            const auto strike = [&]( Entity::CharaPtr victim, uint32_t damage ) {
-              if( victim && victim->isAlive() && Common::Util::distance( actor->getPos(), victim->getPos() ) <= 6.f )
-              {
-                hits.push_back( victim );
-                blast.fixedDamage( hits.back(), damage );
-              }
-            };
-            for( const auto& [ playerId, player ] : m_instance.getPlayers() )
-              if( m_instance.isPlayerBound( playerId ) )
-                strike( player, 99 );
-            for( size_t j = 0; j < guns.loaded.size(); ++j )
-              strike( fight->getBNpc( artilleryLayouts[ j ] ), 132 );
-            blast.sendActionResults( hits );
-          }
+          // Detonation hits nearby operators. Resolve it once per wreck,
+          // before starting repairs.
+          Action::ActionResultBuilder blast( actor, 1275, 0.f, m_instance.getNextActionResultId(), 0 );
+          blast.setMainTarget( actor->getId() );
+          std::vector< Entity::CharaPtr > hits;
+          const auto strike = [&]( Entity::CharaPtr victim, uint32_t damage ) {
+            if( victim && victim->isAlive() && Common::Util::distance( actor->getPos(), victim->getPos() ) <= 6.f )
+            {
+              hits.push_back( victim );
+              blast.fixedDamage( hits.back(), damage );
+            }
+          };
+          for( const auto& [ playerId, player ] : m_instance.getPlayers() )
+            if( m_instance.isPlayerBound( playerId ) )
+              strike( player, 99 );
+          for( size_t slot = 0; slot < guns.loaded.size(); ++slot )
+            if( auto gun = fight->getBNpc( cannonLayouts[ slot ] ) )
+              strike( gun, 132 );
+          blast.sendActionResults( hits );
         }
-        else
-          guns.loaded[ i ] = false;
-        if( loader )
-          announce( 2183 );
+        announce( 2183 );
         repair = now + 15000;
       }
-      if( now >= repair && fight->spawnParticipant( artilleryLayouts[ i ] ) )
+      if( now >= repair && fight->spawnParticipant( loaderLayouts[ i ] ) )
       {
         repair = 0;
       }
+    }
+
+    for( size_t i = 0; i < guns.loaded.size(); ++i )
+    {
+      auto gun = m_instance.getEObjByName( cannonNames[ i ] );
+      auto body = fight->getBNpc( cannonLayouts[ i ] );
+      auto& repair = guns.cannonRepair[ i ];
+      if( body && body->isAlive() )
+      {
+        repair = 0;
+        continue;
+      }
+      if( !repair )
+      {
+        guns.loaded[ i ] = false;
+        if( gun )
+          gun->setHidden( true );
+        // Aim expiry handles the dead body above. The loader returns home
+        // below without delivering ammunition to its replacement.
+        repair = now + 15000;
+      }
+      if( now >= repair && fight->spawnParticipant( cannonLayouts[ i ] ) )
+        repair = 0;
     }
 
     for( size_t side = 0; side < guns.loaders.size(); ++side )
@@ -1993,21 +2146,24 @@ namespace Sapphire::World
       if( !trip.destination )
         continue;
       const auto i = trip.destination - 1;
-      auto loader = fight->getBNpc( artilleryLayouts[ 4 + side ] );
-      auto gun = fight->getBNpc( artilleryLayouts[ i ] );
+      auto loader = fight->getBNpc( loaderLayouts[ side ] );
+      auto gun = i < guns.loaded.size() ? m_instance.getEObjByName( cannonNames[ i ] ) : nullptr;
+      auto body = i < guns.loaded.size() ? fight->getBNpc( cannonLayouts[ i ] ) : nullptr;
       if( !loader || !loader->isAlive() )
         continue;
-      if( !trip.home && ( !gun || !gun->isAlive() || now >= trip.arrival ) )
+      const bool ready = gun && body && body->isAlive();
+      if( !trip.home && ( !ready || now >= trip.arrival ) )
       {
-        if( gun && gun->isAlive() )
+        if( ready )
         {
           guns.loaded[ i ] = true;
-          gun->removeFlag( Entity::Untargetable );
+          gun->setHidden( false );
           announce( 2185 );
           announce( 2181 );
         }
+        // The arrival tick can skip over the last part of the outbound leg.
         trip.home = now + deliveryMs;
-        trip.start = loader->getPos();
+        trip.start = ready ? gun->getPos() : loader->getPos();
       }
       const auto end = trip.home ? trip.home : trip.arrival;
       const auto target = trip.home ? loader->getSpawnPos() : gun->getPos();
@@ -2026,14 +2182,15 @@ namespace Sapphire::World
     auto& trip = guns.loaders[ side ];
     auto fight = m_instance.getEncounter( "MagitekArmor" );
     auto armor = fight->getBNpc( 4249676 );
-    auto loader = fight->getBNpc( artilleryLayouts[ 4 + side ] );
+    auto loader = fight->getBNpc( loaderLayouts[ side ] );
     if( !armor || armor->getId() != guns.armorId || !armor->isAlive() ||
         fight->getStatus() != Encounter::EncounterStatus::ACTIVE || !loader || !loader->isAlive() || trip.destination )
       return;
     for( size_t i = side * 2; i < side * 2 + 2; ++i )
     {
-      auto gun = fight->getBNpc( artilleryLayouts[ i ] );
-      if( guns.loaded[ i ] || !gun || !gun->isAlive() )
+      auto gun = m_instance.getEObjByName( cannonNames[ i ] );
+      auto body = fight->getBNpc( cannonLayouts[ i ] );
+      if( guns.loaded[ i ] || !gun || !body || !body->isAlive() )
         continue;
       trip.destination = static_cast< uint32_t >( i + 1 );
       trip.arrival = guns.now + deliveryMs;
@@ -2044,6 +2201,89 @@ namespace Sapphire::World
     }
   }
 
+  Entity::BNpcPtr Dungeon::findCastrumMiniCannon( uint32_t entityId ) const
+  {
+    const auto& actors = m_instance.getBNpcs();
+    const auto it = actors.find( entityId );
+    return it != actors.end() && it->second->isAlive() && m_miniCannons.controls.count( entityId )
+           ? it->second : nullptr;
+  }
+
+  void Dungeon::updateCastrumMiniCannons( uint64_t now )
+  {
+    auto& mini = m_miniCannons;
+    // The eight original layouts have InvalidRepop set.
+    for( auto it = mini.controls.begin(); it != mini.controls.end(); )
+    {
+      if( findCastrumMiniCannon( it->first ) )
+      {
+        ++it;
+        continue;
+      }
+      it->second->setHidden( true );
+      it = mini.controls.erase( it );
+    }
+    const auto& players = m_instance.getPlayers();
+    for( auto it = mini.aims.begin(); it != mini.aims.end(); )
+    {
+      const auto player = players.find( it->first );
+      const auto gun = findCastrumMiniCannon( it->second );
+      const bool invalid = player == players.end() || !player->second || !player->second->isAlive() ||
+                           !m_instance.isPlayerBound( it->first ) ||
+                           player->second->getTerritoryId() != m_instance.getGuId() ||
+                           !gun || Common::Util::distance( player->second->getPos(), gun->getPos() ) > 7.f;
+      it = invalid ? mini.aims.erase( it ) : std::next( it );
+    }
+    for( auto it = mini.fired.begin(); it != mini.fired.end(); )
+    {
+      const auto gun = findCastrumMiniCannon( it->first );
+      it = ( !gun || now >= it->second + 1000 ) ? mini.fired.erase( it ) : std::next( it );
+    }
+  }
+
+  void Dungeon::sendCastrumGunStart( Entity::Player& player, uint32_t entityId, const Common::Vector3& pos,
+                                     uint16_t dir, uint8_t dataIndex )
+  {
+    auto packet = Network::Packets::makeZonePacket<
+      Network::Packets::WorldPackets::Server::FFXIVIpcBallistaStart >( player.getId() );
+    auto& data = packet->data();
+    data.DataIndex = dataIndex;
+    data.PosX = Common::Util::floatToUInt16( pos.x );
+    data.PosY = Common::Util::floatToUInt16( pos.y );
+    data.PosZ = Common::Util::floatToUInt16( pos.z );
+    data.Dir = dir;
+    data.Radius = 60;
+    data.EntityId = entityId;
+    Manager::server().queueForPlayer( player.getCharacterId(), packet );
+  }
+
+  void Dungeon::fireCastrumGunShot( Entity::Player& player, const Entity::BNpcPtr& body, const Common::Vector3& pos,
+                                    uint16_t rot, uint32_t requestId, const Entity::BNpcPtr& armor )
+  {
+    Action::ActionResultBuilder cannon( player.getAsPlayer(), 1437, 0.f, m_instance.getNextActionResultId(), requestId );
+    cannon.setBallistaId( body->getId() );
+    cannon.setCastPosition( pos, rot );
+    std::vector< Entity::CharaPtr > hits;
+    const auto hit = [&]( const Entity::BNpcPtr& target ) {
+      if( hits.empty() )
+        cannon.setMainTarget( target->getId() );
+      hits.push_back( target );
+      cannon.fixedDamage( hits.back(), 3000 );
+    };
+    if( armor && Common::Util::distance( pos, armor->getPos() ) <= 6.f )
+      hit( armor );
+    for( const auto& [ id, npc ] : m_instance.getBNpcs() )
+    {
+      if( !npc || !castrumBlastTarget( *npc ) || Common::Util::distance( pos, npc->getPos() ) > 6.f )
+        continue;
+      const auto base = npc->getBNpcBaseId();
+      if( armor ? std::find( liviaAdds.begin(), liviaAdds.end(), base ) != liviaAdds.end()
+                : std::find( miniCannonTargets.begin(), miniCannonTargets.end(), base ) != miniCannonTargets.end() )
+        hit( npc );
+    }
+    cannon.sendActionResults( hits );
+  }
+
   bool Dungeon::startCastrumGun( Entity::Player& player, uint32_t entityId )
   {
     auto& guns = m_artillery;
@@ -2052,61 +2292,102 @@ namespace Sapphire::World
         !m_instance.isPlayerBound( player.getId() ) || player.getTerritoryId() != m_instance.getGuId() ||
         !player.isAlive() || player.hasAction() )
       return false;
+
     auto fight = m_instance.getEncounter( "MagitekArmor" );
     auto armor = fight->getBNpc( 4249676 );
-    if( !guns.armorId || fight->getStatus() != Encounter::EncounterStatus::ACTIVE ||
-        !armor || !armor->isAlive() || armor->getId() != guns.armorId )
-      return false;
-    for( size_t i = 0; i < guns.loaded.size(); ++i )
+    if( guns.armorId && fight->getStatus() == Encounter::EncounterStatus::ACTIVE &&
+        armor && armor->isAlive() && armor->getId() == guns.armorId )
     {
-      auto gun = fight->getBNpc( artilleryLayouts[ i ] );
-      if( !guns.loaded[ i ] || !gun || gun->getId() != entityId || !gun->isAlive() ||
-          Common::Util::distance( player.getPos(), gun->getPos() ) > 7.f )
-        continue;
+      for( size_t i = 0; i < guns.loaded.size(); ++i )
+      {
+        auto gun = m_instance.getEObjByName( cannonNames[ i ] );
+        auto body = fight->getBNpc( cannonLayouts[ i ] );
+        if( !guns.loaded[ i ] || !gun || !body || !body->isAlive() || gun->getPermissionInvisibility() ||
+            ( gun->getId() != entityId && body->getId() != entityId ) ||
+            Common::Util::distance( player.getPos(), gun->getPos() ) > 7.f )
+          continue;
 
-      guns.aims[ player.getId() ] = gun->getId();
-      auto packet = Network::Packets::makeZonePacket<
-        Network::Packets::WorldPackets::Server::FFXIVIpcBallistaStart >( player.getId() );
-      auto& data = packet->data();
-      data.DataIndex = 3;
-      data.PosX = Common::Util::floatToUInt16( gun->getPos().x );
-      data.PosY = Common::Util::floatToUInt16( gun->getPos().y );
-      data.PosZ = Common::Util::floatToUInt16( gun->getPos().z );
-      data.Dir = gun->getRotUInt16();
-      data.Radius = 60;
-      data.EntityId = gun->getId();
-      Manager::server().queueForPlayer( player.getCharacterId(), packet );
-      return true;
+        guns.aims[ player.getId() ] = body->getId();
+        m_miniCannons.aims.erase( player.getId() );
+        sendCastrumGunStart( player, body->getId(), gun->getPos(), gun->getRotUInt16(), 3 );
+        return true;
+      }
     }
-    return false;
+
+    // Match the exact operator control or native BALLISTA_ACCESS entity.
+    for( const auto& [ id, control ] : m_miniCannons.controls )
+      if( control->getId() == entityId )
+      {
+        entityId = id;
+        break;
+      }
+    auto cannon = findCastrumMiniCannon( entityId );
+    if( !cannon || m_miniCannons.controls.at( entityId )->getPermissionInvisibility() ||
+        Common::Util::distance( player.getPos(), cannon->getPos() ) > 7.f )
+      return false;
+
+    m_miniCannons.aims[ player.getId() ] = cannon->getId();
+    guns.aims.erase( player.getId() );
+    sendCastrumGunStart( player, cannon->getId(), cannon->getPos(), cannon->getRotUInt16(), 2 );
+    return true;
   }
 
   bool Dungeon::fireCastrumGun( Entity::Player& player, const Common::Vector3& pos, uint32_t requestId )
   {
     auto& guns = m_artillery;
-    auto aim = guns.aims.find( player.getId() );
-    if( aim == guns.aims.end() || m_instance.getInstanceContentId() != 15 ||
+    if( m_instance.getInstanceContentId() != 15 ||
         m_instance.getState() != InstanceContentState::DutyInProgress ||
         !m_instance.isPlayerBound( player.getId() ) || player.getTerritoryId() != m_instance.getGuId() ||
         !player.isAlive() || player.hasAction() )
+      return false;
+
+    auto& mini = m_miniCannons;
+    if( auto aim = mini.aims.find( player.getId() ); aim != mini.aims.end() )
+    {
+      auto gun = findCastrumMiniCannon( aim->second );
+      if( !gun || Common::Util::distance( player.getPos(), gun->getPos() ) > 7.f )
+      {
+        mini.aims.erase( aim );
+        return false;
+      }
+      if( auto fired = mini.fired.find( gun->getId() );
+          fired != mini.fired.end() && m_castrum.clock >= fired->second &&
+          m_castrum.clock - fired->second < 1000 )
+        return false;
+      if( !std::isfinite( pos.x ) || !std::isfinite( pos.y ) || !std::isfinite( pos.z ) ||
+          Common::Util::distance( pos, gun->getPos() ) > 40.f ||
+          std::abs( pos.y - gun->getPos().y ) > 6.f || !castrumForwardArc( *gun, pos ) )
+        return false;
+
+      mini.fired[ gun->getId() ] = m_castrum.clock;
+      fireCastrumGunShot( player, gun, pos, gun->getRotUInt16(), requestId );
+      return true;
+    }
+
+    auto aim = guns.aims.find( player.getId() );
+    if( aim == guns.aims.end() )
       return false;
     auto fight = m_instance.getEncounter( "MagitekArmor" );
     auto armor = fight->getBNpc( 4249676 );
     if( !guns.armorId || fight->getStatus() != Encounter::EncounterStatus::ACTIVE ||
         !armor || !armor->isAlive() || armor->getId() != guns.armorId )
       return false;
-    Entity::BNpcPtr gun;
+    Entity::EventObjectPtr gun;
+    Entity::BNpcPtr body;
     size_t slot = guns.loaded.size();
     for( size_t i = 0; i < guns.loaded.size(); ++i )
     {
-      auto candidate = fight->getBNpc( artilleryLayouts[ i ] );
-      if( !guns.loaded[ i ] || !candidate || candidate->getId() != aim->second || !candidate->isAlive() )
+      auto candidate = m_instance.getEObjByName( cannonNames[ i ] );
+      auto actor = fight->getBNpc( cannonLayouts[ i ] );
+      if( !guns.loaded[ i ] || !candidate || !actor || !actor->isAlive() ||
+          candidate->getPermissionInvisibility() || actor->getId() != aim->second )
         continue;
       gun = candidate;
+      body = actor;
       slot = i;
       break;
     }
-    if( !gun || Common::Util::distance( player.getPos(), gun->getPos() ) > 7.f )
+    if( !gun || !body || Common::Util::distance( player.getPos(), gun->getPos() ) > 7.f )
       return false;
     if( !std::isfinite( pos.x ) || !std::isfinite( pos.y ) || !std::isfinite( pos.z ) ||
         Common::Util::distance( pos, gun->getPos() ) > 40.f ||
@@ -2114,22 +2395,11 @@ namespace Sapphire::World
       return false;
 
     guns.loaded[ slot ] = false;
-    gun->setFlag( Entity::Untargetable );
+    gun->setHidden( true );
     for( auto it = guns.aims.begin(); it != guns.aims.end(); )
-      it = it->second == gun->getId() ? guns.aims.erase( it ) : std::next( it );
+      it = it->second == body->getId() ? guns.aims.erase( it ) : std::next( it );
 
-    Action::ActionResultBuilder cannon( player.getAsPlayer(), 1437, 0.f, m_instance.getNextActionResultId(), requestId );
-    cannon.setBallistaId( gun->getId() );
-    cannon.setCastPosition( pos, gun->getRotUInt16() );
-    std::vector< Entity::CharaPtr > hits;
-    if( Common::Util::distance( pos, armor->getPos() ) <= 6.f )
-    {
-      Entity::CharaPtr target = armor;
-      cannon.setMainTarget( armor->getId() );
-      cannon.fixedDamage( target, 3000 );
-      hits.push_back( target );
-    }
-    cannon.sendActionResults( hits );
+    fireCastrumGunShot( player, body, pos, gun->getRotUInt16(), requestId, armor );
     return true;
   }
 

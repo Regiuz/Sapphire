@@ -75,11 +75,11 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_1", 2002872, 4660142, 4709988, 4, { 19.425310f, 16.400459f, 72.640419f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 19.425310, 18.900459, 72.640419 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_2", 2004084, 4660138, 4709989, 4, { 47.314381f, 16.403030f, 108.679100f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 47.314381, 18.903030, 108.679100 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "unknown_7", 2002735, 0, 4710001, 4, { 20.629601f, 16.280300f, 75.420700f }, 1.000000f, 0.688908f, 0 ); 
 
@@ -87,11 +87,11 @@ public:
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_3", 2002872, 4660145, 4710018, 4, { 88.376717f, 21.338551f, -19.283840f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { 88.376717, 23.838551, -19.283840 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2002872, 4660133, 4710025, 4, { -67.088028f, 14.657070f, -5.210713f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
-    pEObj->addCollisionBox( { -67.088028, 17.157070, -5.210713 }, -0.000000, 7.500000, 4.000000, 0.750000 );
+    pEObj->addCollisionBox( { 0.0f, 2.5f, 0.0f }, Common::Vector3{}, 7.5f, 4.0f, 0.75f );
 
     pEObj = instance.addEObj( "sgpl_w_lvd_void01_large_6", 2004285, 4771300, 4752993, 4, { 84.103310f, 22.101000f, -58.390091f }, 1.000000f, 0.000000f, 0 ); 
     // States -> vfx_on (id: 47) vfx_off (id: 48) 

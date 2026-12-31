@@ -168,6 +168,11 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       // todo: map out flags
       if( bnpc.hasFlag( Entity::BNpcFlag::Untargetable ) )
         m_data.Flag |= 0x08;
+      // Castrum Meridianum's artillery bodies take enemy damage alongside
+      // the clickable EObjs, but stay nonselectable on the client.
+      if( territory == 217 && ( bnpc.getBNpcBaseId() == 1885 || bnpc.getBNpcBaseId() == 1950 ||
+                               bnpc.getBNpcBaseId() == 2244 ) )
+        m_data.Flag |= 0x08;
 
       m_data.PermissionInvisibility = bnpc.hasFlag( Entity::BNpcFlag::Invisible ) ? 1 : bnpc.getPermissionInvisibility();
 

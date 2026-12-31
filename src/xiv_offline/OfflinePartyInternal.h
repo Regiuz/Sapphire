@@ -69,6 +69,7 @@ namespace Sapphire::World::OfflinePartyDetail
     std::array< Companion, OfflineRoster::suggestions.size() > companions{};
     OfflineRoster::Lineup lineup{};
     std::unique_ptr< CompanionNavigation > pNavigation;
+    uint64_t liftUntil{}, nextLiftMove{};
     uint64_t nextUpdate = 0;
     uint64_t nextRosterCheck = 0;
     std::filesystem::file_time_type lineupTime{};

@@ -17,14 +17,19 @@
   },
   "linkParticipants": false,
   "lockout": {
-    "enabled": false,
+    "enabled": true,
     "delayMs": 15000,
-    "entrances": [],
-    "exits": []
+    "entrances": ["EntryWall"],
+    "exits": [],
+    "markers": ["Boundary"],
+    "despawnSeals": true
   },
   "bgm": {},
   "lifecycle": {},
-  "eobjs": [],
+  "eobjs": [
+    {"id": 14, "name": "EntryWall", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0118_1"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 15, "name": "Boundary", "binding": {"source": "instance", "name": "unknown_2"}, "initialPhaseId": 1, "triggers": [], "phases": []}
+  ],
   "selectors": [],
   "mechanics": {},
   "actors": [

@@ -5,10 +5,21 @@
   "arena": {"type": "cylinder", "center": [246, 225, 272], "radius": 36, "height": 20},
   "completion": {"type": "allRequiredDefeated"},
   "linkParticipants": true,
-  "lockout": {"enabled": false, "delayMs": 15000, "entrances": [], "exits": []},
+  "lockout": {
+    "enabled": true,
+    "delayMs": 15000,
+    "entrances": ["EntryWall"],
+    "exits": ["ExitWall"],
+    "markers": ["Boundary"],
+    "despawnSeals": true
+  },
   "bgm": {},
   "lifecycle": {},
-  "eobjs": [],
+  "eobjs": [
+    {"id": 2, "name": "EntryWall", "binding": {"source": "instance", "name": "sgpl_w_lvd_b0118_col_char_1"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 3, "name": "ExitWall", "binding": {"source": "instance", "name": "sgpl_w_lvd_b0118_col_char_2"}, "initialPhaseId": 1, "triggers": [], "phases": []},
+    {"id": 4, "name": "Boundary", "binding": {"source": "instance", "name": "sgvf_w_lvd_b0094_1"}, "initialPhaseId": 1, "triggers": [], "phases": []}
+  ],
   "selectors": [],
   "mechanics": {},
   "actors": [

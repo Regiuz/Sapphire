@@ -46,6 +46,7 @@ public:
     pEObj->addCollisionBox( { -4.200510, 11.949623, 308.442383 }, 0.785398, 2.800000, 16.000000, 0.125000 );
     pEObj = instance.addEObj( "Exit", 2001871, 4239710, 4239714, 4, { 0.004404f, 0.076945f, -268.716095f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_htras1_on (id: 2) vf_htras1_of (id: 3)
+    instance.addEObj( "ChudoYudoBoundary", 2001872, 4239719, 4239717, 4, { -0.106873f, 3.860474f, 136.491898f }, 0.991760f, -0.000048f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_r1d1", 2001873, 4239720, 4239721, 4, { -0.625671f, 3.829956f, 136.461395f }, 0.991760f, 0.000048f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
     // Use the bound shared group's local axes. The Koshchei seal and both fire
@@ -54,12 +55,14 @@ public:
     pEObj->setHideMask( 7 );
     pEObj->setSpawnFlag( 1 );
     pEObj->setBarrier( false );
+    instance.addEObj( "KoshcheiBoundary", 2001874, 4239769, 4239778, 4, { 20.620710f, 3.949919f, -80.003052f }, 0.991760f, -0.000048f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118", 2001875, 4239782, 4239792, 4, { 20.559681f, 3.949919f, -80.277771f }, 0.991760f, 0.000048f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
     pEObj->addCollisionBox( { 0.f, 2.5f, 0.f }, Common::Vector3{}, 7.5f, 4.f, 0.75f );
     pEObj->setHideMask( 7 );
     pEObj->setSpawnFlag( 1 );
     pEObj->setBarrier( false );
+    instance.addEObj( "IsgebindBoundary", 2001876, 4239833, 4239836, 4, { -0.197872f, 4.844441f, -223.182404f }, 1.000000f, 0.000000f, 0 );
     pEObj = instance.addEObj( "sgvf_w_lvd_b0118_r1d1_1", 2001877, 4239838, 4239846, 4, { 0.816688f, 4.854907f, -223.199707f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4)
     pEObj->addCollisionBox( { 0.f, 3.1f, 0.f }, Common::Vector3{}, 7.5f, 3.3f, 0.75f );
