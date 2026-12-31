@@ -455,6 +455,31 @@ namespace Sapphire::World::Encounter
         npc.initialHp = positive( actor.at( "initialHp" ) );
         require( npc.initialHp <= npc.hp, "Initial HP exceeds actor maximum" );
       }
+      if( actor.contains( "hpScaling" ) )
+      {
+        require( def.fate.id && npc.type == Common::BNpcType::Enemy, "HP scaling requires a FATE enemy" );
+        const auto& scaling = actor.at( "hpScaling" );
+        if( scaling.is_object() )
+        {
+          require( scaling.size() == 2 && scaling.contains( "curve" ) && scaling.contains( "baseHp" ),
+                   "Expected a FATE HP curve and base HP" );
+          npc.scalingBaseHp = positive( scaling.at( "baseHp" ) );
+        }
+        const auto& curve = scaling.is_object() ? scaling.at( "curve" ) : scaling;
+        if( curve == "group" )
+        {
+          npc.hpScaling = FateHpScaling::Group;
+        }
+        else if( curve == "boss" )
+        {
+          npc.hpScaling = FateHpScaling::Boss;
+        }
+        else
+        {
+          require( curve == "bossAdd", "Invalid FATE HP scaling" );
+          npc.hpScaling = FateHpScaling::BossAdd;
+        }
+      }
       npc.spawnEvent = binding.value( "spawnEvent", std::string{} );
       npc.despawnEvent = binding.value( "despawnEvent", std::string{} );
       npc.targetInstigator = binding.value( "targetInstigator", false );

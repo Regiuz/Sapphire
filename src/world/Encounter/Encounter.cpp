@@ -43,6 +43,7 @@
 #include <cmath>
 #include <filesystem>
 #include <limits>
+#include <utility>
 
 namespace Sapphire::World::Encounter
 {
@@ -63,13 +64,13 @@ namespace Sapphire::World::Encounter
   }
 
   Encounter::Encounter( TerritoryPtr pInstance, Event::DirectorPtr pDirector,
-                        const EncounterDefinition& definition ) :
-    m_pTeri( pInstance ),
+                        EncounterDefinition definition ) :
+    m_position( definition.position ),
+    m_status( EncounterStatus::UNINITIALIZED ),
     m_pDirector( pDirector ),
-    m_status( EncounterStatus::UNINITIALIZED )
+    m_pTeri( pInstance ),
+    m_definition( std::move( definition ) )
   {
-    m_position = definition.position;
-    m_definition = definition;
     m_id = m_pTeri->getNextEncounterId();
   }
 
@@ -386,8 +387,19 @@ namespace Sapphire::World::Encounter
         if( auto source = getBNpc( wave.source ) )
           pBNpc->setChannelingTarget( source->getId() );
     }
-    if( m_definition.fate.id && type == Common::BNpcType::Friendly )
+    const auto& fate = m_definition.fate;
+    if( fate.id && type == Common::BNpcType::Friendly )
+    {
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
+      constexpr uint32_t stationary = Entity::Immobile | Entity::Invincible | Entity::AutoAttackDisabled;
+      const bool offersDialogue = fate.introDialogue && ( pBNpc->getFlags() & stationary ) == stationary;
+      if( layoutId == fate.startLayout && ( fate.collection || offersDialogue ) )
+      {
+        // Enable dialogue without changing the model or turning combat allies into event NPCs.
+        constexpr uint32_t eventNpcSystem = 0x04;
+        pBNpc->setDisplayFlags( pBNpc->getDisplayFlags() | eventNpcSystem );
+      }
+    }
     pBNpc->createSubActors( names );
     // Concurrent plumes, ice circles and meteors need independent cast IDs
     // so one player's warning cannot replace another's.
@@ -552,11 +564,67 @@ namespace Sapphire::World::Encounter
     add.aggro( target );
   }
 
+  void Encounter::engageFateDefenders( const Entity::BNpcPtr& enemy ) const
+  {
+    bool engaged = false;
+    for( const auto& defender : m_definition.participants )
+    {
+      if( defender.type != Common::BNpcType::Friendly ||
+          ( !defender.combatAlly && defender.onDefeat.type != FateDefeat::Type::Fail ) )
+      {
+        continue;
+      }
+
+      // The initial defender owns the layout. Reinforcements share it in the director's wave slots.
+      const bool objective = !defender.combatAlly && !m_definition.fate.escortPathId;
+      const auto engage = [ & ]( const Entity::BNpcPtr& guard )
+      {
+        if( !guard || !guard->isAlive() )
+        {
+          return;
+        }
+        if( objective )
+        {
+          // A player can pull an attacker off a defense objective with one hit.
+          // Keep the other objectives on the list if the first one falls.
+          enemy->hateListAdd( guard, 1 );
+          if( engaged )
+          {
+            return;
+          }
+        }
+        enemy->aggro( guard );
+        if( defender.combatAlly )
+        {
+          guard->aggro( enemy );
+        }
+        engaged = true;
+      };
+      engage( getBNpc( defender.layoutId ) );
+      const auto wave = m_spawnSlots.find( { 0, defender.layoutId } );
+      if( defender.combatAlly && wave != m_spawnSlots.end() )
+      {
+        for( auto id : wave->second )
+        {
+          auto guard = m_pTeri->getActiveBNpcByEntityId( id );
+          if( guard && !guard->getTriggerOwnerId() && guard->getFateId() == m_definition.fate.id )
+          {
+            engage( guard );
+          }
+        }
+      }
+      if( engaged && !objective )
+      {
+        break;
+      }
+    }
+  }
+
   void Encounter::spawnWave( Entity::BNpcPtr pOwner, const TimepointDataBNpcSpawner& spawner,
                              std::vector< Entity::BNpcPtr >* created )
   {
     auto it = std::find_if( m_definition.participants.begin(), m_definition.participants.end(), [ & ]( const auto& actor ) {
-      return actor.layoutId == spawner.m_layoutId && actor.timelineOnly;
+      return actor.layoutId == spawner.m_layoutId && ( actor.timelineOnly || ( !pOwner && actor.combatAlly ) );
     } );
     if( it == m_definition.participants.end() )
       return;
@@ -643,7 +711,11 @@ namespace Sapphire::World::Encounter
         applyCombatProfile( *pChild );
       if( m_definition.instanceOwned && m_pDirector )
         pChild->setDirectorId( m_pDirector->getDirectorId() );
-      pChild->resetFlags( it->flags );
+      if( it->combatAlly )
+      {
+        pChild->setDirectorId( Common::FATE_DIRECTOR_ID );
+      }
+      pChild->resetFlags( it->flags | Entity::EncounterAdd );
       if( isLocked() )
         bindActor( pChild );
       if( auto pTarget = pOwner ? pOwner->hateListGetHighest() : nullptr; pTarget && pTarget->isAlive() )
@@ -651,7 +723,6 @@ namespace Sapphire::World::Encounter
       else
       {
         m_pTeri->pushActor( pChild );
-        // Defense objectives draw attacks. Only combat allies fight back.
         if( !pOwner && m_definition.fate.id && it->type == Common::BNpcType::Enemy )
         {
           // Survivor Rats starts on opposite sides of the arena. Split each
@@ -686,32 +757,7 @@ namespace Sapphire::World::Encounter
           }
           else
           {
-            bool engaged = false;
-            for( const auto& defender : m_definition.participants )
-            {
-              if( defender.type != Common::BNpcType::Friendly ||
-                  ( !defender.combatAlly && defender.onDefeat.type != FateDefeat::Type::Fail ) )
-                continue;
-              auto guard = getBNpc( defender.layoutId );
-              if( !guard || !guard->isAlive() )
-                continue;
-              if( defender.combatAlly || m_definition.fate.escortPathId )
-              {
-                pChild->aggro( guard );
-                if( defender.combatAlly )
-                  guard->aggro( pChild );
-                break;
-              }
-
-              // Keep the other objectives on the list if the first falls. One point instead
-              // of the normal 1000 NPC enmity lets a player draw the attacker away.
-              pChild->hateListAdd( guard, 1 );
-              if( !engaged )
-              {
-                pChild->aggro( guard );
-                engaged = true;
-              }
-            }
+            engageFateDefenders( pChild );
           }
         }
       }

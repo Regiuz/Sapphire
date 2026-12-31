@@ -38,19 +38,20 @@
     },
     {
       "id": 1,
-      "name": "Roseling",
+      "name": "OceanRoseling",
       "type": "bnpc",
       "binding": {"source": "definition", "activation": "timeline"},
       "layoutId": 3767083,
       "onDefeat": [{"type": "advanceFate", "data": {"amount": 1}}],
-      "hp": 75,
+      "hp": 59,
+      "hpScaling": "group",
       "flags": ["NoRoam"],
       "completionRole": "supporting",
       "phases": [],
       "subactors": [],
       "level": 5,
       "baseId": 22,
-      "nameId": 400
+      "nameId": 1085
     }
   ],
   "director": {
@@ -75,7 +76,7 @@
                 "type": "bNpcSpawner",
                 "startTime": 0,
                 "data": {
-                  "spawnActor": "Roseling",
+                  "spawnActor": "OceanRoseling",
                   "count": 4,
                   "maxCount": 4,
                   "positions": [
@@ -97,6 +98,10 @@
   "selectors": [],
   "mechanics": {},
   "ambientActions": [
-    {"nameId": 400, "baseId": 22, "actionId": 344, "initialDelayMs": 3000, "cooldownMs": 10000, "range": 25}
+    {"nameId": 1085, "baseId": 22, "actionId": 344, "initialDelayMs": 3000, "cooldownMs": 10000, "range": 25},
+    {"nameId": 1085, "baseId": 22, "actionId": 346, "initialDelayMs": 9000, "cooldownMs": 18000, "range": 6, "targetSelf": true, "fallbackPotency": 100}
+  ],
+  "combatProfiles": [
+    {"nameId": 1085, "baseId": 22, "autoAttackId": 872, "range": 3, "intervalMs": 3000}
   ]
 }
