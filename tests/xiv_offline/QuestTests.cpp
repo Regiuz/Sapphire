@@ -138,8 +138,11 @@ namespace Sapphire::World::Tests
       if( !intro->acceptsReturn( 1 ) )
         return failed( __LINE__ );
     }
-    const bool recordedIntro = classBattle || battleId == 18 || battleId == 16 || battleId == 76 || battleId == 107 || battleId == 109 ||
+    const bool recordedIntro = classBattle || battleId == 38 || battleId == 18 || battleId == 16 || battleId == 76 || battleId == 107 || battleId == 109 ||
                                battleId == 112 || battleId == 114 || battleId == 115 || battleId == 134;
+    if( battleId == 38 && ( !pPlayer->getEvent( director ) || !pPlayer->getEvent( director )->acceptsReturn( 1 ) ||
+                            !pPlayer->getEvent( director )->isCutscene() ) )
+      return failed( __LINE__ );
     if( gladiator || ( !waves.empty() && !recordedIntro ) )
       events.checkEvent( *pPlayer, director );
     else
@@ -147,6 +150,7 @@ namespace Sapphire::World::Tests
     auto now = Common::Util::getTimeMs();
     pBattle->onUpdate( now );
     now += pBattle->instanceStartDelay;
+    const auto startTick = now;
     pBattle->onUpdate( now );
     scene( 60000 );
     auto pEncounter = pBattle->getEncounter( key );
@@ -715,6 +719,33 @@ namespace Sapphire::World::Tests
       uint32_t aldisSwing = 0;
       for( const auto& wave : waves )
       {
+        if( battleId == 38 && wave.front() == 4087572 )
+        {
+          // The mage and Thancred must wait for both the intermission and the local warp.
+          advance();
+          auto intermission = pPlayer->getEvent( director );
+          pBattle->checkWeather();
+          if( static_cast< uint8_t >( pBattle->getCurrentWeather() ) != 19 || !intermission || !intermission->acceptsReturn( 6 ) || !pBattle->getBNpcs().empty() )
+            return failed( __LINE__ );
+          scene( 6 );
+          advance( 3000 );
+          pBattle->onUpdate( now );
+          if( !pPlayer->hasCondition( Common::PlayerCondition::BetweenAreas ) ||
+              pBattle->getSequence() == 7 || !pBattle->getBNpcs().empty() )
+            return failed( __LINE__ );
+          auto warp = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( 4087657 );
+          pPlayer->setConnected( true );
+          auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+          tasks.update( Common::Util::getTimeMs() );
+          tasks.update( Common::Util::getTimeMs() + 1100 );
+          if( !warp || Common::Util::distance( pPlayer->getPos(), warp->m_pos ) > 0.1f ||
+              !Common::Service< Manager::WarpMgr >::ref().finishWarp( *pPlayer ) )
+            return failed( __LINE__ );
+          pBattle->onUpdate( now + 100 );
+          advance();
+          if( pBattle->getSequence() != 7 || !actor( 4087577 ) || pBattle->getBNpcs().size() != 3 )
+            return failed( __LINE__ );
+        }
         seen += wave.size();
         allies = std::count_if( definition.participants.begin(), definition.participants.end(), [&]( const auto& npc ) {
           return npc.type != Common::BNpcType::Enemy && checked.count( npc.layoutId );
@@ -1374,7 +1405,24 @@ namespace Sapphire::World::Tests
       return failed( __LINE__ );
     if( battleId == 149 && ( pPlayer->hasStatusEffect( 908 ) || pPlayer->hasStatusEffect( 808 ) ) )
       return failed( __LINE__ );
-    if( !validStats || quest.getSeq() != entry || !pBattle->getBNpcs().empty() )
+    if( battleId == 38 && !wipe )
+    {
+      pBattle->checkWeather();
+      if( static_cast< uint8_t >( pBattle->getCurrentWeather() ) != 2 )
+        return failed( __LINE__ );
+    }
+    const bool captainVictory = battleId == 39 && !wipe;
+    if( captainVictory )
+    {
+      // The fixture resolves this single wave between the first two duty updates.
+      pBattle->onUpdate( startTick + 1999 );
+      if( pPlayer->getEvent( director ) || !actor( 4093947 ) || !actor( 4093955 ) || actor( 4093955 )->isAlive() )
+        return failed( __LINE__ );
+      pBattle->onUpdate( startTick + 2000 );
+      if( !actor( 4093947 ) || !actor( 4093955 ) )
+        return failed( __LINE__ );
+    }
+    if( !validStats || quest.getSeq() != entry || ( !captainVictory && !pBattle->getBNpcs().empty() ) )
       return failed( __LINE__ );
     if( wipe )
     {
@@ -1393,6 +1441,8 @@ namespace Sapphire::World::Tests
       {
         case 15: ending = 9; break; // Spirithold Broken
         case 18: ending = 10; break; // Way Down in the Hole
+        case 38: ending = 11; break; // Duty, Honor, Country
+        case 39: ending = 6; break; // Oh Captain, My Captain
         case 44: ending = 5; break; // Into a Copper Hell
         case 45: ending = 7; break; // Lord of the Inferno
         case 51: ending = 5; break; // Over the Rails
@@ -1408,7 +1458,7 @@ namespace Sapphire::World::Tests
       if( ending )
       {
         auto event = pPlayer->getEvent( director );
-        if( !event || !event->acceptsReturn( ending ) || !event->isCutscene() || quest.getSeq() != entry )
+        if( !event || !event->acceptsReturn( ending ) || ( battleId != 38 && !event->isCutscene() ) || quest.getSeq() != entry )
           return failed( __LINE__ );
       }
       // Exercise the completion callback without queuing a world transfer for the test player.
@@ -1422,6 +1472,8 @@ namespace Sapphire::World::Tests
       pBattle->removeActor( pPlayer );
     else
       pBattle->onLeaveTerritory( *pPlayer );
+    if( captainVictory && !pBattle->getBNpcs().empty() )
+      return failed( __LINE__ );
     if( waves.empty() && !recordedIntro && !wipe && !grotto && !sultantree && !spirithold && !gladiator )
     {
       const uint16_t territory = copper ? 130 : inferno ? 146
@@ -1611,7 +1663,7 @@ namespace Sapphire::World::Tests
       { 66103, 33, "ReturnoftheHolyfistTrial", 3, 4, { { 4075236, 4075238, 4075239 } } },
       { 66103, 34, "ReturnoftheHolyfist", 4, 255, { { 4082379, 4082380, 4082383, 4082384, 4082385, 4082392, 4082393, 4082394 }, { 4082402, 4082403, 4082399, 4082400, 4082401, 4082404 }, { 4163992, 4163993 }, { 4082372 } } },
       { 66080, 36, "FeintandStrike", 2, 255, { { 4102992, 4102993, 4102994, 4102999, 4103000, 4103001 }, { 4103170, 4103171, 4103160, 4103161, 4103168, 4103169 }, { 4102991, 4103180 }, { 4103186, 4103187 } } },
-      { 66087, 38, "DutyHonorCountry", 2, 255, { { 4087440, 4087443, 4087445, 4087449, 4087451, 4087452 }, { 4087493, 4087494, 4087498, 4087499, 4087502, 4087504 }, { 4087437, 4087563 }, { 4087572, 4087573 } } },
+      { 66087, 38, "DutyHonorCountry", 2, 3, { { 4087440, 4087443, 4087445, 4087449, 4087451, 4087452 }, { 4087493, 4087494, 4087498, 4087499, 4087502, 4087504 }, { 4087437, 4087563 }, { 4087572, 4087573 } } },
       { 65872, 39, "OhCaptainMyCaptain", 1, 255, { { 4093955, 4093957, 4093961, 4093962 } } },
       { 65886, 40, "TheThreatofSuperiority", 4, 255, { { 4033627, 4033629, 4033631 }, { 4033691, 4033692 }, { 4089803, 4089804, 4089805 }, { 4169221 } } },
       { 65887, 41, "TheThreatofPerplexity", 7, 8, { { 4031432, 4031434, 4031747 } } },
@@ -2311,6 +2363,57 @@ namespace Sapphire::World::Tests
           !answer( *player, id, 27, 0 ) || quest.getSeq() != 255 || player->getEventCount() )
         return failed( __LINE__ );
       Logger::info( "Way Down in the Hole passed cookie trades, cancellation, reminder, ruins and Wystan turn before rescue dialogue" );
+    }
+    {
+      constexpr uint32_t id = 65594, totonowa = 2540071, lostRabbit = 4103505;
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Gladiator );
+      player->setLevel( 10 );
+      player->setLoadingComplete( true );
+      player->initInventory();
+      player->updateQuestsCompleted( 66223 );
+      auto failed = [ & ]( int line ) {
+        Logger::error( "Simply the Hest offer or first guildhest unlock failed at {}", line );
+        return false;
+      };
+      if( !enter( *player, totonowa ) || !talk( *player, totonowa, id ) || !answer( *player, id, 0, 0 ) ||
+          player->hasQuest( id ) || player->getEvent( id ) || !talk( *player, totonowa, id ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *player, id, 0, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( player->hasQuest( id ) || player->getEvent( id ) || !talk( *player, totonowa, id ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *player, id, 0, Common::EVENT_SCENE_SUCCESS, 0, {} );
+      if( !answer( *player, id, 1, 0 ) || !player->getQuest( id ) || player->getQuest( id )->getSeq() != 255 ||
+          !enter( *player, lostRabbit ) || !talk( *player, lostRabbit, id ) || !answer( *player, id, 2, 0 ) ||
+          player->getDutyProgress().isUnlocked( 10001 ) || !talk( *player, lostRabbit, id ) ||
+          !answer( *player, id, 2, 1 ) || !player->isQuestCompleted( id ) || !player->getDutyProgress().isUnlocked( 10001 ) )
+        return failed( __LINE__ );
+      Logger::info( "Simply the Hest decline, retry, acceptance and first guildhest unlock passed" );
+    }
+    {
+      constexpr uint32_t id = 66087, papashan = 4094167;
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Gladiator );
+      player->setLevel( 14 );
+      player->setLoadingComplete( true );
+      player->initInventory();
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 3, 0 );
+      if( !enter( *player, 3978247 ) )
+        return false;
+      events.eventStart( *player, player->getId(), id, Event::EventHandler::EnterTerritory, 0, 141 );
+      scripts.onEnterTerritory( *player, id, 0, 0 );
+      if( !answer( *player, id, 10, 0 ) || quest.getSeq() != 255 || !enter( *player, papashan ) ||
+          !talk( *player, papashan, id ) || !answer( *player, id, 12, 0 ) || quest.getSeq() != 255 ||
+          !talk( *player, papashan, id ) || !answer( *player, id, 12, 1 ) || !answer( *player, id, 13, 0 ) ||
+          !player->isQuestCompleted( id ) || player->getEventCount() )
+      {
+        Logger::error( "Duty, Honor, Country return or Papashan reward failed at sequence {}", quest.getSeq() );
+        return false;
+      }
+      Logger::info( "Duty, Honor, Country return scene and Papashan reward retry passed" );
     }
     {
       constexpr uint32_t id = 65994, boat = 4265079;

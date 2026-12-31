@@ -15,8 +15,18 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
   struct FFXIVIpcFatePcWork : FFXIVIpcBasePacket< FatePcWork >
   {
     uint32_t fateId;
-    uint32_t itemCount;
+    uint8_t itemCount;
+    uint8_t handInCount;
+    uint8_t padding[ 2 ];
   };
+
+  static_assert( sizeof( FFXIVIpcFatePcWork ) == 8 );
+
+  // The 3.3 collector objective reads the byte after the held item count.
+  inline FFXIVIpcFatePcWork buildFatePcWorkPayload( uint16_t fateId, uint8_t itemCount, uint64_t credit )
+  {
+    return { {}, fateId, itemCount, static_cast< uint8_t >( credit > 255 ? 255 : credit ), {} };
+  }
 
   struct FFXIVIpcFateAccessCollectionEventObject : FFXIVIpcBasePacket< FateAccessCollectionEventObject >
   {

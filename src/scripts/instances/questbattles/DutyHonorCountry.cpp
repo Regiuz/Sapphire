@@ -6,7 +6,7 @@ using namespace Sapphire;
 class DutyHonorCountry : public ScriptAPI::TimelineQuestBattle
 {
 public:
-  DutyHonorCountry() : TimelineQuestBattle( 38, "DutyHonorCountry", { 255.040f, -19.438f, -127.665f }, 2, 255 )
+  DutyHonorCountry() : TimelineQuestBattle( 38, "DutyHonorCountry", { 255.040f, -19.438f, -127.665f }, 2, 3, 1 )
   { }
 
   void onInit( QuestBattle& instance ) override

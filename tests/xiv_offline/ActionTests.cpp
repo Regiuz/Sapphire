@@ -2274,6 +2274,58 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     }
   }
 
+  changeJob( Common::ClassJob::Gladiator );
+  {
+    const auto previousCombo = player.getLastComboActionId();
+    const auto previousTp = player.getTp();
+    const auto previousMp = player.getMp();
+    player.resetRecastGroups();
+    Tests::SimulationClock::Scope timer( Common::Util::getTimeMs() + 1000 );
+    auto& actions = Common::Service< Manager::ActionMgr >::ref();
+    uint32_t request = 0x23000;
+    const auto strike = [&]( uint16_t id ) {
+      target.resetHp();
+      if( !actions.handleTargetedAction( player, id, target.getId(), ++request ) )
+        return false;
+      auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+      const auto now = Common::Util::getTimeMs();
+      tasks.update( now );
+      tasks.update( now + 301 );
+      return true;
+    };
+    player.setTp( 1000 );
+    player.setLastComboActionId( 0 );
+    player.setMp( 0 );
+    if( !strike( 15 ) || player.getMp() )
+      return false;
+    timer.advance( 2500 );
+    player.setLastComboActionId( 0 );
+    if( !strike( 9 ) || player.getLastComboActionId() != 9 )
+      return false;
+    timer.advance( 2500 );
+    if( !strike( 15 ) || player.getLastComboActionId() != 15 ||
+        player.getMp() != player.getMaxMp() * 10 / 100 )
+      return false;
+    player.setMp( player.getMaxMp() - 1 );
+    timer.advance( 2500 );
+    if( !strike( 9 ) || player.getLastComboActionId() != 9 )
+      return false;
+    timer.advance( 2500 );
+    if( !strike( 15 ) || player.getLastComboActionId() != 15 || player.getMp() != player.getMaxMp() )
+      return false;
+    target.removeSingleStatusEffectById( 725 );
+    timer.advance( 2500 );
+    if( !strike( 3538 ) )
+      return false;
+    auto bleed = target.getStatusEffectById( 725 );
+    if( !bleed || bleed->getDuration() != 24000 )
+      return false;
+    target.removeSingleStatusEffectById( 725 );
+    player.resetRecastGroups();
+    player.setLastComboActionId( previousCombo );
+    player.setTp( previousTp );
+    player.setMp( previousMp );
+  }
   changeJob( Common::ClassJob::Lancer );
   {
     TestAction dive( player.getAsChara(), 96, 0 );

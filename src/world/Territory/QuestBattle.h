@@ -97,8 +97,9 @@ namespace Sapphire
     uint32_t m_questId;
     Event::Director::DirectorState m_state;
 
-    void stopTimeline();
+    void stopTimeline( bool removeActors = true );
     void completeDuty( Entity::Player& player );
+    void playVictoryBanner( uint16_t scene );
 
     std::string m_timelinePath;
     uint16_t m_introScene{ 1 };
@@ -107,6 +108,9 @@ namespace Sapphire
     uint64_t m_instanceExpireTime{ 0 };
     uint64_t m_instanceCommenceTime;
     uint64_t m_instanceFailTime;
+    uint64_t m_lastTickCount{ 0 };
+    uint64_t m_victoryTime{ 0 };
+    uint16_t m_victoryScene{ 0 };
 
     std::map< std::string, Entity::EventObjectPtr > m_eventObjectMap;
     std::unordered_map< uint32_t, Entity::EventObjectPtr > m_eventIdToObjectMap;

@@ -1800,6 +1800,12 @@ namespace Sapphire::World::Manager
     Logger::info( "FATE recruit interaction and boss activation passed" );
 
     auto& eventMgr = Common::Service< EventMgr >::ref();
+    // Let them Eat Cactus uses the first personal objective, independently of shared progress.
+    const auto cactus = buildFatePcWorkPayload( 378, 3, 12 );
+    const auto bytes = reinterpret_cast< const uint8_t* >( &cactus );
+    if( cactus.fateId != 378 || bytes[ 4 ] != 3 || bytes[ 5 ] != 12 || bytes[ 6 ] || bytes[ 7 ] ||
+        buildFatePcWorkPayload( 378, 0, 256 ).handInCount != 255 )
+      return false;
     for( uint16_t id : { 601, 603 } )
     {
       auto& fate = pMgr->m_fates.at( id );
@@ -1907,8 +1913,11 @@ namespace Sapphire::World::Manager
         close( 2 );
         return true;
       };
-      if( !handIn( itemId + 1, 1 ) || !handIn( itemId, 3 ) || !handIn( itemId, 1 ) ||
-          participant.itemCount != 1 || fate.completed != 1 || fate.progress != 100 / fate.config().goal )
+      auto delivered = [ & ] {
+        return buildFatePcWorkPayload( id, participant.itemCount, participant.credit ).handInCount;
+      };
+      if( delivered() || !handIn( itemId + 1, 1 ) || !handIn( itemId, 3 ) || !handIn( itemId, 1 ) ||
+          participant.itemCount != 1 || delivered() != 1 || fate.completed != 1 || fate.progress != 100 / fate.config().goal )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
@@ -1922,7 +1931,8 @@ namespace Sapphire::World::Manager
       }
       pPlayer->setPos( pNpc->getPos(), false );
       if( !handIn( itemId, fate.config().goal - 1 ) || fate.progress != 100 || !fate.deliveryDeadline || participant.itemCount != 2 ||
-          !handIn( itemId, 1 ) || participant.itemCount != 1 || participant.credit != fate.config().goal + 1 )
+          delivered() != fate.config().goal || !handIn( itemId, 1 ) || participant.itemCount != 1 ||
+          delivered() != fate.config().goal + 1 )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;

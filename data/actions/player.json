@@ -150,7 +150,7 @@
     "frontPotency": 0,
     "rearPotency": 0,
     "curePotency": 0,
-    "restorePercentage": 0,
+    "restorePercentage": 10,
     "nextCombo": [
       3538
     ],

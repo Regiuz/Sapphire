@@ -43,6 +43,7 @@ namespace Sapphire::ScriptAPI
       uint32_t flags;
       bool confirm;
       bool reward;
+      bool emptySuccess{ false };
     };
 
     static Scene dialogue( uint16_t id, uint32_t flags = HIDE_HOTBAR )
@@ -53,6 +54,12 @@ namespace Sapphire::ScriptAPI
     static Scene prompt( uint16_t id, uint32_t flags = HIDE_HOTBAR )
     {
       return { id, flags | DISABLE_SKIP, true, false };
+    }
+
+    // Some offers return no result values on acceptance but an explicit 0 on decline.
+    static Scene promptWithEmptySuccess( uint16_t id, uint32_t flags = HIDE_HOTBAR )
+    {
+      return { id, flags | DISABLE_SKIP, true, false, true };
     }
 
     static Scene rewards( uint16_t id, uint32_t flags = HIDE_HOTBAR )
@@ -654,7 +661,7 @@ namespace Sapphire::ScriptAPI
           {
             const auto& current = objective.scenes[ index ];
             if( result.errorCode != Common::EVENT_SCENE_SUCCESS || !available( quest, objective ) ||
-                ( current.confirm && !confirmed( result ) ) )
+                ( current.confirm && !( current.emptySuccess && !result.numOfResults ) && !confirmed( result ) ) )
               return;
 
             play( quest, player, objective, index + 1, current.reward ? result.getResult( 1 ) : choice );

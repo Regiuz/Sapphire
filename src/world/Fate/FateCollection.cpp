@@ -54,7 +54,8 @@ namespace Sapphire::World
   {
     if( !amount || !player.isAlive() || deliveryDeadline || !config().collection )
       return false;
-    auto& count = participants.at( player.getId() ).itemCount;
+    auto& participant = participants.at( player.getId() );
+    auto& count = participant.itemCount;
     if( count >= stackMax )
       return false;
 
@@ -62,9 +63,9 @@ namespace Sapphire::World
     // A previous introduction or empty-inventory conversation must not
     // suppress the first hand-in if the collector is still selected.
     if( !count )
-      participants.at( player.getId() ).prompted = false;
+      participant.prompted = false;
     count += static_cast< uint8_t >( amount );
-    sendFateInventory( player, config().id, count );
+    sendFateInventory( player, config().id, count, participant.credit );
     sendActorControlSelf( player, player.getId(), ObtainFateItem, config().collection->item, amount );
     return true;
   }
@@ -204,8 +205,8 @@ namespace Sapphire::World
       return false;
 
     participant.itemCount -= static_cast< uint8_t >( quantity );
-    sendFateInventory( player, config().id, participant.itemCount );
     participant.credit += quantity;
+    sendFateInventory( player, config().id, participant.itemCount, participant.credit );
     advance( quantity, time );
     return true;
   }

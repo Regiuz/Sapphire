@@ -24,12 +24,10 @@ namespace Sapphire::Network::Util::Packet
     server().queueForPlayer( player.getCharacterId(), pPacket );
   }
 
-  void sendFateInventory( Entity::Player& player, uint16_t fateId, uint8_t count )
+  void sendFateInventory( Entity::Player& player, uint16_t fateId, uint8_t count, uint64_t credit )
   {
     auto pPacket = makeZonePacket< FFXIVIpcFatePcWork >( player.getId() );
-    pPacket->data() = {};
-    pPacket->data().fateId = fateId;
-    pPacket->data().itemCount = count;
+    pPacket->data() = buildFatePcWorkPayload( fateId, count, credit );
     server().queueForPlayer( player.getCharacterId(), pPacket );
   }
 
@@ -138,7 +136,8 @@ namespace Sapphire::Network::Util::Packet
     sendFateProgress( player, fate );
     if( fate.config().collection )
     {
-      sendFateInventory( player, id, fate.participants.at( player.getId() ).itemCount );
+      const auto& participant = fate.participants.at( player.getId() );
+      sendFateInventory( player, id, participant.itemCount, participant.credit );
     }
   }
 

@@ -97,6 +97,7 @@ void Sapphire::QuestBattle::onLeaveTerritory( Entity::Player& player )
   Logger::debug( "QuestBattle::onLeaveTerritory: Territory#{0}|{1}, Entity#{2}",
                  getGuId(), getTerritoryTypeId(), player.getId() );
 
+  m_victoryTime = 0;
   stopTimeline();
   m_encounters.clear();
   m_pendingSequence = 0;
@@ -115,6 +116,7 @@ void Sapphire::QuestBattle::onEnterSceneFinish( Entity::Player& player )
 
 void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
 {
+  m_lastTickCount = tickCount;
   if( !m_pPlayer )
     return;
 
@@ -190,6 +192,11 @@ void Sapphire::QuestBattle::onUpdate( uint64_t tickCount )
       break;
 
     case DutyFinished:
+      if( m_victoryTime && tickCount >= m_victoryTime )
+      {
+        m_victoryTime = 0;
+        playVictoryBanner( m_victoryScene );
+      }
       break;
 
     case DutyFailed:
@@ -386,7 +393,7 @@ void Sapphire::QuestBattle::addDutyEffect( const std::shared_ptr< StatusEffect::
   m_dutyEffects.emplace_back( effect );
 }
 
-void Sapphire::QuestBattle::stopTimeline()
+void Sapphire::QuestBattle::stopTimeline( bool removeActors )
 {
   // Never strip a pre-existing or replacement effect owned by another source.
   for( const auto& tracked : m_dutyEffects )
@@ -401,7 +408,8 @@ void Sapphire::QuestBattle::stopTimeline()
   for( const auto& [ name, pEncounter ] : m_encounters )
   {
     pEncounter->setStatus( World::Encounter::EncounterStatus::UNINITIALIZED );
-    pEncounter->removeBNpcs( true );
+    if( removeActors )
+      pEncounter->removeBNpcs( true );
   }
 }
 
@@ -447,7 +455,24 @@ void Sapphire::QuestBattle::success( uint16_t scene )
     return;
 
   m_state = DutyFinished;
+  if( m_questBattleId == 39 )
+  {
+    // Freeze the timeline but leave allies and KO actors until the player leaves.
+    stopTimeline( false );
+    m_victoryScene = scene;
+    m_victoryTime = m_lastTickCount + 2000;
+    return;
+  }
+
   stopTimeline();
+  playVictoryBanner( scene );
+}
+
+void Sapphire::QuestBattle::playVictoryBanner( uint16_t scene )
+{
+  if( !m_pPlayer )
+    return;
+
   auto& eventMgr = Common::Service< World::Manager::EventMgr >::ref();
   eventMgr.eventStart( *m_pPlayer, m_pPlayer->getId(), getDirectorId(), Event::EventHandler::GameProgress, 1, 0 );
   // The player can leave while the banner or the ending scene is playing.
