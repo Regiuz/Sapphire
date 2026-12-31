@@ -6175,6 +6175,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     const auto ownerHp = pOwner->getHp();
     const auto defenderHp = pDefender->getHp();
     const auto healerHp = pMedic->getHp();
+    const auto ownerStatus = pOwner->getStatus();
+    const auto defenderStatus = pDefender->getStatus();
     const auto origin = pHostile->getPos();
     pDefender->setPos( origin + Common::Vector3{ 2.f, 0.f, 0.f }, false );
     pMedic->setPos( origin + Common::Vector3{ 14.f, 0.f, 0.f }, false );
@@ -6235,6 +6237,8 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     pOwner->setBoundEncounterId( 0 );
     pDefender->setPos( tankPosition, false );
     pMedic->setPos( medicPosition, false );
+    pOwner->setStatus( ownerStatus );
+    pDefender->setStatus( defenderStatus );
     pOwner->setHp( ownerHp );
     pDefender->setHp( defenderHp );
     Logger::info( "Immediate enemy circle, outside radius and unrelated encounter passed" );
