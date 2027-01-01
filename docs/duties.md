@@ -7,12 +7,12 @@
 3. Implement encounter mechanics in [timelines](encounters.md). Set the instance state to `DutyFinished` on actual success. Only bound participants receive credit. Never give completion for an exit or a wipe. First-clear rewards use the beginner bonus fields. The sheet totals include other sources of experience and gil.
 4. Extend [the duty suite](../tests/xiv_offline/DutyFinderTests.cpp). Check eligibility before the unlock, after reaching the objective, after a clear and after loading saved flags. Exercise an interrupted transfer and return to the original zone.
 
-| Duty | Territory | Finder condition | Instance | Quest | Unlock ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ clear |
+| Duty | Territory | Finder condition | Instance | Quest | Unlock ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ clear |
 | --- | ---: | ---: | ---: | --- | --- |
-| Sastasha | 157 | 4 | 4 | 66211, legacy 65781 | 3 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 255 |
-| Tam-Tara | 164 | 2 | 2 | 66213 | 2 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 255 |
-| Copperbell | 161 | 3 | 3 | 66196 | 3 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 4 |
-| Bowl of Embers | 202 | 56 | 20001 | 65879 | 4 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 5 |
+| Sastasha | 157 | 4 | 4 | 66211, legacy 65781 | 3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 255 |
+| Tam-Tara | 164 | 2 | 2 | 66213 | 2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 255 |
+| Copperbell | 161 | 3 | 3 | 66196 | 3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 4 |
+| Bowl of Embers | 202 | 56 | 20001 | 65879 | 4 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 5 |
 
 Each row uses ContentMemberType 2, one party of four. The four duties have no item level cap. The initial scope excludes alliance matchmaking, roulette bonuses, backfill, minimum item level mode and loot rule overrides.
 
@@ -42,7 +42,7 @@ The server tests exercise route progression with simulated kills, object events,
 
 Several duties share a field map. The object named `Entrance` determines where players start and return after a wipe. Enemy Strongholds uses layout 4138489, Stinging Back uses 4138602, All's Well uses 4138622 and Flicking Sticks uses 4138434. Under the Armor shares the last map and uses 4138424. Keep other entrance objects on those maps under distinct names. The route tests check the selected layout and both spawn paths.
 
-The three regional versions of Simply the Hest (65594ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“65596) open 10001. Each clear through 10013 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
+The three regional versions of Simply the Hest (65594ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ65596) open 10001. Each clear through 10013 opens the next entry. Duty Finder still applies its usual level and party checks. The independent quest unlocks for 10004 and 10009 remain intact.
 
 | Instance | Objective |
 | --- | --- |
@@ -80,30 +80,30 @@ The installed 3.3 GuildOrder sheet contains the payouts for all 14 guildhests, i
 
 Static inspection of the local 3.3 IDA databases. Addresses are virtual addresses in the analyzed builds. The DX9 executable has MD5 `d1250f062d15c36a1449d46b9bacf63b` and DX11 has MD5 `719d9a64ab7f9630ad6d4e631383dbd5`.
 
-| Query | DX9 entry ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ reader | DX11 entry ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ reader |
+| Query | DX9 entry ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ reader | DX11 entry ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ reader |
 | --- | --- | --- |
-| IsInstanceContentUnlocked | 8FFE30 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ E31320 | 14062DAE0 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 140C9DF10 |
-| IsInstanceContentCompleted | 8FFEC0 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ E2CAD0 | 14062DB80 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 140C98940 |
-| IsContentFinderUnlocked | 901230 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ E2B3C0 | 14062F2B0 ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 140C96B20 |
+| IsInstanceContentUnlocked | 8FFE30 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ E31320 | 14062DAE0 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 140C9DF10 |
+| IsInstanceContentCompleted | 8FFEC0 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ E2CAD0 | 14062DB80 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 140C98940 |
+| IsContentFinderUnlocked | 901230 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ E2B3C0 | 14062F2B0 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ 140C96B20 |
 | Bit lookup | E27DF0 | 140C92A70 |
 
 DX9 E27F00 reads unlocks at CharaPc +2360 and E27F90 reads clears at +2294 (decimal). Each array occupies 66 bytes. The general finder check scans the unlock banks. For an ID in a bank, subtract its first ID and use the low bit first within each byte. The banks have padding between the used ranges.
 
 | Instance IDs | Byte offset | Bank size in bytes |
 | --- | ---: | ---: |
-| 30001ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“30038 | 0 | 28 |
-| 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“46 | 28 | 18 |
-| 10001ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“10014 | 46 | 10 |
-| 20001ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“20042 | 56 | 6 |
-| 40001ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“40012 | 62 | 2 |
-| 50001ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“50005 | 64 | 2 |
+| 30001ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ30038 | 0 | 28 |
+| 1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ46 | 28 | 18 |
+| 10001ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ10014 | 46 | 10 |
+| 20001ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ20042 | 56 | 6 |
+| 40001ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ40012 | 62 | 2 |
+| 50001ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ50005 | 64 | 2 |
 
 DX9 F3EDAC and F3EDDE dispatch 0x2E2 to E4DE30 (clears) and 0x2E3 to E4DF10 (unlocks). The incremental actor controls at E5D939 and E5D9A6 use 0x82 and 0x83 respectively, with the instance content ID and a value of 1 to set the bit. The migration stores both arrays on each character. Login also reconstructs flags from active and completed quests for older saves.
 
 | DX9 routine | Packet or lookup |
 | --- | --- |
 | ADB670, 85F890, E25E60 | InstanceContent +104 gives the territory. TerritoryType +36 gives the finder condition. |
-| 860770, E9FA20 | 0x1F9 carries a 16-bit territory at payload offset 0. For 0x1FD the five 16-bit territories begin at offset 10. Options occupy bytes 4ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“8, including undersized at byte 6. |
+| 860770, E9FA20 | 0x1F9 carries a 16-bit territory at payload offset 0. For 0x1FD the five 16-bit territories begin at offset 10. Options occupy bytes 4ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ8, including undersized at byte 6. |
 | E9FBA0 | 0x1FE carries a random content type in byte 0. |
 | E9FCE0, E9FC60 | 0x1FB carries a single response byte. Zero accepts, 1 or 2 declines. 0x1FC cancels registration. |
 | E9FDE0, E9F930 | Registration update kind 0 uses value 2 for class and value 3 for flags. Status includes tank, damage and healer counts. |
@@ -114,7 +114,7 @@ DX9 F3EDAC and F3EDDE dispatch 0x2E2 to E4DE30 (clears) and 0x2E3 to E4DF10 (unl
 
 Only the owner has a connection. The match reserves one place per selected combatant and waits for a single director acknowledgement. The owner counts toward the role limits. Called companions qualify using the owner's level and their own job. The server rechecks the owner, territory and selected slots before entry. The local invitation expires after 45 seconds. Undersized parties keep level sync in this implementation.
 
-Run `test.cmd` from XIV Offline for the server checks. For a live client check, reach the Sastasha objective, relog and inspect the unlocked entry. Decline once, then accept with a full roster. Verify the four party frames, entrance barrier, level sync, a wipe and the return point. Clear the duty and relog before turn-in. Confirm the quest objective and completed marker survive, then repeat the duty and compare rewards. Check the Bowl of Embers separately because its three ID values differ.
+Run `test.cmd` from XIVHW Offline for the server checks. For a live client check, reach the Sastasha objective, relog and inspect the unlocked entry. Decline once, then accept with a full roster. Verify the four party frames, entrance barrier, level sync, a wipe and the return point. Clear the duty and relog before turn-in. Confirm the quest objective and completed marker survive, then repeat the duty and compare rewards. Check the Bowl of Embers separately because its three ID values differ.
 
 ## Offline progression after Ifrit
 
@@ -369,9 +369,9 @@ The 18 restored placements include the deck guards, north and command chamber gr
 
 The [original walkthrough](https://game-guide.fr/137702-ffxiv-le-praetorium/) describes clearing soldiers, collecting a key and using the next terminal. The client provides four key layouts and messages 2151?2155 and 2158. The exact carriers are inferred from the nearby groups. Defeat the Hoplomachus on the deck or optional north route, or the Primi Ordines at the command chamber or armor bay. Pick up the key where the soldier fell and use the matching terminal. A completed pickup belongs to the party. Each player still needs to register at the armor reader after the wall opens.
 
-The patch 3.3 client supplies duty movie 279 on entry, 280 at the command chamber, 281 on the Colossus’s defeat, 282 on first boarding, 392 after the blast door, 283 and 284 around Nero, 118 and 374 around Gaius, 119 at Porta Decumana, 120 for the burning arena, 121 for Lahabrea and 123 on victory.
+The patch 3.3 client supplies duty movie 279 on entry, 280 at the command chamber, 281 on the Colossusâ€™s defeat, 282 on first boarding, 392 after the blast door, 283 and 284 around Nero, 118 and 374 around Gaius, 119 at Porta Decumana, 120 for the burning arena, 121 for Lahabrea and 123 on victory.
 
-When the boarding scene ends, the rider and VParty enter the Outer Walk at the foot of the ramp. The original PopRange 4305123 drops the rider beneath the sloped deck on the 3.3 client. Boarding also opens both doors on the [descent to the bulkhead](https://www.youtube.com/watch?v=A-D84umHTJQ&t=1184s). Companions fire Magitek Cannon and Photon Stream at engaged enemies. They prioritize the rider’s target and help with barriers once the rider damages them. Logging out clears the borrowed armor and its mounted status.
+When the boarding scene ends, the rider and VParty enter the Outer Walk at the foot of the ramp. The original PopRange 4305123 drops the rider beneath the sloped deck on the 3.3 client. Boarding also opens both doors on the [descent to the bulkhead](https://www.youtube.com/watch?v=A-D84umHTJQ&t=1184s). Companions fire Magitek Cannon and Photon Stream at engaged enemies. They prioritize the riderâ€™s target and help with barriers once the rider damages them. Logging out clears the borrowed armor and its mounted status.
 
 The server waits for the Gaius departure scene to finish before moving each viewer to the entryway. The first terminal uses a short transfer. The two moving lifts use their own 3.3 platform timelines. Call the car at an outside terminal, board it and use the inside switch. The command chamber descent takes ten seconds. The [armor bay ascent](https://www.youtube.com/watch?v=hbz_dCTdhDc&t=1101s) takes fourteen. VParty members ride with their owner and resume navigation at the landing. The server approximates intermediate heights and corrects stale rider heights on arrival. Respawn checkpoints stay on solid ground when a car moves away.
 
@@ -428,7 +428,11 @@ Only the heart is targetable during the shield phase. After the heart breaks, Ti
 
 The heart and Graffias's tail use separate targetable actors based on the 3.3 BNpcParts rows. The client floor animation, attached model parts, knockback and fall presentation still need in-game verification. The party simulations use a Lancer with a Gladiator, Archer and Conjurer. They skip corridor travel. The simulated Lancer switches to the heart and gaols and sidesteps Landslide. Both trials have a separate test that checks the client spawn slot during takeoff and landing, then hits two companions with Landslide. With party movement running, one lands at 23 yalms and the other falls at 25.2 yalms on the first reduced platform. Companion movement and skill selection run through the normal party AI.
 
-In [Qarn](https://www.youtube.com/watch?v=q4GS1N9pMcI), step on the lit panel for Doom and interrupt Final Sting. Check the [Guardian and Adjudicator fights](https://www.youtube.com/watch?v=DKbGEtRC99k) for Soulstone respawns, heads on panels and Verge attacks. The route tests cover both choices at the scales.
+#### The Sunken Temple of Qarn
+
+Normal mode uses content 9 and territory 163 (w1d3). The [2013 guide](https://www.youtube.com/watch?v=q4GS1N9pMcI&t=116s) shows the lit tile before Doom. Look for the growl warning as Mortal Ray starts. Step on the currently illuminated square to cleanse Doom. The model rotates the light every ten seconds and gives players twelve seconds to cleanse. The timing is approximate. Interrupt Final Sting or kill the Wespes before the cast finishes.
+
+Use the [walkthrough map](https://www.youtube.com/watch?v=1-GVaY0Yk5I&t=1044s) to check the four pedestals. Pull each Avoirdupois onto the corresponding floor switch before killing it. The optional vault doors use Helm northwest, Gem southwest, Flame northeast and Fruit southeast. At the scales, place Flame on the left and Fruit on the right to open the treasure room. The server still selects the correct item automatically when available. Tipping incomplete scales triggers the Judgment pack.
 
 Qarn Normal uses 11 public FF Logs reports from September 2019 through November 2021. Three very fast clears contribute HP evidence only. No patch 3.3 run turned up in the earlier search. The 3.3 client sheets confirm the action variants, areas and cast lengths. The HP values below come from the historical reports. Phase thresholds, repeated timers, damage and debuff durations are estimates.
 
@@ -438,7 +442,11 @@ Qarn Normal uses 11 public FF Logs reports from September 2019 through November 
 | [Temple Guardian](https://www.fflogs.com/reports/z9CKvfJVQR7BrLAH#fight=760) | 13,089 | The 7,061 HP Soulstone protects the body. Check Boulder Clap at 7.5 seconds. After each break and 20-second stagger, expect True Grit, Rockslide, Stone Skull, Obliterate and Boulder Clap. Check that stunned companions recover. |
 | [Adjudicator](https://www.fflogs.com/reports/z9CKvfJVQR7BrLAH#fight=765) | 28,885 | Seal the 574 HP Sun Juror. Check Darkness, Paralyze and Creeping Darkness. The 446 HP Mythril Verges cast Verge Line about every six seconds or channel Verge Pulse for ten seconds. The number of single summons varies by run. The model uses two line summons and a pulse before the four corners activate near 30%. |
 
-The [Temple profiles](../data/encounterTimelines/dungeons/theSunkenTempleofQarn/Temple.json) use 2,732 HP for roaming packs and the four existing Qarn Facer placements. Facers cast Darkness. The heads on the five seal plates have 819 HP and also use Darkness. Check the Temple Bees' Final Sting after about 30 seconds, compared with about 14 seconds for the boss's Wespes.
+The [Temple profiles](../data/encounterTimelines/dungeons/theSunkenTempleofQarn/Temple.json) use 2,732 HP for roaming packs and the four existing Qarn Facer placements. The [Facer chase](https://www.youtube.com/watch?v=q4GS1N9pMcI&t=74s) uses corridor triggers 4064848 through 4064851. One Facer casts Darkness and carries its remaining HP between escapes. Catch it for coffer 4209873. The quarter-health thresholds and three-second escape warning are estimates. The five 819 HP Avoirdupois also use Darkness. Check the Temple Bees' Final Sting after about 30 seconds, compared with about 14 seconds for the boss's Wespes.
+
+The [Adjudicator fight](https://www.youtube.com/watch?v=1-GVaY0Yk5I&t=1376s) and [original guide](https://ffxivguild.com/ff14-arr-the-sunken-temple-of-qarn-dungeon-a-realm-reborn/) distinguish the boxed Pulse from the laser emitters. Kill the Juror on any of three panels. Enter the glowing square before the wall rises to attack the Pulse Verge. The model uses the northeast trap, a four-second entry window and the 3.3 event range of seven yalms from the center along each axis. The other Verges fire lines, including during Pulse if left alive. Killing the Adjudicator ends the encounter with surviving adds.
+
+Run the Release test executable with `XIV_QARN_TEST_ONLY=1` in the smoke environment. It checks both scales routes, the Facer coffer, tile movement, the Guardian's second Soulstone, off-panel revivals, Pulse damage eligibility and three level-35 companion parties. Client wall collision, visual effects and movement between pulls need a separate in-game check.
 
 In [Cutter's Cry](https://www.icy-veins.com/ffxiv/cutters-cry-dungeon-guide), each sand passage remains usable after the first traveler. Move out for Ram's Voice and into the center for Dragon's Voice.
 
@@ -450,13 +458,13 @@ In the Eyes of Gods and Men, The Heretic among Us and History Repeating use simp
 
 The [Guardian pull](https://www.youtube.com/watch?v=q4GS1N9pMcI&t=265s) shows the body and Soulstone together. The [break and recovery](https://www.youtube.com/watch?v=aCcyJnOBxCE&t=446s) suggest a 20-second opening. The stone returns on recovery if the Guardian survives. Check the chest model while turning and after a second break.
 
-Fort of Fear and Shadows Uncast provide independent paths to [Dzemael](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold). The client layout lacks stationary boss spawns, so the encounter uses local layouts for bosses and helpers (70001301ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“70001308 and 70001310ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“70001317) and the 3.3 model rows. Bring the Eye into the active light and break Batraal's crystals.
+Fort of Fear and Shadows Uncast provide independent paths to [Dzemael](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold). The client layout lacks stationary boss spawns, so the encounter uses local layouts for bosses and helpers (70001301ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ70001308 and 70001310ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ70001317) and the 3.3 model rows. Bring the Eye into the active light and break Batraal's crystals.
 
 Stand in a [blue circle](https://www.youtube.com/watch?v=9XGi77azcCU&t=47s) until it disappears. Leaving it empty resets the countdown. The offline timer is fixed at four seconds. As in the [pre-rework route](https://www.icy-veins.com/ffxiv/dzemael-darkhold-dungeon-guide), I opens the optional cell, III and IV open the Grand Hall and VIII and IX disable the final field. Complete each pair in either order. The blue circles and light effects have no floating labels. The [patrol and ordinary enemies](https://www.youtube.com/watch?v=N7_SdZiZfY8&t=103s) keep their names. Defeated corridor enemies stay dead through a retreat or wipe, and door progress is independent of pack clears.
 
 In the normal Howling Eye (20003), Garuda uses the 3.3 departure and return timelines 1415 and 1416. The [first return](https://www.youtube.com/watch?v=9ymKk7cRciQ&t=63s) comes from the north and the [second return](https://www.youtube.com/watch?v=Jz1o5zXvXPc&t=151s) comes from the south. The opener uses Friction, Downburst and Wicked Wheel, with Slipstream delayed until at least 32.2 seconds. [Archived Normal casts](https://www.fflogs.com/reports/BdYr9NjV81QMK7zT#fight=53) distinguish the pre-Blast radial Mistral Song (667) from the later cone (660). Both early returns use 667 as an approximation. The first two waves send six and eight Razor Plumes from Garuda toward the pillars. An eight-plume wave comes from the rim when she returns to the center. Surviving plumes use Featherlance. The HP gates of 80%, 60%, 50% and 43%, wave timings and the three-second [Slipstream stun](https://ffxiv.consolegameswiki.com/wiki/The_Howling_Eye) duration are estimates.
 
-Layouts 4246138ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“4246141 are passive monoliths with three sections each. The 3.3 client renders model m0092b0001 using BNpcState rows 26ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“29 for a full stack, two sections, one section and empty ground. Create uses State[2] and ActorControl 0x1F changes it in combat. Timelines 1713ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“1715 play the corresponding debris and sound. The last break also removes collision and cover.
+Layouts 4246138ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ4246141 are passive monoliths with three sections each. The 3.3 client renders model m0092b0001 using BNpcState rows 26ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ29 for a full stack, two sections, one section and empty ground. Create uses State[2] and ActorControl 0x1F changes it in combat. Timelines 1713ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ1715 play the corresponding debris and sound. The last break also removes collision and cover.
 
 A pillar loses a section when it falls to 5,473 HP, 2,736 HP and zero. These thresholds divide the observed HP into thirds. The server uses typical logged damage of 991 for Friction, 752 for Downburst, 743 for Wicked Wheel and 755 for Slipstream and early Mistral Song. Featherlance uses an estimated 745 damage. A pillar still grants cover against the Song that breaks it. The tank holds Garuda away from the stones while the damage dealers intercept the plumes. [Early plumes](https://www.youtube.com/watch?v=525wk9tUx3E&t=86s) gather briefly at Garuda before separating. Bind stops flight without delaying detonation. Outer plumes approach from the rim.
 
@@ -480,7 +488,7 @@ Eight additional archive checks confirmed the three boss HP pools. In the [Eye p
 
 The Eye alternates Cursed Gaze and Dread Gaze, pulses Eyes on Me and summons pairs of Mouches Volantes and Amanuenses (1,290 HP each). Four Deepvoid Slaves use Firewater and Boulderdash from the ledge. Taulurd gains Hot Hands around 30%. Batraal tethers to a crystal below 90%, 65% and 40%, aiming Desolation (958) about every 5.3 seconds while shielded. After the last break, Hellssend precedes a slower Desolation cycle and Sea of Pitch. Wave thresholds, helper positions, damage, effect durations and the single repeating Void Pitch target are approximations. The 13 passage crystals use the 15-second recast from the local action sheet even though some recorded intervals are shorter.
 
-In Dzemael Darkhold the [corridor Eye](https://www.youtube.com/watch?v=DyEdHt0dN14&t=159s) uses layout 4000401 and walks server path 4235920 in both directions. It can take damage while crossing a light, but it keeps moving and survives until the gate opens. The [pre-rework mechanics](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold) give players in the light Crystal Veil (322), reducing ordinary incoming damage by 80%. Eyes on Me hits for 101 there and 1,001 outside. The seven nine-yalm zones use the centres of r1r1 gimmicks 4297121ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“4297127.
+In Dzemael Darkhold the [corridor Eye](https://www.youtube.com/watch?v=DyEdHt0dN14&t=159s) uses layout 4000401 and walks server path 4235920 in both directions. It can take damage while crossing a light, but it keeps moving and survives until the gate opens. The [pre-rework mechanics](https://ffxiv.consolegameswiki.com/wiki/Dzemael_Darkhold) give players in the light Crystal Veil (322), reducing ordinary incoming damage by 80%. Eyes on Me hits for 101 there and 1,001 outside. The seven nine-yalm zones use the centres of r1r1 gimmicks 4297121ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ4297127.
 
 Bring the boss into the lit area to remove Invincibility (325). The [dimming warning](https://www.youtube.com/watch?v=DyEdHt0dN14&t=805s) gives about 12 seconds to get ready to move. The first light switches about 68 seconds after the pull, then every 62 seconds. The patrol has 645,000 HP and pulses every ten seconds. Light timings, order and the patrol starting point are estimates. The boss starts at the end of path 4247131. All four lights return [after the kill](https://www.youtube.com/watch?v=DyEdHt0dN14&t=1003s). Check the glow and warning in the client when crossing to another light.
 

@@ -162,7 +162,7 @@
       "cooldownMs": 14200,
       "range": 100,
       "fallbackPotency": 150,
-      "initialDelayMs": 9300,
+      "initialDelayMs": 12600,
       "target": "randomPlayer"
     },
     {
@@ -180,7 +180,7 @@
       "cooldownMs": 32000,
       "range": 100,
       "fallbackPotency": 160,
-      "initialDelayMs": 14000,
+      "initialDelayMs": 51000,
       "target": "randomPlayer",
       "afterWave": 1
     },

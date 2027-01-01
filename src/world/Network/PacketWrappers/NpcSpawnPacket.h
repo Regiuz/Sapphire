@@ -6,6 +6,7 @@
 #include <Common.h>
 #include "Actor/Player.h"
 #include "Actor/BNpc.h"
+#include "Quest/Regicide.h"
 #include "Territory/HowlingEye.h"
 #include <ForwardsCommon.h>
 #include "Inventory/Item.h"
@@ -98,8 +99,10 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       // Quest Create packets carry the player entity at 0x14 and the initiating
       // range or object at 0x18. A party claim never replaces the personal owner.
       const bool questEnemy = !pSubActor && bnpc.isQuestEnemy();
-      m_data.OwnerId = questEnemy ? bnpc.getTriggerOwnerId() : Common::INVALID_GAME_OBJECT_ID;
-      m_data.TriggerId = questEnemy ? bnpc.getQuestTriggerId() : bnpc.getTriggerOwnerId();
+      // A guard belongs to the escorting player without an enemy claim or combat target.
+      const bool questActor = questEnemy || ( !pSubActor && Sapphire::World::Regicide::isGuard( bnpc ) );
+      m_data.OwnerId = questActor ? bnpc.getTriggerOwnerId() : Common::INVALID_GAME_OBJECT_ID;
+      m_data.TriggerId = questActor ? bnpc.getQuestTriggerId() : bnpc.getTriggerOwnerId();
       if( questEnemy && ( m_data.ContentId >> 16 ) == 1 )
       {
         m_data.ParentId = 0;
@@ -230,10 +233,15 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
           m_data.ParentId = 0;
           m_data.PermissionInvisibility = 0;
         }
-        // The FATE Charybdis casters are separate, invisible BNpcBase 570
-        // actors. Sending the parent's model leaves stationary Behemoths behind.
-        if( territory == 155 && ( bnpc.getFateId() == 505 || bnpc.getFateId() == 506 ) &&
-            bnpc.getBNpcNameId() == 655 && pSubActor->name.find( "Charybdis" ) == 0 )
+        // A registered area caster must keep its own actor ID without
+        // displaying another copy of the boss at the spawn position.
+        // This includes Ifrit's Cyclone cast slots. The actual charging
+        // doubles spawn as their own BNpcs and never enter this branch.
+        const bool primalField = pSubActor->actorId &&
+          ( territory == 292 || territory == 293 || territory == 294 ||
+            territory == 281 || territory == 374 || territory == 377 );
+        if( primalField || ( territory == 155 && ( bnpc.getFateId() == 505 || bnpc.getFateId() == 506 ) &&
+            bnpc.getBNpcNameId() == 655 && pSubActor->name.find( "Charybdis" ) == 0 ) )
         {
           m_data.LayoutId = 0;
           m_data.NpcId = 570;

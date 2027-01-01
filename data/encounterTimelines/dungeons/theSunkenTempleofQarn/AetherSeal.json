@@ -34,12 +34,7 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "initial",
-        "position": [
-          124.5,
-          -4.0,
-          0.0
-        ]
+        "activation": "initial"
       },
       "layoutId": 4002827,
       "hp": 819,

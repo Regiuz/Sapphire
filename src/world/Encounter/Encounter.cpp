@@ -1747,6 +1747,8 @@ namespace Sapphire::World::Encounter
         parent->second->setPartState( *part, Entity::BNpc::PartState::Broken );
     }
 
+    if( m_hardTrial && m_hardTrial->awaitingGuards() )
+      return;
     const bool guardReinforcements = m_hardTrial && m_hardTrial->guardWaveDue( m_nextWave );
     if( m_nextWave > m_completedWaves && !m_deviceActive && !guardReinforcements )
     {
@@ -2762,6 +2764,9 @@ namespace Sapphire::World::Encounter
             // Chudo-Yudo remains targetable while running to the wall for Swinge.
             ( pEnemy->getLayoutId() == 4000969 && pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
             ( pEnemy->getLayoutId() == 4246177 && pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
+            // Hold normal sister attacks during their arrival and joint Shriek.
+            ( m_hardTrial && ( pEnemy->getLayoutId() == 4261631 || pEnemy->getLayoutId() == 4261632 ) &&
+              pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
             pEnemy->hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
             ( !m_definition.ambient && !m_definition.fate.id && getBNpc( pEnemy->getLayoutId() ) != pEnemy &&
               !( cuttersCry && isSpawnedParticipant( *pEnemy ) ) ) ||
@@ -2832,6 +2837,10 @@ namespace Sapphire::World::Encounter
                 continue;
             }
           }
+          // A surviving line emitter keeps firing even during the boxed Pulse.
+          if( qarn && pEnemy->getBNpcBaseId() == 1757 &&
+              ( pEnemy->getLayoutId() == 70000903 ) != ( rule.rotation.front() == 930 ) )
+            continue;
           if( rule.baseId && rule.baseId != pEnemy->getBNpcBaseId() )
             continue;
           if( ( m_definition.fate.id == 505 || m_definition.fate.id == 506 ) && rule.rotation.front() == 772 )
@@ -3000,7 +3009,11 @@ namespace Sapphire::World::Encounter
               pTarget = linked->getAsChara();
           }
           const bool primaryGround = pharos && ( rule.rotation.front() == 1494 || rule.rotation.front() == 1499 );
-          if( pTarget && inRange( pTarget ) &&
+          // Garuda casts Slipstream from the south rim even if the
+          // tank is still approaching. Only the normal cone can hit.
+          const bool southSlipstream = m_hardTrial && pEnemy->getLayoutId() == 4261623 &&
+            rule.targetSelf && rule.rotation[ state.index ] == 1382 && pEnemy->hasFlag( Entity::Immobile );
+          if( pTarget && ( southSlipstream || inRange( pTarget ) ) &&
               ( support || rule.targetSelf || primaryGround || ( rule.randomPlayer && !pEnemy->hasFlag( Entity::TurningDisabled ) ) ||
                 pEnemy->isFacingTarget( *pTarget, 0.9f ) ) )
           {
@@ -3432,8 +3445,12 @@ namespace Sapphire::World::Encounter
             // The handmaidens and final Sentry repeat these spells inside the shared 30s sheet recast.
             const bool manorAdd = haukke && ( ( pEnemy->getBNpcBaseId() == 256 && actionId == 854 ) ||
                                                ( pEnemy->getBNpcBaseId() == 258 && actionId == 1008 ) );
-            // Mortal Ray repeats every 17-20 seconds in the middle of Teratotaur's fight.
+            // Announce the growl on cast start, while Mortal Ray can still be interrupted.
             const bool mortalRay = qarn && pEnemy->getBNpcBaseId() == 1753 && actionId == 934;
+            if( mortalRay )
+              if( auto instance = m_pTeri->getAsInstanceContent() )
+                for( const auto& [ playerId, viewer ] : instance->getPlayers() )
+                  instance->sendEventLogMessage( *viewer, *instance, 2131, { pEnemy->getBNpcNameId() } );
             // Chudo-Yudo chains Rake and Lion's Breath every 4.8s despite the 6s sheet recast.
             const bool chudo = stoneVigil && pEnemy->getLayoutId() == 4000969 && ( actionId == 901 || actionId == 902 );
             // The King uses Whetstone twice inside its shared 60s recast.
@@ -5159,7 +5176,9 @@ namespace Sapphire::World::Encounter
         setStatus( EncounterStatus::SUCCESS );
         return;
       }
-      if( m_status == EncounterStatus::ACTIVE && !engaged )
+      // Clearing a group before its scheduled reinforcements leaves an
+      // empty arena. Still reset on a wipe or when everyone leaves.
+      if( m_status == EncounterStatus::ACTIVE && !engaged && !( m_hardTrial && m_hardTrial->awaitingGuards() ) )
       {
         setStatus( EncounterStatus::FAIL );
         return;

@@ -48,6 +48,7 @@ namespace Sapphire::World
     const std::optional< Common::Vector3 >& getCheckpoint() const;
     std::optional< Common::Vector3 > entranceGoal() const;
     const std::optional< Common::Vector3 >& partyDestination() const { return m_partyDestination; }
+    bool canHitPulseVerge( const Entity::Chara& attacker, const Entity::BNpc& verge ) const;
     void applyDoom( Entity::CharaPtr source, Entity::CharaPtr target );
     void startYggr( Entity::CharaPtr source, Entity::CharaPtr target );
     Entity::EventObjectPtr cleansingFruit( Entity::Player& player ) const;
@@ -253,6 +254,7 @@ namespace Sapphire::World
     void initObjectives();
     bool interactObjective( Entity::Player& player, Entity::EventObject& object );
     void updateObjectives( const std::string& key, uint64_t now );
+    void updateQarnFacer( uint64_t now );
     void updateQarn( const std::string& key, uint64_t now );
     void updateGyges( uint64_t now );
     struct Breach {
@@ -461,6 +463,14 @@ namespace Sapphire::World
     uint64_t m_doomDeadline{ 0 };
     uint64_t m_nextWespes{ 0 };
     size_t m_tile{ 0 };
+    uint64_t m_tileNext{ 0 };
+    uint64_t m_facerEscapeAt{ 0 };
+    uint32_t m_facerLayout{ 0 };
+    uint32_t m_facerEscapes{ 0 };
+    uint32_t m_facerHp{ 0 };
+    std::set< uint32_t > m_facerVisited;
+    uint64_t m_vergeWallAt{ 0 };
+    std::set< uint32_t > m_vergeInside;
     std::optional< Common::Vector3 > m_checkpoint;
     size_t m_step{ 0 };
     struct Drop {

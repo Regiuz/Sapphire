@@ -398,7 +398,9 @@ void ActionResultBuilder::knockback( Entity::CharaPtr& target, uint32_t kbExdKey
     return;
 
   ActionResultPtr nextResult = make_ActionResult( m_sourceChara, target );
-  nextResult->knockback( kbExdKey, offset );
+  const auto* origin = m_actionId == 1386 && m_sourceChara->getTerritoryTypeId() == 294 &&
+                       m_castActorId && m_castPosition ? &*m_castPosition : nullptr;
+  nextResult->knockback( kbExdKey, offset, origin );
   addResultToActor( target, nextResult );
 }
 

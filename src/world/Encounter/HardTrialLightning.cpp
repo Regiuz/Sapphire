@@ -19,6 +19,7 @@ namespace Sapphire::World::Encounter
     std::vector< Orb > orbs;
     std::map< uint32_t, unsigned > charges;
     Player captive, rescuer, runner, partner;
+    Action::ActionPtr storm;
     uint64_t strike{}, release{}, tetherEnd{};
   };
 
@@ -107,16 +108,40 @@ namespace Sapphire::World::Encounter
         }
       }
     }
+    // Orbs belong to a completed Thunderstorm cast, not a free-running timer.
+    if( s.storm && boss->getCurrentAction() != s.storm )
+    {
+      auto cast = s.storm;
+      s.storm.reset();
+      if( cast->isInterrupted() || cast->getCastTimeRest() )
+        timers[ 2276 ] = now + 2000;
+      else
+      {
+        const auto angle = count( 512 ) * 0.65f;
+        for( int i = 0; i < 6; ++i )
+        {
+          auto a = angle + i * 1.04719755f;
+          auto pos = center + Point{ 10.f * std::sin( a ), 0, 10.f * std::cos( a ) };
+          auto marker = std::make_shared< Entity::AreaObject >( fight.m_pTeri->getNextActorId(), 0, 0, 196, 1.5f, boss, pos );
+          fight.m_pTeri->pushActor( marker );
+          s.orbs.push_back( { marker, now + 17000 } );
+        }
+        record( 512 );
+      }
+    }
     // Thunderstorm is a self-cast warning. Ramuh's field actors deliver
     // the individual circles. Grey Arbiters use Thunderbolt instead.
     if( !pending.count( 2280 ) && castDue( boss, 2276, 4200, 21700 ) )
     {
-      // All three Thunderstorm rows begin on the same beat. The primary
-      // five-yalm field and the smaller fields have independent sources.
+      s.storm = boss->getCurrentAction();
+      // Actual 3.3 openings start two primary fields and three smaller
+      // fields on the same beat, on distinct party targets where available.
       const auto first = count( 2276 ) * 3;
-      circle( 2277, party[ ( first + 4 ) % party.size() ]->getPos(), 140 );
-      for( size_t i = 0; i < std::min< size_t >( 4, party.size() ); ++i )
-        circle( 2278, party[ ( first + i ) % party.size() ]->getPos(), 95 );
+      for( size_t i = 0; i < std::min< size_t >( 5, party.size() ); ++i )
+      {
+        const auto& target = party[ ( first + i ) % party.size() ];
+        circle( i < 2 ? 2277 : 2278, target->getPos(), i < 2 ? 140 : 95 );
+      }
       record( 2276 );
     }
     // Rolling Thunder enters the rotation after Judgment Bolt.
@@ -142,19 +167,6 @@ namespace Sapphire::World::Encounter
       }
     }
 
-    if( due( 512, 6500, 13400 ) )
-    {
-      const auto angle = count( 512 ) * 0.65f;
-      for( int i = 0; i < 6; ++i )
-      {
-        auto a = angle + i * 1.04719755f;
-        auto pos = center + Point{ 10.f * std::sin( a ), 0, 10.f * std::cos( a ) };
-        auto marker = std::make_shared< Entity::AreaObject >( fight.m_pTeri->getNextActorId(), 0, 0, 196, 1.5f, boss, pos );
-        fight.m_pTeri->pushActor( marker );
-        s.orbs.push_back( { marker, now + 17000 } );
-      }
-      record( 512 );
-    }
     bool broken = false;
     for( auto it = s.orbs.begin(); it != s.orbs.end(); )
     {

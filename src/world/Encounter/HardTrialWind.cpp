@@ -5,6 +5,9 @@
 #include "Action/Action.h"
 #include "StatusEffect/StatusEffect.h"
 #include "Territory/HowlingEye.h"
+#include "Network/CommonActorControl.h"
+#include "Network/Util/PacketUtil.h"
+#include <Random/RNGMgr.h>
 #include <array>
 #include <cmath>
 
@@ -29,6 +32,10 @@ namespace Sapphire::World::Encounter
     Action::ActionPtr song;
     Point source{};
     uint64_t blast{}, shriekAt{}, healAt{}, nextSong{};
+    enum class Pair { Absent, Arriving, Fighting, Departing, Landing, Casting };
+    Pair pair{};
+    uint64_t pairAt{};
+    std::array< bool, 2 > shriekStarted{};
     uint64_t stageAt{};
     unsigned plumeWave{};
     enum class Approach { Waiting, Flying, Landing, Ready };
@@ -114,7 +121,7 @@ namespace Sapphire::World::Encounter
     if( w.song && w.song != boss->getCurrentAction() )
     {
       if( !w.song->isInterrupted() && !w.song->getCastTimeRest() )
-        record( 1390 );
+        record( w.song->getId() );
       else
         w.nextSong = now + 2000;
       w.song.reset();
@@ -131,9 +138,11 @@ namespace Sapphire::World::Encounter
     }
     if( w.jumpFlags && !w.returning && now + 1100 >= w.nextSong )
     {
-      const float side = count( 1390 ) % 2 ? 1.f : -1.f;
-      w.source = center + Point{ 0.f, 0.f, side * 21.7f };
-      boss->setRot( side < 0.f ? 0.f : 3.14159265f );
+      // Slow pulls alternate a north Song with a center Shriek. Both
+      // resolve cover from the landing point, before pillar damage.
+      const bool shriek = count( 1390 ) > count( 1384 );
+      w.source = shriek ? center : center + Point{ 0.f, 0.f, -21.7f };
+      boss->setRot( 0.f );
       boss->warpTo( w.source );
       playTimeline( 1416 );
       w.returning = true;
@@ -144,11 +153,13 @@ namespace Sapphire::World::Encounter
       w.jumpFlags = 0;
       w.returning = false;
       w.nextSong = now + 3000;
-      if( actions.handleTargetedAction( *boss, 1390, boss->getId(), 0, 1890 ) )
+      const bool shriek = count( 1390 ) > count( 1384 );
+      if( actions.handleTargetedAction( *boss, shriek ? 1384 : 1390, boss->getId(), 0, 1890 ) )
       {
         w.song = boss->getCurrentAction();
         w.nextSong = now + 78000;
-        notice( "Mistral Song! Take cover behind a pillar." );
+        notice( shriek ? "Mistral Shriek! Take cover behind a pillar." :
+                          "Mistral Song! Take cover behind a pillar." );
       }
     }
     if( w.song )
@@ -230,8 +241,7 @@ namespace Sapphire::World::Encounter
         record( satin ? 1389 : 1388 );
         if( satin )
           for( const auto& player : party )
-            if( distance( plume->getPos(), player->getPos() ) <= 6.f )
-              status( player, 3, 5000, true );
+            status( player, 3, 5000, true );
         w.feathers.erase( plume->getId() );
         plume->takeDamage( plume->getHp(), false );
       }
@@ -273,15 +283,16 @@ namespace Sapphire::World::Encounter
     const auto oldSistersGone = !alive( sisterA ) && !alive( sisterB );
     const auto next = w.sisters + 1;
     const auto pairAt = w.blast + static_cast< uint64_t >( ( next - 1 ) / 2 ) * 200000 +
-                        ( next % 2 ? 50000 : 148000 );
-    // The first Slipstream starts at +48.0/+49.1 s, before the sisters
-    // arrive. Let it cast from the south while the independent spawn clock runs.
-    const auto radius = next % 2 ? 21.7f : 9.f;
+                        ( next % 2 ? 44300 : 148000 );
+    // Healing first shows up at +47.3/+47.4, but the sisters' first
+    // Downbursts are at +54.0/+55.2. Link them before they start moving.
+    const auto radius = next % 2 ? 21.7f : 11.5f;
     // Hits already place Garuda on the south rim by +41.2/+44.4 s.
     // Leave the tank time to close the gap before the native cone cast.
-    const auto landAt = pairAt - ( next % 2 ? 6500 : 0 );
+    const auto landAt = pairAt - ( next % 2 ? 800 : 0 );
     using Approach = Wind::Approach;
     if( w.approach == Approach::Waiting && now + 2600 >= landAt && oldSistersGone &&
+        w.pair == Wind::Pair::Absent &&
         !boss->getCurrentAction() && !motion.action && !transition && !w.song &&
         !w.jumpFlags && !w.returning )
     {
@@ -322,23 +333,76 @@ namespace Sapphire::World::Encounter
     }
     if( w.approach == Approach::Ready && now >= pairAt && oldSistersGone )
     {
-      boss->removeFlag( w.stageFlags );
-      w.stageFlags = 0;
       w.approach = Approach::Waiting;
       w.sisters = next;
-      w.green = w.green == first ? second : first;
+      auto& rng = Common::Service< Common::Random::RNGMgr >::ref();
+      w.green = rng.getRandGenerator< unsigned >( 0, 1 ).next() ? second : first;
       w.red = w.green == first ? second : first;
       for( const auto layout : { first, second } )
       {
         auto pos = center + Point{ layout == first ? -radius : radius, 0, 0 };
-        fight.spawnParticipant( layout, 0, 0, 0, &pos, 0.f, boss->hateListGetHighest() );
+        const auto facing = layout == first ? 1.57079633f : -1.57079633f;
+        auto target = boss->hateListGetHighest();
+        if( layout == w.red )
+          for( const auto& member : party )
+            if( member != target && member->getRole() == Common::Role::Tank )
+            {
+              target = member;
+              break;
+            }
+        if( auto sister = fight.spawnParticipant( layout, 0, 0, 0, &pos, facing, target ) )
+          sister->setFlag( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled );
       }
-      w.shriekAt = now + 43000;
+      w.shriekAt = now + 47300;
+      w.shriekStarted = {};
+      w.pair = Wind::Pair::Arriving;
+      w.pairAt = now + 5200;
       w.healAt = now + 3000;
-      notice( w.green == first ? "Chirada is healing Garuda!" : "Suparna is healing Garuda!" );
+      if( alive( fight.getBNpc( w.green ) ) )
+        notice( w.green == first ? "Chirada is healing Garuda!" : "Suparna is healing Garuda!" );
     }
-    if( w.sisters )
+    if( w.pair != Wind::Pair::Absent )
     {
+      const auto left = fight.getBNpc( first ), right = fight.getBNpc( second );
+      // In the longer pull the survivors regroup at the center before
+      // their simultaneous Shriek. The cast starts at Blast +91.6 s.
+      using Pair = Wind::Pair;
+      auto animate = []( const Enemy& sister, uint32_t timeline ) {
+        Network::Util::Packet::sendActorControl( sister->getInRangePlayerIds(), sister->getId(),
+          Network::ActorControl::PlayCharacterActionTimeline, timeline );
+      };
+      if( w.pair == Pair::Arriving && now >= w.pairAt )
+      {
+        boss->removeFlag( w.stageFlags );
+        w.stageFlags = 0;
+        for( const auto& sister : { left, right } )
+          if( alive( sister ) )
+            sister->removeFlag( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled );
+        w.pair = Pair::Fighting;
+      }
+      if( w.pair == Pair::Fighting && now + 2600 >= w.shriekAt )
+      {
+        for( const auto& sister : { left, right } )
+        {
+          if( !alive( sister ) ) continue;
+          sister->setFlag( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled );
+          if( auto cast = sister->getCurrentAction() ) cast->interrupt();
+          animate( sister, 1415 );
+        }
+        w.pair = Pair::Departing;
+        w.pairAt = now + 1500;
+      }
+      else if( w.pair == Pair::Departing && now >= w.pairAt )
+      {
+        for( const auto& sister : { left, right } )
+        {
+          if( !alive( sister ) ) continue;
+          sister->warpTo( center );
+          animate( sister, 1416 );
+        }
+        w.pair = Pair::Landing;
+        w.pairAt = now + 1100;
+      }
       if( now >= w.healAt && alive( fight.getBNpc( w.green ) ) )
       {
         boss->heal( boss->getMaxHp() / 100 );
@@ -353,14 +417,40 @@ namespace Sapphire::World::Encounter
       }
       else if( power && !alive( fight.getBNpc( w.red ) ) )
         remove( boss, 443 );
-      const auto left = fight.getBNpc( first ), right = fight.getBNpc( second );
-      if( now >= w.shriekAt && !( alive( left ) && left->getCurrentAction() ) &&
-          !( alive( right ) && right->getCurrentAction() ) )
+      if( w.pair == Pair::Landing && now >= w.pairAt )
+      {
+        // Retry only the sister whose cast was rejected. A control
+        // effect must neither duplicate the other cast nor stall the Eye.
+        const std::array< Enemy, 2 > sisters{ left, right };
+        bool pendingCast = false;
+        for( size_t i = 0; i < sisters.size(); ++i )
+        {
+          const auto& sister = sisters[ i ];
+          if( !alive( sister ) || w.shriekStarted[ i ] ) continue;
+          if( actions.handleTargetedAction( *sister, 1384, sister->getId(), 0, 1500 ) )
+          {
+            record( 1384 );
+            w.shriekStarted[ i ] = true;
+          }
+          else
+            pendingCast = true;
+        }
+        if( !pendingCast || now >= w.pairAt + 2000 )
+        {
+          w.pair = Pair::Casting;
+          w.pairAt = now + 4000;
+        }
+      }
+      if( ( !alive( left ) && !alive( right ) ) || ( w.pair == Pair::Casting && now >= w.pairAt ) )
       {
         for( const auto& sister : { left, right } )
-          if( alive( sister ) && actions.handleTargetedAction( *sister, 1384, sister->getId(), 0, 1500 ) )
-            record( 1384 );
-        w.shriekAt = UINT64_MAX;
+          if( alive( sister ) ) vanish( sister );
+        if( boss->getStatusEffectById( 443 ) ) remove( boss, 443 );
+        if( w.stageFlags ) boss->removeFlag( w.stageFlags );
+        w.stageFlags = 0;
+        w.pair = Pair::Absent;
+        w.green = w.red = 0;
+        // Keep the summon count. The next pair belongs to the Eye.
       }
     }
     // The surviving late pairs detonate at Blast +131.7, +136.7 and

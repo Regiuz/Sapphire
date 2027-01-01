@@ -88,11 +88,6 @@
     },
     {
       "encounter": "TempleGuardian",
-      "layoutId": 4209873,
-      "table": "qarn_vault"
-    },
-    {
-      "encounter": "TempleGuardian",
       "layoutId": 4209574,
       "table": "qarn_vault",
       "objective": "DoortotheVaultofSteel"
@@ -132,6 +127,12 @@
       "layoutId": 4209821,
       "table": "qarn_vault",
       "objective": "RewardDoor"
+    },
+    {
+      "layoutId": 4209873,
+      "table": "qarn_vault",
+      "availableOnEntry": true,
+      "objective": "QarnFacer"
     }
   ]
 }

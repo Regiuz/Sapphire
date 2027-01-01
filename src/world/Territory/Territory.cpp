@@ -21,6 +21,7 @@
 #include "Territory.h"
 #include "InstanceContent.h"
 #include "QuestBattle.h"
+#include "Quest/Regicide.h"
 #include "Manager/TerritoryMgr.h"
 #include "Navi/NaviProvider.h"
 
@@ -403,6 +404,14 @@ void Territory::pushActor( const Entity::GameObjectPtr& pActor )
   }
   pActor->setTerritoryId( getGuId() );
   pActor->setTerritoryTypeId( getTerritoryTypeId() );
+
+  // Restore a running escort on login or return to the East Shroud.
+  if( pActor->isPlayer() && getTerritoryTypeId() == 152 )
+  {
+    auto player = pActor->getAsPlayer();
+    if( auto quest = player->getQuest( World::Regicide::QuestId ); quest && quest->getSeq() == 4 )
+      World::Regicide::start( *player, *this );
+  }
 }
 
 void Territory::removeActor( const Entity::GameObjectPtr& pActor )
@@ -439,6 +448,8 @@ void Territory::removeActor( const Entity::GameObjectPtr& pActor )
     }
     if( m_pFateMgr )
       m_pFateMgr->leave( *pActor->getAsPlayer() );
+    if( getTerritoryTypeId() == 152 && pActor->getAsPlayer()->hasQuest( World::Regicide::QuestId ) )
+      World::Regicide::leave( *pActor->getAsPlayer() );
     pActor->getAsPlayer()->battleBuddy().leave( *pActor->getAsPlayer(), *this );
     pActor->getAsPlayer()->summon().leave( *pActor->getAsPlayer(), *this );
     m_playerMap.erase( pActor->getId() );

@@ -13,6 +13,7 @@
 #include <AI/Fsm/StateFollowPath.h>
 
 #include <Navi/NaviProvider.h>
+#include <Quest/Regicide.h>
 
 #include <Service.h>
 #include <Manager/TerritoryMgr.h>
@@ -261,15 +262,39 @@ namespace Sapphire::World::AI::Controller
     }
 
     auto pNavi = pTeri->getNaviProvider();
+    const auto& targetPos = pTarget->getPos();
+    const bool guard = Regicide::isGuard( *pBNpc );
+    if( guard )
+    {
+      const auto gap = Common::Util::distance( pBNpc->getPos(), targetPos );
+      const auto agent = pBNpc->getAgentId();
+      // Rejoin after a long displacement or an unusable mesh, as battle buddies do.
+      if( gap > 40.f || !pNavi || !pNavi->isAgentNavigable( agent ) )
+      {
+        if( gap > 3.f )
+        {
+          if( pNavi )
+          {
+            const auto radius = pBNpc->getRadius();
+            const auto speed = pBNpc->getCurrentSpeed();
+            pBNpc->setAgentId( agent == -1 ? pNavi->addAgent( targetPos, radius, speed ) :
+                                pNavi->updateAgentPosition( agent, targetPos, radius, speed ) );
+          }
+          pBNpc->setNaviIsPathing( false );
+          pBNpc->warpTo( targetPos );
+        }
+        return;
+      }
+      if( gap <= 2.f && !pBNpc->getNaviIsPathing() )
+        return;
+    }
     if( !pNavi || pBNpc->getAgentId() == -1 )
       return;
 
-    // const auto targetPos = Common::Util::getOffsettedPosition( pTarget->getPos(), pTarget->getRot(), 0.f, 0.f, -1.f );
-    const auto& targetPos = pTarget->getPos();
     pBNpc->setPathingActive( true );
     pBNpc->setRoamTargetPos( targetPos );
 
-    if( pBNpc->moveTo( targetPos ) )
+    if( pBNpc->moveTo( targetPos, guard ? 2.f : pBNpc->getNaviTargetReachedDistance() ) )
     {
       pBNpc->setNaviIsPathing( false );
       pBNpc->setRoamTargetReached( true );

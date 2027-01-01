@@ -1,4 +1,5 @@
 #include "quest/QuestRoute.h"
+#include <Quest/Regicide.h>
 
 using namespace Sapphire;
 
@@ -6,7 +7,7 @@ using namespace Sapphire;
 class GaiUse116 : public ScriptAPI::QuestRoute
 {
 public:
-  GaiUse116() : QuestRoute( 66726 )
+  GaiUse116() : QuestRoute( World::Regicide::QuestId )
   {
     step( 0, Trigger::Talk, 1000692, { prompt( 0 ), dialogue( 1 ) } );
     step( 1, Trigger::Talk, 1008275, { dialogue( 2 ) } );
@@ -27,6 +28,29 @@ public:
     awaitDuty( 7 );
     step( 8, Trigger::Territory, 152, { dialogue( 32 ) } );
     step( SeqFinish, Trigger::Talk, 1007862, { rewards( 35 ) } );
+  }
+
+  void onTalk( World::Quest& quest, Entity::Player& player, uint64_t actorId ) override
+  {
+    // The client offers the pier conversation again when the guard is missing.
+    if( quest.getSeq() == 4 && actorId == 1008276 )
+      startEscort( player );
+    QuestRoute::onTalk( quest, player, actorId );
+  }
+
+private:
+  void startEscort( Entity::Player& player )
+  {
+    if( auto zone = teriMgr().getTerritoryByGuId( player.getTerritoryId() ) )
+      World::Regicide::start( player, *zone );
+  }
+
+  void onSequenceChanged( World::Quest& quest, Entity::Player& player ) override
+  {
+    if( quest.getSeq() == 4 )
+      startEscort( player );
+    else if( quest.getSeq() == 5 )
+      World::Regicide::leave( player );
   }
 };
 

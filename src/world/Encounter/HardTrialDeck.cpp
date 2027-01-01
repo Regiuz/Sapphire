@@ -18,6 +18,7 @@ namespace Sapphire::World::Encounter
     constexpr uint32_t spumeFirstMs = 5000;
     constexpr uint32_t spumePeriodMs = 40000;
     constexpr uint32_t spumeStaggerMs = 5500;
+    constexpr uint64_t converterRecoverMs = 5000;
   }
 
   struct HardTrial::Deck
@@ -27,7 +28,8 @@ namespace Sapphire::World::Encounter
       uint64_t nextAt{};
       unsigned slot{};
     };
-    uint64_t slamAt{}, diveAt{}, tideAt{}, nextCycleAt{};
+    uint64_t slamAt{}, diveAt{}, tideAt{}, nextCycleAt{}, recoverAt{};
+    bool inConverter{};
     float side{}, lane{};
     Point tide{};
     uint64_t crossingAt{};
@@ -122,7 +124,13 @@ namespace Sapphire::World::Encounter
       if( d.crossingAt || d.diveAt ) surface( d.side );
       clearDeck();
       d.slamAt = d.tideAt = d.diveAt = d.crossingAt = 0;
+      d.inConverter = true;
       return;
+    }
+    if( d.inConverter )
+    {
+      d.inConverter = false;
+      d.recoverAt = now + converterRecoverMs;
     }
     if( d.crossingAt )
     {
@@ -139,7 +147,7 @@ namespace Sapphire::World::Encounter
     const auto maxHp = boss->getMaxHp();
     const bool crossed = maxHp > 0 &&
       static_cast< uint64_t >( boss->getHp() ) * 10 <= static_cast< uint64_t >( maxHp ) * 9;
-    if( !firstSlamHit && !d.slamAt && !d.diveAt &&
+    if( !firstSlamHit && !d.slamAt && !d.diveAt && now >= d.recoverAt &&
         ( crossed || now >= start + 25000 ) )
     {
       d.side = -1.f;
@@ -148,13 +156,13 @@ namespace Sapphire::World::Encounter
       d.slamAt = now + 3800;
       notice( d.side > 0 ? "Body Slam from the east! Move west!" : "Body Slam from the west! Move east!" );
     }
-    if( firstSlamHit && !deckMoving() && due( 1859, 18500, 30000 ) )
+    if( firstSlamHit && !deckMoving() && now >= d.recoverAt && timers.count( 1859 ) && due( 1859, 0, 33100 ) )
     {
       const auto first = count( 1859 );
-      for( unsigned i = 0; i < std::min< size_t >( 3, party.size() ); ++i )
+      for( unsigned i = 0; i < std::min< size_t >( 2, party.size() ); ++i )
         circle( 1859, party[ ( first + i ) % party.size() ]->getPos(), 100 );
     }
-    if( firstSlamHit && !deckMoving() )
+    if( firstSlamHit && !deckMoving() && now >= d.recoverAt )
     {
       if( auto target = boss->hateListGetHighest(); target && castDue( boss, 1876, 12500, 17500 ) )
       {
@@ -168,12 +176,15 @@ namespace Sapphire::World::Encounter
       avoid( d.tide, 2.6f );
       if( now >= d.tideAt )
       {
-        circle( 1877, d.tide, 270 );
+        // Both 3.3 samples show paired spouts 11.3 s after Dread Tide.
+        if( circle( 1877, d.tide, 270 ) )
+          timers.try_emplace( 1859, now + 11300 );
         d.tideAt = 0;
       }
     }
     if( firstSlamHit && !d.slamAt && !d.diveAt &&
-        !d.tideAt && !boss->getCurrentAction() && d.nextCycleAt && now >= d.nextCycleAt )
+        !d.tideAt && !boss->getCurrentAction() && now >= d.recoverAt &&
+        d.nextCycleAt && now >= d.nextCycleAt )
     {
       const auto nextSide = count( 1860 ) % 2 ? 1.f : -1.f;
       d.lane = nextSide * 4.f;

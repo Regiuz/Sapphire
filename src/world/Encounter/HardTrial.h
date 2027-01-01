@@ -35,6 +35,7 @@ namespace Sapphire::World::Encounter
     bool garudaHealer( uint32_t layout ) const;
     bool garudaPriority( uint32_t layout ) const;
     bool guardWaveDue( size_t wave ) const;
+    bool awaitingGuards() const;
     bool summonKing();
     uint16_t mementoPotency( uint16_t base ) const;
     Enemy boulderFor( const Entity::Chara& actor ) const;
@@ -131,6 +132,8 @@ namespace Sapphire::World::Encounter
     void shiva();
     bool shivaAllows( uint32_t action ) const;
     void moogles();
+    bool guardAllows( uint32_t action ) const;
+    void guardMarker( const Player& target, bool show ) const;
     bool deckMoving() const;
     void clearDeck();
     void leviathan();

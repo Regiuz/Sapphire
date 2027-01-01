@@ -27,7 +27,7 @@ namespace Sapphire::World::Action
       m_emergencyTactics = emergency;
     }
     void startCombo( uint16_t actionId );
-    void knockback( uint32_t kbExdKey, float offset );
+    void knockback( uint32_t kbExdKey, float offset, const Common::Vector3* origin = nullptr );
 
     void comboSucceed();
     void applyStatusEffect( uint32_t id, int32_t duration, Entity::Chara& source, uint8_t param, bool applyAggro, bool shouldOverride );

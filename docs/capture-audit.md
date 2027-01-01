@@ -1,6 +1,6 @@
 # Sapphire audit of the supplied 3.3-era captures
 
-**18 December 2026 · Static comparison with the local XIV Offline checkout**
+**18 December 2026 · Static comparison with the local XIVHW Offline checkout**
 
 The numbered findings and CSV exports describe the checkout before the fixes below.
 

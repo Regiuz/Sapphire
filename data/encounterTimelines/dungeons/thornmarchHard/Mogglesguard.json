@@ -197,15 +197,6 @@
       "initialDelayMs": 8000
     },
     {
-      "nameId": 721,
-      "actionId": 1622,
-      "cooldownMs": 10000,
-      "range": 100,
-      "fallbackPotency": 90,
-      "initialDelayMs": 3000,
-      "target": "randomPlayer"
-    },
-    {
       "nameId": 722,
       "actionId": 1617,
       "cooldownMs": 13000,
@@ -230,15 +221,6 @@
       "fallbackPotency": 94,
       "initialDelayMs": 2600,
       "targetSelf": true
-    },
-    {
-      "nameId": 721,
-      "actionId": 1621,
-      "cooldownMs": 8500,
-      "range": 40,
-      "fallbackPotency": 90,
-      "initialDelayMs": 1200,
-      "target": "randomPlayer"
     },
     {
       "nameId": 722,

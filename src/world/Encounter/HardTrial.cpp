@@ -3,6 +3,8 @@
 #include "Manager/ActionMgr.h"
 #include "Manager/PlayerMgr.h"
 #include "Network/CommonActorControl.h"
+#include "Network/PacketWrappers/WarpPacket.h"
+#include "WorldServer.h"
 #include "Territory/InstanceContent.h"
 #include "Manager/StatusEffectMgr.h"
 #include "Action/Action.h"
@@ -79,6 +81,10 @@ namespace Sapphire::World::Encounter
       case 374: ramuh(); break;
       case 377: shiva(); break;
       case 432: ravana(); break;
+      case 436:
+        if( fight.m_nextWave == 1 && !fight.m_completedWaves )
+          timers.try_emplace( 4933, now + 5500 );
+        break;
     }
   }
 
@@ -238,7 +244,14 @@ namespace Sapphire::World::Encounter
       auto emitter = boss->getSubActor( "Field" + std::to_string( i ) );
       if( !emitter || !emitter->actorId || emitter->pAction )
         continue;
-      emitter->pos = pos;
+      // A client resolves caster-relative effects (notably knockback)
+      // from the helper's position. Move it before sending the cast.
+      if( emitter->pos.x != pos.x || emitter->pos.z != pos.z || emitter->pos.y != pos.y )
+      {
+        emitter->pos = pos;
+        Common::Service< WorldServer >::ref().queueForPlayers( boss->getInRangePlayerIds(),
+          Network::Packets::WorldPackets::Server::makeWarp( emitter->actorId, Common::WARP_TYPE_NON, pos, emitter->rot ) );
+      }
       if( !Common::Service< Manager::ActionMgr >::ref().handleSubActorAction( *boss, *emitter, action, 0, pos, potency ) )
         return false;
       record( action );
@@ -285,6 +298,8 @@ namespace Sapphire::World::Encounter
     if( !transition->isInterrupted() && !transition->getCastTimeRest() )
     {
       completed.insert( id );
+      if( id == 3731 )
+        timers[ 3735 ] = now + 3300;
       if( id == 1357 )
       {
         // Hellfire interrupts the normal cycle. In both 3.3 samples
@@ -474,9 +489,24 @@ namespace Sapphire::World::Encounter
   {
     // Movement is dispatched on the next encounter tick, outside iteration
     // over the territory's in-range actors.
-    if( zone == 436 && action == 4933 )
-      return fight.m_nextWave == 1 && !fight.m_completedWaves;
-    if( zone == 432 && count( 3731 ) && !count( 3735 ) && action != 3735 && action != 5015 && action != 5016 )
+    if( zone == 207 )
+      return guardAllows( action );
+    if( zone == 436 )
+    {
+      if( action == 4933 )
+        return fight.m_nextWave == 1 && !fight.m_completedWaves && timers.count( 4933 ) && now >= timers.at( 4933 );
+      if( action == 4918 )
+        return !fight.m_nextWave || count( 5062 );
+      if( action == 4936 )
+        return count( 5062 );
+    }
+    if( zone == 432 && count( 3735 ) && ( action == 3715 || action == 3727 ) && now < timers[ 3715 ] )
+      return false;
+    if( zone == 432 && action == 3735 && ( !finished( 3731 ) || now < timers[ 3735 ] ) )
+      return false;
+    if( zone == 432 && ( action == 3738 || action == 3739 || action == 3729 ) && !count( 3735 ) )
+      return false;
+    if( zone == 432 && count( 3731 ) && !count( 3735 ) && action != 3731 && action != 3735 && action != 5015 && action != 5016 )
       return false;
     if( zone == 432 && followUps && action != 5015 && action != 5016 )
       return false;
@@ -505,7 +535,7 @@ namespace Sapphire::World::Encounter
     {
       if( !motion.action )
         beginMotion( action );
-      return motion.ready && !motion.cast;
+      return motion.action == action && motion.ready && !motion.cast;
     }
     if( motion.action )
       return false;
@@ -514,7 +544,7 @@ namespace Sapphire::World::Encounter
       // Only dispatch the current phase's due attacks. Drop an old
       // melee swing if the tank was away for the entire window.
       const auto step = timers.find( action );
-      return step != timers.end() && now - step->second < 3000;
+      return step != timers.end() && now >= step->second && now - step->second < 3000;
     }
     if( zone == 281 && ( !count( 1860 ) || deckMoving() ) && action != 1872 && action != 1863 && action != 1875 ) return false;
     if( zone == 377 && action == 2460 && !finished( 2466 ) ) return false;
@@ -530,7 +560,7 @@ namespace Sapphire::World::Encounter
       if( !motion.cast ) endMotion();
     }
     if( source == boss && ( action == 1357 || action == 1366 || action == 1385 ||
-                            action == 2279 || action == 2466 ) )
+                            action == 2279 || action == 2466 || action == 3731 ) )
     {
       transition = source->getCurrentAction();
       if( !transition )
@@ -546,11 +576,29 @@ namespace Sapphire::World::Encounter
         }
       }
     }
+    // The wave can finish well before Chandrahas or Breach Blast. Measure
+    // the next attacks from the instant raidwide, even on a delayed cast.
+    if( source == boss && ( ( zone == 432 && action == 3735 ) || ( zone == 436 && action == 5062 ) ) )
+    {
+      const auto& rules = fight.m_definition.actions.at( boss->getBNpcNameId() );
+      for( size_t i = 0; i < rules.size(); ++i )
+      {
+        const auto id = rules[ i ].rotation.front();
+        if( id != 3729 && id != 3738 && id != 3739 && id != 4918 && id != 4936 && id != 4932 )
+          continue;
+        const auto delay = id == 4918 ? 15400u : id == 4932 ? 44000u : rules[ i ].initialDelayMs.value_or( 0 );
+        fight.m_actionStates[ ( static_cast< uint64_t >( boss->getId() ) << 32 ) | i ].due = time + delay;
+      }
+    }
+    if( zone == 432 && source == boss && action == 3735 )
+      timers[ 3715 ] = time + 162000;
     if( zone == 432 && source == boss && ( action == 3727 || action == 3739 ) )
     {
       followAction = action == 3727 ? 3728 : 3739;
-      followAt = time + ( action == 3727 ? 2700 : 2100 );
+      followAt = time + ( action == 3727 ? 2700 : 2200 );
       followUps = 2;
+      if( action == 3739 )
+        timers[ 3739 ] = time + 19000;
     }
     if( zone == 292 && action == 457 )
     {
@@ -635,6 +683,15 @@ namespace Sapphire::World::Encounter
 
   void HardTrial::ravana()
   {
+    // Long pulls show three shots, then ten more from +19 s (2.2 s apart).
+    auto volley = timers.find( 3739 );
+    if( volley != timers.end() && now >= volley->second )
+    {
+      followAction = 3739;
+      followAt = volley->second;
+      followUps = 10;
+      timers.erase( volley );
+    }
     if( !followUps || now < followAt )
       return;
     if( now > followAt + 1500 )
@@ -648,7 +705,7 @@ namespace Sapphire::World::Encounter
     {
       record( followAction );
       --followUps;
-      followAt = now + ( followAction == 3728 ? 400 : 2100 );
+      followAt = now + ( followAction == 3728 ? 400 : 2200 );
     }
   }
 
@@ -723,7 +780,7 @@ namespace Sapphire::World::Encounter
       fire.eruptionAt = now + 2000;
     }
     const bool late = finished( 1357 );
-    if( motion.action )
+    if( motion.action || transition )
       return;
     if( !late && fight.m_nextWave && !fire.nailsShown && !boss->getCurrentAction() &&
         now + 5200 < fight.m_waveDeadline )

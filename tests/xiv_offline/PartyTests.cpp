@@ -620,6 +620,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
   }
   else
     pulls = { { "FirstCoeurl", 3642541 }, { "SecondCoeurl", 3642543 }, { "Graffias", 3446839 } };
+  unsigned survivingGuards = 0;
   for( const auto& pull : pulls )
   {
     if( content == 16 && pull.layout == 4305469 )
@@ -768,7 +769,28 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       return false;
     if( hardTrial && ( !boss->getAutoAttackId() || !boss->getAutoAttackPotency() ) )
       return false;
+    if( content == 20006 && trialBoundaryCases )
+    {
+      // The wind is east of the companion, while the boss is north.
+      // Moving the caster after the hit must not rotate the push.
+      const auto original = tank->getPos();
+      const auto middle = fight->getArenaCenter();
+      OfflineParty::displace( *tank, middle, true );
+      auto field = middle + Common::Vector3{ 4.f, 0.f, 0.f };
+      Action::ActionResult push( boss, tank );
+      push.knockback( 1, 0.f, &field );
+      field.x -= 8.f;
+      push.execute();
+      const auto landing = tank->getPos();
+      OfflineParty::displace( *tank, original, true );
+      if( landing.x > middle.x - 8.f || std::abs( landing.z - middle.z ) > 1.f )
+      {
+        Logger::error( "Whirlwind displaced companion to {},{}", landing.x, landing.z );
+        return false;
+      }
+    }
     const bool kingArrival = pull.layout == 4405798;
+    unsigned firstMark = 0, lastShot = 0, shots = 0;
     if( kingArrival )
     {
       if( !boss->hateListGetHighest() )
@@ -812,6 +834,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       return false;
     bool tanked = false, poison = false, sealed = false, web = false, lamps = false, pools = false;
     bool linkedDamage = false;
+    uint64_t dustResolvedAt = 0;
+    bool cancelledStorm = false;
     const unsigned interruptTrialAction = !trialBoundaryCases ? 0u : content == 20022 ? 2280u : content == 20024 ? 2457u : 0u;
     unsigned interruptedUntil = 0;
     Entity::BNpcPtr curePatient;
@@ -834,6 +858,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     bool repeatedCharge = false;
     std::array< unsigned, 4 > preBlastCounts{};
     bool sawSisters = false, sawSatin = false, sawEye = false, sawCover = false;
+    bool sawJointShriek = false, sawEyePair = false;
     unsigned hellfireJump = 0, hellfireLanding = 0;
     unsigned hellfireAt = 0, leadChargeAt = 0, cleaves = 0, bursts = 0;
     std::set< uint32_t > announcedLanes;
@@ -1029,7 +1054,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         nav->update( 0.1f );
       for( auto layout : { 3656529, 3656507, 3862492, 3656506, 3656508, 3656509, 3877515, 3632946, 3632947, 3632940, 3632944, 3632945,
                            4102303, 4107077, 3977798, 4145900, 4249552, 4002746, 70000901, 4312326,
-                           4003474, 4003475, 4003480, 4295752, 4323645, 4323648, 4323653, 4323654,
+                           4003474, 4003475, 4003480, 4295752, 70000902, 70000903, 4323645, 4323648, 4323653, 4323654,
                            4272313, 4272314, 4272315, 70001304, 70001305, 70001306, 70001307, 70001308,
                            70001310, 70001311, 70001312, 70001313, 70001314, 70001315, 70001316, 70001317, 4236602, 4236603, 4236604, 4267197, 4267200 } )
         if( auto add = fight->getBNpc( layout ) )
@@ -1064,11 +1089,11 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
                 secondPair = true;
               }
             }
-            if( layout == 4295752 && adds[ layout ] != add )
+            if( ( layout == 4295752 || layout == 70000902 || layout == 70000903 ) && adds[ layout ] != add )
               ++soloVerges;
             if( auto cast = add->getCurrentAction(); cast && add->getBNpcBaseId() == 1757 )
             {
-              const bool pulsePhase = layout == 4295752 && soloVerges == 3;
+              const bool pulsePhase = layout == 70000903;
               if( cast->getId() != ( pulsePhase ? 930 : 929 ) )
                 return false;
               pulse |= pulsePhase;
@@ -1231,6 +1256,13 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
         mob->update( now );
       }
+      if( content == 9 && boss->getBNpcBaseId() == 1758 && elapsed % 1000 == 0 )
+      {
+        if( auto target = boss->hateListGetHighest() )
+          Logger::info( "Qarn plate {} at {:.1f},{:.1f} target {:.1f},{:.1f} reach {:.1f} pathing {}",
+                        pull.layout, boss->getPos().x, boss->getPos().z, target->getPos().x, target->getPos().z,
+                        boss->getCombatRange() + boss->getRadius() + target->getRadius(), boss->getNaviIsPathing() );
+      }
       if( trialBoundaryCases && pull.layout == 4405787 && !timedGuard )
         if( auto bard = fight->getBNpc( 4405795 ); bard && bard->isAlive() )
         {
@@ -1267,6 +1299,15 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       }
       else if( firstIce && !recaptured && !earlyIceBoulder->isAlive() )
         OfflineParty::displace( *earlyAlly, fight->getArenaCenter() + Common::Vector3{ 19.f, 0, -5.f }, true );
+      // Count all live guards just before the deadline update despawns them.
+      // Holding the bard guarantees a survivor, but another guard can live too.
+      if( pull.layout == 4405787 )
+      {
+        survivingGuards = 0;
+        for( auto layout : { 4405787, 4405789, 4405791, 4405792, 4405794, 4405795, 4405797 } )
+          if( auto guard = fight->getBNpc( layout ); guard && guard->isAlive() )
+            ++survivingGuards;
+      }
       dungeon.update( now );
       if( pull.layout == 4249676 && boss->isAlive() && !owner->hasAction() )
       {
@@ -1395,15 +1436,54 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( hardTrial && fight->hardTrial() )
       {
         const auto& trial = *fight->hardTrial();
+        if( content == 20011 )
+        {
+          if( !kingArrival && ( ( elapsed < 19900 && fight->getBNpc( 4405792 ) ) ||
+                                ( elapsed < 49900 && fight->getBNpc( 4405791 ) ) ||
+                                ( elapsed < 89900 && fight->getBNpc( 4405795 ) ) ) )
+          {
+            Logger::error( "Early Mogglesguard wave at {}", elapsed );
+            return false;
+          }
+          if( !firstMark && trial.count( 1635 ) )
+            firstMark = elapsed;
+          if( trial.count( 1621 ) != shots )
+          {
+            if( !firstMark || elapsed < firstMark + 4900 ||
+                ( lastShot && elapsed - lastShot < 1100 ) ||
+                trial.count( 1621 ) > 4 * trial.count( 1635 ) )
+              return false;
+            lastShot = elapsed;
+            shots = trial.count( 1621 );
+          }
+          if( kingArrival && elapsed >= 500 && elapsed < 18000 &&
+              ( !boss->hasFlag( Entity::Invisible ) || trial.count( 1628 ) ) )
+            return false;
+          if( kingArrival && elapsed >= 1000 && elapsed < 26000 )
+            for( auto layout = 72001101u; layout <= 72001107u; ++layout )
+            {
+              auto guard = fight->getBNpc( layout );
+              if( !guard || !guard->hasFlag( Entity::Untargetable ) ||
+                  std::abs( Common::Util::distance( guard->getPos(), fight->getArenaCenter() ) - 5.f ) > 0.3f )
+                return false;
+            }
+        }
         if( kingArrival && trial.count( 1628 ) )
+        {
+          for( const auto& [ id, layout ] : { std::pair{ 1631u, 72001105u }, { 1632u, 72001103u }, { 1629u, 72001102u } } )
+            if( auto source = fight->getBNpc( layout ); trial.count( id ) && source && source->isAlive() )
+              return false;
+          if( trial.count( 1628 ) > 2 || ( trial.count( 1628 ) == 2 && boss->getHpPercent() > 65 ) )
+            return false;
           observed.insert( 1628 );
+        }
         if( kingArrival && !snapshotChecked && fight->getBNpc( 72001107 ) )
         {
           for( auto layout = 72001101u; layout <= 72001107u; ++layout )
             if( auto guard = fight->getBNpc( layout ); !guard || !guard->isAlive() )
               return false;
           const auto opening = trial.mementoPotency( 225 );
-          if( opening != ( trialBoundaryCases ? 337 : 225 ) )
+          if( ( trialBoundaryCases && !survivingGuards ) || survivingGuards >= 4 || opening != 225 + 112 * survivingGuards )
           {
             Logger::error( "Unexpected Memento at {} ms, potency {}", elapsed, opening );
             return false;
@@ -1582,18 +1662,57 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
               std::abs( boss->getPos().z - middle.z - 21.7f ) < 0.1f )
             sawSouthSlipstream = true;
           auto green = fight->getBNpc( 4261631 ), red = fight->getBNpc( 4261632 );
+          if( trial.garudaHealer( 4261632 ) ) std::swap( green, red );
+          if( blastAt && elapsed - blastAt >= 100000 && elapsed - blastAt < 145000 &&
+              ( ( green && green->isAlive() ) || ( red && red->isAlive() ) || boss->hasStatusEffect( 443 ) ) )
+          {
+            Logger::error( "Garuda retained sisters or their buff after Shriek" );
+            return false;
+          }
           if( trialBoundaryCases && blastAt && elapsed - blastAt == 50000 )
             Logger::info( "Garuda approach jump={} slipstream={} z={} flags={} action={}", sawSisterJump,
                           sawSouthSlipstream, boss->getPos().z - middle.z, boss->getFlags(),
                           boss->getCurrentAction() ? boss->getCurrentAction()->getId() : 0 );
           if( !sawSisters && green && red && green->isAlive() && red->isAlive() )
           {
-            sawSisters = blastAt && elapsed - blastAt >= 50000 && sawSisterJump && sawSouthSlipstream &&
+            sawSisters = blastAt && elapsed - blastAt >= 44300 && elapsed - blastAt < 48000 && sawSisterJump &&
                          !boss->hasFlag( Entity::Untargetable ) && green->getChannelingTarget() == boss->getId() &&
                          red->getChannelingTarget() == boss->getId() && green->getChannelingEffect() == 4 &&
                          red->getChannelingEffect() == 11 && fight->isPriorityTarget( *green ) &&
                          !fight->isPriorityTarget( *red ) && boss->getInvincibilityType() != Common::InvincibilityIgnoreDamage;
+            if( sawSisters && trialBoundaryCases )
+            {
+              // Keep this pair alive so the fast clears cannot mask a
+              // missing Shriek or a stale tether blocking the next pair.
+              green->setInvincibilityType( Common::InvincibilityStayAlive );
+              red->setInvincibilityType( Common::InvincibilityStayAlive );
+            }
           }
+          if( trialBoundaryCases && sawSisters && green && red && green->isAlive() && red->isAlive() )
+          {
+            const auto offset = elapsed - blastAt;
+            if( !sawJointShriek && trial.count( 1384 ) >= 2 && offset >= 91600 && offset < 96000 )
+            {
+              if( Common::Util::distance( green->getPos(), middle ) > 0.5f ||
+                  Common::Util::distance( red->getPos(), middle ) > 0.5f ||
+                  !green->getCurrentAction() || green->getCurrentAction()->getId() != 1384 ||
+                  !red->getCurrentAction() || red->getCurrentAction()->getId() != 1384 )
+                return false;
+              Logger::info( "Both sisters cast Mistral Shriek at center +{} ms", offset );
+              sawJointShriek = true;
+            }
+            if( sawEye && !sawEyePair && offset >= 148000 )
+            {
+              if( green->getChannelingEffect() != 4 || red->getChannelingEffect() != 11 ||
+                  !fight->isPriorityTarget( *green ) || fight->isPriorityTarget( *red ) )
+                return false;
+              Logger::info( "Garuda Eye pair arrived +{} ms", offset );
+              sawEyePair = true;
+              boss->setInvincibilityType( Common::InvincibilityNone );
+            }
+          }
+          if( trialBoundaryCases && blastAt && elapsed - blastAt > 158000 && !sawEyePair )
+            return false;
           if( auto satin = fight->getBNpc( 4261629 ); satin && satin->isAlive() )
           {
             if( !blastAt || !fight->isPriorityTarget( *satin ) ) return false;
@@ -1620,17 +1739,18 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
                 if( field->coversPosition( middle ) || !field->coversPosition( middle + Common::Vector3{ 15, 0, 0 } ) )
                   return false;
                 sawEye = true;
-                boss->setInvincibilityType( Common::InvincibilityNone );
               }
             if( elapsed - blastAt > 145000 && !sawEye ) return false;
           }
         }
         if( content == 20024 && boss->hasFlag( Entity::TurningDisabled ) && !trial.count( 2466 ) )
           iceOrbit |= Common::Util::distance( boss->getPos(), middle ) > 6.f && std::abs( boss->getPos().x ) > 4.f;
+        if( content == 20024 && trial.finished( 2466 ) && !dustResolvedAt )
+          dustResolvedAt = elapsed;
         // The major cast must actually resolve before the following rotation.
         if( ( trial.count( 2281 ) && !trial.finished( 2279 ) ) ||
-            ( trial.count( 2457 ) && !trial.finished( 2466 ) ) ||
-            ( trial.count( 2461 ) && !trial.count( 2457 ) ) ||
+            ( trial.count( 2457 ) && ( !trial.count( 2461 ) || elapsed < dustResolvedAt + 65500 ) ) ||
+            ( trial.count( 2461 ) && ( !dustResolvedAt || elapsed < dustResolvedAt + 13300 ) ) ||
             ( trial.count( 1386 ) && !trial.finished( 1385 ) ) ||
             ( trial.count( 643 ) && !trial.finished( 1366 ) ) ||
             ( trial.count( 1363 ) && !trial.count( 1365 ) ) ||
@@ -1729,13 +1849,20 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
                   return iceFailure( __LINE__ );
                 recaptured = true;
               }
+              // A captive's death despawns the boulder without damaging it.
+              // A retained pointer can still have HP after both registries drop it.
+              const auto retired = [&]( const Entity::BNpcPtr& ice ) {
+                return fight->getBNpc( ice->getLayoutId() ) != ice && area.getActiveBNpcByEntityId( ice->getId() ) != ice;
+              };
               auto checkPrison = [&]( const Entity::PlayerPtr& player, Entity::BNpcPtr& ice ) {
-                // A later freeze can reuse the same layout with a new actor.
                 const auto current = trial.boulderFor( *player );
-                if( current && !ice->isAlive() )
-                  ice = current;
-                return ( !current || ( current == ice && fight->getBNpc( ice->getLayoutId() ) == ice ) ) &&
-                       fight->isCaptive( *player ) == ice->isAlive() && player->hasStatusEffect( 487 ) == ice->isAlive();
+                if( !current )
+                  return retired( ice ) && !fight->isCaptive( *player ) && !player->hasStatusEffect( 487 );
+                if( current != ice && !retired( ice ) )
+                  return false;
+                ice = current;
+                return player->isAlive() && fight->getBNpc( ice->getLayoutId() ) == ice &&
+                       fight->isCaptive( *player ) && player->hasStatusEffect( 487 );
               };
               if( !checkPrison( owner, firstIce ) || !checkPrison( frozenAlly, secondIce ) ||
                   !checkPrison( earlyAlly, earlyIceBoulder ) )
@@ -1747,7 +1874,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
                                earlyAlly->hasStatusEffect( 487 ) );
                 return iceFailure( __LINE__ );
               }
-              liberated = recaptured && !firstIce->isAlive() && !secondIce->isAlive() && !earlyIceBoulder->isAlive();
+              liberated = recaptured && retired( firstIce ) && retired( secondIce ) && retired( earlyIceBoulder );
             }
             lateIcicles |= trial.count( 2462 ) >= earlyIce + 9;
           }
@@ -1779,10 +1906,10 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
         if( curePatient && !healedGuard )
         {
-          if( trial.count( 1619 ) || elapsed > 30000 )
+          if( trial.count( 1619 ) || elapsed > 49000 )
           {
             curePatient->setInvincibilityType( Common::InvincibilityNone );
-            healedGuard = elapsed >= 21000 && trial.count( 1619 ) && curePatient->getHp() == 1 + curePatient->getMaxHp() / 5;
+            healedGuard = elapsed >= 39500 && trial.count( 1619 ) && curePatient->getHp() == 1 + curePatient->getMaxHp() / 5;
             if( !healedGuard )
             {
               Logger::error( "Pom Cure failed at {} ms, patient HP {}", elapsed, curePatient->getHp() );
@@ -1977,6 +2104,20 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             cancelledPlumes = true;
           }
         }
+        if( trialBoundaryCases && content == 20022 )
+        {
+          if( auto cast = boss->getCurrentAction(); !cancelledStorm && cast && cast->getId() == 2276 )
+          {
+            if( trial.count( 2277 ) != 2 || trial.count( 2278 ) != 3 ) return false;
+            cast->interrupt();
+            for( const auto& field : boss->getSubActors() )
+              if( field.pAction && ( field.pAction->getId() == 2277 || field.pAction->getId() == 2278 ) &&
+                  !field.pAction->isInterrupted() )
+                return false;
+            cancelledStorm = true;
+          }
+          if( trial.count( 2276 ) < 2 && trial.count( 512 ) ) return false;
+        }
         if( interruptTrialAction )
         {
           if( auto cast = boss->getCurrentAction(); !interruptedUntil && cast && cast->getId() == interruptTrialAction )
@@ -1998,7 +2139,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           }
         }
         for( unsigned id : { 452, 1358, 1359, 1360, 1363, 1364, 1365, 1052, 1379, 1386, 1390, 1613, 1616, 1619,
-                             1621, 1623, 1626, 1627, 1856, 1857, 1859, 1860, 1861, 1868, 1877, 2276, 2278, 2280, 2281, 2282,
+                             1621, 1622, 1623, 1626, 1627, 1629, 1631, 1632, 1635, 1636, 1856, 1857, 1859, 1860, 1861, 1868, 1877, 2276, 2278, 2280, 2281, 2282,
                              514, 516, 517, 2451, 2452, 2453, 2456, 2457, 2461, 2462, 2466 } )
           if( trial.count( id ) )
             observed.insert( id );
@@ -3130,7 +3271,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         const auto skill = hardTrial ? thrust[ ( elapsed / 2500 ) % 3 ] : 75u;
         actions.handleTargetedAction( *owner, skill, target->getId(), 0 );
       }
-      // In Thornmarch the two tanks can pick different guards while the party focuses the king.
+      // Thornmarch tanks can hold the King or different guards.
       if( content == 20011 && elapsed >= 8000 && !tanked )
       {
         const auto secondTank = find( FIRST_COMPANION_ID + 3 );
@@ -3234,7 +3375,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       {
         Logger::info( "Garuda cover={} blast={} wind={} fields={} sisters={} satin={} eye={}",
                       sawCover, blastAt, firstWind, windCount, sawSisters, sawSatin, sawEye );
-        if( !sawCover || !blastAt || windCount < 5 || ( trialBoundaryCases && ( !sawSisters || !sawSatin || !sawEye || windCount < 70 ) ) )
+        if( !sawCover || !blastAt || windCount < 5 || ( trialBoundaryCases && ( !sawSisters || !sawSouthSlipstream ||
+            !sawJointShriek || !sawSatin || !sawEye || !sawEyePair || windCount < 70 ) ) )
           return false;
       }
       if( trialBoundaryCases && content == 20024 && !liberated )
@@ -3251,6 +3393,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         Logger::error( "Missing hard trial boundary case for {}", pull.key );
         return false;
       }
+      if( trialBoundaryCases && content == 20022 && !cancelledStorm ) return false;
       if( interruptTrialAction && ( !interruptedUntil || elapsed <= interruptedUntil || !observed.count( interruptTrialAction ) ) )
       {
         Logger::error( "Missing interrupt or recovery for trial action {}", interruptTrialAction );
@@ -4657,8 +4800,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     hardMechanics.clear();
     fullBombPattern = extraCyclone = lateIcicles = false;
     doubleMoved = diveMoved = songMoved = iceOrbit = false;
+    const auto filter = std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" );
+    const bool thornmarchOnly = filter && std::string( filter ) == "20011";
     for( auto content : arrHardTrials )
     {
+      if( thornmarchOnly && content != 20011 ) continue;
       if( titanOnly && content != 20005 ) continue;
       if( pairOnly && content != 20004 && content != 20006 ) continue;
       for( auto seed : { content, content + 100u, content + 200u } )
@@ -4678,6 +4824,17 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
           break;
         }
       }
+    }
+    if( thornmarchOnly )
+    {
+      partyFolder = original;
+      for( unsigned id : { 1616, 1619, 1621, 1623 } )
+        if( !hardMechanics.count( id ) )
+        {
+          Logger::error( "Missing Thornmarch action {}", id );
+          return false;
+        }
+      return passed;
     }
     if( titanOnly )
     {
@@ -4721,6 +4878,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     { "XIV_TAM_TARA_HARD_TEST_ONLY", 24, 18001 },
     { "XIV_PRAETORIUM_TEST_ONLY", 16, 17901 },
     { "XIV_CASTRUM_TEST_ONLY", 15, 16901 },
+    { "XIV_QARN_TEST_ONLY", 9, 16901 },
     { "XIV_QARN_HARD_TEST_ONLY", 26, 36701 },
     { "XIV_SASTASHA_HARD_TEST_ONLY", 28, 38701 },
   };

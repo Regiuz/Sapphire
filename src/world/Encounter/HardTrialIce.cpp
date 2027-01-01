@@ -69,21 +69,24 @@ namespace Sapphire::World::Encounter
         // Diamond Dust ends the current weapon cycle. Give the party the
         // unarmed recovery window before the next staff and Hailstorm.
         s.drawn = s.staff = false;
-        s.switchAt = now + 18000;
+        s.switchAt = now + 32100;
         remove( boss, 526 );
         remove( boss, 527 );
         boss->setCombatProfile( 2458, 5.f, 3000, 417 );
-        timers[ 2462 ] = now + 5500;
+        // Replace any pre-Dust Hailstorm lockout with the new rotation.
+        s.dreamDue = true;
+        timers[ 2461 ] = now + 13300;
+        timers[ 2462 ] = now + 19500;
+        timers[ 2457 ] = now + 65500;
         s.postDust = true;
       }
-      timers.try_emplace( 2457, now + 51500 );
       if( !s.sequence && !s.dreamDue && resolved( 2457, 0, 52000 ) )
       {
         record( 2457 );
         notice( "Permafrost! Stop moving to avoid sliding." );
         s.thaw = now + 6000;
         s.dreamDue = true;
-        timers[ 2461 ] = s.thaw;
+        timers[ 2461 ] = now + 4200;
         for( const auto& player : party )
         {
           status( player, 604, 6000 );
@@ -117,7 +120,7 @@ namespace Sapphire::World::Encounter
       if( s.staff )
         timers[ 2455 ] = now + 5000;
     }
-    if( s.dreamDue && now >= s.thaw && resolved( 2461, 0, 0 ) )
+    if( s.dreamDue && resolved( 2461, 0, 0 ) )
     {
       s.dreamDue = false;
       s.dreams = std::min( s.dreams + 1, 16u );

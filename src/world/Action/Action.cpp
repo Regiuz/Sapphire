@@ -338,6 +338,14 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   if( getId() == 1354 && m_pSource->getTerritoryTypeId() == 292 && m_pSource->isBattleNpc() )
     m_lutEntry.knockback = 2;
 
+  // Pillars of Heaven pushes away from Ravana.
+  if( getId() == 3738 && m_pSource->getTerritoryTypeId() == 432 && m_pSource->isBattleNpc() )
+    m_lutEntry.knockback = 1;
+
+  // Garuda Hard's Great Whirlwind pushes away from the field origin.
+  if( getId() == 1386 && m_pSource->getTerritoryTypeId() == 294 && m_pSource->isBattleNpc() && m_castOrigin )
+    m_lutEntry.knockback = 1;
+
   if( getId() == 1364 && m_pSource->getTerritoryTypeId() == 293 && m_pSource->isBattleNpc() )
   {
     m_lutEntry.potency = fallbackPotency;
@@ -1248,7 +1256,7 @@ void Action::Action::interrupt()
     m_interruptType = ActionInterruptType::RegularInterrupt;
   // These trial casts start their independent ground telegraphs at cast start.
   // An interruption must leave unrelated fields (bombs or icicles) alone.
-  if( !m_castOrigin && ( getId() == 457 || getId() == 1355 || getId() == 1356 || getId() == 1362 || getId() == 2455 ) )
+  if( !m_castOrigin && ( getId() == 457 || getId() == 1355 || getId() == 1356 || getId() == 1362 || getId() == 2276 || getId() == 2455 ) )
   {
     if( auto npc = m_pSource->getAsBNpc() )
     {
@@ -1257,10 +1265,12 @@ void Action::Action::interrupt()
                              zone == 292 && getId() == 1355 ? 1358 :
                              zone == 292 && getId() == 1356 ? 1359 :
                              zone == 293 && getId() == 1362 ? 1363 :
+                             zone == 374 && getId() == 2276 ? 2277 :
                              zone == 377 && getId() == 2455 ? 2456 : 0;
       if( child )
         for( const auto& field : npc->getSubActors() )
-          if( field.pAction && field.pAction->getId() == child )
+          if( field.pAction && ( field.pAction->getId() == child ||
+                                 ( child == 2277 && field.pAction->getId() == 2278 ) ) )
             field.pAction->setInterrupted( Common::ActionInterruptType::RegularInterrupt );
     }
   }
@@ -2901,7 +2911,7 @@ void Action::Action::addDefaultActorFilters()
   {
     const auto id = getId();
     if( ( ( id == 660 || id == 661 || id == 667 ) && npc->getBNpcNameId() == 1644 ) ||
-        ( id == 1390 && npc->getLayoutId() == 4261623 ) )
+        ( ( id == 1390 || id == 1384 ) && npc->getLayoutId() == 4261623 ) )
       addActorFilter( std::make_shared< MonolithCover >( origin, *npc ) );
   }
   if( auto npc = m_pSource->getAsBNpc(); npc && m_castType != CastType::SingleTarget )

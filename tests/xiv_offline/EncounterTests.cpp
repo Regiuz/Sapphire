@@ -25,6 +25,7 @@
 #include <Actor/EventObject.h>
 #include <DatCategories/InstanceObject.h>
 #include <Encounter/Encounter.h>
+#include <Encounter/HardTrial.h>
 #include <Encounter/TimelinePack.h>
 #include <Encounter/TimelineActor.h>
 #include <Encounter/Timepoint.h>
@@ -1506,6 +1507,57 @@ namespace Sapphire::World::Tests
       instance.removeActor( player );
     }
     Logger::info( "Arena introduction passed for {}", key );
+    return true;
+  }
+
+  static bool testHardPrimalFieldPackets( InstanceContent& instance, const std::string& name,
+                                          Entity::Player& viewer )
+  {
+    struct Route
+    {
+      const char* name;
+      uint32_t territory;
+      uint32_t bossLayout;
+      const char* encounter;
+    };
+    static constexpr Route routes[] = {
+      { "theBowlofEmbersHard", 292, 3292760, "Ifrit" },
+      { "theNavelHard", 293, 4145873, "Titan" },
+      { "theHowlingEyeHard", 294, 4261623, "Garuda" },
+      { "theWhorleaterHard", 281, 4600253, "Leviathan" },
+      { "theStrikingTreeHard", 374, 4712010, "Ramuh" },
+      { "akhAfahAmphitheatreHard", 377, 72002401, "Shiva" }
+    };
+    auto route = std::find_if( std::begin( routes ), std::end( routes ),
+                               [ & ]( const auto& entry ) { return name == entry.name; } );
+    if( route == std::end( routes ) )
+      return true;
+    if( instance.getTerritoryTypeId() != route->territory )
+      return false;
+    auto fight = instance.getEncounter( route->encounter );
+    auto boss = fight ? fight->getBNpc( route->bossLayout ) : nullptr;
+    if( !boss || boss->getTerritoryTypeId() != route->territory )
+      return false;
+    NpcSpawnPacket bossSpawn( *boss, viewer );
+    const auto bossPacket = bossSpawn.data();
+    if( bossPacket.LayoutId != boss->getLayoutId() || bossPacket.NpcId != boss->getBNpcBaseId() ||
+        bossPacket.ModelCharaId != boss->getModelChara() || bossPacket.ModelCharaId == 480 )
+      return false;
+
+    std::set< uint32_t > ids{ boss->getId() };
+    if( !boss->getSubActorCount() ) return false;
+    for( const auto& sub : boss->getSubActors() )
+    {
+      if( !sub.actorId || !ids.insert( sub.actorId ).second )
+        return false;
+      NpcSpawnPacket spawn( *boss, viewer, &sub );
+      const auto& packet = spawn.data();
+      if( spawn.getSourceActor() != sub.actorId || packet.LayoutId != 0 || packet.NpcId != 570 ||
+          packet.ModelCharaId != 480 || packet.ParentId != 0 || packet.PermissionInvisibility != 0 ||
+          !( packet.Flag & 0x08 ) )
+        return false;
+    }
+    Logger::info( "{} has one visible boss and {} invisible field casters", name, ids.size() - 1 );
     return true;
   }
 
@@ -3468,6 +3520,25 @@ namespace Sapphire::World::Tests
         auto def = EncounterDefinition::load( path + key );
         if( !pFight || pFight->getStatus() != EncounterStatus::IDLE )
           return failed( __LINE__ );
+        if( contentId == 9 && key == "Adjudicator" )
+        {
+          bool bossRequired = false;
+          for( const auto& wave : def.waves )
+            if( wave.holdSource || !wave.protectors.empty() )
+              return failed( __LINE__ );
+          for( const auto& npc : def.participants )
+          {
+            if( npc.layoutId == 4003478 )
+              bossRequired = npc.completionRole == EncounterBNpcCompletionRole::Required;
+            else if( npc.completionRole == EncounterBNpcCompletionRole::Required )
+              return failed( __LINE__ );
+          }
+          if( !bossRequired )
+            return failed( __LINE__ );
+          Logger::info( "Qarn Adjudicator definition has no shields or protectors and only the boss is required" );
+        }
+        if( !testHardPrimalFieldPackets( instance, name, *pPlayer ) )
+          return failed( __LINE__ );
         if( contentId == 16 && ( key == "Colossus" || key == "Nero" ) &&
             ( !def.hasLockout || def.lockoutDelayMs != 15000 || def.despawnSeals ||
               def.placeName != ( key == "Colossus" ? 451u : 454u ) ) )
@@ -5309,6 +5380,31 @@ namespace Sapphire::World::Tests
         }
         if( contentId == 20006 && key == "Garuda" )
         {
+          // A field has its own origin. Its warning and damage must both
+          // reach a player inside the circle, even far away from Garuda.
+          auto garuda = pFight->getBNpc( 4261623 );
+          auto slot = garuda ? garuda->getSubActor( "Field0" ) : nullptr;
+          if( !slot ) return failed( __LINE__ );
+          const auto center = pFight->getArenaCenter();
+          const auto storm = center + Common::Vector3{ 0.f, 0.f, 14.f };
+          auto victim = makeCombatTarget( garuda );
+          victim->setLevel( 50 );
+          equipAdventurer( *victim, { 1821 } );
+          victim->setPos( storm, false );
+          garuda->addInRangeActor( victim );
+          const auto hp = victim->getHp();
+          Action::Action wind( garuda, 1386, 0 );
+          wind.setCastOrigin( storm, slot->actorId );
+          wind.setPos( storm );
+          if( !wind.init( 115 ) || wind.getCastTime() != 3000 ||
+              !wind.coversPosition( storm ) || wind.coversPosition( center ) )
+            return failed( __LINE__ );
+          wind.buildActionResults();
+          resolveActionResults( 1386 );
+          garuda->removeInRangeActor( *victim );
+          Logger::info( "Whirlwind test radius={} hp={} remaining={}", wind.getActionData()->data().EffectRange, hp, victim->getHp() );
+          if( !hp || victim->getHp() >= hp )
+            return failed( __LINE__ );
           static_assert( HowlingEye::modelState( 18521, 27780 ) == 26 && HowlingEye::modelState( 18520, 27780 ) == 27 &&
                          HowlingEye::modelState( 9260, 27780 ) == 28 && HowlingEye::modelState( 0, 27780 ) == 29 );
           for( unsigned id = 4261604; id <= 4261607; ++id )
@@ -5965,14 +6061,50 @@ namespace Sapphire::World::Tests
               def.waves.size() != 1 || def.waves.front().hpMax != 75 || def.waves.front().layouts.size() != 2 )
             return failed( __LINE__ );
           for( auto layout : { 4002730u, 4002804u, 4002828u, 4064830u } )
+            if( instance.getActiveBNpcByLayoutId( layout ) )
+              return failed( __LINE__ );
+          if( solveScales )
           {
-            auto facer = instance.getActiveBNpcByLayoutId( layout );
-            if( !facer || facer->getMaxHp() != 2732 || facer->getAutoAttackId() )
+            pPlayer->setPos( { -138.5f, -17.f, 6.7f }, false );
+            instance.pushActor( pPlayer );
+            tick();
+            auto first = instance.getActiveBNpcByLayoutId( 4002730 );
+            if( !first || first->getMaxHp() != 2732 || first->getAutoAttackId() )
+              return failed( __LINE__ );
+            pPlayer->setPos( first->getPos(), false );
+            first->aggro( pPlayer );
+            first->setHp( 2000 );
+            tick();
+            now += 3000;
+            tick();
+            if( instance.getActiveBNpcByLayoutId( 4002804 ) )
+              return failed( __LINE__ );
+            pPlayer->setPos( { 39.f, -17.f, -44.f }, false );
+            tick();
+            auto next = instance.getActiveBNpcByLayoutId( 4002804 );
+            if( instance.getActiveBNpcByLayoutId( 4002730 ) || !next || next->getHp() != 2000 ||
+                !dungeon.getCoffers( *pPlayer ).empty() )
+              return failed( __LINE__ );
+            next->takeDamage( next->getHp(), false );
+            tick();
+            const auto drops = dungeon.getCoffers( *pPlayer );
+            if( drops.size() != 1 || drops.front().LayoutId != 4209873 || instance.getActiveBNpcByLayoutId( 4002828 ) )
               return failed( __LINE__ );
           }
+          auto litTiles = [ & ] {
+            std::vector< std::string > lit;
+            for( auto tileName : { "PurificationWest", "PurificationSouth", "PurificationEast" } )
+              if( auto tile = instance.getEObjByName( tileName ); tile && !tile->getPermissionInvisibility() )
+                lit.push_back( tileName );
+            return lit;
+          };
           pPlayer->setPos( boss->getPos(), false );
           boss->aggro( pPlayer );
           tick();
+          auto tiles = litTiles();
+          if( tiles.size() != 1 )
+            return failed( __LINE__ );
+          const auto firstTile = tiles.front();
           dungeon.applyDoom( boss, pPlayer );
           if( !pPlayer->hasStatusEffect( 210 ) || !dungeon.partyDestination() )
             return failed( __LINE__ );
@@ -5980,9 +6112,24 @@ namespace Sapphire::World::Tests
           tick();
           if( !pPlayer->isAlive() || !pPlayer->hasStatusEffect( 210 ) )
             return failed( __LINE__ );
-          pPlayer->setPos( *dungeon.partyDestination(), false );
+          tiles = litTiles();
+          if( tiles.size() != 1 || tiles.front() == firstTile )
+            return failed( __LINE__ );
+          const auto doomedTile = tiles.front();
+          pPlayer->setPos( *dungeon.partyDestination() + Common::Vector3{ 1.8f, 0.f, 0.f }, false );
+          tick();
+          if( !pPlayer->hasStatusEffect( 210 ) || !dungeon.partyDestination() )
+            return failed( __LINE__ );
+          pPlayer->setPos( *dungeon.partyDestination() + Common::Vector3{ 1.6f, 0.f, 1.6f }, false );
           tick();
           if( pPlayer->hasStatusEffect( 210 ) || dungeon.partyDestination() )
+            return failed( __LINE__ );
+          tiles = litTiles();
+          if( tiles.size() != 1 || tiles.front() != doomedTile )
+            return failed( __LINE__ );
+          pFight->setStatus( EncounterStatus::FAIL );
+          tick();
+          if( !litTiles().empty() )
             return failed( __LINE__ );
         }
         if( key == "FirstSeal" )
@@ -6013,8 +6160,12 @@ namespace Sapphire::World::Tests
         }
         if( key == "TempleGuardian" && solveScales )
         {
-          instance.getEncounter( "FruitSeal" )->getBNpc( 4002776 )->setHp( 0 );
-          instance.getEncounter( "FlameSeal" )->getBNpc( 4002777 )->setHp( 0 );
+          auto fruit = instance.getEncounter( "FruitSeal" )->getBNpc( 4002776 );
+          auto flame = instance.getEncounter( "FlameSeal" )->getBNpc( 4002777 );
+          fruit->setPos( instance.getEObjByName( "FruitPanel" )->getPos(), false );
+          flame->setPos( instance.getEObjByName( "FlamePanel" )->getPos(), false );
+          fruit->setHp( 0 );
+          flame->setHp( 0 );
           tick();
           for( auto object : { "TheHelmofMight", "TheGemofAffluence", "TheFlameofMagic", "TheFruitofKnowledge",
                                "Stonepedestal", "Stonepedestal_1", "Stonepedestal_2", "Stonepedestal_3" } )
@@ -6977,6 +7128,11 @@ namespace Sapphire::World::Tests
             return; // Shadow Eye remains alive until Shadowclaw dies.
           if( !pNpc || !pNpc->isAlive() || pNpc->getInvincibilityType() == Common::InvincibilityIgnoreDamage )
             throw std::runtime_error( "Unkillable layout " + std::to_string( layout ) );
+          if( contentId == 9 && pNpc->getBNpcNameId() == 1572 )
+          {
+            const auto panel = layout == 4002765 ? "FirstPanel" : layout == 4002824 ? "WealthPanel" : "AetherPanel";
+            pNpc->setPos( instance.getEObjByName( panel )->getPos(), false );
+          }
           if( name == "tamtara" && pNpc->getBNpcNameId() == 455 )
           {
             Action::Action buff( pNpc, 430, 0 );
@@ -7614,6 +7770,15 @@ namespace Sapphire::World::Tests
               pPlayer->setPos( pBoss->getPos(), false );
             if( key == "Tioman" )
               instance.pushActor( pPlayer );
+            if( ( wave.source == 72003101 || wave.source == 72003304 ) && &wave == &def.waves.front() )
+            {
+              pPlayer->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+              instance.pushActor( pPlayer );
+              pPlayer->addInRangeActor( pBoss );
+              pBoss->addInRangeActor( pPlayer );
+              pFight->onEnterRange( pPlayer );
+              pBoss->setState( Entity::BNpcState::Combat );
+            }
             if( wave.source == 3292760 )
               pFight->onEnterRange( pPlayer );
             if( !pBoss->hateListHasActor( pPlayer ) )
@@ -7917,6 +8082,20 @@ namespace Sapphire::World::Tests
               return failed( __LINE__ );
             continue;
           }
+          if( wave.source == 72003304 && &wave == &def.waves.front() )
+          {
+            auto boss = pFight->getBNpc( wave.source );
+            SimulationClock::Scope clock( now );
+            for( int i = 0; i < 120; ++i )
+            {
+              clock.advance( 100 );
+              boss->Chara::update( Common::Util::getTimeMs() );
+              tick();
+            }
+            const auto trial = pFight->hardTrial();
+            if( !trial || trial->count( 4933 ) != 2 || trial->count( 4918 ) || trial->count( 5062 ) )
+              return failed( __LINE__ );
+          }
           if( !exploded )
             for( auto layout : wave.layouts )
             {
@@ -7969,6 +8148,50 @@ namespace Sapphire::World::Tests
                   return failed( __LINE__ );
                 continue;
               }
+              if( key == "Adjudicator" && contentId == 9 )
+              {
+                auto boss = pFight->getBNpc( 4003478 );
+                auto add = pFight->getBNpc( layout );
+                auto field = instance.getEObjByName( "VergeNE" );
+                if( !add || !add->isAlive() || boss->getInvincibilityType() != Common::InvincibilityNone )
+                  return failed( __LINE__ );
+                if( layout == 4003480 )
+                {
+                  const auto pos = add->getPos();
+                  defeat( layout );
+                  tick();
+                  auto revived = pFight->getBNpc( layout );
+                  if( !revived || revived == add || !revived->isAlive() ||
+                      Common::Util::distance( revived->getPos(), pos ) > 0.1f || !dungeon.partyDestination() )
+                    return failed( __LINE__ );
+                  revived->setPos( instance.getEObjByName( "JurorNorth" )->getPos(), false );
+                }
+                if( layout == 70000903 )
+                {
+                  if( field->getPermissionInvisibility() || field->getState() != 5 || !dungeon.partyDestination() )
+                    return failed( __LINE__ );
+                  const auto hp = add->getHp();
+                  pPlayer->setPos( field->getPos() + Common::Vector3{ 7.1f, 0.f, 0.f }, false );
+                  Entity::applyCombatDamage( *add, pPlayer, 10, 1, false );
+                  if( add->getHp() != hp )
+                    return failed( __LINE__ );
+                  pPlayer->setPos( field->getPos(), false );
+                  Entity::applyCombatDamage( *add, pPlayer, 10, 1, false );
+                  if( add->getHp() != hp - 10 )
+                    return failed( __LINE__ );
+                  now += 4000;
+                  tick();
+                  pAlly->setPos( field->getPos(), false );
+                  Entity::applyCombatDamage( *add, pAlly, 10, 1, false, true );
+                  Entity::applyCombatDamage( *add, pPlayer, 5, 1, false );
+                  if( field->getState() != 7 || add->getHp() != hp - 15 )
+                    return failed( __LINE__ );
+                }
+                else if( !field->getPermissionInvisibility() )
+                  return failed( __LINE__ );
+                if( layout == 4323654 )
+                  continue; // Killing the boss with a live laser still clears the duty.
+              }
               defeat( layout );
               if( key == "Tioman" && layout == 70003740 )
               {
@@ -8017,6 +8240,65 @@ namespace Sapphire::World::Tests
             use( device );
           }
           tick();
+          if( ( wave.source == 72003101 || wave.source == 72003304 ) && &wave == &def.waves.front() )
+          {
+            const bool ravana = wave.source == 72003101;
+            auto boss = pFight->getBNpc( wave.source );
+            SimulationClock::Scope clock( now );
+            uint64_t anchor = 0, fuller = 0, lastShot = 0;
+            unsigned previousShots = 0;
+            bool interrupted = false;
+            std::map< uint32_t, uint64_t > first;
+            for( int i = 0; i < 1050; ++i )
+            {
+              clock.advance( 100 );
+              boss->Chara::update( Common::Util::getTimeMs() );
+              tick();
+              const auto trial = pFight->hardTrial();
+              if( !trial )
+              {
+                Logger::error( "{} lost trial tick {} status {} hp {} player {}", key, i, (int)pFight->getStatus(), boss->getHp(), pPlayer->getHp() );
+                return failed( __LINE__ );
+              }
+              if( ravana && !interrupted )
+              {
+                auto cast = boss->getCurrentAction();
+                if( cast && cast->getId() == 3731 )
+                {
+                  cast->interrupt();
+                  interrupted = true;
+                }
+              }
+              if( !fuller && trial->finished( 3731 ) ) fuller = now;
+              if( !anchor && trial->count( ravana ? 3735 : 5062 ) )
+              {
+                if( ravana && ( !interrupted || !fuller || now < fuller + 3300 ) )
+                  return failed( __LINE__ );
+                anchor = now;
+              }
+              if( const auto shots = trial->count( 3739 ); shots != previousShots )
+              {
+                const auto interval = shots == 4 ? 14600 : 2200;
+                if( shots != previousShots + 1 || ( lastShot && ( now - lastShot < interval || now - lastShot > interval + 300 ) ) )
+                  return failed( __LINE__ );
+                previousShots = shots;
+                lastShot = now;
+              }
+              for( auto id : { 3738u, 3739u, 4918u, 4936u } )
+                if( trial->count( id ) )
+                  first.try_emplace( id, now );
+              if( anchor && now >= anchor + ( ravana ? 73500 : 55000 ) ) break;
+            }
+            pPlayer->setInvincibilityType( Common::InvincibilityNone );
+            const auto timeOf = [&]( uint32_t id ) { return first.count( id ) ? first.at( id ) - anchor : 0; };
+            const auto early = timeOf( ravana ? 3738 : 4918 );
+            const auto late = timeOf( ravana ? 3739 : 4936 );
+            const auto shots = pFight->hardTrial()->count( 3739 );
+            Logger::info( "{} follow-ups {} ms and {} ms", key, early, late );
+            if( !anchor || ( ravana ? early < 18900 || early > 19900 || late < 32100 || late > 33100 || shots != 13 :
+                                     early < 15400 || early > 16400 || late < 51000 || late > 52000 ) )
+              return failed( __LINE__ );
+          }
           if( wave.source == 72003304 && pFight->getBNpc( wave.source )->getMaxHp() != 95644 )
             return failed( __LINE__ );
           if( wave.source == 3292760 )
@@ -8225,6 +8507,7 @@ namespace Sapphire::World::Tests
           for( const auto& npc : def.participants )
             if( auto pNpc = pFight->getBNpc( npc.layoutId ); pNpc && pNpc->isAlive() && npc.type != Common::BNpcType::Friendly &&
                 !( npc.completionRole != EncounterBNpcCompletionRole::Required && pNpc->hasFlag( Entity::Untargetable ) ) &&
+                !( contentId == 9 && npc.layoutId == 4323654 ) &&
                 !( contentId == 10008 && pNpc->getBNpcNameId() == 1385 ) )
               defeat( npc.layoutId );
           tick();
@@ -8481,7 +8764,7 @@ namespace Sapphire::World::Tests
     if( name == "haukke" && !counterAndFlags( 1, 15 ) )
       return failed( __LINE__ );
     if( name == "copperbell" || name == "totorak" || name == "brayflox" || name == "sohmAl" || contentId == 11 || contentId == 13 ||
-        contentId == 20007 || ( contentId == 9 && !solveScales ) )
+        contentId == 20007 || contentId == 9 )
       instance.removeActor( pPlayer );
     else
       instance.unbindPlayer( pPlayer->getId() );
@@ -9560,8 +9843,9 @@ namespace Sapphire::World::Tests
     bool routesPassed = true;
     const bool sastashaHard = std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) != nullptr;
     const bool qarnHard = std::getenv( "XIV_QARN_HARD_TEST_ONLY" ) != nullptr;
+    const bool qarn = std::getenv( "XIV_QARN_TEST_ONLY" ) != nullptr;
     const bool castrum = std::getenv( "XIV_CASTRUM_TEST_ONLY" ) != nullptr;
-    if( !praetorium && !castrum && !arrLate && !qarnHard && !sastashaHard && !heavensward && !primals && !testPalaceFloorOne() )
+    if( !praetorium && !castrum && !arrLate && !qarn && !qarnHard && !sastashaHard && !heavensward && !primals && !testPalaceFloorOne() )
     {
       Logger::error( "Palace Floor 1 instance check failed" );
       return false;
@@ -9573,7 +9857,8 @@ namespace Sapphire::World::Tests
     {
       if( arrLate && contentId != 29 && contentId != 30 && contentId != 20013 && contentId != 20027 )
         continue;
-      if( ( praetorium && contentId != 16 ) || ( castrum && contentId != 15 ) || ( qarnHard && contentId != 26 ) || ( sastashaHard && contentId != 28 ) )
+      if( ( praetorium && contentId != 16 ) || ( castrum && contentId != 15 ) || ( qarn && contentId != 9 ) ||
+          ( qarnHard && contentId != 26 ) || ( sastashaHard && contentId != 28 ) )
         continue;
       if( primals && contentId != 20004 && contentId != 20005 && contentId != 20006 &&
           contentId != 20011 && contentId != 20017 && contentId != 20022 && contentId != 20024 &&

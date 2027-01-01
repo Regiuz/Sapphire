@@ -258,7 +258,7 @@
       "cooldownMs": 60000,
       "range": 100,
       "fallbackPotency": 260,
-      "initialDelayMs": 17700,
+      "initialDelayMs": 8300,
       "targetSelf": true,
       "afterWave": 1,
       "once": true
@@ -279,6 +279,7 @@
       "range": 100,
       "fallbackPotency": 190,
       "initialDelayMs": 58800,
+      "untilWave": 1,
       "targetSelf": true,
       "once": true
     },
@@ -289,6 +290,7 @@
       "range": 100,
       "fallbackPotency": 190,
       "initialDelayMs": 95200,
+      "untilWave": 1,
       "targetSelf": true,
       "once": true
     },
@@ -299,6 +301,7 @@
       "range": 100,
       "fallbackPotency": 190,
       "initialDelayMs": 122400,
+      "untilWave": 1,
       "targetSelf": true,
       "once": true
     },
@@ -317,14 +320,14 @@
       "cooldownMs": 32000,
       "range": 100,
       "fallbackPotency": 140,
-      "initialDelayMs": 26000,
+      "initialDelayMs": 162000,
       "targetSelf": true,
       "afterWave": 1
     },
     {
       "nameId": 3660,
       "actionId": 3738,
-      "cooldownMs": 48000,
+      "cooldownMs": 216000,
       "range": 100,
       "fallbackPotency": 160,
       "initialDelayMs": 18900,
@@ -334,7 +337,7 @@
     {
       "nameId": 3660,
       "actionId": 3739,
-      "cooldownMs": 48000,
+      "cooldownMs": 216000,
       "range": 100,
       "fallbackPotency": 195,
       "initialDelayMs": 32100,

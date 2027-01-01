@@ -467,6 +467,8 @@ namespace Sapphire::World
     }
     updateLoot( tickCount );
     updateLifts( tickCount );
+    if( m_instance.getInstanceContentId() == 9 && m_instance.getState() == InstanceContentState::DutyInProgress )
+      updateQarnFacer( tickCount );
     if( !m_valePods.empty() && m_instance.getState() == InstanceContentState::DutyInProgress )
       updateValePods();
     if( m_instance.getInstanceContentId() == 11 )
@@ -500,6 +502,9 @@ namespace Sapphire::World
         if( m_steps[ m_step ].encounters.size() == 1 )
           updateBossIntro( key );
         pEncounter->update( tickCount );
+        // Sample boss state after the pull, spawns and wipe have resolved.
+        if( m_instance.getInstanceContentId() == 9 && ( key == "Teratotaur" || key == "Adjudicator" ) )
+          updateQarn( key, tickCount );
         if( m_instance.getInstanceContentId() == 15 && key == "MagitekArmor" )
           updateCastrumArtillery( tickCount );
         if( m_instance.getInstanceContentId() == 5 )

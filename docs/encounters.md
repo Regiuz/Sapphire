@@ -290,7 +290,7 @@ Both clients take the display slot from byte 45 of the create payload, deduplica
 
 ## Verification
 
-Run `test.cmd` from the XIV Offline checkout. The [test runner](../tests/xiv_offline) exercises the [Gridania solo duties](gridania-quests.md#solo-duties), rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.
+Run `test.cmd` from the XIVHW Offline checkout. The [test runner](../tests/xiv_offline) exercises the [Gridania solo duties](gridania-quests.md#solo-duties), rejects a duplicate child name, starts real Sastasha and Ifrit instances and checks clam timing and capacity, crew assists, retreats, object masks, grate interruptions, deferred spawns, reset, parent identity, concurrent outer plumes and cleanup. For a live client check, observe the outer plumes from two entry times, then wipe during a cast and re-enter. Check each ground effect against its hit area, look for duplicate models or stale effects, and confirm the Nail remains independently targetable.
 
 ## Companion responses
 

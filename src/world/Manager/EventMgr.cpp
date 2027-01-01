@@ -376,6 +376,21 @@ void EventMgr::handleYieldEventScene( Entity::Player& player, uint32_t eventId, 
     return;
   }
 
+  // The Gifted (66728) scene 4 waits for Dismount before fading in.
+  // The client needs a resume even on foot. Only the scene return grants credit.
+  constexpr uint8_t questDismountYield = 232;
+  if( ( eventId >> 16 ) == Event::EventHandler::Quest && resumeId == questDismountYield )
+  {
+    auto event = player.getEvent( eventId );
+    if( !event || !event->acceptsReturn( sceneId ) || numOfResults != 0 )
+      return;
+
+    if( player.getCurrentMount() )
+      player.setMount( 0 );
+    resumeScene( player, eventId, sceneId, resumeId, {} );
+    return;
+  }
+
   std::string tmp{};
   if( !scriptMgr.onYield( player, eventId, sceneId, resumeId, tmp, 0 ) )
   {

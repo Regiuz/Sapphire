@@ -36,6 +36,7 @@
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/LivingWorld.h"
 #include "Quest/BattleLeve.h"
+#include "Quest/Regicide.h"
 #include "Session.h"
 #include "Chara.h"
 #include "BNpc.h"
@@ -579,6 +580,8 @@ float BNpc::getCurrentSpeed() const
 {
   if( getTerritoryTypeId() == 160 && getBNpcBaseId() == 2289 && getState() == Entity::BNpcState::Combat )
     return getWalkSpeed();
+  if( World::Regicide::isGuard( *this ) )
+    return std::max( 6.f, getRunSpeed() );
   auto state = getState();
   // The Dominion is over 350 yalms away. Allow time for the bend in the pass.
   if( state == BNpcState::Retreat && getFateId() == 505 && getBNpcNameId() == 655 && hasFlag( Untargetable ) )
@@ -735,7 +738,7 @@ void BNpc::sendPositionUpdate( uint64_t tickCount )
       ( ( getTerritoryTypeId() == 292 && getBNpcNameId() == 1185 ) ||
         ( getTerritoryTypeId() == 281 && getLayoutId() == 4600253 ) ||
         ( getTerritoryTypeId() == 377 && getLayoutId() == 72002401 ) );
-    if( magitekRider || trialMove )
+    if( magitekRider || trialMove || World::Regicide::isGuard( *this ) )
     {
       // Scripted movement uses actual displacement over the elapsed tick,
       // in tenths of a yalm per second, instead of encoding speed as a rotation.
@@ -1293,6 +1296,8 @@ void BNpc::setTimeOfDeath( uint32_t timeOfDeath )
 
 void BNpc::checkAggro()
 {
+  if( World::Regicide::isGuard( *this ) )
+    return;
   if( !isAlive() || m_state == BNpcState::Retreat || hasFlag( Untargetable | PassiveObject ) )
     return;
 

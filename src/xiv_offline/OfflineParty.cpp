@@ -783,12 +783,15 @@ namespace Sapphire::World::OfflinePartyDetail
         if( const auto& point = dungeon->partyDestination() )
         {
           const bool qarn = pInstance->getInstanceContentId() == 9;
-          if( qarn && pInstance->getActiveBNpcByLayoutId( 4002742 ) )
+          if( qarn )
           {
-            cleansingDoom = true;
+            // A small group region can fall between radial samples. Give each
+            // companion a direct goal so the tank crosses the pressure plate.
+            auto bull = pInstance->getActiveBNpcByLayoutId( 4002742 );
+            cleansingDoom = bull && bull->isAlive();
             for( const auto& member : state.companions )
-              if( member.pActor && member.pActor->hasStatusEffect( 210 ) )
-                regions.push_back( { Region::Rule::StayInside, *point, 2.9f, 0, {}, member.pActor->getId() } );
+              if( member.pActor && ( !cleansingDoom || member.pActor->hasStatusEffect( 210 ) ) )
+                regions.push_back( { Region::Rule::StayInside, *point, 1.6f, 0, {}, member.pActor->getId() } );
           }
           else if( pInstance->getInstanceContentId() == 13 && pInstance->getActiveBNpcByLayoutId( 70001301 ) )
           {
@@ -800,7 +803,7 @@ namespace Sapphire::World::OfflinePartyDetail
                 regions.push_back( { Region::Rule::StayInside, *point, 3.5f, 0, {}, member.pActor->getId() } );
           }
           else
-            regions.push_back( { Region::Rule::StayInside, *point, qarn ? 2.9f : 1.8f } );
+            regions.push_back( { Region::Rule::StayInside, *point, 1.8f } );
         }
         for( const auto& pool : dungeon->toxicPools() )
           regions.push_back( { Region::Rule::StayOutside, pool.actor->getPos(), 6.5f } );
@@ -2528,7 +2531,27 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   Entity::BNpcPtr pSelected;
   Entity::BNpcPtr pAssist;
   Entity::BNpcPtr pObjective;
-  const auto prefer = []( const Entity::BNpcPtr& pCandidate, const Entity::BNpcPtr& pCurrent ) {
+  const auto prefer = [&]( const Entity::BNpcPtr& pCandidate, const Entity::BNpcPtr& pCurrent ) {
+    if( pCurrent && owner.getTerritoryTypeId() == 207 )
+    {
+      // Interrupt Flare first, then remove healing and March before
+      // turning to the skirmishers and tanks. Tank assignments still win.
+      const auto rank = []( const Entity::BNpcPtr& mob ) {
+        switch( mob->getBNpcNameId() )
+        {
+          case 722: return 0; // Pomburner
+          case 720: return 1; // Furryfoot
+          case 723: return 2; // Shaggysong
+          case 724: return 3; // Tailturner
+          case 721: return 4; // Woolywart
+          case 718: return 5; // Whiskerwall
+          case 719: return 6; // Ruffletuft
+          default: return 7;
+        }
+      };
+      if( rank( pCandidate ) != rank( pCurrent ) )
+        return rank( pCandidate ) < rank( pCurrent );
+    }
     return !pCurrent || getHpPercent( *pCandidate ) < getHpPercent( *pCurrent ) ||
            ( getHpPercent( *pCandidate ) == getHpPercent( *pCurrent ) && pCandidate->getId() < pCurrent->getId() );
   };
@@ -2553,7 +2576,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     // movement through its hitbox that a player uses to reach the cleanse.
     const bool onFruitPath = plan.cleansingVale && ( pMob->getLayoutId() == 4021158 || pMob->getLayoutId() == 3748961 ||
                                                      pMob->getLayoutId() == 4030329 || pMob->getLayoutId() == 4030332 );
-    if( !onTilePath && !onFruitPath && !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+    const bool qarnHead = owner.getTerritoryTypeId() == 163 &&
+                          ( pMob->getBNpcBaseId() == 1758 || pMob->getBNpcBaseId() == 1761 );
+    if( !onTilePath && !onFruitPath && !qarnHead && !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
       obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
     if( !waiting && !riding && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
@@ -3023,6 +3048,21 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       facing = CompanionCombat::preferredFacing( *pMember, *pEnemy, companion.recasts, tickCount );
     Common::Vector3 dest{};
     auto movementAnchor = operate && ( runningDevice || owner.getTerritoryTypeId() == 363 || owner.getTerritoryTypeId() == 361 ) ? focus : anchor;
+    // Separate the King's frontal attacks from the Mogglesguard. Respect
+    // normal navigation, the tank's enmity and active danger overrides.
+    if( tanking && !evading && owner.getTerritoryTypeId() == 207 && pEnemy->getLayoutId() == 4405798 )
+    {
+      for( const auto& fight : plan.encounters )
+        if( fight && fight->getBNpc( 4405798 ) == pEnemy )
+        {
+          movementAnchor = fight->getArenaCenter();
+          const auto offset = focus - movementAnchor;
+          const float radius = std::hypot( offset.x, offset.z );
+          if( radius < 14.f )
+            focus = movementAnchor + ( radius < 1.f ? Common::Vector3{ 0.f, 0.f, -14.f } : offset * ( 14.f / radius ) );
+          break;
+        }
+    }
     // Keep Garuda outside the ring of stones, facing away from the party.
     // Leave telegraph dodges and the reduced storm arena to normal navigation.
     if( tanking && !evading && pEnemy->getLayoutId() == 4246177 && !pEnemy->hasFlag( Entity::TurningDisabled ) )

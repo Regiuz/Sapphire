@@ -56,7 +56,7 @@
   "actors": [
     {
       "id": 1,
-      "name": "Teratotaur1",
+      "name": "Teratotaur",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -74,7 +74,7 @@
     },
     {
       "id": 2,
-      "name": "Teratotaur2",
+      "name": "EastWespe",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -85,7 +85,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -93,7 +93,7 @@
     },
     {
       "id": 3,
-      "name": "Teratotaur3",
+      "name": "WestWespe",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -104,7 +104,7 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],

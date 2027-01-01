@@ -134,6 +134,51 @@ namespace Sapphire::World
       return std::abs( delta.y ) < 5.f && delta.x * delta.x + delta.z * delta.z <= radius * radius;
     }
 
+    // w1d3 EventRanges 4064834-42, 4287040-57 and 4311864-70 are
+    // 3.4-yalm squares. For stone heads test their footprint against the edge.
+    bool onQarnTile( const Common::Vector3& actor, const Common::Vector3& tile, float radius = 0.f )
+    {
+      const auto offset = actor - tile;
+      const auto x = std::max( 0.f, std::abs( offset.x ) - 1.7f );
+      const auto z = std::max( 0.f, std::abs( offset.z ) - 1.7f );
+      return std::abs( offset.y ) < 5.f && x * x + z * z <= radius * radius;
+    }
+
+    bool teratotaurEngaged( InstanceContent& area )
+    {
+      auto fight = area.getEncounter( "Teratotaur" );
+      auto boss = fight ? fight->getBNpc( 4002742 ) : nullptr;
+      return fight && fight->getStatus() == Encounter::EncounterStatus::ACTIVE && boss && boss->isAlive();
+    }
+
+    // Exactly one Qarn purification tile stays lit; the other two are hidden.
+    void showPurificationTile( InstanceContent& area, size_t lit )
+    {
+      for( size_t i = 0; i < Tiles.size(); ++i )
+      {
+        auto tile = area.getEObjByName( Tiles[ i ] );
+        if( !tile )
+          continue;
+        const bool shown = !tile->getPermissionInvisibility();
+        if( i != lit )
+        {
+          if( shown )
+            tile->setHidden( true );
+          continue;
+        }
+        if( !shown )
+          tile->setHidden( false );
+        tile->setState( 5 );
+      }
+    }
+
+    void hidePurificationTiles( InstanceContent& area )
+    {
+      for( auto name : Tiles )
+        if( auto tile = area.getEObjByName( name ); tile && !tile->getPermissionInvisibility() )
+          tile->setHidden( true );
+    }
+
     // VFX 127 needs a body on 3.3. Give this area a client-only, untargetable
     // cast helper appearance. Deep Freeze never enters the combat status list.
     class IsgebindIce final : public Entity::AreaObject
@@ -416,10 +461,11 @@ namespace Sapphire::World
     if( !m_doomDeadline )
     {
       m_doomDeadline = m_tickCount + 12000;
-      auto tile = m_instance.getEObjByName( Tiles[ m_tile ] );
-      tile->setHidden( false );
-      tile->setState( 5 );
-      m_partyDestination = tile->getPos();
+      // The purification tile is already lit while the boss lives; Doom only
+      // points the party at it and follows it as it rotates.
+      if( teratotaurEngaged( m_instance ) )
+        showPurificationTile( m_instance, m_tile );
+      m_partyDestination = m_instance.getEObjByName( Tiles[ m_tile ] )->getPos();
     }
     if( target->hasStatusEffect( Doom ) )
       return;
@@ -467,15 +513,17 @@ namespace Sapphire::World
       return;
     }
     auto tile = m_instance.getEObjByName( Tiles[ m_tile ] );
-    auto fight = m_instance.getEncounter( "Teratotaur" );
-    const bool active = fight && fight->getStatus() == Encounter::EncounterStatus::ACTIVE;
+    // A dead or reset boss clears any Doom still carried from the fight.
+    const bool active = teratotaurEngaged( m_instance );
     for( auto it = m_doomed.begin(); it != m_doomed.end(); )
     {
       auto target = it->lock();
       if( target && target->hasStatusEffect( Doom ) )
       {
+        // The lit tile keeps moving during the fight, so cleanse against the
+        // tile that is lit right now.
         const bool cleanse = !active || !target->isAlive() || target->getTerritoryId() != m_instance.getGuId() ||
-                             onPanel( target->getPos(), tile->getPos() );
+                             onQarnTile( target->getPos(), tile->getPos() );
         if( !cleanse && now < m_doomDeadline )
         {
           ++it;
@@ -489,8 +537,7 @@ namespace Sapphire::World
     }
     if( m_doomed.empty() )
     {
-      tile->setHidden( true );
-      m_tile = ( m_tile + 1 ) % Tiles.size();
+      // Cleansing Doom leaves the tile lit; only the Doom marker clears here.
       m_doomDeadline = 0;
       m_partyDestination.reset();
     }
@@ -562,6 +609,97 @@ namespace Sapphire::World
     }
   }
 
+  void Dungeon::updateQarnFacer( uint64_t now )
+  {
+    if( m_completed.count( "QarnFacer" ) )
+      return;
+
+    // Each corridor trigger is a possible appearance of the same head.
+    // The branch rooms can be visited in either order.
+    static constexpr struct { uint32_t range, layout; } appearances[] = {
+      { 4064848, 4002730 }, { 4064849, 4002804 }, { 4064850, 4064830 }, { 4064851, 4002828 }
+    };
+    auto temple = m_instance.getEncounter( "Temple" );
+    if( !temple )
+      return;
+    auto head = temple->getBNpc( m_facerLayout );
+    if( head && !head->isAlive() )
+    {
+      for( auto& reward : m_treasure )
+        if( reward.objective == "QarnFacer" )
+          reward.position = head->getPos();
+      m_completed.insert( "QarnFacer" );
+      return;
+    }
+
+    auto retire = [&] {
+      head->hateListClear();
+      temple->removeBNpc( m_facerLayout );
+      m_instance.removeActor( head );
+      m_facerLayout = 0;
+      m_facerEscapeAt = 0;
+    };
+    if( head && head->hateListGetHighest() )
+    {
+      if( m_facerLayout == 4002828 || m_facerEscapes >= 3 )
+        return;
+      if( !m_facerEscapeAt && head->getHpPercent() <= 75 - 25 * m_facerEscapes )
+      {
+        m_facerEscapeAt = now + 3000;
+        for( const auto& [ id, player ] : m_instance.getPlayers() )
+          m_instance.sendEventLogMessage( *player, m_instance, 2128, { head->getBNpcNameId() } );
+      }
+      if( m_facerEscapeAt && now >= m_facerEscapeAt )
+      {
+        m_facerHp = head->getHp();
+        ++m_facerEscapes;
+        retire();
+      }
+      return;
+    }
+
+    m_facerEscapeAt = 0;
+    for( const auto& appearance : appearances )
+    {
+      if( m_facerVisited.count( appearance.range ) )
+        continue;
+      const auto range = Common::Service< InstanceObjectCache >::ref().getEventRange( appearance.range );
+      if( !range )
+        continue;
+      const auto& t = range->header.Transformation;
+      for( const auto& [ id, player ] : m_instance.getPlayers() )
+      {
+        if( !player->isAlive() || !m_instance.isPlayerBound( id ) )
+          continue;
+        const auto pos = player->getPos();
+        const float dx = pos.x - t.Translation.x, dz = pos.z - t.Translation.z;
+        const float c = std::cos( t.Rotation.y ), s = std::sin( t.Rotation.y );
+        if( std::abs( c * dx - s * dz ) > t.Scale.x || std::abs( s * dx + c * dz ) > t.Scale.z ||
+            std::abs( pos.y - t.Translation.y ) > t.Scale.y )
+          continue;
+        if( head )
+          retire();
+        if( auto next = temple->spawnParticipant( appearance.layout ) )
+        {
+          m_facerVisited.insert( appearance.range );
+          m_facerLayout = appearance.layout;
+          if( m_facerHp )
+            next->setHp( m_facerHp );
+        }
+        return;
+      }
+    }
+  }
+
+  bool Dungeon::canHitPulseVerge( const Entity::Chara& attacker, const Entity::BNpc& verge ) const
+  {
+    const auto offset = attacker.getPos() - verge.getPos();
+    // EventRange 4325021, centered at the northeast Pulse emitter.
+    if( std::abs( offset.x ) > 7.f || std::abs( offset.z ) > 7.f || std::abs( offset.y ) > 3.f )
+      return false;
+    return m_instance.getEObjByName( "VergeNE" )->getState() != 7 || m_vergeInside.count( attacker.getId() );
+  }
+
   void Dungeon::updateQarn( const std::string& key, uint64_t now )
   {
     auto fight = m_instance.getEncounter( key );
@@ -583,6 +721,34 @@ namespace Sapphire::World
           m_nextWespes = now + 45000;
         }
       }
+      // One purification tile stays lit for the whole fight and hands over to
+      // the next tile every ten seconds, whether or not Doom is running.
+      if( !teratotaurEngaged( m_instance ) )
+      {
+        hidePurificationTiles( m_instance );
+        m_tile = 0;
+        m_tileNext = 0;
+        m_partyDestination.reset();
+        return;
+      }
+      if( !m_tileNext )
+      {
+        m_tile = 0;
+        m_tileNext = now + 10000;
+        showPurificationTile( m_instance, m_tile );
+      }
+      else if( now >= m_tileNext )
+      {
+        // Step on a fixed schedule so a late tick never pushes the rotation back.
+        while( now >= m_tileNext )
+        {
+          m_tile = ( m_tile + 1 ) % Tiles.size();
+          m_tileNext += 10000;
+        }
+        showPurificationTile( m_instance, m_tile );
+      }
+      if( m_doomDeadline && m_partyDestination )
+        m_partyDestination = m_instance.getEObjByName( Tiles[ m_tile ] )->getPos();
       return;
     }
     for( const auto& plate : Plates )
@@ -594,9 +760,11 @@ namespace Sapphire::World
       if( !head )
         return;
       // Check overlap with the head's hitbox, not only its centre.
-      const bool aligned = onPanel( head->getPos(), panel->getPos(), 3.f + head->getRadius() );
+      const bool aligned = onQarnTile( head->getPos(), panel->getPos(), head->getRadius() );
       if( !head->isAlive() )
       {
+        if( m_partyDestination && onPanel( *m_partyDestination, panel->getPos(), 7.f ) )
+          m_partyDestination.reset();
         if( !aligned )
         {
           fight->reset();
@@ -613,8 +781,20 @@ namespace Sapphire::World
           panel->setHidden( aligned );
         if( auto target = head->hateListGetHighest(); target &&
             Common::Util::distance( target->getPos(), panel->getPos() ) < 25.f )
-          m_partyDestination = panel->getPos();
-        else if( m_partyDestination && onPanel( *m_partyDestination, panel->getPos() ) )
+        {
+          // A head stops at melee range. Pull past the plate along its
+          // approach, otherwise the tank can stand on it while the head misses.
+          auto goal = panel->getPos();
+          const auto& start = head->getSpawnPos();
+          auto approach = goal - start;
+          approach.y = 0.f;
+          const float length = std::hypot( approach.x, approach.z );
+          if( length > 1.7f )
+            goal = goal + approach * ( ( head->getCombatRange() + head->getRadius() ) / length );
+          goal.y = start.y;
+          m_partyDestination = goal;
+        }
+        else if( m_partyDestination && onPanel( *m_partyDestination, panel->getPos(), 7.f ) )
           m_partyDestination.reset();
       }
       return;
@@ -622,39 +802,63 @@ namespace Sapphire::World
 
     if( key == "Adjudicator" )
     {
-      auto juror = fight->getBNpc( 4003480 );
+      auto boss = fight->getBNpc( 4003478 );
+      const bool fighting = fight->getStatus() == Encounter::EncounterStatus::ACTIVE && boss && boss->isAlive();
+      auto juror = fighting ? fight->getBNpc( 4003480 ) : nullptr;
       if( juror && !juror->isAlive() )
       {
+        const auto pos = juror->getPos();
         bool sealed = false;
         for( auto name : JurorPanels )
-          sealed |= onPanel( juror->getPos(), m_instance.getEObjByName( name )->getPos(), 3.f + juror->getRadius() );
+          sealed |= onQarnTile( pos, m_instance.getEObjByName( name )->getPos(), juror->getRadius() );
         if( !sealed )
-          juror = fight->spawnParticipant( 4003480 );
+          juror = fight->spawnParticipant( 4003480, 0, 0, 0, &pos, 0.f, boss->hateListGetHighest() );
       }
+      m_partyDestination.reset();
+      float nearest = 0.f;
       for( auto name : JurorPanels )
       {
         auto panel = m_instance.getEObjByName( name );
         const bool active = juror && juror->isAlive();
         if( active == !!panel->getPermissionInvisibility() )
           panel->setHidden( !active );
-      }
-      if( juror && juror->isAlive() )
-        m_partyDestination = m_instance.getEObjByName( "JurorSouth" )->getPos();
-      else
-        m_partyDestination.reset();
-
-      constexpr uint32_t layouts[]{ 4323645, 4323648, 4323653, 4323654 };
-      for( size_t i = 0; i < Verges.size(); ++i )
-      {
-        auto npc = fight->getBNpc( layouts[ i ] );
-        auto field = m_instance.getEObjByName( Verges[ i ] );
-        const bool active = npc && npc->isAlive();
-        if( active == !!field->getPermissionInvisibility() )
+        if( active )
         {
-          field->setHidden( !active );
-          if( active )
-            field->setState( 5 );
+          const auto distance = Common::Util::distance( juror->getPos(), panel->getPos() );
+          if( !m_partyDestination || distance < nearest )
+          {
+            m_partyDestination = panel->getPos();
+            nearest = distance;
+          }
         }
+      }
+
+      // Only the Pulse summon is boxed. The corner lasers never raise walls.
+      auto pulse = fighting ? fight->getBNpc( 70000903 ) : nullptr;
+      auto field = m_instance.getEObjByName( "VergeNE" );
+      if( pulse && pulse->isAlive() )
+      {
+        m_partyDestination = field->getPos();
+        if( !m_vergeWallAt )
+        {
+          field->setHidden( false );
+          field->setState( 5 ); // floor_on
+          m_vergeWallAt = now + 4000;
+        }
+        else if( now >= m_vergeWallAt && field->getState() != 7 )
+        {
+          for( const auto& member : dungeonParty( m_instance ) )
+            if( auto actor = member->getAsChara(); actor && actor->isAlive() && canHitPulseVerge( *actor, *pulse ) )
+              m_vergeInside.insert( actor->getId() );
+          field->setState( 7 ); // wall_on
+        }
+      }
+      else if( m_vergeWallAt )
+      {
+        field->setState( field->getState() == 7 ? 8 : 6 );
+        field->setHidden( true );
+        m_vergeWallAt = 0;
+        m_vergeInside.clear();
       }
     }
   }
@@ -4762,7 +4966,8 @@ namespace Sapphire::World
         fight->removeBNpcs( true );
       }
     }
-    if( content == 9 )
+    // Seal deaths must be checked before the encounter awards completion.
+    if( content == 9 && key != "Teratotaur" && key != "Adjudicator" )
       updateQarn( key, now );
     if( content == 10013 )
       updateCamio( now );

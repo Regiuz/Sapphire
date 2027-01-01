@@ -9,6 +9,8 @@
 #include <ForwardsCommon.h>
 
 #include "Territory/Territory.h"
+#include "Territory/InstanceContent.h"
+#include "Territory/Dungeon.h"
 
 #include "Network/GameConnection.h"
 #include "Network/PacketWrappers/DefeatPacket.h"
@@ -575,6 +577,16 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId
     linkedTail->setHp( std::max( 1u, getHp() ) );
     Network::Util::Packet::sendHudParam( *linkedTail );
   }
+}
+
+bool Sapphire::Entity::canHitQarnTarget( Chara& target, const Chara& source )
+{
+  auto verge = target.getAsBNpc();
+  if( !verge || verge->getLayoutId() != 70000903 )
+    return true;
+  auto area = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( target.getTerritoryId() );
+  auto instance = area ? area->getAsInstanceContent() : nullptr;
+  return instance && instance->getDungeon().canHitPulseVerge( source, *verge );
 }
 
 void Sapphire::Entity::applyHealingEnmity( const CharaPtr& healer, const CharaPtr& recipient, int32_t enmity )

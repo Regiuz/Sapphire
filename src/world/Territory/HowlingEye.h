@@ -41,6 +41,7 @@ namespace Sapphire::World::HowlingEye
       case 1381: return 2511; // Hard Wicked Wheel
       case 1382: return 2521; // Hard Slipstream
       case 1388: return 2504; // Hard Featherlance
+      case 1384: // Hard Mistral Shriek from the center
       case 1390: return 2541; // Hard Mistral Song
       default: return 0;
     }

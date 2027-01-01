@@ -56,7 +56,7 @@
   "actors": [
     {
       "id": 1,
-      "name": "Adjudicator1",
+      "name": "Adjudicator",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -74,23 +74,18 @@
     },
     {
       "id": 2,
-      "name": "Adjudicator2",
+      "name": "SunJuror",
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "timeline",
-        "position": [
-          238,
-          -4,
-          12.25
-        ]
+        "activation": "timeline"
       },
       "layoutId": 4003480,
       "hp": 574,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -98,7 +93,7 @@
     },
     {
       "id": 3,
-      "name": "Adjudicator3",
+      "name": "EastVerge",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -111,7 +106,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -119,7 +114,7 @@
     },
     {
       "id": 4,
-      "name": "Adjudicator4",
+      "name": "NorthwestVerge",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -132,7 +127,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -140,7 +135,7 @@
     },
     {
       "id": 5,
-      "name": "Adjudicator5",
+      "name": "NortheastVerge",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -153,7 +148,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -161,7 +156,7 @@
     },
     {
       "id": 6,
-      "name": "Adjudicator6",
+      "name": "SouthwestVerge",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -174,7 +169,7 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -182,7 +177,7 @@
     },
     {
       "id": 7,
-      "name": "Adjudicator7",
+      "name": "SoutheastVerge",
       "type": "bnpc",
       "binding": {
         "source": "definition",
@@ -195,7 +190,49 @@
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 8,
+      "name": "WestVerge",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70000902,
+      "hp": 446,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "priorityTarget": true
+    },
+    {
+      "id": 9,
+      "name": "PulseVerge",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline"
+      },
+      "layoutId": 70000903,
+      "hp": 446,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
@@ -248,8 +285,7 @@
       "range": 60,
       "fallbackPotency": 145,
       "initialDelayMs": 1200,
-      "target": "randomPlayer",
-      "untilWave": 3
+      "target": "randomPlayer"
     },
     {
       "nameId": 1798,
@@ -260,18 +296,7 @@
       "initialDelayMs": 1100,
       "targetSelf": true,
       "once": true,
-      "afterWave": 3,
-      "untilWave": 4
-    },
-    {
-      "nameId": 1798,
-      "actionId": 929,
-      "cooldownMs": 6000,
-      "range": 60,
-      "fallbackPotency": 145,
-      "initialDelayMs": 1200,
-      "target": "randomPlayer",
-      "afterWave": 4
+      "selfDestruct": true
     }
   ],
   "waves": [
@@ -280,11 +305,6 @@
       "actors": [
         4003480
       ],
-      "protectors": [
-        4003480
-      ],
-      "holdSource": true,
-      "tetherProtectors": true,
       "source": 4003478
     },
     {
@@ -297,18 +317,16 @@
     {
       "hpMax": 62,
       "actors": [
-        4295752
+        70000902
       ],
-      "source": 4003478,
-      "reuseDefeated": true
+      "source": 4003478
     },
     {
       "hpMax": 50,
       "actors": [
-        4295752
+        70000903
       ],
-      "source": 4003478,
-      "reuseDefeated": true
+      "source": 4003478
     },
     {
       "hpMax": 30,
@@ -318,15 +336,6 @@
         4323653,
         4323654
       ],
-      "protectors": [
-        4323645,
-        4323648,
-        4323653,
-        4323654
-      ],
-      "holdSource": true,
-      "tetherProtectors": true,
-      "deadlineMs": 48000,
       "source": 4003478
     }
   ]

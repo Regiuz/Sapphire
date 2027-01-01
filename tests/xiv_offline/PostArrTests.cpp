@@ -13,6 +13,8 @@
 #include <Manager/TerritoryMgr.h>
 #include <Manager/WarpMgr.h>
 #include <Notifications/PlayerEvents.h>
+#include <Navi/NaviProvider.h>
+#include <Network/PacketWrappers/NpcSpawnPacket.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <StatusEffect/StatusEffect.h>
@@ -91,9 +93,9 @@ namespace
       { 2, 4499175, Inspect }, { 2, 4499176, Inspect }, { 255, 3985698 } } },
     // The Things We Do for Tea
     { 66723, 17, {
-      { 0, 3985698 }, { 1, 4261408 }, { 2, 4261399 }, { 3, 4494864, Inspect, 0, { 4495061 } },
-      { 3, 4494866, Inspect, 0, { 4495062 } }, { 3, 4494865, Inspect, 0, { 4495064 } },
-      { 3, 4494867, Inspect, 0, { 4495065 } }, { 255, 3985698 } } },
+      { 0, 3985698 }, { 1, 4261408 }, { 2, 4261399 }, { 3, 4494864, Inspect },
+      { 3, 4494865, Inspect, 0, { 4495061, 4495062 } }, { 3, 4494866, Inspect },
+      { 3, 4494867, Inspect, 0, { 4495064, 4495065 } }, { 255, 3985698 } } },
     // It's Possibly a Primal
     { 66724, 4, {
       { 0, 3985698 }, { 1, 4497337 }, { 255, 1141151 } } },
@@ -491,6 +493,7 @@ static bool runPostArr()
       auto index = actor.getQuestIndex( id );
       return index < 0 ? 0 : actor.getQuestByIndex( index ).getSeq();
     };
+    unsigned teaLeaves = 0;
     for( const auto& step : route.steps )
     {
       const auto target = step.target;
@@ -602,11 +605,23 @@ static bool runPostArr()
         if( actor.getEvent( id ) || seq() != 1 )
           return fail( __LINE__ );
       }
+      if( id == 66726 && step.sequence == 3 )
+        area->pushActor( actor.getAsPlayer() );
       if( id == 66726 && step.sequence == 4 )
       {
         const auto client = actor.getQuestByIndex( actor.getQuestIndex( id ) ).getClientQuestData();
         if( client.b.UI8AL || ( client.a.BitFlag8 & 0x80 ) )
           return fail( __LINE__ );
+        if( target == 4550125 )
+        {
+          // The synthetic route skips directly from the last ambush to the ward.
+          auto guard = area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, actor.getId() );
+          if( !guard ) return fail( __LINE__ );
+          area->updateActorPosition( actor );
+          guard->update( Common::Util::getTimeMs() + 10000 );
+          if( Common::Util::distance( guard->getPos(), actor.getPos() ) > 3.f || !actor.isInRangeSet( guard ) )
+            return fail( __LINE__ );
+        }
         if( target == 4500863 )
         {
           // On a separate copy of the active quest, reach the ward without
@@ -619,6 +634,20 @@ static bool runPostArr()
           visitor->setTerritoryId( area->getGuId() );
           visitor->setTerritoryTypeId( zone );
           visitor->setPos( { ward->data().TransX, ward->data().TransY, ward->data().TransZ }, false );
+          // Loading an existing sequence-four save must restore its own escort.
+          visitor->setLoadingComplete( false );
+          area->pushActor( visitor );
+          auto resumed = area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, visitor->getId() );
+          if( !resumed || resumed->getFollowTargetId() != visitor->getId() || visitor->isInRangeSet( resumed ) )
+            return fail( __LINE__ );
+          visitor->setLoadingComplete( true );
+          area->updateActorPosition( *visitor );
+          if( !visitor->isInRangeSet( resumed ) || !visitor->hasSpawnedActor( resumed->getId() ) )
+            return fail( __LINE__ );
+          area->removeActor( visitor );
+          if( area->getActiveBNpcByEntityId( resumed->getId() ) )
+            return fail( __LINE__ );
+          area->pushActor( visitor );
           events.eventStart( *visitor, 4550125, id, Handler::Talk, 0, 0 );
           if( !scripts.onTalk( *visitor, 4550125, id ) || !visitor->getCurrentAction() )
             return fail( __LINE__ );
@@ -626,8 +655,11 @@ static bool runPostArr()
           interact->execute();
           visitor->setCurrentAction( nullptr );
           events.checkEvent( *visitor, id );
-          if( visitor->getEvent( id ) || visitor->getQuestByIndex( 0 ).getSeq() != 5 )
+          if( visitor->getEvent( id ) || visitor->getQuestByIndex( 0 ).getSeq() != 5 ||
+              area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, visitor->getId() ) ||
+              !area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, actor.getId() ) )
             return fail( __LINE__ );
+          area->removeActor( visitor );
         }
       }
       if( id == 66717 && target == 4504805 )
@@ -687,6 +719,28 @@ static bool runPostArr()
           for( uint16_t slot = 0; slot < 25; ++slot )
             actor.updateContainer( bag, slot, nullptr );
       }
+      if( id == 66728 && target == 4502916 )
+      {
+        // The Gifted fades in only after scene 4's zero-argument Dismount.
+        // Reproduce the two unused words of the client's YieldEventScene2.
+        actor.setMount( 1 );
+        events.eventStart( actor, actor.getId(), id, Handler::WithinRange, target, 0 );
+        scripts.onWithinRange( actor, id, target, 0, 0, 0 );
+        auto scene = actor.getEvent( id );
+        if( !scene || !scene->acceptsReturn( 4 ) || !actor.isInCutscene() )
+          return fail( __LINE__ );
+        events.handleYieldEventScene( actor, id, 3, 232, 0, {} );
+        events.handleYieldEventScene( actor, id, 4, 232, 1, { 1, 0 } );
+        if( actor.getCurrentMount() != 1 )
+          return fail( __LINE__ );
+        events.handleYieldEventScene( actor, id, 4, 232, 0, { 0, 0 } );
+        if( actor.getCurrentMount() || seq() != 2 || actor.getEvent( id ) != scene ||
+            !scene->acceptsReturn( 4 ) || !actor.isInCutscene() )
+          return fail( __LINE__ );
+        events.handleReturnEventScene( actor, id, 4, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+        if( seq() != 2 || actor.getEvent( id ) || actor.isOccupiedByEvent() )
+          return fail( __LINE__ );
+      }
       switch( step.input )
       {
         case Range:
@@ -729,6 +783,14 @@ static bool runPostArr()
         actor.setCurrentAction( nullptr );
       }
       events.checkEvent( actor, id );
+      if( id == 66728 && target == 4502916 )
+      {
+        // Retry on foot. Repeated requests leave the return callback armed.
+        for( unsigned i = 0; i < 2; ++i )
+          events.handleYieldEventScene( actor, id, 4, 232, 0, { 0, 0 } );
+        if( seq() != 2 || !actor.getEvent( id ) || !actor.getEvent( id )->acceptsReturn( 4 ) )
+          return fail( __LINE__ );
+      }
       bool rewarded = false;
       std::vector< uint16_t > played;
       while( auto event = actor.getEvent( id ) )
@@ -742,11 +804,68 @@ static bool runPostArr()
         const auto choice = rewarded ? rewardChoice : 0u;
         // These YesNo scenes cancel the event on refusal and return no
         // values on success. A synthetic affirmative would mask a stuck quest.
-        if( ( id == 65614 && scene == 6 ) || ( id == 65963 && scene == 3 ) ||
+        if( ( id == 66728 && scene == 4 ) || ( id == 65614 && scene == 6 ) || ( id == 65963 && scene == 3 ) ||
             ( id == 65590 && scene == 7 ) || ( id == 65622 && scene == 8 ) )
           events.handleReturnEventScene( actor, id, scene, 0, 0, {} );
         else
           events.handleReturnEventScene( actor, id, scene, 0, 2, { 1, choice } );
+      }
+      if( id == 66728 && target == 4502916 )
+      {
+        actor.setMount( 1 );
+        events.handleYieldEventScene( actor, id, 4, 232, 0, {} );
+        if( actor.getCurrentMount() != 1 || seq() != 3 || actor.isOccupiedByEvent() )
+          return fail( __LINE__ );
+        actor.setMount( 0 );
+      }
+      if( id == 66726 && step.sequence == 3 )
+      {
+        // Check the actual pier handoff and movement before driving any ambush events.
+        auto kuplo = area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, actor.getId() );
+        if( seq() != 4 || !kuplo || kuplo->getFollowTargetId() != actor.getId() || kuplo->isQuestEnemy() ||
+            kuplo->getBNpcType() != Common::Friendly || kuplo->getBNpcNameId() != 2358 )
+          return fail( __LINE__ );
+        Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *kuplo, actor );
+        if( packet.data().OwnerId != actor.getId() || packet.data().ContentId != id ||
+            packet.data().TriggerId != 4491855 || packet.data().FirstAttackType || packet.data().Battalion )
+          return fail( __LINE__ );
+        // Repeat the conversation from an interrupted escort. A second
+        // talk must reuse the recovered actor without advancing the quest.
+        area->removeActor( kuplo );
+        for( unsigned retry = 0; retry < 2; ++retry )
+        {
+          start( Handler::Talk );
+          if( !scripts.onTalk( actor, target, id ) || !actor.getEvent( id ) || actor.getEvent( id )->getSceneId() != 17 )
+            return fail( __LINE__ );
+          events.handleReturnEventScene( actor, id, 17, 0, 0, {} );
+          auto escort = area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, actor.getId() );
+          if( !escort || actor.getEvent( id ) || seq() != 4 || ( retry && escort != kuplo ) )
+            return fail( __LINE__ );
+          kuplo = escort;
+        }
+        auto nav = area->getNaviProvider();
+        if( !nav || !nav->isAgentNavigable( kuplo->getAgentId() ) )
+          return fail( __LINE__ );
+        const auto pier = kuplo->getPos();
+        auto destination = nav->findNearestPosition( pier.x + 10.f, pier.y, pier.z + 3.f );
+        actor.setPos( destination );
+        auto tick = Common::Util::getTimeMs();
+        for( unsigned i = 0; i < 80; ++i )
+        {
+          kuplo->update( tick + i * 100 );
+          nav->update( 0.1f );
+          if( i == 0 && Common::Util::distance( kuplo->getPos(), pier ) > 2.f )
+            return fail( __LINE__ );
+        }
+        if( Common::Util::distance( kuplo->getPos(), pier ) < 5.f ||
+            Common::Util::distance( kuplo->getPos(), destination ) > 3.f || !kuplo->getHateList().empty() )
+          return fail( __LINE__ );
+      }
+      if( id == 66726 && target == 4550125 )
+      {
+        if( seq() != 5 || area->getActiveBNpcByLayoutIdAndTriggerOwner( 4515258, actor.getId() ) )
+          return fail( __LINE__ );
+        area->removeActor( actor.getAsPlayer() );
       }
       // Check the persisted slot immediately. An in-memory journal can
       // advance even when the previous quest still owns that database row.
@@ -776,10 +895,30 @@ static bool runPostArr()
         if( !battle || !scripts.onDutyComplete( *battle, actor ) )
           return fail( __LINE__ );
       }
+      if( id == 66723 && step.sequence == 3 )
+      {
+        // Inspect the actual spawns before simulating kills. A remote
+        // ambusher previously lost aggro before the player could hit it.
+        for( auto layout : { 4495061u, 4495062u, 4495064u, 4495065u } )
+        {
+          auto mob = area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, actor.getId() );
+          const bool expected = std::find( step.enemies.begin(), step.enemies.end(), layout ) != step.enemies.end();
+          if( expected != static_cast< bool >( mob ) )
+            return fail( __LINE__ );
+          if( !mob ) continue;
+          if( Common::Util::distance( actor.getPos(), mob->getPos() ) > 15.f )
+            return fail( __LINE__ );
+          mob->update( Common::Util::getTimeMs() + 500 );
+          if( !mob->hateListHasActor( actor.getAsChara() ) )
+            return fail( __LINE__ );
+        }
+      }
       for( auto layout : step.enemies )
       {
         auto enemy = area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, actor.getId() );
         if( !enemy || seq() != step.sequence )
+          return fail( __LINE__ );
+        if( id == 66723 && actor.getQuestByIndex( actor.getQuestIndex( id ) ).getClientQuestData().b.UI8AH != teaLeaves )
           return fail( __LINE__ );
         scripts.onBNpcKill( { actor, *enemy } );
         enemy->hateListClear();
@@ -804,6 +943,14 @@ static bool runPostArr()
             return fail( __LINE__ );
           Logger::info( "Post-ARR active quest restored from database with partial ambush progress" );
         }
+      }
+      if( id == 66723 && step.sequence == 3 )
+      {
+        const auto client = actor.getQuestByIndex( actor.getQuestIndex( id ) ).getClientQuestData();
+        ++teaLeaves;
+        if( teaLeaves == 4 ? seq() != 255 || client.b.UI8BH != 4 :
+            seq() != 3 || client.b.UI8AH != teaLeaves || client.b.UI8DH != teaLeaves )
+          return fail( __LINE__ );
       }
       if( step.sequence == 255 && ( !rewarded || !actor.isQuestCompleted( id ) || actor.hasQuest( id ) ) )
         return fail( __LINE__ );

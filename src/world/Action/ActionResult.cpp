@@ -94,7 +94,7 @@ void ActionResult::startCombo( uint16_t actionId )
   m_result.Type = CalcResultType::TypeCombo;
 }
 
-void ActionResult::knockback( uint32_t kbExdKey, float offset )
+void ActionResult::knockback( uint32_t kbExdKey, float offset, const Common::Vector3* origin )
 {
   m_result.Arg0 = offset;
   m_result.Value = kbExdKey;
@@ -103,7 +103,7 @@ void ActionResult::knockback( uint32_t kbExdKey, float offset )
   // before the delayed impact task, particularly when Titan jumps.
   if( m_source && m_target )
   {
-    const auto delta = m_target->getPos() - m_source->getPos();
+    const auto delta = m_target->getPos() - ( origin ? *origin : m_source->getPos() );
     m_knockbackAngle = std::hypot( delta.x, delta.z ) > 0.001f ?
                        std::atan2( delta.x, delta.z ) : m_source->getRot();
   }
