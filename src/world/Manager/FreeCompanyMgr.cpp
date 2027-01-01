@@ -891,7 +891,7 @@ bool FreeCompanyMgr::inviteCompanion( Entity::Player& owner, const std::string& 
   if( roster.party == 0 || roster.party != owner.getPartyId() )
     return false;
 
-  if( roster.guestsActive || roster.inDuty )
+  if( roster.inDuty )
     return false;
 
   for( size_t slot = 0; slot < roster.companions.size(); ++slot )
@@ -927,10 +927,8 @@ FreeCompanyPtr FreeCompanyMgr::companionCompany( const Entity::Player& owner, ui
   if( !pOwner || pOwner.get() != &owner )
     return {};
 
-  if( roster.guestsActive )
-    return {};
   const auto slot = static_cast< std::ptrdiff_t >( entityId ) - World::OfflinePartyDetail::FIRST_COMPANION_ID;
-  if( slot < 0 || static_cast< std::size_t >( slot ) >= roster.companions.size() )
+  if( slot < 0 || static_cast< std::size_t >( slot ) >= roster.companions.size() || roster.isGuest( slot ) )
     return {};
 
   auto& companion = roster.companions[ slot ];
@@ -960,7 +958,7 @@ Entity::PlayerPtr FreeCompanyMgr::activeCompanion( Entity::Player& viewer, const
   if( !pOwner || pOwner.get() != &viewer )
     return {};
 
-  if( roster.guestsActive || !roster.party || roster.party != viewer.getPartyId() )
+  if( !roster.party || roster.party != viewer.getPartyId() )
     return {};
 
   auto pFc = getPlayerFreeCompany( viewer.getCharacterId() );
@@ -976,7 +974,7 @@ Entity::PlayerPtr FreeCompanyMgr::activeCompanion( Entity::Player& viewer, const
 
   for( size_t slot = 0; slot < roster.companions.size(); ++slot )
   {
-    if( companionId( fc.getId(), slot ) != memberId )
+    if( roster.isGuest( slot ) || companionId( fc.getId(), slot ) != memberId )
       continue;
 
     auto& companion = roster.companions[ slot ];

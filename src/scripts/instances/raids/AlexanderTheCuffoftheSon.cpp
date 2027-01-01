@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 6177892, 6177890, 5, { 16.000000f, 21.783440f, 91.573517f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "OuterEntrance", 2000182, 6177892, 6177890, 5, { 16.000000f, 21.783440f, 91.573517f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { 16.000000, 23.783440, 88.573517 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 16.009802, 23.783440, 94.573517 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -71,9 +72,9 @@ public:
     // States -> vf_bextwall_on (id: 3) vf_bextwall_of (id: 4) 
     pEObj->addCollisionBox( { 0.000000, -5.500000, -286.051392 }, -0.000000, 7.500000, 4.000000, 0.750000 );
 
-    pEObj = instance.addEObj( "Exit_1", 2000139, 0, 6184063, 4, { 0.000000f, -7.921236f, -335.377502f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 6184063, 4, { 0.000000f, -7.921236f, -335.377502f }, 1.000000f, 0.000000f, 0 );
 
-    pEObj = instance.addEObj( "Entrance_1", 2000182, 6184206, 6184205, 5, { 0.000000f, -26.000000f, -65.141693f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 6184206, 6184205, 5, { 0.000000f, -26.000000f, -65.141693f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { 0.000000, -24.000000, -68.141693 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 0.009802, -24.000000, -62.141693 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -91,9 +92,9 @@ public:
     pEObj = instance.addEObj( "sgvf_d2a8_b0882", 2006989, 6234539, 6234568, 4, { 1.000000f, -20.000000f, -184.000000f }, 1.000000f, 0.000000f, 0 ); 
     // States -> brr_off (id: 2) brr_on2off (id: 3) brr_off2on (id: 5) 
 
-    pEObj = instance.addEObj( "Exit", 2005313, 6186651, 6238484, 4, { -0.636187f, -7.999998f, -335.408813f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Passage", 2005313, 6186651, 6238484, 4, { -0.636187f, -7.999998f, -335.408813f }, 1.000000f, 0.000000f, 0 );
 
-
+    instance.getDungeon().load( "raid30031" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -103,7 +104,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

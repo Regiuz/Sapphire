@@ -1,0 +1,284 @@
+{
+  "version": 31,
+  "key": "Echidna",
+  "name": "Echidna",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      288.0,
+      -384.0,
+      -126.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Echidna1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81050810,
+      "hp": 434000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Echidna2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050811,
+      "hp": 136000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Echidna3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050812,
+      "hp": 138000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Echidna4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050813,
+      "hp": 138000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Echidna5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050814,
+      "hp": 389000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Echidna6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050815,
+      "hp": 34600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Echidna7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050816,
+      "hp": 34600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4631,
+      "baseId": 5107,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4632,
+      "baseId": 5108,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4633,
+      "baseId": 5109,
+      "autoAttackId": 7,
+      "autoAttackPotency": 532,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4634,
+      "baseId": 5220,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4635,
+      "baseId": 5110,
+      "autoAttackId": 7,
+      "autoAttackPotency": 916,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4631,
+      "baseId": 5107,
+      "actionId": 5153,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1628
+    },
+    {
+      "nameId": 4631,
+      "baseId": 5107,
+      "actionId": 5145,
+      "range": 6,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1628,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4631,
+      "baseId": 5107,
+      "actionId": 5146,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1208,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4631,
+      "baseId": 5107,
+      "actionId": 5144,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1208,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4633,
+      "baseId": 5109,
+      "actionId": 5150,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 495,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4635,
+      "baseId": 5110,
+      "actionId": 5195,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2962,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81050811,
+        81050812,
+        81050813
+      ]
+    },
+    {
+      "actors": [
+        81050814,
+        81050815,
+        81050816
+      ]
+    }
+  ]
+}

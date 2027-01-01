@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 4600253,
-      "hp": 40200,
+      "hp": 283994,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -69,7 +69,7 @@
         ]
       },
       "layoutId": 4600281,
-      "hp": 40200,
+      "hp": 283994,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -89,7 +89,7 @@
         "activation": "timeline"
       },
       "layoutId": 4600387,
-      "hp": 2100,
+      "hp": 6945,
       "flags": [
         "NoRoam"
       ],
@@ -108,7 +108,7 @@
         "activation": "timeline"
       },
       "layoutId": 4600398,
-      "hp": 1900,
+      "hp": 6945,
       "flags": [
         "NoRoam"
       ],
@@ -127,7 +127,7 @@
         "activation": "timeline"
       },
       "layoutId": 4600453,
-      "hp": 990,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -148,7 +148,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001701,
-      "hp": 990,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -169,7 +169,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001702,
-      "hp": 990,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -190,7 +190,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001703,
-      "hp": 990,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -211,7 +211,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001704,
-      "hp": 1100,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -232,7 +232,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001705,
-      "hp": 1100,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -253,7 +253,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001706,
-      "hp": 1100,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -274,7 +274,7 @@
         "activation": "timeline"
       },
       "layoutId": 72001707,
-      "hp": 1100,
+      "hp": 8945,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -288,7 +288,7 @@
     }
   ],
   "combatProfiles": [
-    {"nameId": 2550, "baseId": 2663, "autoAttackId": 1853, "autoAttackPotency": 305, "intervalMs": 3000, "range": 50},
+    {"nameId": 2550, "baseId": 2663, "autoAttackId": 1853, "autoAttackPotency": 305, "intervalMs": 5000, "range": 50},
     {"nameId": 2551, "baseId": 2694, "autoAttackId": 872, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
     {"nameId": 2553, "baseId": 2692, "autoAttackId": 871, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
     {"nameId": 2552, "baseId": 2691, "autoAttackId": 870, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3}
@@ -317,10 +317,10 @@
     {
       "nameId": 2550,
       "actionId": 1855,
-      "cooldownMs": 11000,
+      "cooldownMs": 33200,
       "range": 10,
       "fallbackPotency": 145,
-      "initialDelayMs": 5000,
+      "initialDelayMs": 9000,
       "targetSelf": true
     },
     {
@@ -348,7 +348,7 @@
     {
       "nameId": 2551,
       "actionId": 1856,
-      "cooldownMs": 11000,
+      "cooldownMs": 30000,
       "range": 10,
       "fallbackPotency": 102,
       "initialDelayMs": 2700,
@@ -357,10 +357,10 @@
     {
       "nameId": 2551,
       "actionId": 1857,
-      "cooldownMs": 8000,
+      "cooldownMs": 5100,
       "range": 48,
       "fallbackPotency": 88,
-      "initialDelayMs": 4300
+      "initialDelayMs": 2100
     },
     {
       "nameId": 2550,
@@ -369,6 +369,24 @@
       "range": 60,
       "fallbackPotency": 80,
       "initialDelayMs": 13000,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2553,
+      "actionId": 1863,
+      "cooldownMs": 8400,
+      "range": 8,
+      "fallbackPotency": 135,
+      "initialDelayMs": 4500,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2552,
+      "actionId": 1875,
+      "cooldownMs": 10000,
+      "range": 6,
+      "fallbackPotency": 150,
+      "initialDelayMs": 5000,
       "targetSelf": true
     }
   ],

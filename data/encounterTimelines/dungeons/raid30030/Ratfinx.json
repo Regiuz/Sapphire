@@ -1,0 +1,214 @@
+{
+  "version": 31,
+  "key": "Ratfinx",
+  "name": "Ratfinx",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -10.0,
+      -188.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ratfinx1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81052004,
+      "hp": 638000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ratfinx2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052005,
+      "hp": 14200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Ratfinx3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052006,
+      "hp": 14200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Ratfinx4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052007,
+      "hp": 18200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Ratfinx5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052008,
+      "hp": 18200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4687,
+      "baseId": 5564,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1015,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4688,
+      "baseId": 5565,
+      "autoAttackId": 7,
+      "autoAttackPotency": 558,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4687,
+      "baseId": 5564,
+      "actionId": 5525,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1065
+    },
+    {
+      "nameId": 4687,
+      "baseId": 5564,
+      "actionId": 5523,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1223,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4687,
+      "baseId": 5564,
+      "actionId": 5526,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1737,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4687,
+      "baseId": 5564,
+      "actionId": 5534,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2042,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4688,
+      "baseId": 5565,
+      "actionId": 5524,
+      "range": 6,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 952,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81052005,
+        81052006
+      ],
+      "source": 81052004,
+      "hpMax": 75
+    },
+    {
+      "actors": [
+        81052007,
+        81052008
+      ],
+      "source": 81052004,
+      "hpMax": 35
+    }
+  ]
+}

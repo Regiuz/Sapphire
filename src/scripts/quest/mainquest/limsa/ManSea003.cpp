@@ -124,7 +124,7 @@ class ManSea003 : public Sapphire::ScriptAPI::QuestScript
 
   void Scene00000Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 ) // accept quest
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.getResult( 0 ) == 1 ) // accept quest
     {
       Scene00001( quest, player );
     }
@@ -139,8 +139,13 @@ class ManSea003 : public Sapphire::ScriptAPI::QuestScript
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    quest.setSeq( Seq1 );
-    quest.setUI8CH( 1 );
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS )
+    {
+      quest.setSeq( Seq1 );
+      quest.setUI8CH( 1 );
+      if( player.getTerritoryTypeId() == 181 )
+        warpMgr().requestMoveTerritoryType( player, Common::WarpType::WARP_TYPE_NORMAL, 128 );
+    }
   }
 
   //////////////////////////////////////////////////////////////////////

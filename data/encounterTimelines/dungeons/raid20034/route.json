@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "encounter": "VunduBoarders",
+      "sequence": 1
+    },
+    {
+      "objects": [
+        "Dragonkiller",
+        "Dragonkiller_1"
+      ],
+      "destination": [
+        10,
+        0,
+        0
+      ],
+      "sequence": 2
+    },
+    {
+      "encounter": "ChitinCarapace",
+      "destination": [
+        -6,
+        0,
+        0
+      ],
+      "checkpoint": [
+        -6,
+        0,
+        0
+      ],
+      "sequence": 3
+    },
+    {
+      "encounter": "Sanuwa",
+      "sequence": 4
+    },
+    {
+      "objects": [
+        "Dragonkiller",
+        "Dragonkiller_1"
+      ],
+      "destination": [
+        10,
+        0,
+        0
+      ],
+      "sequence": 5
+    },
+    {
+      "encounter": "BismarckExtreme",
+      "sequence": 6
+    }
+  ],
+  "treasure": []
+}

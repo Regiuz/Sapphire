@@ -1,0 +1,170 @@
+{
+  "version": 31,
+  "key": "YellowDragon",
+  "name": "Yellow Dragon",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -0.02,
+      -700.0,
+      35.51
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "YellowDragon1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741065,
+      "hp": 28000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "YellowDragon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741066,
+      "hp": 3200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "YellowDragon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741067,
+      "hp": 3200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "YellowDragon4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741074,
+      "hp": 5900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "YellowDragon5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741073,
+      "hp": 5100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2799,
+      "baseId": 3020,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2803,
+      "baseId": 3016,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2802,
+      "baseId": 3017,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2801,
+      "baseId": 3018,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2800,
+      "baseId": 3019,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": []
+}

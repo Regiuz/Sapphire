@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "encounter": "DefenseSystem",
+      "sequence": 1,
+      "destination": [
+        -24,
+        6,
+        -138
+      ],
+      "checkpoint": [
+        -24,
+        6,
+        -138
+      ]
+    },
+    {
+      "encounter": "DarkMatter",
+      "sequence": 2
+    },
+    {
+      "encounter": "Golem",
+      "sequence": 3,
+      "destination": [
+        -13,
+        0,
+        -387
+      ],
+      "checkpoint": [
+        -13,
+        0,
+        -387
+      ]
+    },
+    {
+      "encounter": "Caduceus",
+      "sequence": 4
+    }
+  ],
+  "treasure": []
+}

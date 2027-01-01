@@ -1,0 +1,62 @@
+{
+  "version": 31,
+  "key": "FirstDescent",
+  "name": "First Descent",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -12.05,
+      -37.56,
+      66.1
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "FirstDescent1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4331928,
+      "hp": 4500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2174,
+      "baseId": 2000,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": []
+}

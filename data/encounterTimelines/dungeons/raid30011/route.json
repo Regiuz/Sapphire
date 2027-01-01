@@ -1,0 +1,109 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Allaganteleporter"
+      ],
+      "destination": [
+        0,
+        -700,
+        49
+      ],
+      "checkpoint": [
+        0,
+        -700,
+        49
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "YellowDragon",
+      "sequence": 2,
+      "destination": [
+        0,
+        -590,
+        -173
+      ],
+      "checkpoint": [
+        0,
+        -590,
+        -173
+      ]
+    },
+    {
+      "encounter": "Scylla",
+      "sequence": 3,
+      "destination": [
+        0,
+        -400,
+        -177
+      ],
+      "checkpoint": [
+        0,
+        -400,
+        -177
+      ]
+    },
+    {
+      "encounter": "GreenDragon",
+      "sequence": 4,
+      "destination": [
+        0,
+        0,
+        -179
+      ],
+      "checkpoint": [
+        0,
+        0,
+        -179
+      ]
+    },
+    {
+      "encounter": "GlasyaLabolas",
+      "sequence": 5,
+      "destination": [
+        0,
+        200,
+        -174
+      ],
+      "checkpoint": [
+        0,
+        200,
+        -174
+      ]
+    },
+    {
+      "encounter": "RedDragon",
+      "sequence": 6,
+      "destination": [
+        0,
+        600,
+        -180
+      ],
+      "checkpoint": [
+        0,
+        600,
+        -180
+      ]
+    },
+    {
+      "encounter": "Amon",
+      "sequence": 7,
+      "destination": [
+        -380,
+        500,
+        -200
+      ],
+      "checkpoint": [
+        -380,
+        500,
+        -200
+      ]
+    },
+    {
+      "encounter": "Xande",
+      "sequence": 8
+    }
+  ],
+  "treasure": []
+}

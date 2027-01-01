@@ -249,7 +249,8 @@ namespace Sapphire::World::Encounter
         }
         if( t >= state.claws )
         {
-          static const auto stun = attack( 100, 149, 8000 );
+          // Stun Claws hit for about 1.10 times a Karlabos swing.
+          static const auto stun = attack( 445, 149, 8000 );
           prey->removeSingleStatusEffectById( 420, boss->getId() );
           if( prey->isAlive() )
             actions.handleTargetedAction( *boss, 3057, prey->getId(), 0, 0, &stun );
@@ -381,7 +382,9 @@ namespace Sapphire::World::Encounter
         if( !target || !target->isAlive() || state.shots >= 8 ||
             ( state.shots && boss->getHp() + boss->getMaxHp() / 25 <= state.gunHp ) )
           endAim();
-        else if( t >= state.nextShot && cast( 3066, target, 65 + state.shots * 15 ) )
+        // Progressive 8-shot ramp with the 4% interruption threshold kept;
+        // rescaled from 65 + shot * 15 as a conservative sparse-data extrapolation.
+        else if( t >= state.nextShot && cast( 3066, target, 205 + state.shots * 47 ) )
         {
           ++state.shots;
           state.nextShot = t + 1250;
@@ -404,7 +407,8 @@ namespace Sapphire::World::Encounter
       }
       else if( state.plank && t >= state.plank )
       {
-        static const auto sweep = attack( 115, 149, 2500 );
+        // Walk the Plank hit for about half of Madison's basic attack.
+        static const auto sweep = attack( 168, 149, 2500 );
         if( actions.handleTargetedAction( *boss, 3067, boss->getId(), 0, 0, &sweep ) )
           state.plank = 0;
       }
@@ -549,7 +553,8 @@ namespace Sapphire::World::Encounter
     }
     if( boss->getCurrentAction() )
       return;
-    static const auto ink = attack( 125, 571, 10000 );
+    // Use the same estimated swing baseline as Kraken's Ink Blot.
+    static const auto ink = attack( 364, 571, 10000 );
     if( t >= state.nextBlot )
     {
       auto target = pick();

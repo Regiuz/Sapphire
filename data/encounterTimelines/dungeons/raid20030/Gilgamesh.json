@@ -1,0 +1,249 @@
+{
+  "version": 31,
+  "key": "Gilgamesh",
+  "name": "Gilgamesh",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -24.0,
+      0.0,
+      0.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Gilgamesh1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81039603,
+      "hp": 78500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Gilgamesh2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81039604,
+      "hp": 4500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Gilgamesh3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81039605,
+      "hp": 4500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Gilgamesh4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81039606,
+      "hp": 3500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Gilgamesh5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81039607,
+      "hp": 3500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "autoAttackId": 7,
+      "autoAttackPotency": 12,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3305,
+      "baseId": 3626,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3386,
+      "baseId": 3650,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3334,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 698,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3512,
+      "range": 22,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1320,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3325,
+      "range": 5,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1601
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3382,
+      "range": 8,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 586,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3511,
+      "range": 25,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1441,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3621,
+      "actionId": 3352,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1090,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3305,
+      "baseId": 3626,
+      "actionId": 3329,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1537,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3386,
+      "baseId": 3650,
+      "actionId": 3327,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 933,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81039604,
+        81039605
+      ],
+      "source": 81039603,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        81039606,
+        81039607
+      ],
+      "source": 81039603,
+      "hpMax": 35
+    }
+  ]
+}

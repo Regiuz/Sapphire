@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "LunarGolem",
+      "sequence": 1,
+      "destination": [
+        -261,
+        10,
+        33
+      ],
+      "checkpoint": [
+        -261,
+        10,
+        33
+      ]
+    },
+    {
+      "encounter": "Rafflesia",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

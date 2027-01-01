@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -20,7 +21,7 @@ public:
 
     pEObj = instance.addEObj( "unknown_1", 2003311, 4646803, 4646903, 4, { -449.999908f, 800.027222f, 69.995354f }, 0.991760f, 0.000048f, 0 ); 
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 4646962, 4646963, 5, { -358.417694f, -270.655487f, -0.875555f }, 0.991760f, 0.000048f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 4646962, 4646963, 5, { -358.417694f, -270.655487f, -0.875555f }, 0.991760f, 0.000048f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -358.417450, -268.672119, -3.850931 }, 0.000048, 1.289288, 3.967041, 0.247940 );
     pEObj->addCollisionBox( { -358.408020, -268.671814, 2.099631 }, 0.000048, 1.289288, 3.967041, 0.247940 );
@@ -52,9 +53,9 @@ public:
 
     pEObj = instance.addEObj( "Innerbulkhead", 2003415, 0, 4646988, 4, { -375.434814f, -268.802399f, -0.859896f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Allaganterminal", 2003417, 4682781, 4651252, 4, { -450.001099f, 799.969971f, 143.447495f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2003417, 4682781, 4651252, 4, { -450.001099f, 799.969971f, 143.447495f }, 1.000000f, 0.000000f, 0 );
 
-
+    instance.getDungeon().load( "raid30013" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -64,7 +65,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

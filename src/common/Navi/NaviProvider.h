@@ -170,6 +170,9 @@ namespace Sapphire::Common::Navi
 
     bool isPointReachable( const Common::Vector3& startPos, const Common::Vector3& endPos, bool passThroughObstacles = false );
 
+    // Request a complete route to visible ground within reach of an obstructed target.
+    bool requestCombatApproach( int32_t agentId, const Common::Vector3& target, float reach, uint32_t targetId );
+
   protected:
     std::string m_internalName;
     std::string m_naviPath;

@@ -181,8 +181,12 @@ bool ActionMgr::bootstrapAction( Entity::Chara& src, Action::ActionPtr currentAc
     return false;
 
   auto failure = Action::RequestFailure::ConditionDenied;
-  if( src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
-      src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ||
+  // Garuda owns the arena emitters, but crowd control on her cannot
+  // interrupt the independent tornadoes. Keep the usual cast validation.
+  const bool storm = pSlot && src.getTerritoryTypeId() == 294 &&
+                     ( currentAction->getId() == 1386 || currentAction->getId() == 1387 );
+  if( ( !storm && ( src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockActions ) ||
+                    src.hasStatusEffectByFlag( Common::StatusEffectFlag::LockControl ) ) ) ||
       !currentAction->preCheck( &failure ) )
   {
     // A rejected request never owned the cast slot or the active timer.

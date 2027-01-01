@@ -1,0 +1,201 @@
+{
+  "version": 31,
+  "key": "Scylla",
+  "name": "Scylla",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -590.0,
+      -192.15
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Scylla1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4725459,
+      "hp": 126000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Scylla2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4725460,
+      "hp": 7000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Scylla3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4738733,
+      "hp": 8900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Scylla4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4738736,
+      "hp": 7600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2809,
+      "baseId": 3009,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2808,
+      "baseId": 3010,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2801,
+      "baseId": 3011,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2800,
+      "baseId": 3015,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2809,
+      "baseId": 3009,
+      "actionId": 2317,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2224,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2809,
+      "baseId": 3009,
+      "actionId": 2319,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 865,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2809,
+      "baseId": 3009,
+      "actionId": 2321,
+      "range": 5,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 996,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2809,
+      "baseId": 3009,
+      "actionId": 2329,
+      "range": 5,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1352,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4725460,
+        4738733
+      ],
+      "source": 4725459,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        4738736
+      ],
+      "source": 4725459,
+      "hpMax": 35
+    }
+  ]
+}

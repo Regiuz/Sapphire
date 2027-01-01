@@ -1,0 +1,51 @@
+{
+  "steps": [
+    {
+      "encounter": "Blaster",
+      "sequence": 1,
+      "destination": [
+        0.0,
+        -20.0,
+        -168.0
+      ],
+      "checkpoint": [
+        0.0,
+        -20.0,
+        -168.0
+      ]
+    },
+    {
+      "encounter": "Brawler",
+      "sequence": 2,
+      "destination": [
+        0.0,
+        -14.0,
+        -232.0
+      ],
+      "checkpoint": [
+        0.0,
+        -14.0,
+        -232.0
+      ]
+    },
+    {
+      "encounter": "Swindler",
+      "sequence": 3,
+      "destination": [
+        0.0,
+        -8.0,
+        -296.0
+      ],
+      "checkpoint": [
+        0.0,
+        -8.0,
+        -296.0
+      ]
+    },
+    {
+      "encounter": "Vortexer",
+      "sequence": 4
+    }
+  ],
+  "treasure": []
+}

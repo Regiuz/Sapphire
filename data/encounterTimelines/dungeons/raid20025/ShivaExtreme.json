@@ -1,0 +1,249 @@
+{
+  "version": 31,
+  "key": "ShivaExtreme",
+  "name": "Shiva Extreme",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -6.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShivaExtreme1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81037801,
+      "hp": 141000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "ShivaExtreme2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81037802,
+      "hp": 6700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "ShivaExtreme3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81037803,
+      "hp": 6700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "ShivaExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81037804,
+      "hp": 6700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "ShivaExtreme5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81037805,
+      "hp": 6700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "autoAttackId": 7,
+      "autoAttackPotency": 2734,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2995,
+      "baseId": 3331,
+      "autoAttackId": 7,
+      "autoAttackPotency": 228,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3041,
+      "range": 12,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 4314,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3049,
+      "range": 8,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 4376,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3046,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1803,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3042,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2397,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3051,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 3248,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3040,
+      "range": 25,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 2239,
+      "targetSelf": true,
+      "hpMax": 55
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 3048,
+      "range": 70,
+      "initialDelayMs": 27500,
+      "cooldownMs": 31800,
+      "fallbackPotency": 223,
+      "targetSelf": true,
+      "hpMax": 55
+    },
+    {
+      "nameId": 2994,
+      "baseId": 3329,
+      "actionId": 2442,
+      "range": 70,
+      "initialDelayMs": 2000,
+      "cooldownMs": 35100,
+      "fallbackPotency": 1679,
+      "once": true,
+      "hpMax": 60
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81037802,
+        81037803,
+        81037804,
+        81037805
+      ],
+      "source": 81037801,
+      "hpMax": 60,
+      "holdSource": true,
+      "protectors": [
+        81037802,
+        81037803,
+        81037804,
+        81037805
+      ]
+    }
+  ]
+}

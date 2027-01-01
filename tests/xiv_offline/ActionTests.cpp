@@ -22,6 +22,8 @@
 #include "Action/ActionResultBuilder.h"
 #include "Action/NpcTiming.h"
 #include "Action/DungeonDamage.h"
+#include "Action/DungeonBossDamage.h"
+#include "Action/TrialRaidDamage.h"
 #include "Encounter/Encounter.h"
 #include "Manager/TerritoryMgr.h"
 #include "AI/EnemySkills.h"
@@ -125,9 +127,16 @@ namespace
       if( !packet || packet->data().TargetCount != 2 )
         return false;
       const auto& data = packet->data();
-      const auto self = data.Target[ 0 ] == caster->getId() ? 0 : 1;
-      if( data.Target[ self ] != caster->getId() || data.Target[ 1 - self ] != ally->getId() ||
-          !direct( data.CalcResult[ self ], 80 ) || !direct( data.CalcResult[ 1 - self ], 90 ) )
+      if( data.Target[ 0 ] != caster->getId() || data.Target[ 1 ] != ally->getId() ||
+          !direct( data.CalcResult[ 0 ], 80 ) || !direct( data.CalcResult[ 1 ], 90 ) )
+        return false;
+      area.heal( caster, caster, 80, type );
+      area.heal( ally, ally, 90, type );
+      packet = std::dynamic_pointer_cast< EffectPacket >( area.createActionResultPacket( { ally, caster } ) );
+      caster->invalidatePendingImpacts();
+      if( !packet || packet->data().TargetCount != 2 || packet->data().Target[ 0 ] != ally->getId() ||
+          packet->data().Target[ 1 ] != caster->getId() || !direct( packet->data().CalcResult[ 0 ], 90 ) ||
+          !direct( packet->data().CalcResult[ 1 ], 80 ) )
         return false;
     }
 
@@ -1741,7 +1750,29 @@ namespace
   // Only test timelines that actually specify a monster or demihuman skeleton.
   bool testDungeonDamage()
   {
+    // ParamGrow's HP modifier is in hundredths. A synced player's bonus uses
+    // the duty level, including the negative delta below the base stat.
+    auto adventurer = Entity::make_Player();
+    adventurer->setClassJob( Common::ClassJob::Gladiator );
+    adventurer->setLevel( 60 );
+    struct VitalitySample { uint8_t level; uint32_t hpPerHundred; };
+    for( const auto& sample : { VitalitySample{ 38, 1052 }, VitalitySample{ 49, 1429 },
+                                VitalitySample{ 50, 1525 }, VitalitySample{ 58, 1945 }, VitalitySample{ 60, 2050 } } )
+    {
+      adventurer->setLevelSync( sample.level );
+      const auto base = static_cast< uint32_t >( Math::CalcStats::calculateBaseStat( *adventurer ) );
+      const auto hp = [&]( uint32_t vit ) {
+        adventurer->setStatValue( Common::BaseParam::Vitality, vit );
+        return Math::CalcStats::calculateMaxHp( *adventurer );
+      };
+      const auto neutral = hp( base );
+      if( hp( base + 100 ) != neutral + sample.hpPerHundred ||
+          hp( base - 1 ) != neutral - ( sample.hpPerHundred + 99 ) / 100 )
+        return false;
+    }
+
     using Action::dungeonAutoPotency;
+    using Action::dungeonBossPotency;
     // A standard swing in Cutter's Cry has the same action and level on these two enemies.
     static_assert( dungeonAutoPotency( 170, 38, 3, 1616, 1591, 870, 110 ) == 81 );
     static_assert( dungeonAutoPotency( 170, 38, 3, 1617, 1593, 870, 110 ) == 235 );
@@ -1762,9 +1793,171 @@ namespace
     static_assert( dungeonAutoPotency( 363, 50, 2, 2684, 2564, 1882, 80 ) == 80 );
     static_assert( dungeonAutoPotency( 373, 50, 3, 9999, 9999, 878, 0 ) == 0 );
 
+    static_assert( dungeonBossPotency( 363, 2701, 2560, 50, 1900, 120 ) >
+                   Action::dungeonSwingPotency( 363, 2701, 2560, 50, 6, 870, 110 ) );
+    static_assert( dungeonBossPotency( 363, 2701, 2560, 50, 1900, 77 ) == 77 );
+    static_assert( dungeonBossPotency( 363, 2701, 2560, 50, 1900, 0 ) == 0 );
+    static_assert( dungeonBossPotency( 364, 2701, 2560, 50, 1900, 120 ) == 120 );
+    static_assert( dungeonBossPotency( 363, 2702, 2560, 50, 1900, 120 ) == 120 );
+    static_assert( dungeonBossPotency( 363, 2701, 2561, 50, 1900, 120 ) == 120 );
+    static_assert( dungeonBossPotency( 363, 2701, 2560, 49, 1900, 120 ) == 120 );
+    static_assert( dungeonBossPotency( 363, 2701, 2560, 50, 60000, 120 ) == 120 );
+    static_assert( dungeonBossPotency( 365, 3000, 2775, 50, 2299, 9999 ) == 9999 );
+    static_assert( Action::dungeonSwingPotency( 170, 1616, 1591, 38, 2, 870, 110 ) == 110 );
+    static_assert( Action::dungeonSwingPotency( 170, 1616, 1591, 38, 3, 871, 110 ) == 110 );
+    static_assert( Action::dungeonBossTripleStrike( 362, 2791, 2548, 50, 2181 ) );
+    static_assert( !Action::dungeonBossTripleStrike( 362, 2791, 2548, 50, 2182 ) );
+    static_assert( !Action::dungeonBossTripleStrike( 362, 2792, 2548, 50, 2181 ) );
+
     const auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByTypeId( 148 );
     if( !zone )
       return false;
+    const Action::DungeonBossHit* last = nullptr;
+    for( const auto& row : Action::dungeonBossHits )
+    {
+      const auto key = []( const Action::DungeonBossHit& hit ) {
+        return std::tie( hit.territory, hit.baseId, hit.nameId, hit.level, hit.actionId );
+      };
+      if( ( last && key( *last ) >= key( row ) ) || !row.potency || ( !row.actionId != !row.expected ) )
+        return false;
+      const auto lookup = [&]( uint16_t input ) {
+        if( !row.actionId )
+          return Action::dungeonSwingPotency( row.territory, row.baseId, row.nameId, row.level, row.rank, row.swing, input );
+        return dungeonBossPotency( row.territory, row.baseId, row.nameId, row.level, row.actionId, input );
+      };
+      if( lookup( row.expected ? row.expected : 110 ) != row.potency || lookup( 0 ) ||
+          ( row.expected && lookup( 1 ) != 1 ) )
+        return false;
+      last = &row;
+    }
+    // Trial and raid estimates are exact over all seven fields. A zero input
+    // is kept by trialRaidPotency; missing named attacks are restored in init.
+    {
+      const Action::TrialRaidHit* lastHit = nullptr;
+      for( const auto& row : Action::trialRaidHits )
+      {
+        const auto key = []( const Action::TrialRaidHit& hit ) {
+          return std::tie( hit.territory, hit.baseId, hit.nameId, hit.level, hit.rank,
+                           hit.actionId, hit.expected );
+        };
+        if( ( lastHit && key( *lastHit ) >= key( row ) ) || !row.potency )
+          return false;
+        const auto found = Action::findTrialRaidHit( row.territory, row.baseId, row.nameId, row.level,
+                                                     row.rank, row.actionId, row.expected );
+        if( !found || found != &row || found->potency != row.potency ||
+            Action::trialRaidPotency( row.territory, row.baseId, row.nameId, row.level, row.rank,
+                                      row.actionId, 0 ) )
+          return false;
+        constexpr uint32_t otherTerritory = 9999;
+        constexpr uint32_t otherRank = 9999;
+        if( Action::findTrialRaidHit( row.territory, row.baseId, row.nameId, row.level, otherRank,
+                                      row.actionId, row.expected ) ||
+            Action::findTrialRaidHit( otherTerritory, row.baseId, row.nameId, row.level, row.rank,
+                                      row.actionId, row.expected ) )
+          return false;
+        if( row.expected &&
+            ( Action::trialRaidPotency( row.territory, row.baseId, row.nameId, row.level, row.rank,
+                                        row.actionId, row.expected ) != row.potency ||
+              Action::trialRaidPotency( row.territory, row.baseId, row.nameId, row.level, otherRank,
+                                        row.actionId, row.expected ) != row.expected ||
+              Action::trialRaidPotency( otherTerritory, row.baseId, row.nameId, row.level, row.rank,
+                                        row.actionId, row.expected ) != row.expected ) )
+          return false;
+        lastHit = &row;
+      }
+    }
+    {
+      const auto plummet = Action::findTrialRaidHit( 245, 2021, 1482, 50, 2, 1240, 0 );
+      if( !plummet || !plummet->potency ||
+          Action::trialRaidPotency( 245, 2021, 1482, 50, 2, 1240, 0 ) )
+        return false;
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = 2021;
+      info->NameId = 1482;
+      info->BNPCRankId = 2;
+      info->Level = 50;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff06, info, *zone, 10000, Common::Enemy );
+      enemy->setTerritoryTypeId( 245 );
+      TestAction restored( enemy, 1240, 0 );
+      if( !restored.init() || restored.entry().potency != plummet->potency )
+        return false;
+      const auto fallback = static_cast< uint16_t >( plummet->potency == 1 ? 2 : 1 );
+      TestAction explicitFallback( enemy, 1240, 0 );
+      if( !explicitFallback.init( fallback ) || explicitFallback.entry().potency != fallback )
+        return false;
+      const Action::ActionEntry empty{};
+      TestAction emptySkill( enemy, 1240, 0 );
+      if( !emptySkill.init( 0, &empty ) || emptySkill.entry().potency )
+        return false;
+    }
+    static_assert( Action::trialRaidPotency( 296, 248, 1801, 50, 0, 1464, 225 ) > 225 );
+    static_assert( Action::trialRaidPotency( 296, 248, 1801, 50, 0, 1464, 9999 ) == 9999 );
+    struct UpdatedTimeline { const char* path; uint32_t action; uint16_t fallback; };
+    for( const auto& timeline : {
+           UpdatedTimeline{ "dungeons/capeWestwind/Rhitahtyn", 718, 75 },
+           UpdatedTimeline{ "dungeons/relicHydra/Hydra", 1279, 140 },
+           UpdatedTimeline{ "dungeons/relicChimera/DhormeChimera", 1338, 190 },
+           UpdatedTimeline{ "dungeons/theNavelExtreme/TitanExtreme", 1464, 225 },
+           UpdatedTimeline{ "dungeons/theHowlingEyeExtreme/GarudaExtreme", 1761, 210 },
+           UpdatedTimeline{ "dungeons/theBowlofEmbersExtreme/IfritExtreme", 1536, 225 } } )
+    {
+      const auto def = Encounter::EncounterDefinition::load( timeline.path );
+      bool fallback = false;
+      for( const auto& entry : def.actions )
+        for( const auto& rule : entry.second )
+          fallback = fallback || ( rule.rotation.size() == 1 && rule.rotation.front() == timeline.action &&
+                                   rule.fallbackPotency == timeline.fallback );
+      if( def.actions.empty() || !fallback )
+      {
+        Logger::error( "Missing attack {} with fallback {} in {}", timeline.action, timeline.fallback, timeline.path );
+        return false;
+      }
+    }
+    {
+      const auto def = Encounter::EncounterDefinition::load( "dungeons/theLostCityofAmdapor/Diabolos" );
+      const Encounter::EncounterAction* rule = nullptr;
+      for( const auto& [ key, rules ] : def.actions )
+        for( const auto& candidate : rules )
+          if( key == 2564 && !candidate.rotation.empty() && candidate.rotation.front() == 1884 )
+            rule = &candidate;
+      if( !rule )
+        return false;
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = 2684;
+      info->NameId = 2564;
+      info->BNPCRankId = 2;
+      info->Level = 50;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff04, info, *zone, 10000, Common::Enemy );
+      enemy->setTerritoryTypeId( 363 );
+      enemy->setCombatProfile( 1882, 3.f, 3000, 0 );
+      TestAction nightmare( enemy, 1884, 0 );
+      nightmare.setTargetId( enemy->getId() );
+      if( !nightmare.init( rule->fallbackPotency ) || nightmare.entry().potency != 660 )
+        return false;
+      bool sleep = false;
+      for( const auto& status : nightmare.entry().statuses.target )
+        if( status.id == 423 && status.duration == 4000 &&
+            ( status.flag & static_cast< uint32_t >( Common::StatusEffectFlag::LockActions ) ) )
+          sleep = true;
+      if( !sleep )
+        return false;
+    }
+    {
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = 2415;
+      info->NameId = 2341;
+      info->BNPCRankId = 2;
+      info->Level = 50;
+      auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff05, info, *zone, 10000, Common::Enemy );
+      enemy->setTerritoryTypeId( 350 );
+      const auto def = Encounter::EncounterDefinition::load( "dungeons/haukkeManorHard/Ash" );
+      const auto& ashRule = def.combatProfiles.at( { 2341, 2415, 0 } );
+      enemy->setCombatProfile( ashRule.autoAttackId, ashRule.range, ashRule.intervalMs, ashRule.autoAttackPotency );
+      TestAction ash( enemy, 1700, 0 );
+      if( !ash.init() || ash.entry().potency != 280 )
+        return false;
+    }
+
     // Check every profile through real EXD/LUT initialization, including the
     // generic swing that layouts without a combat profile use.
     uint64_t previous = 0;
@@ -1779,7 +1972,7 @@ namespace
         [&]( const auto& d ) { return d.territory == row.territory; } );
       if( duty == std::end( duties ) )
         return false;
-      const auto expected = ( ( row.rank == 3 ? duty->pack : duty->boss ) * row.perMille + 500 ) / 1000;
+      const auto baseline = ( ( row.rank == 3 ? duty->pack : duty->boss ) * row.perMille + 500 ) / 1000;
       auto info = std::make_shared< Common::BNpcCacheEntry >();
       info->BaseId = row.baseId;
       info->NameId = row.nameId;
@@ -1790,6 +1983,8 @@ namespace
       for( auto id : { row.actionId, uint16_t{ 7 } } )
       {
         enemy->setCombatProfile( id, 3.f );
+        const auto expected = Action::dungeonSwingPotency( row.territory, row.baseId, row.nameId, duty->level,
+                                                          row.rank, id, baseline );
         TestAction swing( enemy, id, 0 );
         if( !swing.init() || !expected || swing.entry().potency != expected )
         {
@@ -1801,22 +1996,25 @@ namespace
     }
     // Every configured hard trial swing must resolve using the shipped action data,
     // including the attacks that have no default potency.
-    struct Trial { uint32_t territory; const char* path; size_t profiles; };
+    struct Trial { uint32_t territory; const char* path; size_t profiles; uint32_t health; };
     for( const auto& trial : {
-           Trial{ 292, "theBowlofEmbersHard/Ifrit", 1 }, Trial{ 293, "theNavelHard/Titan", 1 },
-           Trial{ 294, "theHowlingEyeHard/Garuda", 6 }, Trial{ 207, "thornmarchHard/Mogglesguard", 7 },
-           Trial{ 207, "thornmarchHard/KingMoggleMog", 8 }, Trial{ 281, "theWhorleaterHard/Leviathan", 4 },
-           Trial{ 374, "theStrikingTreeHard/Ramuh", 2 }, Trial{ 377, "akhAfahAmphitheatreHard/Shiva", 2 } } )
+           Trial{ 292, "theBowlofEmbersHard/Ifrit", 1, 321831 }, Trial{ 293, "theNavelHard/Titan", 1, 386308 },
+           Trial{ 294, "theHowlingEyeHard/Garuda", 6, 250020 }, Trial{ 207, "thornmarchHard/Mogglesguard", 7, 24751 },
+           Trial{ 207, "thornmarchHard/KingMoggleMog", 8, 72811 }, Trial{ 281, "theWhorleaterHard/Leviathan", 4, 283994 },
+           Trial{ 374, "theStrikingTreeHard/Ramuh", 2, 485983 }, Trial{ 377, "akhAfahAmphitheatreHard/Shiva", 2, 342860 },
+           Trial{ 432, "thokastThokHard/Ravana", 1, 778420 },
+           Trial{ 436, "theLimitlessBlueHard/Bismarck", 0, 86750 } } )
     {
       const auto def = Encounter::EncounterDefinition::load( std::string( "dungeons/" ) + trial.path );
-      if( def.combatProfiles.size() != trial.profiles )
+      if( def.participants.empty() || def.participants.front().hp != trial.health ||
+          def.combatProfiles.size() != trial.profiles )
         return false;
       for( const auto& [ key, rule ] : def.combatProfiles )
       {
         auto info = std::make_shared< Common::BNpcCacheEntry >();
         info->NameId = std::get< 0 >( key );
         info->BaseId = std::get< 1 >( key );
-        info->Level = 50;
+        info->Level = trial.territory == 432 ? 53 : 50;
         auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff02, info, *zone, 10000, Common::Enemy );
         enemy->setTerritoryTypeId( trial.territory );
         enemy->setCombatProfile( rule.autoAttackId, rule.range, rule.intervalMs, rule.autoAttackPotency );
@@ -1829,7 +2027,7 @@ namespace
         }
       }
     }
-    Logger::info( "ARR hard trial swing profiles passed" );
+    Logger::info( "Hard primal health and swing profiles passed" );
     // Reflections are sent back on the caster side of the original hit.
     for( uint32_t layout : { 4600253, 4600281 } )
     {
@@ -1930,7 +2128,7 @@ namespace
       }
       return normal > 0;
     };
-    if( !sample( 1616, 1591, 170, 870, 0, 55 ) || !sample( 1617, 1593, 170, 870, 0, 159 ) ||
+    if( !sample( 1616, 1591, 170, 870, 0, 80 ) || !sample( 1617, 1593, 170, 870, 0, 209 ) ||
         !sample( 1617, 1593, 148, 870, 0, 74 ) || !sample( 1617, 1593, 170, 871, 0, 74 ) ||
         !sample( 1617, 1593, 170, 870, 1, 74 ) || !sample( 1617, 1593, 170, 870, 0, 74, Common::Friendly ) )
       return false;
@@ -2120,6 +2318,14 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
   static_assert( Action::integrityDelayMs( true, 870 ) == 590 && Action::integrityDelayMs( true, 967 ) == 839 );
   static_assert( Action::integrityDelayMs( true, 120 ) == 1068 && Action::integrityDelayMs( false, 120 ) == 300 );
   static_assert( Action::integrityDelayMs( true, 556 ) == 300 );
+  static_assert( Action::resistsCastControl( 1051, 293 ) && Action::resistsCastControl( 1052, 293 ) );
+  static_assert( Action::resistsCastControl( 0, 293, 1803 ) && Action::resistsCastControl( 0, 293, 1801 ) );
+  static_assert( Action::resistsCastControl( 1362, 293, 1801 ) && !Action::resistsCastControl( 1362, 206, 1801 ) );
+  static_assert( !Action::resistsCastControl( 0, 293, 1508 ) );
+  static_assert( !Action::resistsCastControl( 0, 206, 1803 ) );
+  static_assert( !Action::resistsCastControl( 1052, 206 ) && !Action::resistsCastControl( 1053, 293 ) );
+  static_assert( Action::integrityDelayMs( true, 457, 292 ) == 267 && Action::integrityDelayMs( true, 457 ) == 300 );
+  static_assert( Action::integrityDelayMs( true, 1357 ) == 2333 && Action::integrityDelayMs( true, 1385 ) == 1233 );
   static_assert( Action::integrityDelayMs( true, 828 ) == 748 && Action::integrityDelayMs( false, 828 ) == 300 );
   static_assert( Action::integrityDelayMs( true, 720 ) == 2124 && Action::integrityDelayMs( false, 720 ) == 300 );
   static_assert( Action::integrityDelayMs( true, 722 ) == 808 && Action::integrityDelayMs( true, 510 ) == 737 );

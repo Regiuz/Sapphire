@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 4145873,
-      "hp": 38200,
+      "hp": 386308,
       "flags": [
         "NoRoam"
       ],
@@ -69,17 +69,16 @@
         "activation": "timeline"
       },
       "layoutId": 4256192,
-      "hp": 1350,
+      "hp": 3805,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
+      "subactors": []
     },
     {
       "id": 3,
@@ -90,17 +89,16 @@
         "activation": "timeline"
       },
       "layoutId": 4256198,
-      "hp": 610,
+      "hp": 10278,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
+      "subactors": []
     },
     {
       "id": 4,
@@ -111,17 +109,16 @@
         "activation": "timeline"
       },
       "layoutId": 4256211,
-      "hp": 610,
+      "hp": 10278,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
+      "subactors": []
     },
     {
       "id": 5,
@@ -132,17 +129,16 @@
         "activation": "timeline"
       },
       "layoutId": 4256214,
-      "hp": 610,
+      "hp": 10278,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
+      "subactors": []
     },
     {
       "id": 6,
@@ -153,17 +149,16 @@
         "activation": "timeline"
       },
       "layoutId": 4256217,
-      "hp": 610,
+      "hp": 10278,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
+      "subactors": []
     },
     {
       "id": 7,
@@ -176,7 +171,7 @@
       "layoutId": 72000501,
       "baseId": 1508,
       "nameId": 1802,
-      "hp": 5900,
+      "hp": 46448,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -197,21 +192,44 @@
         "activation": "timeline"
       },
       "layoutId": 72000502,
-      "hp": 1450,
+      "hp": 3805,
       "flags": [
         "NoRoam",
         "Immobile",
         "AutoAttackDisabled"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
-      "subactors": [],
-      "priorityTarget": true
-    }
+      "subactors": []
+    },
+    {"id": 9, "name": "Boulder4256208", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256208, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 10, "name": "Boulder4256213", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256213, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 11, "name": "Boulder4256215", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256215, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 12, "name": "Boulder4256218", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256218, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 13, "name": "Boulder4256219", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256219, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 14, "name": "Boulder4256220", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256220, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 15, "name": "Boulder4256224", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256224, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 16, "name": "Boulder4256226", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256226, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 17, "name": "Boulder4256228", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256228, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 18, "name": "Boulder4256229", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256229, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 19, "name": "Boulder4256231", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256231, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 20, "name": "Boulder4256232", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256232, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 21, "name": "Boulder4256233", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4256233, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 22, "name": "Boulder4317361", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4317361, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 23, "name": "Boulder4317357", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4317357, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 24, "name": "Boulder4317336", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4317336, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []},
+    {"id": 25, "name": "Boulder4317359", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 4317359, "hp": 10278, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
   ],
   "combatProfiles": [
-    {"nameId": 1801, "baseId": 247, "autoAttackId": 872, "autoAttackPotency": 288, "intervalMs": 3000, "range": 3}
+    {
+      "nameId": 1801,
+      "baseId": 247,
+      "autoAttackId": 872,
+      "autoAttackPotency": 288,
+      "intervalMs": 3000,
+      "range": 3
+    }
   ],
   "actions": [
     {
@@ -221,7 +239,7 @@
       "range": 100,
       "fallbackPotency": 260,
       "targetSelf": true,
-      "afterWave": 3,
+      "afterWave": 1,
       "once": true
     },
     {
@@ -245,7 +263,7 @@
       "fallbackPotency": 170,
       "targetSelf": true,
       "once": true,
-      "hpMax": 75,
+      "hpMax": 80,
       "arenaRadius": 20,
       "takeoffAction": 654,
       "landingAction": 655
@@ -258,7 +276,7 @@
       "fallbackPotency": 170,
       "targetSelf": true,
       "once": true,
-      "hpMax": 55,
+      "hpMax": 60,
       "arenaRadius": 16,
       "takeoffAction": 654,
       "landingAction": 655
@@ -266,70 +284,52 @@
     {
       "nameId": 1801,
       "actionId": 1364,
-      "cooldownMs": 12000,
+      "cooldownMs": 27000,
       "range": 35,
       "fallbackPotency": 195,
-      "initialDelayMs": 4000,
+      "initialDelayMs": 9600,
       "target": "randomPlayer"
     },
     {
       "nameId": 1801,
       "actionId": 1361,
-      "cooldownMs": 18000,
+      "cooldownMs": 32000,
       "range": 100,
       "fallbackPotency": 120,
-      "initialDelayMs": 8000,
+      "initialDelayMs": 18000,
       "targetSelf": true
     },
     {
       "nameId": 1801,
       "actionId": 1362,
-      "cooldownMs": 15000,
-      "range": 3,
+      "cooldownMs": 31000,
+      "range": 40,
       "fallbackPotency": 180,
-      "initialDelayMs": 12000,
+      "initialDelayMs": 9000,
       "targetSelf": true
     },
     {
       "nameId": 1801,
       "actionId": 643,
-      "cooldownMs": 11000,
+      "cooldownMs": 31000,
       "range": 16,
       "fallbackPotency": 245,
       "targetSelf": true,
-      "hpMax": 50
+      "initialDelayMs": 8000
     },
     {
       "nameId": 1801,
       "actionId": 1360,
-      "cooldownMs": 8500,
+      "cooldownMs": 32000,
       "range": 6,
       "fallbackPotency": 135,
-      "initialDelayMs": 2700,
+      "initialDelayMs": 4900,
       "targetSelf": true
     }
   ],
   "waves": [
     {
-      "hpMax": 75,
-      "actors": [
-        4256198,
-        4256211,
-        4256214,
-        4256217
-      ],
-      "source": 4145873
-    },
-    {
-      "hpMax": 65,
-      "actors": [
-        4256192
-      ],
-      "captiveStatus": 292,
-      "source": 4145873
-    },
-    {
-      "hpMax": 55,
+      "hpMax": 60,
       "actors": [
         72000501
       ],
@@ -340,17 +340,9 @@
       "exposePart": true,
       "takeoffAction": 654,
       "landingAction": 655,
-      "staggerMs": 7500,
+      "staggerMs": 9200,
       "deadlineMs": 55000,
       "spawnAtSource": true,
-      "source": 4145873
-    },
-    {
-      "hpMax": 28,
-      "actors": [
-        72000502
-      ],
-      "captiveStatus": 292,
       "source": 4145873
     }
   ]

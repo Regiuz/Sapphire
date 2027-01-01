@@ -1,0 +1,402 @@
+{
+  "version": 31,
+  "key": "Cerberus",
+  "name": "Cerberus",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      129.3,
+      -198.0
+    ],
+    "radius": 46,
+    "height": 645
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cerberus1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015125,
+      "hp": 415000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Cerberus2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015126,
+      "hp": 18400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Cerberus3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015127,
+      "hp": 18400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Cerberus4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015128,
+      "hp": 9800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Cerberus5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015129,
+      "hp": 18400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Cerberus6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015130,
+      "hp": 18400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Cerberus7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015140,
+      "hp": 8300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Cerberus8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015141,
+      "hp": 8300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "Cerberus9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015142,
+      "hp": 8300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "Cerberus10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015143,
+      "hp": 8300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1265,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3236,
+      "baseId": 3576,
+      "autoAttackId": 7,
+      "autoAttackPotency": 527,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3237,
+      "baseId": 3577,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3238,
+      "baseId": 3578,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3245,
+      "range": 9,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1615,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3246,
+      "range": 9,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 2179,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3254,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 170,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3247,
+      "range": 5,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2366
+    },
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3252,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 713,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3234,
+      "baseId": 3574,
+      "actionId": 3251,
+      "range": 25,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1180,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3236,
+      "baseId": 3576,
+      "actionId": 344,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 461
+    },
+    {
+      "nameId": 3236,
+      "baseId": 3576,
+      "actionId": 3510,
+      "range": 6,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1603,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3237,
+      "baseId": 3577,
+      "actionId": 3249,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 122,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81015126,
+        81015127
+      ],
+      "source": 81015125,
+      "hpMax": 72
+    },
+    {
+      "source": 81015125,
+      "actors": [
+        81015128
+      ],
+      "protectors": [
+        81015128
+      ],
+      "holdSource": true,
+      "hpMax": 60,
+      "deadlineMs": 30000
+    },
+    {
+      "source": 81015125,
+      "actors": [
+        81015140,
+        81015141,
+        81015142,
+        81015143
+      ],
+      "protectors": [
+        81015140,
+        81015141,
+        81015142,
+        81015143
+      ],
+      "holdSource": true,
+      "hpMax": 60,
+      "deadlineMs": 65000,
+      "switches": [
+        "Magickedfetter",
+        "Openfetter",
+        "Magickedfetter_1",
+        "Openfetter_1"
+      ],
+      "staggerMs": 5000
+    },
+    {
+      "actors": [
+        81015129,
+        81015130
+      ],
+      "source": 81015125,
+      "hpMax": 32
+    }
+  ]
+}

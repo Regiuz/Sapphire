@@ -1,0 +1,116 @@
+{
+  "version": 31,
+  "key": "ScoutingNode",
+  "name": "Scouting Node",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -89.75,
+      342.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ScoutingNode1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81019401,
+      "hp": 17300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "ScoutingNode2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81019402,
+      "hp": 22100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "ScoutingNode3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81019403,
+      "hp": 11700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3195,
+      "baseId": 3320,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3196,
+      "baseId": 3319,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2810,
+      "baseId": 3321,
+      "autoAttackId": 7,
+      "autoAttackPotency": 603,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": []
+}

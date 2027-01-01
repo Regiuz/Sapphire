@@ -9,6 +9,7 @@
 namespace Sapphire::World
 {
   class CompanionGear;
+  struct DutyParty;
 
   // Companion actors are local to the owner's session. They never own a client
   // socket, game account or charainfo row.
@@ -19,6 +20,7 @@ namespace Sapphire::World
     static void update( Entity::Player& owner, uint64_t tickCount );
     static void syncLevels( Entity::Player& owner );
     static bool beginDuty( Entity::Player& owner, uint8_t slots );
+    static bool beginDuty( Entity::Player& owner, const DutyParty& party );
     static void endDuty( Entity::Player& owner );
     static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );

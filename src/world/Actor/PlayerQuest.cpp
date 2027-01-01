@@ -1,6 +1,7 @@
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Exd/ExdData.h>
 #include <Service.h>
+#include <algorithm>
 
 #include "Manager/QuestMgr.h"
 #include "Manager/PlayerMgr.h"
@@ -64,6 +65,7 @@ void Player::finishQuest( uint16_t questId, uint32_t optionalChoice )
     m_change->remember( m_questCompleteFlags );
     m_change->remember( m_aetherCurrents );
     m_change->remember( m_unlocks );
+    m_change->remember( m_equippedMannequin );
     if( active )
     {
       m_change->remember( m_quests[ getQuestIndex( questId ) ] );
@@ -299,8 +301,15 @@ void Player::updateQuestsCompleted( uint32_t questId )
   {
     for( auto flag : World::QuestRewards::getUnlocks( pQuest->data().Reward ) )
     {
-      if( !hasReward( flag ) )
+      const bool newlyUnlocked = !hasReward( flag );
+      if( newlyUnlocked )
         setRewardFlag( flag );
+      if( flag == UnlockEntry::GearSets && ( newlyUnlocked || getMaxGearSets() < 5 ) )
+      {
+        // Login sends zero to a locked character. Republish any saved slots
+        // immediately, even when a legacy character already had five or more.
+        setMaxGearSets( std::max< uint8_t >( 5, getMaxGearSets() ) );
+      }
     }
   }
 

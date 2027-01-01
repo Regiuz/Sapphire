@@ -1,0 +1,303 @@
+{
+  "version": 31,
+  "key": "Ozma",
+  "name": "Ozma",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      280,
+      -445,
+      -410
+    ],
+    "radius": 40,
+    "height": 85
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ozma1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055604,
+      "hp": 1195000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ozma2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055610,
+      "hp": 150000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Ozma3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055611,
+      "hp": 19300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Ozma4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055612,
+      "hp": 19300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Ozma5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055613,
+      "hp": 19300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Ozma6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055614,
+      "hp": 21500,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Ozma7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055615,
+      "hp": 21500,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "Ozma8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81055616,
+      "hp": 21500,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4896,
+      "baseId": 5472,
+      "autoAttackId": 7,
+      "autoAttackPotency": 737,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 4888,
+      "baseId": 5706,
+      "autoAttackId": 7,
+      "autoAttackPotency": 445,
+      "intervalMs": 3000,
+      "range": 5
+    },
+    {
+      "nameId": 4891,
+      "baseId": 5473,
+      "autoAttackId": 7,
+      "autoAttackPotency": 302,
+      "intervalMs": 3000,
+      "range": 5
+    },
+    {
+      "nameId": 4892,
+      "baseId": 5473,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4896,
+      "baseId": 5472,
+      "actionId": 6189,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 32000,
+      "fallbackPotency": 899,
+      "target": "randomPlayer",
+      "hpMax": 85
+    },
+    {
+      "nameId": 4896,
+      "baseId": 5472,
+      "actionId": 6190,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 28000,
+      "fallbackPotency": 1555,
+      "targetSelf": true,
+      "hpMax": 69
+    },
+    {
+      "nameId": 4896,
+      "baseId": 5472,
+      "actionId": 6150,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1889,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4896,
+      "baseId": 5472,
+      "actionId": 6185,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 750,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "source": 81055604,
+      "actors": [
+        81055614,
+        81055615,
+        81055616,
+        81055611,
+        81055612,
+        81055613
+      ],
+      "protectors": [
+        81055614,
+        81055615,
+        81055616,
+        81055611,
+        81055612,
+        81055613
+      ],
+      "holdSource": true,
+      "hpMax": 70,
+      "deadlineMs": 90000
+    },
+    {
+      "source": 81055604,
+      "actors": [
+        81055610
+      ],
+      "protectors": [
+        81055610
+      ],
+      "holdSource": true,
+      "hpMax": 70,
+      "deadlineMs": 90000
+    }
+  ]
+}

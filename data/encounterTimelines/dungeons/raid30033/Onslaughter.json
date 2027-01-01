@@ -1,0 +1,207 @@
+{
+  "version": 31,
+  "key": "Onslaughter",
+  "name": "Onslaughter",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      10.5,
+      -4.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Onslaughter1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81052301,
+      "hp": 205000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Onslaughter2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052302,
+      "hp": 17200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Onslaughter3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052303,
+      "hp": 17200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 3776,
+      "baseId": 5590,
+      "autoAttackId": null
+    },
+    {
+      "nameId": 3777,
+      "baseId": 5591,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5934,
+      "range": 70,
+      "initialDelayMs": 2000,
+      "cooldownMs": 12000,
+      "fallbackPotency": 457,
+      "once": true,
+      "hpMax": 100
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5935,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1789,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5942,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 477,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5936,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 3336
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5938,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1877,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5588,
+      "actionId": 5937,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1945,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3776,
+      "baseId": 5590,
+      "actionId": 5940,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1441,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3777,
+      "baseId": 5591,
+      "actionId": 5941,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1128,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81052302,
+        81052303
+      ],
+      "source": 81052301,
+      "hpMax": 62,
+      "holdSource": true,
+      "protectors": [
+        81052302,
+        81052303
+      ]
+    }
+  ]
+}

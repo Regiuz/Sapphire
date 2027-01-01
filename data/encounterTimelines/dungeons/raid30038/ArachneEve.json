@@ -1,0 +1,121 @@
+{
+  "version": 31,
+  "key": "ArachneEve",
+  "name": "Arachne Eve",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      16.0,
+      -0.6,
+      -55.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ArachneEve1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055601,
+      "hp": 965000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "autoAttackId": 7,
+      "autoAttackPotency": 606,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6195,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 800,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6181,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 959,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6207,
+      "range": 12,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 601
+    },
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6238,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 749,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6200,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1851,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4871,
+      "baseId": 5687,
+      "actionId": 6179,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 2150
+    }
+  ]
+}

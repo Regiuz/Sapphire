@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "Sanuwa",
+  "name": "Sanuwa",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -5.0,
+      0.0,
+      0.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sanuwa1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044704,
+      "hp": 92800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Sanuwa2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044705,
+      "hp": 92800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3654,
+      "baseId": 3828,
+      "autoAttackId": 7,
+      "autoAttackPotency": 403,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3655,
+      "baseId": 3829,
+      "autoAttackId": 7,
+      "autoAttackPotency": 389,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3654,
+      "baseId": 3828,
+      "actionId": 4031,
+      "range": 9,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1321,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3655,
+      "baseId": 3829,
+      "actionId": 4033,
+      "range": 9,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1248,
+      "targetSelf": true
+    }
+  ]
+}

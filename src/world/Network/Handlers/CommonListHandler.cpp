@@ -62,11 +62,8 @@ void Sapphire::Network::GameConnection::getCommonlistDetailHandler( const Packet
     if( !pOwner || pOwner.get() != &player || !roster.party || roster.party != player.getPartyId() )
       return;
 
-    if( roster.guestsActive )
-      return;
-
     const auto slot = data.DetailCharacterID - 0x7fff000000000001ULL;
-    if( slot >= roster.companions.size() )
+    if( slot >= roster.companions.size() || roster.isGuest( slot ) )
       return;
 
     auto& companion = roster.companions[ slot ];

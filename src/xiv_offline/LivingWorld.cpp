@@ -1093,10 +1093,13 @@ namespace
   }
 }// namespace
 
-bool Sapphire::World::OfflinePartyDetail::matchGuests( Entity::Player& owner, GuestParty& guests, unsigned tanks,
-                                                       unsigned healers, unsigned damage, unsigned level )
+bool Sapphire::World::OfflinePartyDetail::matchGuests( Entity::Player& owner, GuestParty& guests,
+                                                       const std::vector< int >& roles, unsigned level,
+                                                       const std::set< std::string >& excluded )
 {
   guests = {};
+  guests.members.resize( roles.size() );
+  guests.identities.resize( roles.size() );
   Journal saved;
   auto it = populations.find( owner.getCharacterId() );
   if( it == populations.end() || !it->second.pNavigation )
@@ -1107,49 +1110,56 @@ bool Sapphire::World::OfflinePartyDetail::matchGuests( Entity::Player& owner, Gu
   const Journal& journal = it != populations.end() && it->second.pNavigation ? it->second : saved;
   const auto& profiles = identities();
   const auto now = Common::Util::getTimeSeconds();
+  const auto ownerKey = Common::OfflineRoster::key( owner.getName() );
   std::vector< size_t > candidates;
   for( size_t i = 0; i < rosterSize; ++i )
   {
     const auto& p = profiles[ i ];
-    if( !p.name.empty() && p.name != owner.getName() && journal.memory[ i ].returnAfter <= now &&
-        p.level + journal.journeys[ i ] / journeysPerLevel >= level )
-      candidates.push_back( i );
-  }
-  // Prefer people the player has helped or met before. Rotate the remaining pool.
-  auto preference = [ & ]( size_t i, uint8_t company ) {
-    const auto& m = journal.memory[ i ];
-    return ( m.goodwill ? 1024u : m.zone ? 512u : 0u ) + ( i * 73 + now / 300 ) % rosterSize
-      + ( company && profiles[ i ].company == company ? 128u + ( company == 2 ? 64u : 0u ) : 0u );
-  };
-  std::sort( candidates.begin(), candidates.end(), [ & ]( auto a, auto b ) { return preference( a, 0 ) > preference( b, 0 ); } );
-  uint8_t firstCompany = 0;
-  for( auto i : candidates )
-    if( profiles[ i ].company )
-    {
-      firstCompany = profiles[ i ].company;
-      break;
-    }
-  if( firstCompany && ( now / 300 ) % 2 )
-    std::sort( candidates.begin(), candidates.end(),
-                [ & ]( auto a, auto b ) { return preference( a, firstCompany ) > preference( b, firstCompany ); } );
-  size_t slot = 0;
-  for( auto i : candidates )
-  {
-    const auto& p = profiles[ i ];
-    OfflineRoster::Member member{ jobFor( p.job, p.level + journal.journeys[ i ] / journeysPerLevel ), p.race, true, p.name };
-    auto role = OfflineRoster::effectiveRole( member );
-    auto& needed = role == OfflineRoster::Tank ? tanks : role == OfflineRoster::Healer ? healers : damage;
-    if( !needed )
+    if( p.name.empty() )
       continue;
-    if( slot == guests.members.size() )
+    const auto key = Common::OfflineRoster::key( p.name );
+    if( key == ownerKey || excluded.count( key ) )
+      continue;
+    candidates.push_back( i );
+  }
+  std::mt19937 random{ std::random_device{}() };
+  std::shuffle( candidates.begin(), candidates.end(), random );
+  std::vector< bool > used( rosterSize, false );
+  for( size_t slot = 0; slot < roles.size(); ++slot )
+  {
+    const auto wanted = roles[ slot ];
+    if( !wanted )
+      continue;
+    auto find = [ & ]( bool strict ) {
+      for( auto i : candidates )
+      {
+        if( used[ i ] )
+          continue;
+        const auto& p = profiles[ i ];
+        const auto current = p.level + journal.journeys[ i ] / journeysPerLevel;
+        OfflineRoster::Member member{ jobFor( p.job, current ), p.race, true, p.name };
+        if( static_cast< int >( OfflineRoster::effectiveRole( member ) ) != wanted )
+          continue;
+        if( strict && ( journal.memory[ i ].returnAfter > now || current < level ) )
+          continue;
+        return i;
+      }
+      return rosterSize;
+    };
+    auto index = find( true );
+    if( index == rosterSize )
+      index = find( false );
+    if( index == rosterSize )
       return false;
-    --needed;
+    const auto& p = profiles[ index ];
+    const auto current = p.level + journal.journeys[ index ] / journeysPerLevel;
+    OfflineRoster::Member member{ jobFor( p.job, current ), p.race, true, p.name };
     OfflineRoster::applyDefaults( member );
     guests.members[ slot ] = member;
-    guests.identities[ slot ] = static_cast< uint16_t >( i + 1 );
-    ++slot;
+    guests.identities[ slot ] = static_cast< uint16_t >( index + 1 );
+    used[ index ] = true;
   }
-  return !tanks && !healers && !damage;
+  return true;
 }
 
 void Sapphire::World::OfflinePartyDetail::rememberGuests( Entity::Player& owner, const GuestParty& guests )
@@ -1338,7 +1348,7 @@ static Entity::PlayerPtr resolveLocal( const Entity::Player& owner, uint32_t ent
           continue;
         if( !matches( *companion.pActor ) )
           continue;
-        slot = roster.guestsActive ? roster.guests.identities[ i ] : 0;
+        slot = roster.isGuest( i ) ? roster.guests.identities[ i ] : 0;
         return companion.pActor;
       }
     }

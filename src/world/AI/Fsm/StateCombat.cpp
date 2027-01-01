@@ -110,28 +110,11 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
     }
     const bool inReach = distance <= startDistance &&
       ( !pNaviProvider || pNaviProvider->visible( bnpc.getPos(), pHatedActor->getPos(), pHatedActor->getId() ) );
-    // A tile rebuild, ledge or temporarily blocked approach must not reset a fight.
-    if( rooted || inReach || m_routeTarget != pHatedActor->getId() )
+    const bool newTarget = m_routeTarget != pHatedActor->getId();
+    if( rooted || inReach || newTarget )
     {
       m_routeTarget = pHatedActor->getId();
-      m_unreachableSince = m_nextRouteCheck = 0;
-    }
-    if( !rooted && !inReach && canNavigate && !bnpc.hasFlag( Entity::Immobile ) &&
-        !bnpc.hasFlag( Entity::NoDeaggro ) && !bnpc.getBoundEncounterId() &&
-        ( tickCount >= m_nextRouteCheck || m_routeRevision != pNaviProvider->revision() ) )
-    {
-      m_nextRouteCheck = tickCount + 500;
-      m_routeRevision = pNaviProvider->revision();
-      if( pNaviProvider->isPointReachable( bnpc.getPos(), pHatedActor->getPos(), ignoreObstacles ) )
-        m_unreachableSince = 0;
-      else if( !m_unreachableSince )
-        m_unreachableSince = tickCount;
-      else if( tickCount - m_unreachableSince >= 6000 )
-      {
-        bnpc.deaggro( pHatedActor );
-        m_routeTarget = 0;
-        return;
-      }
+      m_unreachableSince = m_nextRouteCheck = m_lastProgress = 0;
     }
 
     // Ranged casts must get a turn before we try to close to auto-attack range.
@@ -139,22 +122,50 @@ void AI::Fsm::StateCombat::onUpdate( Entity::GameObjectPtr& pEntity, uint64_t ti
       return;
 
     bool isPathing = bnpc.getNaviIsPathing();
-
-    // movement
     if( canNavigate && !rooted && !bnpc.hasFlag( Entity::Immobile ) )
     {
-      if( !inReach )
+      if( !inReach && !pNaviProvider->isFalling( bnpc.getAgentId() ) )
       {
-        // Start chasing immediately. Only replan a live route when the target moves.
-        if( !isPathing || ( dtMove >= 250 && Common::Util::distance( bnpc.getNaviMoveTarget(), pHatedActor->getPos() ) > 0.25f ) )
+        const auto& target = pHatedActor->getPos();
+        const bool changed = newTarget || m_routeRevision != pNaviProvider->revision() ||
+                             ( dtMove >= 250 && Common::Util::distance( bnpc.getNaviMoveTarget(), target ) > 0.25f );
+        if( !m_lastProgress || Common::Util::distance( m_lastRoutePos, bnpc.getPos() ) > 0.25f )
         {
-          pNaviProvider->setMoveTarget( bnpc.getAgentId(), pHatedActor->getPos() );
-
+          m_lastRoutePos = bnpc.getPos();
+          m_lastProgress = tickCount;
+        }
+        // Detour may finish a partial corridor or lose its target during a
+        // tile rebuild while the actor still thinks it is chasing.
+        const bool stalled = tickCount - m_lastProgress >= 1200;
+        const bool retry = tickCount >= m_nextRouteCheck &&
+                           ( stalled || !isPathing || !pNaviProvider->hasTargetState( bnpc.getAgentId() ) );
+        if( changed || retry )
+        {
+          m_nextRouteCheck = tickCount + 500;
+          m_routeRevision = pNaviProvider->revision();
+          const bool direct = pNaviProvider->isPointReachable( bnpc.getPos(), target, ignoreObstacles );
+          const bool approach = ( !direct || stalled ) &&
+              pNaviProvider->requestCombatApproach( bnpc.getAgentId(), target, stopDistance, pHatedActor->getId() );
+          if( direct || approach )
+            m_unreachableSince = 0;
+          else if( !m_unreachableSince )
+            m_unreachableSince = tickCount;
+          else if( !bnpc.hasFlag( Entity::NoDeaggro ) && !bnpc.getBoundEncounterId() &&
+                   tickCount - m_unreachableSince >= 6000 )
+          {
+            bnpc.deaggro( pHatedActor );
+            m_routeTarget = 0;
+            return;
+          }
+          if( !approach )
+            pNaviProvider->setMoveTarget( bnpc.getAgentId(), target );
           bnpc.moveTo( *pHatedActor );
           m_lastMoveTime = tickCount;
+          if( stalled )
+            m_lastProgress = tickCount;
         }
       }
-      else if( isPathing && distance <= stopDistance )
+      else if( inReach && isPathing && distance <= stopDistance )
       {
         pNaviProvider->resetMoveTarget( bnpc.getAgentId() );
         bnpc.setNaviIsPathing( false );

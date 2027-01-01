@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "Headstone",
+  "name": "Headstone",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -168.0,
+      -394.5,
+      225.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Headstone1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055603,
+      "hp": 246000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "actionId": 6229,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 836,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "actionId": 6230,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 170,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "actionId": 6227,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 652
+    },
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "actionId": 6226,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2042,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4868,
+      "baseId": 5743,
+      "actionId": 6228,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1189,
+      "target": "randomPlayer"
+    }
+  ]
+}

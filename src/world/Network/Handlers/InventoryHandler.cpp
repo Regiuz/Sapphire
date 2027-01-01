@@ -110,7 +110,8 @@ void Sapphire::Network::GameConnection::itemOperation( const Packets::FFXIVARR_P
         return;
 
       player.moveItem( fromContainer, fromSlot, toContainer, toSlot );
-      if( player.getItemAt( fromContainer, fromSlot ) )
+      if( fromContainer == Common::GearSet0 || toContainer == Common::GearSet0 ||
+          player.getItemAt( fromContainer, fromSlot ) )
       {
         refresh( fromContainer, fromSlot );
         refresh( toContainer, toSlot );
@@ -121,11 +122,13 @@ void Sapphire::Network::GameConnection::itemOperation( const Packets::FFXIVARR_P
     case ITEM_OPERATION_TYPE::ITEM_OPERATION_TYPE_SWAPITEM: // swap item action
     {
       const auto [ storage, index ] = player.swapItem( fromContainer, fromSlot, toContainer, toSlot );
-      if( index < 0 || storage != fromContainer )
+      if( fromContainer == Common::GearSet0 || toContainer == Common::GearSet0 ||
+          index < 0 || storage != fromContainer )
       {
         refresh( fromContainer, fromSlot );
         refresh( toContainer, toSlot );
-        refresh( storage, index );
+        if( storage != fromContainer || index != fromSlot )
+          refresh( storage, index );
       }
     }
       break;

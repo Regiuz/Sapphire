@@ -1,0 +1,109 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Allaganteleporter"
+      ],
+      "destination": [
+        -381,
+        41.6,
+        295
+      ],
+      "checkpoint": [
+        -381,
+        41.6,
+        295
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "PoolsOfOblivion",
+      "sequence": 2,
+      "destination": [
+        -450,
+        26,
+        38
+      ],
+      "checkpoint": [
+        -450,
+        26,
+        38
+      ]
+    },
+    {
+      "encounter": "BoneDragon",
+      "sequence": 3,
+      "destination": [
+        235,
+        51,
+        280
+      ],
+      "checkpoint": [
+        235,
+        51,
+        280
+      ]
+    },
+    {
+      "encounter": "Atomos",
+      "sequence": 4,
+      "destination": [
+        426,
+        66,
+        280
+      ],
+      "checkpoint": [
+        426,
+        66,
+        280
+      ]
+    },
+    {
+      "encounter": "Thanatos",
+      "sequence": 5,
+      "destination": [
+        -110,
+        44,
+        -143
+      ],
+      "checkpoint": [
+        -110,
+        44,
+        -143
+      ]
+    },
+    {
+      "encounter": "AllaganBomb",
+      "sequence": 6,
+      "destination": [
+        -110,
+        68,
+        -358
+      ],
+      "checkpoint": [
+        -110,
+        68,
+        -358
+      ]
+    },
+    {
+      "encounter": "KingBehemoth",
+      "sequence": 7,
+      "destination": [
+        -110,
+        651,
+        201
+      ],
+      "checkpoint": [
+        -110,
+        651,
+        201
+      ]
+    },
+    {
+      "encounter": "Phlegethon",
+      "sequence": 8
+    }
+  ],
+  "treasure": []
+}

@@ -1,0 +1,157 @@
+{
+  "version": 31,
+  "key": "Thanatos",
+  "name": "Thanatos",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      440.44,
+      66.27,
+      279.92
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Thanatos1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4314855,
+      "hp": 88000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Thanatos2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4314849,
+      "hp": 8600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Thanatos3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4506124,
+      "hp": 6500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 710,
+      "baseId": 2350,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 711,
+      "baseId": 2352,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2000,
+      "baseId": 2435,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 710,
+      "baseId": 2350,
+      "actionId": 758,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1055,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 710,
+      "baseId": 2350,
+      "actionId": 759,
+      "range": 10,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 317,
+      "targetSelf": true
+    },
+    {
+      "nameId": 710,
+      "baseId": 2350,
+      "actionId": 762,
+      "range": 8,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1399,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4314849,
+        4506124
+      ],
+      "source": 4314855,
+      "hpMax": 65
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "version": 31,
+  "key": "AngraMainyu",
+  "name": "Angra Mainyu",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -147.0,
+      34.0,
+      297.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "AngraMainyu1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015106,
+      "hp": 370000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "AngraMainyu2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015107,
+      "hp": 15900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "AngraMainyu3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015108,
+      "hp": 15900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "AngraMainyu4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015109,
+      "hp": 15900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "AngraMainyu5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015110,
+      "hp": 15900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3231,
+      "baseId": 3584,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1108,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3300,
+      "baseId": 3662,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3231,
+      "baseId": 3584,
+      "actionId": 3280,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1669,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3231,
+      "baseId": 3584,
+      "actionId": 3276,
+      "range": 12,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1704
+    },
+    {
+      "nameId": 3300,
+      "baseId": 3662,
+      "actionId": 3358,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1694,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3300,
+      "baseId": 3662,
+      "actionId": 968,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1002
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81015107,
+        81015108
+      ],
+      "source": 81015106,
+      "hpMax": 68
+    },
+    {
+      "actors": [
+        81015109,
+        81015110
+      ],
+      "source": 81015106,
+      "hpMax": 32
+    }
+  ]
+}

@@ -436,6 +436,50 @@ bool CompanionNavigationTest::run( std::shared_ptr< Common::Navi::NaviProvider >
 
 namespace
 {
+  bool testCombatApproach( const std::string& path )
+  {
+    // The local floor at these dungeon props is disconnected from the
+    // target polygon. A partial path to its edge stops outside melee range.
+    struct Case { const char* zone; Common::Vector3 start, target; };
+    for( const auto& spot : {
+      Case{ "s1d1", { -88.9707031f, 15.6082277f, 119.198296f }, { -92.6592407f, 16.0082283f, 110.638786f } },
+      Case{ "w1d2", { 48.4778595f, -10.5852833f, -85.7710037f }, { 41.1967087f, -10.4882078f, -80.4809341f } }
+    } )
+    {
+      Common::Navi::NaviProvider mesh( spot.zone );
+      if( !mesh.init( path ) )
+      {
+        Logger::error( "Missing combat navigation mesh for {}", spot.zone );
+        return false;
+      }
+      const auto agent = mesh.addAgent( spot.start, 0.6f, 6.f );
+      if( !mesh.isAgentNavigable( agent ) || mesh.requestCombatApproach( -1, spot.target, 2.5f, 0 ) )
+        return false;
+      dtObstacleRef seal = 0;
+      const Common::Vector3 half{ 0.5f, 2.f, 0.5f };
+      if( !mesh.toggleBox( seal, spot.target, half, 0.f, true, Common::Navi::Surface::ArenaSeal ) )
+        return false;
+      mesh.update( 0.1f );
+      if( mesh.requestCombatApproach( agent, spot.target, 2.5f, 0 ) ||
+          !mesh.toggleBox( seal, spot.target, half, 0.f, false ) )
+        return false;
+      mesh.update( 0.1f );
+      if( !mesh.requestCombatApproach( agent, spot.target, 2.5f, 0 ) )
+        return false;
+      for( int i = 0; i < 60; ++i )
+        mesh.update( 0.1f );
+      const auto pos = mesh.getAgentPos( agent );
+      if( Common::Util::distance( pos, spot.target ) > 2.6f || !mesh.visible( pos, spot.target ) )
+      {
+        Logger::error( "Combat approach in {} ended {} yalms from the target", spot.zone,
+                       Common::Util::distance( pos, spot.target ) );
+        return false;
+      }
+    }
+    Logger::info( "Dungeon combat approaches reached visible melee ground and respected arena seals" );
+    return true;
+  }
+
   bool testEnemyRecovery( Manager::TerritoryMgr& mgr )
   {
     auto zone = mgr.getTerritoryByTypeId( 140 );
@@ -456,6 +500,8 @@ namespace
       Logger::error( "Missing {}. Run Options > Build navigation to upgrade the sight data.", sight.string() );
       return false;
     }
+    if( !testCombatApproach( nav->getNaviPath() ) )
+      return false;
     if( nav->addAgent( { 5000.f, 80.f, 5000.f }, 0.5f ) != -1 )
       return false;
 
@@ -487,9 +533,27 @@ namespace
     combat.onUpdate( actor, 2000 );
     const bool recovered = nav->isAgentNavigable( npc->getAgentId() ) &&
                            ( npc->getPos() - home ).lengthSq() < 0.01f;
-    combat.onExit( actor );
     if( !recovered )
       return false;
+
+    // Lose the crowd target without changing the combat target or its
+    // position. The actor still thinks it is following a valid route.
+    const auto distant = nav->findNearestPosition( home.x - 12.f, home.y, home.z );
+    target->setPos( distant, false );
+    combat.onUpdate( actor, 2600 );
+    const auto chasing = npc->getAgentId();
+    if( !npc->getNaviIsPathing() || !nav->hasTargetState( chasing ) )
+      return false;
+    nav->resetMoveTarget( chasing );
+    if( nav->hasTargetState( chasing ) )
+      return false;
+    combat.onUpdate( actor, 3200 );
+    if( !nav->hasTargetState( chasing ) )
+    {
+      Logger::error( "Enemy did not resume pursuit after losing its crowd target" );
+      return false;
+    }
+    combat.onExit( actor );
 
     const Common::Vector3 island{ -116.f, 56.3946f, 411.f };
     auto checkReturn = [ & ]( AI::Fsm::State& state, bool missingAgent, Common::InvincibilityType immunity ) {
@@ -536,7 +600,7 @@ namespace
          checkReturn( resume, true, Common::InvincibilityNone );
     zone->removeActor( npc );
     if( ok )
-      Logger::info( "Enemy navigation recovery passed for disconnected retreat, lost agent, damage and protected patrol" );
+      Logger::info( "Enemy navigation recovery passed for disconnected retreat, lost agent, lost pursuit, damage and protected patrol" );
     return ok;
   }
 }

@@ -1,0 +1,294 @@
+{
+  "version": 31,
+  "key": "Twintania",
+  "name": "Twintania",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      2.25,
+      50.02,
+      4.75
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Twintania1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4295027,
+      "hp": 108000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Twintania2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true,
+        "position": [
+          -4.75,
+          50.02,
+          4.75
+        ]
+      },
+      "layoutId": 4313934,
+      "hp": 8400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Twintania3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          8.25,
+          50.02,
+          4.75
+        ]
+      },
+      "layoutId": 4301938,
+      "hp": 4500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Twintania4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -3.75,
+          50.02,
+          8.75
+        ]
+      },
+      "layoutId": 4295029,
+      "hp": 5700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Twintania5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          10.25,
+          50.02,
+          8.75
+        ]
+      },
+      "layoutId": 4295030,
+      "hp": 12400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Twintania6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          2.25,
+          50.02,
+          10.75
+        ]
+      },
+      "layoutId": 4295031,
+      "hp": 4900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 1482,
+      "baseId": 2021,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2176,
+      "baseId": 2023,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2170,
+      "baseId": 2034,
+      "autoAttackId": null
+    },
+    {
+      "nameId": 1483,
+      "baseId": 2024,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 1484,
+      "baseId": 2025,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 1485,
+      "baseId": 2026,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1482,
+      "baseId": 2021,
+      "actionId": 1240,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1947,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1482,
+      "baseId": 2021,
+      "actionId": 1247,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 3076,
+      "targetSelf": true,
+      "hpMax": 55
+    },
+    {
+      "nameId": 1482,
+      "baseId": 2021,
+      "actionId": 1241,
+      "range": 70,
+      "initialDelayMs": 15000,
+      "cooldownMs": 30000,
+      "fallbackPotency": 2517
+    },
+    {
+      "nameId": 1482,
+      "baseId": 2021,
+      "actionId": 1246,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2517,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2176,
+      "baseId": 2023,
+      "actionId": 1243,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 676,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4301938
+      ],
+      "source": 4295027,
+      "hpMax": 85
+    },
+    {
+      "actors": [
+        4295029,
+        4295030
+      ],
+      "source": 4295027,
+      "hpMax": 55
+    },
+    {
+      "actors": [
+        4295031
+      ],
+      "source": 4295027,
+      "hpMax": 30
+    }
+  ]
+}

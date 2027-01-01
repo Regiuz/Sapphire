@@ -1,0 +1,122 @@
+{
+  "version": 31,
+  "key": "Forgall",
+  "name": "Forgall",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -300.0,
+      -74.11,
+      -416.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Forgall1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055602,
+      "hp": 1075000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6084,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1127,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6101,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1052
+    },
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6085,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1735,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6079,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 619,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6092,
+      "range": 25,
+      "initialDelayMs": 19500,
+      "cooldownMs": 28000,
+      "fallbackPotency": 402,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4878,
+      "baseId": 5671,
+      "actionId": 6089,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 2829,
+      "targetSelf": true
+    }
+  ]
+}

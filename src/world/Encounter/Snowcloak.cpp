@@ -501,7 +501,9 @@ namespace Sapphire::World::Encounter
           victim = player;
           break;
         }
-      actions.handleTargetedAction( *boss, 3102, victim->getId(), 0, victim->hasStatusEffect( 487 ) ? 380 : 170 );
+      // Normal ~2.44x lower-quartile Fenrir swing (1370); frozen keeps the
+      // ~2.24x penalty (3060, estimated).
+      actions.handleTargetedAction( *boss, 3102, victim->getId(), 0, victim->hasStatusEffect( 487 ) ? 3060 : 1370 );
     }
     else if( !use( step.id, step.id == 3100 ? 145 : step.id == 3103 ? 260 : 0 ) )
       return;

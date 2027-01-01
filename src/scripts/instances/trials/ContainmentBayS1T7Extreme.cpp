@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 6173855, 6173856, 5, { -0.006781f, 0.052026f, 13.691250f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 6173855, 6173856, 5, { -0.006781f, 0.052026f, 13.691250f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -0.006781, 2.052026, 10.691250 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 0.003022, 2.052026, 16.691250 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -25,7 +26,7 @@ public:
     pEObj->addCollisionBox( { 2.093219, 2.052026, 11.591249 }, 0.785398, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -2.106781, 2.052026, 15.791250 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
-    pEObj = instance.addEObj( "Exit", 2000139, 0, 6173857, 4, { 0.000000f, 0.000000f, -16.500000f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 6173857, 4, { 0.000000f, 0.000000f, -16.500000f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "sgvf_a2fd_b0818", 2006840, 6175219, 6175230, 4, { 0.000000f, 0.000000f, -10.000000f }, 1.000000f, 0.000000f, 0 ); 
     // States -> doom_hide (id: 2) doom_show1 (id: 3) doom_show_anim1 (id: 4) doom_show2 (id: 5) doom_show_anim2 (id: 6) doom_show3 (id: 7) doom_show_anim3 (id: 8) doom_hide_anim (id: 9) 
@@ -60,9 +61,9 @@ public:
     pEObj = instance.addEObj( "unknown_3", 2006840, 6175957, 6175496, 4, { -0.836018f, 0.050520f, -2.055523f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_a2fd_b0818_8", 2006983, 6219989, 6219992, 4, { 0.000000f, 0.043380f, 0.000000f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> doom_hide (id: 2) doom_show1 (id: 3) doom_show_anim1 (id: 4) doom_show2 (id: 5) doom_show_anim2 (id: 6) doom_show3 (id: 7) doom_show_anim3 (id: 8) doom_hide_anim (id: 9) 
+    // States -> doom_hide (id: 2) doom_show1 (id: 3) doom_show_anim1 (id: 4) doom_show2 (id: 5) doom_show_anim2 (id: 6) doom_show3 (id: 7) doom_show_anim3 (id: 8) doom_hide_anim (id: 9)
 
-
+    instance.getDungeon().load( "raid20038" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -72,7 +73,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

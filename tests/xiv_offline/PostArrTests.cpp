@@ -9,12 +9,16 @@
 #include <Logging/Logger.h>
 #include <Manager/EventMgr.h>
 #include <Manager/MapMgr.h>
+#include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Manager/WarpMgr.h>
 #include <Notifications/PlayerEvents.h>
 #include <Script/ScriptMgr.h>
 #include <Service.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Territory/QuestBattle.h>
+#include <Util/Util.h>
+#include <Util/UtilMath.h>
 
 using namespace Sapphire;
 using namespace Sapphire::World;
@@ -436,6 +440,8 @@ static bool runPostArr()
   auto& scripts = Common::Service< Scripting::ScriptMgr >::ref();
   auto& maps = Common::Service< Manager::MapMgr >::ref();
   auto& zones = Common::Service< Manager::TerritoryMgr >::ref();
+  auto& warps = Common::Service< Manager::WarpMgr >::ref();
+  auto& tasks = Common::Service< Manager::TaskMgr >::ref();
 
   auto character = []( uint32_t id ) {
     auto p = Entity::make_Player();
@@ -641,22 +647,41 @@ static bool runPostArr()
         if( actor.hasQuest( id ) || actor.getEvent( id ) )
           return fail( __LINE__ );
       }
+      // The Price of Principles scene 8 skips automatic fade-in on confirmation.
+      // Even if inventory rejects the item, the client needs its local return.
+      const auto rewardChoice = id == 66711 ? 4278u : row->data().Reward.OptionalItem[ 0 ];
+      const auto beforeReward = actor.getPos();
+      const auto wasConnected = actor.isConnected();
+      const auto config = actor.getConfigFlags();
+      auto checkReturn = [&]( bool expected ) {
+        tasks.update( Common::Util::getTimeMs() );
+        tasks.update( Common::Util::getTimeMs() + 1100 );
+        return warps.acknowledgeWarp( actor ) == expected && ( !expected || warps.finishWarp( actor ) ) &&
+               !actor.getEventCount() && !actor.isOccupiedByEvent() &&
+               !actor.hasCondition( Common::PlayerCondition::BetweenAreas ) &&
+               actor.getTerritoryId() == area->getGuId() && Common::Util::distance( actor.getPos(), beforeReward ) < 0.01f;
+      };
       if( id == 66711 && step.sequence == 255 )
       {
+        actor.setConnected( true );
+        start( Handler::Talk );
+        if( !scripts.onTalk( actor, target, id ) )
+          return fail( __LINE__ );
+        events.handleReturnEventScene( actor, id, 8, 0, 1, { 0 } );
+        if( seq() != 255 || !checkReturn( false ) ||
+            !actor.getSlotsOfItemsInInventory( rewardChoice ).empty() )
+          return fail( __LINE__ );
         // Gear would otherwise bypass full bags through the armoury chest.
         actor.setConfigFlags( 0 );
-        const auto choice = row->data().Reward.OptionalItem[ 0 ];
-        if( !choice )
-          return fail( __LINE__ );
         for( auto bag : { Common::Bag0, Common::Bag1, Common::Bag2, Common::Bag3 } )
           for( uint16_t slot = 0; slot < 25; ++slot )
             actor.updateContainer( bag, slot, make_Item( 4551, 1 ) );
         start( Handler::Talk );
         if( !scripts.onTalk( actor, target, id ) || !actor.getEvent( id ) || !actor.getEvent( id )->acceptsReturn( 8 ) )
           return fail( __LINE__ );
-        events.handleReturnEventScene( actor, id, 8, 0, 2, { 1, choice } );
-        if( actor.getEvent( id ) || seq() != 255 || actor.isQuestCompleted( id ) ||
-            !actor.getSlotsOfItemsInInventory( choice ).empty() )
+        events.handleReturnEventScene( actor, id, 8, 0, 2, { 1, rewardChoice } );
+        if( seq() != 255 || actor.isQuestCompleted( id ) ||
+            !actor.getSlotsOfItemsInInventory( rewardChoice ).empty() || !checkReturn( true ) )
           return fail( __LINE__ );
         for( auto bag : { Common::Bag0, Common::Bag1, Common::Bag2, Common::Bag3 } )
           for( uint16_t slot = 0; slot < 25; ++slot )
@@ -714,7 +739,7 @@ static bool runPostArr()
         played.push_back( scene );
         ++scenes;
         rewarded |= scene == route.rewardScene;
-        const auto choice = rewarded ? row->data().Reward.OptionalItem[ 0 ] : 0u;
+        const auto choice = rewarded ? rewardChoice : 0u;
         // These YesNo scenes cancel the event on refusal and return no
         // values on success. A synthetic affirmative would mask a stuck quest.
         if( ( id == 65614 && scene == 6 ) || ( id == 65963 && scene == 3 ) ||
@@ -784,10 +809,14 @@ static bool runPostArr()
         return fail( __LINE__ );
       if( id == 66711 && step.sequence == 255 )
       {
-        const auto choice = row->data().Reward.OptionalItem[ 0 ];
-        events.handleReturnEventScene( actor, id, 8, 0, 2, { 1, choice } );
-        if( actor.getSlotsOfItemsInInventory( choice ).size() != 1 )
+        if( !checkReturn( true ) )
           return fail( __LINE__ );
+        events.handleReturnEventScene( actor, id, 8, 0, 2, { 1, rewardChoice } );
+        if( actor.getSlotsOfItemsInInventory( rewardChoice ).size() != 1 || !checkReturn( false ) )
+          return fail( __LINE__ );
+        actor.setConnected( wasConnected );
+        actor.setConfigFlags( config );
+        Logger::info( "The Price of Principles reward cancellation, full bags, local return and replay passed" );
       }
     }
     if( !actor.isQuestCompleted( id ) || ( !legacy && available( id ) ) )

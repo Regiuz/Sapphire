@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "LamiaPatrol",
+      "sequence": 1,
+      "destination": [
+        0,
+        0,
+        -283
+      ],
+      "checkpoint": [
+        0,
+        0,
+        -283
+      ]
+    },
+    {
+      "encounter": "Imdugud",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

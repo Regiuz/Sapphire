@@ -1,0 +1,21 @@
+{
+  "steps": [
+    {
+      "encounter": "Nidhogg",
+      "sequence": 1
+    },
+    {
+      "encounter": "ShadowDragons",
+      "sequence": 2
+    },
+    {
+      "encounter": "Dragonsong",
+      "sequence": 3
+    },
+    {
+      "encounter": "FinalChorus",
+      "sequence": 4
+    }
+  ],
+  "treasure": []
+}

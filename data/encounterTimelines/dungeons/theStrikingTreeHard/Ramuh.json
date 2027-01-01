@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 4712010,
-      "hp": 42800,
+      "hp": 485983,
       "flags": [
         "NoRoam",
         "Immobile"
@@ -65,7 +65,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002201,
-      "hp": 2170,
+      "hp": 23974,
       "flags": [
         "NoRoam",
         "Immobile"
@@ -85,7 +85,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002202,
-      "hp": 2170,
+      "hp": 23974,
       "flags": [
         "NoRoam",
         "Immobile"
@@ -105,7 +105,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002203,
-      "hp": 2170,
+      "hp": 23974,
       "flags": [
         "NoRoam",
         "Immobile"
@@ -135,54 +135,36 @@
     {
       "nameId": 2832,
       "actionId": 2274,
-      "cooldownMs": 10000,
+      "cooldownMs": 21600,
       "range": 100,
       "fallbackPotency": 175,
-      "initialDelayMs": 4000
+      "initialDelayMs": 19700
     },
     {
       "nameId": 2832,
       "actionId": 2275,
-      "cooldownMs": 15000,
+      "cooldownMs": 21700,
       "range": 3,
       "fallbackPotency": 155,
-      "initialDelayMs": 8000,
+      "initialDelayMs": 12500,
       "targetSelf": true
-    },
-    {
-      "nameId": 2832,
-      "actionId": 2276,
-      "cooldownMs": 13000,
-      "range": 3,
-      "fallbackPotency": 150,
-      "initialDelayMs": 11000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 2832,
-      "actionId": 2277,
-      "cooldownMs": 16000,
-      "range": 100,
-      "fallbackPotency": 140,
-      "hpMax": 48
-    },
-    {
-      "nameId": 2833,
-      "actionId": 2278,
-      "cooldownMs": 12000,
-      "range": 100,
-      "fallbackPotency": 95,
-      "initialDelayMs": 5000,
-      "target": "randomPlayer"
     },
     {
       "nameId": 2833,
       "actionId": 2282,
-      "cooldownMs": 9500,
+      "cooldownMs": 11700,
       "range": 48,
       "fallbackPotency": 105,
-      "initialDelayMs": 1400,
+      "initialDelayMs": 3200,
       "target": "randomPlayer"
+    },
+    {
+      "nameId": 2833,
+      "actionId": 2283,
+      "cooldownMs": 11700,
+      "range": 100,
+      "initialDelayMs": 8300,
+      "targetSelf": true
     }
   ],
   "waves": [

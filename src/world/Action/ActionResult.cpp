@@ -506,7 +506,7 @@ void ActionResult::execute()
           break;
         const auto cast = enemy->getCurrentAction();
         // A stun launched before the cast can arrive during its windup.
-        if( ( cast && resistsCastControl( cast->getId(), enemy->getTerritoryTypeId() ) ) ||
+        if( resistsCastControl( cast ? cast->getId() : 0, enemy->getTerritoryTypeId(), enemy->getBNpcNameId() ) ||
             ( enemy->getRank() && ( !cast || cast->getId() != 430 ) ) )
           break;
         const auto now = Common::Util::getTimeMs();

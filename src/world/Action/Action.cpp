@@ -21,7 +21,9 @@
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include "NpcTiming.h"
+#include "DungeonBossDamage.h"
 #include "DungeonDamage.h"
+#include "TrialRaidDamage.h"
 #include "Common.h"
 #include "Script/ScriptMgr.h"
 
@@ -134,6 +136,7 @@ std::shared_ptr< Excel::ExcelStruct< Excel::Action > > Action::Action::getAction
 static bool isTailDrive( const Entity::Chara& source, uint32_t action )
 {
   return source.isBattleNpc() && ( ( action == 1073 && source.getTerritoryTypeId() == 167 ) ||
+                                   ( action == 1279 && source.getTerritoryTypeId() == 369 ) ||
                                    ( action == 2132 && source.getTerritoryTypeId() == 360 ) ||
                                    ( action == 2313 && source.getTerritoryTypeId() == 365 ) );
 }
@@ -332,6 +335,9 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     } );
   }
 
+  if( getId() == 1354 && m_pSource->getTerritoryTypeId() == 292 && m_pSource->isBattleNpc() )
+    m_lutEntry.knockback = 2;
+
   if( getId() == 1364 && m_pSource->getTerritoryTypeId() == 293 && m_pSource->isBattleNpc() )
   {
     m_lutEntry.potency = fallbackPotency;
@@ -339,6 +345,17 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   }
   if( fallbackPotency && !m_lutEntry.isValid() )
     m_lutEntry.potency = fallbackPotency;
+  if( !fallbackPotency && !m_enemySkill && !m_lutEntry.isValid() && !m_lutEntry.potency )
+  {
+    if( auto npc = m_pSource->getAsBNpc(); npc && npc->getBNpcType() == Common::Enemy &&
+        !npc->getFateId() && !npc->getBuddyOwner() && getId() != npc->getAutoAttackId() )
+    {
+      if( const auto hit = findTrialRaidHit( npc->getTerritoryTypeId(), npc->getBNpcBaseId(),
+                                             npc->getBNpcNameId(), npc->getLevel(), npc->getRank(),
+                                             getId(), 0 ) )
+        m_lutEntry.potency = hit->potency;
+    }
+  }
 
   if( praetorium )
   {
@@ -668,8 +685,16 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
         m_lutEntry.potency = autoAttackPotency;
     }
     else
+    {
+      const bool standardSwing = !fallbackPotency &&
+        ( m_lutEntry.potency == 110 || ( !m_lutEntry.potency && ( getId() == 1882 || getId() == 878 ) ) );
       m_lutEntry.potency = dungeonAutoPotency( npc->getTerritoryTypeId(), npc->getLevel(), npc->getRank(),
                                               npc->getBNpcBaseId(), npc->getBNpcNameId(), getId(), m_lutEntry.potency );
+      if( standardSwing )
+        m_lutEntry.potency = dungeonSwingPotency(
+          npc->getTerritoryTypeId(), npc->getBNpcBaseId(), npc->getBNpcNameId(), npc->getLevel(), npc->getRank(), getId(),
+          m_lutEntry.potency );
+    }
   }
 
   m_actionResultBuilder = make_ActionResultBuilder( m_pSource, getId(), m_lutEntry.aggroModifier, m_resultId, m_requestId );
@@ -929,7 +954,7 @@ bool Action::Action::update()
   return false;
 }
 
-static InstanceContentPtr limitBreakDuty( const Entity::Chara& caster )
+static InstanceContentPtr instanceForCaster( const Entity::Chara& caster )
 {
   auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( caster.getTerritoryId() );
   return zone ? zone->getAsInstanceContent() : nullptr;
@@ -940,7 +965,7 @@ bool Action::Action::canLimitBreak() const
   auto player = m_pSource->getAsPlayer();
   if( !player || !player->isAlive() )
     return false;
-  auto duty = limitBreakDuty( *player );
+  auto duty = instanceForCaster( *player );
   auto gauge = duty ? duty->getLimitBreak( *player ) : nullptr;
   if( !gauge || duty->getState() != DutyInProgress || !gauge->level() )
     return false;
@@ -967,7 +992,7 @@ bool Action::Action::beginLimitBreak()
   if( !canLimitBreak() )
     return false;
   auto player = m_pSource->getAsPlayer();
-  auto duty = limitBreakDuty( *player );
+  auto duty = instanceForCaster( *player );
   auto gauge = duty->getLimitBreak( *player );
   if( !gauge->reserve( player->getId(), m_resultId ) )
     return false;
@@ -979,7 +1004,7 @@ bool Action::Action::beginLimitBreak()
 bool Action::Action::endLimitBreak( bool spend )
 {
   auto player = m_pSource->getAsPlayer();
-  auto duty = limitBreakDuty( *player );
+  auto duty = instanceForCaster( *player );
   auto gauge = duty ? duty->getLimitBreak( *player ) : nullptr;
   if( !gauge || !gauge->release( player->getId(), m_resultId, spend ) )
     return false;
@@ -991,7 +1016,7 @@ bool Action::Action::endLimitBreak( bool spend )
 
 void Action::Action::buildLimitBreakResults()
 {
-  auto duty = limitBreakDuty( *m_pSource );
+  auto duty = instanceForCaster( *m_pSource );
   auto gauge = duty->getLimitBreak( *m_pSource->getAsPlayer() );
   const auto role = m_pSource->getRole();
   const auto index = m_limitTier - 1;
@@ -1223,12 +1248,13 @@ void Action::Action::interrupt()
     m_interruptType = ActionInterruptType::RegularInterrupt;
   // These trial casts start their independent ground telegraphs at cast start.
   // An interruption must leave unrelated fields (bombs or icicles) alone.
-  if( !m_castOrigin && ( getId() == 457 || getId() == 1356 || getId() == 1362 || getId() == 2455 ) )
+  if( !m_castOrigin && ( getId() == 457 || getId() == 1355 || getId() == 1356 || getId() == 1362 || getId() == 2455 ) )
   {
     if( auto npc = m_pSource->getAsBNpc() )
     {
       const auto zone = npc->getTerritoryTypeId();
       const uint32_t child = zone == 292 && getId() == 457 ? 457 :
+                             zone == 292 && getId() == 1355 ? 1358 :
                              zone == 292 && getId() == 1356 ? 1359 :
                              zone == 293 && getId() == 1362 ? 1363 :
                              zone == 377 && getId() == 2455 ? 2456 : 0;
@@ -1533,13 +1559,15 @@ namespace
     Monoliths rocks{};
     auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( source.getTerritoryId() );
     auto instance = zone ? zone->getAsInstanceContent() : nullptr;
-    if( !instance || instance->getInstanceContentId() != 20003 )
+    const auto contentId = instance ? instance->getInstanceContentId() : 0;
+    if( contentId != 20003 && contentId != 20006 )
       return rocks;
     auto fight = instance->getEncounter( "Garuda" );
     if( !fight || ( fight->getBNpc( source.getLayoutId() ).get() != &source && !fight->isSpawnedParticipant( source ) ) )
       return rocks;
+    const auto first = contentId == 20006 ? HowlingEye::FirstHardMonolith : HowlingEye::FirstMonolith;
     for( size_t i = 0; i < rocks.size(); ++i )
-      rocks[ i ] = fight->getBNpc( HowlingEye::FirstMonolith + i );
+      rocks[ i ] = fight->getBNpc( first + i );
     return rocks;
   }
 
@@ -1547,18 +1575,23 @@ namespace
   unsigned resolveMonoliths( const Action::Action& action )
   {
     const auto id = action.getId();
-    const auto damage = HowlingEye::pillarDamage( id );
-    if( id != 662 && !damage )
-      return 0;
     auto source = action.getSourceChara()->getAsBNpc();
-    if( !source || source->getTerritoryTypeId() != 208 ||
-        ( id == 665 ? source->getBNpcNameId() != 1647 : source->getLayoutId() != 4246177 ) )
+    if( !source || ( source->getTerritoryTypeId() != 208 && source->getTerritoryTypeId() != 294 ) )
       return 0;
+    const auto hard = source->getTerritoryTypeId() == 294;
+    const auto breaksAll = id == ( hard ? 1385u : 662u );
+    const auto damage = HowlingEye::pillarDamage( id );
+    if( !breaksAll && !damage )
+      return 0;
+    if( hard ? ( id == 1388 ? source->getBNpcNameId() != 1647 : source->getLayoutId() != 4261623 )
+             : ( id == 665 ? source->getBNpcNameId() != 1647 : source->getLayoutId() != 4246177 ) )
+      return 0;
+    const auto maxHp = hard ? HowlingEye::HardMonolithHp : HowlingEye::MonolithHp;
     // Snapshot cover before breaking any pillar. A Song that breaks the
     // front pillar must still spare players and pillars behind it.
     auto rocks = getMonoliths( *source );
     for( auto& rock : rocks )
-      if( rock && ( !rock->isAlive() || ( id != 662 && !action.coversPosition( rock->getPos() ) ) ) )
+      if( rock && ( !rock->isAlive() || ( !breaksAll && !action.coversPosition( rock->getPos() ) ) ) )
         rock.reset();
     unsigned remaining = 0;
     for( const auto& rock : rocks )
@@ -1566,19 +1599,19 @@ namespace
       if( !rock )
         continue;
       const auto hp = rock->getHp();
-      remaining += HowlingEye::sectionsRemaining( hp );
-      const auto next = id == 662 || damage >= hp ? 0u : hp - damage;
-      if( HowlingEye::sectionsRemaining( hp ) != HowlingEye::sectionsRemaining( next ) )
+      remaining += HowlingEye::sectionsRemaining( hp, maxHp );
+      const auto next = breaksAll || damage >= hp ? 0u : hp - damage;
+      if( HowlingEye::sectionsRemaining( hp, maxHp ) != HowlingEye::sectionsRemaining( next, maxHp ) )
       {
         const auto viewers = rock->getInRangePlayerIds();
         // m0092 mon_sp001..003 carry the debris and sound. The separate
         // BNpcState update changes which parts stay visible after the effect.
-        Network::Util::Packet::sendActorControl( viewers, rock->getId(), PlayCharacterActionTimeline, 1713 + HowlingEye::modelState( hp ) - 26 );
-        Network::Util::Packet::sendActorControl( viewers, rock->getId(), SetBNpcState, HowlingEye::modelState( next ) );
+        Network::Util::Packet::sendActorControl( viewers, rock->getId(), PlayCharacterActionTimeline, 1713 + HowlingEye::modelState( hp, maxHp ) - 26 );
+        Network::Util::Packet::sendActorControl( viewers, rock->getId(), SetBNpcState, HowlingEye::modelState( next, maxHp ) );
       }
       rock->takeDamage( hp - next, false );
     }
-    return id == 662 ? HowlingEye::blastPotency( remaining ) : 0;
+    return !hard && breaksAll ? HowlingEye::blastPotency( remaining ) : 0;
   }
 }
 
@@ -1924,7 +1957,26 @@ void Action::Action::buildActionResults()
   constexpr uint32_t LifeSurge = 116;
   const bool surge = isWeaponskill() && m_lutEntry.potency && m_pSource->hasStatusEffect( LifeSurge );
   const bool applyAdditionalEffects = !m_lutEntry.potency || !isComboAction() || combo;
+  const auto npc = m_pSource->getAsBNpc();
   auto potency = combo ? m_lutEntry.comboPotency : m_lutEntry.potency;
+  // Named boss potency estimates apply only to this hit's local value, preserving combos,
+  // overrides and shared LUT entries. Trial profiles also check the resolved swing potency.
+  bool tripleStrike = false;
+  if( npc && !combo && !m_enemySkill &&
+      npc->getBNpcType() == Common::Enemy && !npc->getFateId() && !npc->getBuddyOwner() )
+  {
+    const auto territory = npc->getTerritoryTypeId();
+    const auto base = npc->getBNpcBaseId();
+    const auto name = npc->getBNpcNameId();
+    const auto level = npc->getLevel();
+    const auto rank = npc->getRank();
+    if( getId() != npc->getAutoAttackId() && potency )
+    {
+      tripleStrike = potency == 175 && dungeonBossTripleStrike( territory, base, name, level, getId() );
+      potency = dungeonBossPotency( territory, base, name, level, getId(), potency );
+    }
+    potency = trialRaidPotency( territory, base, name, level, rank, getId(), potency );
+  }
   if( auto player = m_pSource->getAsPlayer() )
     Dragoon::onHit( *player, *this, potency );
   if( blastPotency )
@@ -2016,7 +2068,8 @@ void Action::Action::buildActionResults()
         hitPotency = potency * ( 10 - std::min< uint16_t >( 5, holyTargets++ ) ) / 10;
       if( getId() == 29 && m_pSource->isPlayer() )
         hitPotency = potency * m_pSource->getHp() / std::max( 1u, m_pSource->getMaxHp() );
-      if( m_pSource->isBattleNpc() && ( getId() == 651 || getId() == 1365 || getId() == 4999 ||
+      if( m_pSource->isBattleNpc() && ( getId() == 651 || getId() == 1365 ||
+          ( getId() == 1472 && m_pSource->getTerritoryTypeId() == 296 ) || getId() == 4999 ||
           ( ( getId() == 1407 || getId() == 1192 ) && m_pSource->getTerritoryTypeId() == 224 ) ) ) // Geocrush, Freefire and Meteor Impact
       {
         const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
@@ -2048,7 +2101,7 @@ void Action::Action::buildActionResults()
         if( drain && pTarget->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
           m_actionResultBuilder->heal( pTarget, m_pSource, drain, TypeRecoverHp, ActionResultFlag::EffectOnSource );
       }
-      if( getId() == 3566 && m_pSource->isPlayer() )
+      if( ( getId() == 3566 && m_pSource->isPlayer() ) || tripleStrike )
         for( int strike = 1; strike < 3; ++strike )
         {
           const auto extra = calcDamage( hitPotency );
@@ -2165,7 +2218,7 @@ void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEn
         status.id == 13 || status.id == 14 || status.id == 240 || status.id == 9 ) )
   {
     auto cast = target->getCurrentAction();
-    if( cast && resistsCastControl( cast->getId(), target->getTerritoryTypeId() ) )
+    if( resistsCastControl( cast ? cast->getId() : 0, target->getTerritoryTypeId(), target->getAsBNpc()->getBNpcNameId() ) )
       return;
     // The ranked Void Soulcounter's Enthunder is interruptible.
     if( target->getTerritoryTypeId() == 363 && cast && cast->getId() == 1884 &&
@@ -2743,6 +2796,15 @@ bool Action::Action::snapshotAffectedActors( std::vector< Entity::CharaPtr >& ac
       actors.push_back( actor->getAsChara() );
   }
 
+  // Action targets come from a pointer-ordered set. Assign seeded damage and
+  // healing rolls in stable actor order across trial and raid instances.
+  if( actors.size() > 1 )
+  {
+    auto instance = instanceForCaster( *m_pSource );
+    if( instance && ( instance->getInstanceContentId() / 10000 == 2 || instance->getInstanceContentId() / 10000 == 3 ) )
+      std::sort( actors.begin(), actors.end(), []( const auto& a, const auto& b ){ return a->getId() < b->getId(); } );
+  }
+
   if( auto player = m_pSource->getAsPlayer() )
   {
     Manager::PlayerMgr::sendDebug( *player, "Hit {} actors with {} filters", actors.size(), m_actorFilters.size() );
@@ -2835,9 +2897,13 @@ namespace
 void Action::Action::addDefaultActorFilters()
 {
   const auto origin = m_castOrigin.value_or( m_pSource->getPos() );
-  if( ( getId() == 660 || getId() == 661 || getId() == 667 ) && m_pSource->isBattleNpc() &&
-      m_pSource->getAsBNpc()->getBNpcNameId() == 1644 )
-    addActorFilter( std::make_shared< MonolithCover >( origin, *m_pSource->getAsBNpc() ) );
+  if( auto npc = m_pSource->getAsBNpc() )
+  {
+    const auto id = getId();
+    if( ( ( id == 660 || id == 661 || id == 667 ) && npc->getBNpcNameId() == 1644 ) ||
+        ( id == 1390 && npc->getLayoutId() == 4261623 ) )
+      addActorFilter( std::make_shared< MonolithCover >( origin, *npc ) );
+  }
   if( auto npc = m_pSource->getAsBNpc(); npc && m_castType != CastType::SingleTarget )
   {
     auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( npc->getTerritoryId() );
@@ -2884,12 +2950,22 @@ void Action::Action::addDefaultActorFilters()
       // Independent bombs and falling ice are centred on their own emitters.
       const bool trialField = m_castOrigin &&
         ( ( ( getId() == 1192 || getId() == 1203 ) && m_pSource->getTerritoryTypeId() == 224 ) ||
+          ( ( getId() == 1358 || getId() == 1359 || getId() == 452 ) && m_pSource->getTerritoryTypeId() == 292 ) ||
           ( getId() == 1052 && m_pSource->getTerritoryTypeId() == 293 ) ||
+          ( ( getId() == 1386 || getId() == 1387 ) && m_pSource->getTerritoryTypeId() == 294 ) ||
+          ( ( getId() == 2277 || getId() == 2278 ) && m_pSource->getTerritoryTypeId() == 374 ) ||
           ( ( getId() == 2456 || getId() == 2462 ) && m_pSource->getTerritoryTypeId() == 377 ) );
       const bool primal = m_pSource->getTerritoryTypeId() == 224 && ( getId() == 1410 || getId() == 1407 );
-      const auto radius = m_actionData->data().SelectGround || trialField || primal ? m_effectRange : m_effectRange + m_pSource->getRadius();
+      // Ramuh's attack and Shock Strike splash around the tank.
+      // The caster's hitbox only extends a caster-centred attack.
+      const bool tankSplash = m_pSource->getTerritoryTypeId() == 374 && ( getId() == 2274 || getId() == 2446 );
+      const auto radius = m_actionData->data().SelectGround || trialField || primal || tankSplash ?
+                          m_effectRange : m_effectRange + m_pSource->getRadius();
       // Dragon's Voice, Eye of the Storm and Ultimate Terror have a safe center.
-      const auto inner = getId() == 1105 ? 8.f : getId() == 664 || ( primal && getId() == 1410 ) ? 12.f :
+      const auto zone = m_pSource->getTerritoryTypeId();
+      const auto inner = getId() == 1280 && zone == 369 ? m_pSource->getRadius() :
+                         getId() == 1105 || ( getId() == 1338 && zone == 368 ) ? 8.f :
+                         getId() == 664 || ( getId() == 1387 && zone == 294 ) || ( primal && getId() == 1410 ) ? 12.f :
                          getId() == 1894 && m_pSource->getTerritoryTypeId() == 363 ? 5.f : 0.f;
       auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, radius, inner );
       addActorFilter( filter );
@@ -3024,10 +3100,12 @@ bool Action::Action::preFilterActor( Entity::GameObject& actor ) const
     return false;
   // resolveMonoliths applies the pillar damage after cover is sampled.
   // Exclude pillars here to avoid a second hit from ordinary queued damage.
-  if( kind == ObjKind::BattleNpc && actor.getTerritoryTypeId() == 208 )
+  if( kind == ObjKind::BattleNpc &&
+      ( actor.getTerritoryTypeId() == 208 || actor.getTerritoryTypeId() == 294 ) )
   {
     const auto layout = actor.getAsBNpc()->getLayoutId();
-    if( layout >= 4246138 && layout <= 4246141 )
+    if( ( layout >= HowlingEye::FirstMonolith && layout < HowlingEye::FirstMonolith + HowlingEye::Pillars ) ||
+        ( layout >= HowlingEye::FirstHardMonolith && layout < HowlingEye::FirstHardMonolith + HowlingEye::Pillars ) )
       return false;
   }
   // A battle companion shares its owner's engagements. Its cones must

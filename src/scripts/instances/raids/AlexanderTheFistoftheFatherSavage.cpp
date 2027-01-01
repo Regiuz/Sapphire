@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 5786793, 5787757, 5, { -0.057753f, -21.358721f, 88.563942f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "OuterEntrance", 2000182, 5786793, 5787757, 5, { -0.057753f, -21.358721f, 88.563942f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -0.057753, -19.358721, 85.563942 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -0.047951, -19.358721, 91.563942 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -43,7 +44,7 @@ public:
 
     pEObj = instance.addEObj( "unknown_21", 2002735, 0, 5787777, 4, { 0.000000f, 11.993800f, -108.070297f }, 0.500000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Exit", 2000139, 0, 5787786, 4, { 0.035584f, -24.311769f, -187.660599f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 5787786, 4, { 0.035584f, -24.311769f, -187.660599f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "unknown_0", 2005032, 0, 5787797, 4, { -10.154560f, -23.900000f, -171.851105f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -88,7 +89,7 @@ public:
 
     pEObj = instance.addEObj( "unknown_18", 2006093, 5858144, 5908324, 4, { -0.006211f, 12.000000f, -107.218903f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Entrance_1", 2000182, 5911084, 5911086, 5, { -0.057753f, 8.090733f, -31.639650f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 5911084, 5911086, 5, { -0.057753f, 8.090733f, -31.639650f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -0.057753, 10.090733, -34.639648 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -0.047951, 10.090733, -28.639650 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -104,9 +105,9 @@ public:
 
     pEObj = instance.addEObj( "unknown_22", 2005147, 5905927, 5912432, 4, { -0.186450f, -20.599979f, 84.260910f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Exit_1", 2005313, 5908619, 5941355, 4, { 0.000000f, -23.476339f, -186.888397f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit_1", 2005313, 5908619, 5941355, 4, { 0.000000f, -23.476339f, -186.888397f }, 1.000000f, 0.000000f, 0 );
 
-
+    instance.getDungeon().load( "raid30025" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -116,7 +117,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

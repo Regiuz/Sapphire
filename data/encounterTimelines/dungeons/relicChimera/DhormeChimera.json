@@ -65,6 +65,33 @@
       "range": 7,
       "fallbackPotency": 140,
       "targetSelf": true
+    },
+    {
+      "nameId": 2162,
+      "actionId": 1337,
+      "initialDelayMs": 10700,
+      "cooldownMs": 17000,
+      "range": 6,
+      "fallbackPotency": 130,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2162,
+      "actionId": 1105,
+      "initialDelayMs": 20000,
+      "cooldownMs": 40000,
+      "range": 30,
+      "fallbackPotency": 190,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2162,
+      "actionId": 1338,
+      "initialDelayMs": 40000,
+      "cooldownMs": 40000,
+      "range": 30,
+      "fallbackPotency": 190,
+      "targetSelf": true
     }
   ]
 }

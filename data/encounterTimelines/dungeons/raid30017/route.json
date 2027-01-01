@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "ScoutingNode",
+      "sequence": 1,
+      "destination": [
+        0,
+        -4.96,
+        17
+      ],
+      "checkpoint": [
+        0,
+        -4.96,
+        17
+      ]
+    },
+    {
+      "encounter": "Kaliya",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

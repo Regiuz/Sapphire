@@ -1,4 +1,5 @@
 #include <Database/CharacterFlags.h>
+#include <algorithm>
 #include <set>
 #include <sstream>
 
@@ -139,6 +140,7 @@ bool Player::loadFromDb( uint64_t characterId, bool forLogin )
   m_unlocks.fill( 0 );
   std::copy_n( unlocks.begin(), std::min( unlocks.size(), m_unlocks.size() ), m_unlocks.begin() );
 
+  bool earnedGearSets = false;
   // Restore permanent unlocks from older saves before the initial character packet.
   // Never replay the quest, inventory rewards or completion notifications.
   for( const auto& [ id, pQuest ] : Common::Service< Data::ExdData >::ref().getRows< Excel::Quest >() )
@@ -152,7 +154,22 @@ bool Player::loadFromDb( uint64_t characterId, bool forLogin )
       uint8_t value;
       Common::Util::valueToFlagByteIndexValue( static_cast< uint16_t >( flag ), value, index );
       m_unlocks[ index ] |= value;
+      if( flag == Common::UnlockEntry::GearSets )
+        earnedGearSets = true;
     }
+  }
+
+  // Older saves could get the flag from a secondary guild. Keep learned
+  // classes and earned slots, but only expose them after the level 10 quest.
+  if( earnedGearSets )
+    m_equippedMannequin = std::max< uint8_t >( 5, m_equippedMannequin );
+  else if( static_cast< uint8_t >( m_firstClass ) && hasReward( Common::UnlockEntry::GearSets ) &&
+           !std::all_of( m_unlocks.begin(), m_unlocks.end(), []( uint8_t byte ) { return byte == 0xff; } ) )
+  {
+    uint16_t index;
+    uint8_t mask;
+    Common::Util::valueToFlagByteIndexValue( static_cast< uint16_t >( Common::UnlockEntry::GearSets ), mask, index );
+    m_unlocks[ index ] &= ~mask;
   }
 
   Db::readCharacterFlags( *res, "Discovery", m_discovery, 421 );

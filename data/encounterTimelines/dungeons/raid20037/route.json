@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "Sephirot",
+      "sequence": 1
+    },
+    {
+      "encounter": "SephirotSeeds",
+      "sequence": 2
+    },
+    {
+      "encounter": "SephirotAscendant",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

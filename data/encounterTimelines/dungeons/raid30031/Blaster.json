@@ -1,0 +1,102 @@
+{
+  "version": 31,
+  "key": "Blaster",
+  "name": "Blaster",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -26.0,
+      -119.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Blaster1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81052101,
+      "hp": 201000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4699,
+      "baseId": 5579,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4699,
+      "baseId": 5579,
+      "actionId": 5898,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1628
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5579,
+      "actionId": 5899,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1208,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5579,
+      "actionId": 5901,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1628,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5579,
+      "actionId": 5906,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1628,
+      "target": "randomPlayer"
+    }
+  ]
+}

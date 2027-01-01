@@ -1,0 +1,83 @@
+{
+  "version": 31,
+  "key": "UpperGolem",
+  "name": "Upper Golem",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -10.16,
+      -112.97,
+      31.89
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "UpperGolem1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4334695,
+      "hp": 9100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "actionId": 1445,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1378,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "actionId": 1446,
+      "range": 12,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1378,
+      "targetSelf": true
+    }
+  ]
+}

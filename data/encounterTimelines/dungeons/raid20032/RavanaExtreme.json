@@ -1,0 +1,296 @@
+{
+  "version": 31,
+  "key": "RavanaExtreme",
+  "name": "Ravana Extreme",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -4.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RavanaExtreme1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044601,
+      "hp": 498000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "RavanaExtreme2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044602,
+      "hp": 6500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "RavanaExtreme3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044603,
+      "hp": 6500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "RavanaExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044604,
+      "hp": 13000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "RavanaExtreme5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044605,
+      "hp": 6500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "RavanaExtreme6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044606,
+      "hp": 6500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "autoAttackId": 7,
+      "autoAttackPotency": 625,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3662,
+      "baseId": 3768,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3661,
+      "baseId": 3766,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3743,
+      "range": 7,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 3051,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3750,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 661,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3748,
+      "range": 9,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1547,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3769,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1917,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3770,
+      "range": 25,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1161,
+      "targetSelf": true,
+      "hpMax": 58
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3776,
+      "range": 25,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1642,
+      "targetSelf": true,
+      "hpMax": 54
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3768,
+      "range": 70,
+      "initialDelayMs": 27500,
+      "cooldownMs": 31800,
+      "fallbackPotency": 792,
+      "targetSelf": true,
+      "hpMax": 47
+    },
+    {
+      "nameId": 3660,
+      "baseId": 3765,
+      "actionId": 3765,
+      "range": 70,
+      "initialDelayMs": 2000,
+      "cooldownMs": 35100,
+      "fallbackPotency": 1061,
+      "targetSelf": true,
+      "once": true,
+      "hpMax": 62
+    },
+    {
+      "nameId": 3662,
+      "baseId": 3768,
+      "actionId": 5018,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 91
+    },
+    {
+      "nameId": 3661,
+      "baseId": 3766,
+      "actionId": 5017,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 173
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81044602,
+        81044603
+      ],
+      "source": 81044601,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        81044604,
+        81044605,
+        81044606
+      ],
+      "source": 81044601,
+      "hpMax": 62
+    }
+  ]
+}

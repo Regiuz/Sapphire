@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 
 using namespace Sapphire;
 
@@ -12,7 +13,7 @@ public:
   void onInit( InstanceContent& instance ) override
   {
     instance.addEObj( "unknown_0", 2002108, 0, 4509854, 4, { -109.946503f, 44.168140f, -165.619995f }, 0.991760f, 0.000048f, 0); 
-    instance.addEObj( "Entrance", 2000182, 4317322, 4303363, 5, { -110.032799f, 30.372690f, 417.614990f }, 0.991760f, 0.000048f, 0); 
+    instance.addEObj( "Entrance", 2000182, 4317322, 4303363, 5, { -110.032799f, 30.372690f, 417.614990f }, 0.991760f, 0.000048f, 0);
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     instance.addEObj( "Allaganteleporter", 2001023, 3445281, 4317482, 4, { -117.450104f, 45.942120f, 317.195892f }, 0.778198f, 0.000048f, 0); 
     instance.addEObj( "sgvf_w_lvd_b0294", 2002793, 4493308, 4478007, 4, { -148.301498f, 48.301128f, 279.915802f }, 1.000000f, 0.000000f, 0); 
@@ -90,9 +91,15 @@ public:
     instance.addEObj( "unknown_30", 2002836, 0, 4491648, 4, { -141.827698f, 649.940125f, 206.024597f }, 0.800000f, -0.639576f, 0); 
     instance.addEObj( "unknown_31", 2002837, 4478584, 4491649, 4, { -89.563782f, 650.019226f, 209.632706f }, 1.000000f, 0.000000f, 0); 
     instance.addEObj( "unknown_32", 2002838, 4478586, 4491650, 4, { -131.352798f, 650.019226f, 210.327194f }, 1.000000f, 0.000000f, 0); 
-    instance.addEObj( "Exit", 2000139, 0, 4303356, 4, { -110.009903f, 650.972229f, 157.832199f }, 0.793408f, 0.000048f, 0); 
-    instance.addEObj( "unknown_33", 2001029, 4499125, 4491676, 4, { -109.987602f, 650.731018f, 181.576202f }, 1.000000f, 0.000000f, 0); 
+    instance.addEObj( "Exit", 2000139, 0, 4303356, 4, { -110.009903f, 650.972229f, 157.832199f }, 0.793408f, 0.000048f, 0);
+    instance.addEObj( "unknown_33", 2001029, 4499125, 4491676, 4, { -109.987602f, 650.731018f, 181.576202f }, 1.000000f, 0.000000f, 0);
 
+    instance.getDungeon().load( "raid30001" );
+  }
+
+  void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
+  {
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override

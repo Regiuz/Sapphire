@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "Faust",
+      "sequence": 1,
+      "destination": [
+        0,
+        -24,
+        -150
+      ],
+      "checkpoint": [
+        0,
+        -24,
+        -150
+      ]
+    },
+    {
+      "encounter": "Oppressor",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

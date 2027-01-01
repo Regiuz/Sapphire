@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 4738599, 4738602, 5, { 9.717670f, 0.000000f, 14.522430f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 4738599, 4738602, 5, { 9.717670f, 0.000000f, 14.522430f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { 9.717670, 2.000000, 11.522430 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 9.727473, 2.000000, 17.522430 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -25,7 +26,7 @@ public:
     pEObj->addCollisionBox( { 11.817671, 2.000000, 12.422430 }, 0.785398, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 7.617671, 2.000000, 16.622431 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
-    pEObj = instance.addEObj( "Exit", 2000139, 0, 4738604, 4, { 0.000000f, 0.000000f, -15.000000f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 4738604, 4, { 0.000000f, 0.000000f, -15.000000f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "unknown_0", 2004238, 4772738, 4738623, 4, { -1.210436f, 0.000000f, -0.715586f }, 1.000000f, 0.000000f, 0 ); 
 
@@ -42,9 +43,9 @@ public:
     // States -> magi_def (id: 2) magi_def_anim (id: 3) magi_pop (id: 4) magi_pop_anim (id: 5) 
 
     pEObj = instance.addEObj( "sgvf_r1fc_b0471_3", 2004351, 4841633, 4841636, 4, { -8.319038f, -0.000001f, -10.997720f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> magi_def (id: 2) magi_def_anim (id: 3) magi_pop (id: 4) magi_pop_anim (id: 5) 
+    // States -> magi_def (id: 2) magi_def_anim (id: 3) magi_pop (id: 4) magi_pop_anim (id: 5)
 
-
+    instance.getDungeon().load( "raid20025" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -54,7 +55,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

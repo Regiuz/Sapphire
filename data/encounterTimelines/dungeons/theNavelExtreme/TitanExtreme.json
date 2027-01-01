@@ -96,16 +96,15 @@
   "actions": [
     {
       "nameId": 1801,
-      "actionId": 644,
-      "range": 3,
+      "actionId": 1470,
+      "range": 40,
       "initialDelayMs": 4000,
       "cooldownMs": 8200,
-      "fallbackPotency": 180,
-      "targetSelf": true
+      "fallbackPotency": 180
     },
     {
       "nameId": 1801,
-      "actionId": 643,
+      "actionId": 1464,
       "range": 16,
       "initialDelayMs": 10000,
       "cooldownMs": 13200,
@@ -114,7 +113,7 @@
     },
     {
       "nameId": 1801,
-      "actionId": 651,
+      "actionId": 1472,
       "range": 100,
       "initialDelayMs": 16000,
       "cooldownMs": 24600,

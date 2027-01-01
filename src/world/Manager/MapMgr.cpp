@@ -280,32 +280,58 @@ MapMgr::EventSet MapMgr::getMarkers( Entity::Player& player, UpdateMode mode )
           return todo.TodoSequence == active.getSeq();
         } ) != 1 )
       continue;
-    for( const auto& listener : sheet.EventListener )
+    auto icons = exdData.getRow< Excel::EventIconType >( sheet.IconType );
+    if( !icons || !icons->data().MapAvailable )
+      continue;
+
+    for( size_t index = 0; index < std::size( todos ); ++index )
     {
-      if( listener.Sequence != active.getSeq() || listener.Event != EventHandler::Talk ||
-          listener.Todo >= std::size( todos ) || listener.ConditionType || listener.VisibleCallback ||
-          listener.ConditionCallback || ( listener.AcceptCallback && !tools ) )
+      const auto& todo = todos[ index ];
+      if( todo.TodoSequence != active.getSeq() || todo.CountableNum > 1 )
         continue;
-      if( tools && ( listener.Todo > 1 || active.getBitFlag8( listener.Todo + 1 ) ) )
+      if( tools && ( index > 1 || active.getBitFlag8( static_cast< uint8_t >( index + 1 ) ) ) )
         continue;
-      const auto& todo = todos[ listener.Todo ];
-      const auto layout = todo.Marker[ 0 ];
-      if( todo.TodoSequence != active.getSeq() || !layout || todo.Marker[ 1 ] || todo.CountableNum )
+
+      // A single step can name both the door and the NPC inside. Resolve
+      // the local layout first, without guessing between same-zone choices.
+      uint32_t layout = 0, target = 0;
+      for( const auto marker : todo.Marker )
+      {
+        if( !marker )
+          continue;
+        auto level = exdData.getRow< Excel::Level >( marker );
+        if( !level || level->data().TerritoryType != player.getTerritoryTypeId() )
+          continue;
+        if( layout && layout != marker )
+        {
+          layout = 0;
+          break;
+        }
+        layout = marker;
+        target = level->data().BaseId;
+      }
+      if( !layout || !target )
         continue;
-      auto level = exdData.getRow< Excel::Level >( layout );
-      if( !level || level->data().TerritoryType != player.getTerritoryTypeId() ||
-          !level->data().BaseId || level->data().BaseId != listener.Listener )
+
+      // AcceptCallback also handles simple item hand-ins such as Wymond's
+      // ring. Only project a visible talk target for this exact step.
+      if( std::none_of( std::begin( sheet.EventListener ), std::end( sheet.EventListener ), [&]( const auto& listener ) {
+            return listener.Sequence == active.getSeq() && listener.Todo == index && listener.Listener == target &&
+                   listener.Event == EventHandler::Talk && !listener.ConditionType &&
+                   !listener.VisibleCallback && !listener.ConditionCallback;
+          } ) )
         continue;
       auto npc = objectCache.getENpc( layout );
-      auto icons = exdData.getRow< Excel::EventIconType >( sheet.IconType );
-      if( !npc || npc->header.BaseId != listener.Listener || !icons || !icons->data().MapAvailable )
-        continue;
+      if( !npc || npc->header.BaseId != target )
+      {
+        auto object = objectCache.getEObj( layout );
+        if( !object || object->header.BaseId != target )
+          continue;
+      }
 
       // 3.3 map icon families use +1 for offers, +3 for steps and +5 for turn-ins.
       const auto offset = active.getSeq() == 0xFF ? 5u : 3u;
       mapData.insert( { icons->data().MapAvailable + offset, layout, handler } );
-      if( !tools )
-        break;
     }
   }
 

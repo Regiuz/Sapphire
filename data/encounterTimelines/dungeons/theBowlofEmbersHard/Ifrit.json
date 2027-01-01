@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 3292760,
-      "hp": 32200,
+      "hp": 321831,
       "flags": [
         "NoRoam"
       ],
@@ -72,7 +72,7 @@
         "activation": "timeline"
       },
       "layoutId": 3668270,
-      "hp": 1250,
+      "hp": 9861,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -93,7 +93,7 @@
         "activation": "timeline"
       },
       "layoutId": 3668271,
-      "hp": 1250,
+      "hp": 9861,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -114,7 +114,7 @@
         "activation": "timeline"
       },
       "layoutId": 4266579,
-      "hp": 1250,
+      "hp": 9861,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -135,7 +135,7 @@
         "activation": "timeline"
       },
       "layoutId": 4266580,
-      "hp": 1250,
+      "hp": 9861,
       "flags": [
         "NoRoam",
         "Immobile",
@@ -151,66 +151,43 @@
     {"id": 7, "name": "CycloneDouble2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 3640610, "hp": 100, "flags": ["PassiveObject", "Untargetable", "Invincible"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": []}
   ],
   "combatProfiles": [
-    {"nameId": 1185, "baseId": 209, "autoAttackId": 870, "autoAttackPotency": 244, "intervalMs": 3000, "range": 3}
+    {"nameId": 1185, "baseId": 209, "autoAttackId": 451, "autoAttackPotency": 244, "intervalMs": 3000, "range": 3}
   ],
   "actions": [
     {
       "nameId": 1185,
-      "actionId": 1357,
-      "cooldownMs": 60000,
-      "range": 30,
-      "fallbackPotency": 260,
-      "targetSelf": true,
-      "afterWave": 1,
-      "once": true
-    },
-    {
-      "nameId": 1185,
       "actionId": 1353,
-      "cooldownMs": 8000,
+      "cooldownMs": 16000,
       "range": 10,
       "fallbackPotency": 145,
-      "initialDelayMs": 3000,
+      "initialDelayMs": 2000,
       "targetSelf": true
     },
     {
       "nameId": 1185,
       "actionId": 1354,
-      "cooldownMs": 16000,
+      "cooldownMs": 15500,
       "range": 16,
       "fallbackPotency": 105,
-      "initialDelayMs": 7000,
+      "initialDelayMs": 8800,
       "targetSelf": true
     },
     {
       "nameId": 1185,
-      "actionId": 1358,
-      "cooldownMs": 12000,
+      "actionId": 1355,
+      "cooldownMs": 16000,
       "range": 100,
-      "fallbackPotency": 150,
-      "initialDelayMs": 10000,
-      "target": "randomPlayer",
-      "party": {
-        "response": "spread",
-        "radius": 8
-      }
+      "fallbackPotency": 1,
+      "initialDelayMs": 28200,
+      "targetSelf": true
     },
     {
       "nameId": 1185,
       "actionId": 457,
-      "cooldownMs": 22000,
-      "range": 38,
+      "cooldownMs": 36000,
+      "range": 100,
       "fallbackPotency": 195,
-      "initialDelayMs": 8000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 1185,
-      "actionId": 452,
-      "cooldownMs": 6700,
-      "range": 8,
-      "fallbackPotency": 55,
-      "initialDelayMs": 2100,
+      "initialDelayMs": 36000,
       "targetSelf": true
     }
   ],
@@ -230,8 +207,7 @@
         4266580
       ],
       "holdSource": true,
-      "tetherProtectors": true,
-      "deadlineMs": 60000,
+      "deadlineMs": 44000,
       "source": 3292760
     }
   ]

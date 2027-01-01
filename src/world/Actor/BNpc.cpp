@@ -531,6 +531,7 @@ void BNpc::setModelPartState( uint8_t index, PartState state, uint32_t target )
 static bool usesEncounterVisibility( const BNpc& mob )
 {
   return mob.getBNpcNameId() == 1801 ||
+         ( mob.getTerritoryTypeId() == 292 && mob.getLayoutId() == 3292760 ) ||
          ( mob.getTerritoryTypeId() == 367 && mob.getLayoutId() == 4893332 ) ||
          ( mob.getTerritoryTypeId() == 167 && mob.getLayoutId() == 3995259 ) ||
          ( mob.getTerritoryTypeId() == 160 && mob.getLayoutId() == 4378135 ) ||
@@ -700,7 +701,10 @@ void BNpc::sendPositionUpdate( uint64_t tickCount )
 {
   if( usesEncounterVisibility( *this ) && hasFlag( Invisible ) )
     return;
-  if( ( tickCount - m_lastPosUpdate ) <= 333 )
+  // A 42-yalm Cyclone crosses in 1.7 seconds. A normal movement tick
+  // would leave almost ten yalms between consecutive client positions.
+  const bool cyclone = getTerritoryTypeId() == 292 && getBNpcNameId() == 1185 && hasFlag( Immobile );
+  if( ( tickCount - m_lastPosUpdate ) < ( cyclone ? 100u : 334u ) )
     return;
 
   // The first position update has no previous sample; treat it as a stop.
@@ -1638,7 +1642,8 @@ void BNpc::resetFlags( uint32_t flags )
   m_flags = flags;
   // Remove the broken Adjudicator until it reforms after the crawler wave.
   if( ( changed & Invisible ) && hasFlag( Invisible ) &&
-      ( ( getTerritoryTypeId() == 160 && getLayoutId() == 4378135 ) ||
+      ( ( getTerritoryTypeId() == 292 && getLayoutId() == 3292760 ) ||
+        ( getTerritoryTypeId() == 160 && getLayoutId() == 4378135 ) ||
         ( getTerritoryTypeId() == 367 && getLayoutId() == 4893332 ) ||
         ( getTerritoryTypeId() == 224 && ( getLayoutId() == 4311177 || getLayoutId() == 4311512 ) ) ) )
     for( const auto& viewer : m_inRangePlayers )

@@ -1,0 +1,110 @@
+{
+  "version": 31,
+  "key": "Enkidu",
+  "name": "Enkidu",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -130.0,
+      -2.8,
+      0.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Enkidu1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81039601,
+      "hp": 29800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Enkidu2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81039602,
+      "hp": 26500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3304,
+      "baseId": 3622,
+      "autoAttackId": 7,
+      "autoAttackPotency": 735,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3620,
+      "autoAttackId": 7,
+      "autoAttackPotency": 12,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2665,
+      "baseId": 3620,
+      "actionId": 3334,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 698,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2665,
+      "baseId": 3620,
+      "actionId": 3512,
+      "range": 22,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1320,
+      "targetSelf": true
+    }
+  ]
+}

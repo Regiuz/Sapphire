@@ -761,7 +761,11 @@ bool TerritoryMgr::joinWorld( Entity::Player& player )
 
   // Expired duties and estate interiors return to the last saved location outside.
   const bool returnToPrevious = inInstance || isInternalEstateTerritory( territoryTypeId );
-  const auto destinationTypeId = returnToPrevious ? player.getPrevTerritoryTypeId() : territoryTypeId;
+  auto destinationTypeId = returnToPrevious ? player.getPrevTerritoryTypeId() : territoryTypeId;
+  // Older saves can have Close to Home active in tutorial Limsa. The two
+  // versions of the Drowning Wench share coordinates, including Baderon.
+  if( destinationTypeId == 181 && ( player.hasQuest( 65644 ) || player.hasQuest( 65645 ) ) )
+    destinationTypeId = 128;
   TerritoryPtr pCurrZone;
   if( isHousingTerritory( destinationTypeId ) )
     pCurrZone = getTerritoryByGuId( returnToPrevious ? player.getPrevTerritoryId() : player.getTerritoryId() );

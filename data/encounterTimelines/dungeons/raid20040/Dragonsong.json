@@ -1,0 +1,167 @@
+{
+  "version": 31,
+  "key": "Dragonsong",
+  "name": "Dragonsong",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -4.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Dragonsong1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81056605,
+      "hp": 257400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Dragonsong2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81056606,
+      "hp": 43700,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Dragonsong3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81056607,
+      "hp": 43700,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3458,
+      "baseId": 5617,
+      "autoAttackId": 7,
+      "autoAttackPotency": 550,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4962,
+      "baseId": 5619,
+      "autoAttackId": null
+    },
+    {
+      "nameId": 4963,
+      "baseId": 5620,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3458,
+      "baseId": 5617,
+      "actionId": 6068,
+      "range": 70,
+      "initialDelayMs": 13500,
+      "cooldownMs": 32000,
+      "fallbackPotency": 3799
+    },
+    {
+      "nameId": 3458,
+      "baseId": 5617,
+      "actionId": 6062,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 2114,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3458,
+      "baseId": 5617,
+      "actionId": 6061,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1437,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3458,
+      "baseId": 5617,
+      "actionId": 6069,
+      "range": 10,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2542,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81056606,
+        81056607
+      ],
+      "source": 81056605,
+      "hpMax": 65,
+      "holdSource": true,
+      "protectors": [
+        81056606,
+        81056607
+      ]
+    }
+  ]
+}

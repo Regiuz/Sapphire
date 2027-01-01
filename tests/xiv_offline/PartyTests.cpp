@@ -244,6 +244,7 @@ static bool loginAndCall( Entity::Player& owner, uint64_t tick )
 // Collected across three pulls. A fast clear can skip a late cast.
 static std::set< uint32_t > hardMechanics;
 static bool trialBoundaryCases = false;
+static bool testGeocrushGaol = false;
 static bool fullBombPattern = false;
 static bool extraCyclone = false, lateIcicles = false;
 static bool doubleMoved = false, diveMoved = false, songMoved = false, iceOrbit = false;
@@ -815,16 +816,35 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     unsigned interruptedUntil = 0;
     Entity::BNpcPtr curePatient;
     bool healedGuard = false;
+    unsigned furyAt = 0, markAt = 0, throws = 0, weightCasts = 0, weightFields = 0, rowStart = 0;
+    bool sawPrison = false, sawLateWeight = false, sawBombRing = false;
+    bool interruptedBombs = false, sawDamageDown = false;
+    unsigned lastLiveHeart = 0, lastTankHp = 0;
+    float heartTravel = 0.f;
+    Entity::PlayerPtr titanCaptive;
+    unsigned heartMarks = 0;
+    bool airborneGaol = false, gaolAtWarning = false;
+    unsigned secondJumpAt = 0, pushWithGaolAt = 0;
+    StatusEffect::StatusEffectPtr gaolPenalty;
     bool cancelledPlumes = false;
-    bool holdingIfrit = false, completedDashes = false;
+    bool holdingIfrit = false, completedDashes = false, sawLanding = false, sawSisterJump = false, sawSouthSlipstream = false;
+    unsigned blastAt = 0, firstWind = 0, windCount = 0;
+    std::set< uint32_t > lateFeathers;
+    unsigned ringCount = 0, eruptionCount = 0, chargeCount = 0, sequenceStep = 0;
+    bool repeatedCharge = false;
+    std::array< unsigned, 4 > preBlastCounts{};
+    bool sawSisters = false, sawSatin = false, sawEye = false, sawCover = false;
+    unsigned hellfireJump = 0, hellfireLanding = 0;
+    unsigned hellfireAt = 0, leadChargeAt = 0, cleaves = 0, bursts = 0;
+    std::set< uint32_t > announcedLanes;
     std::set< uint32_t > crossedLanes;
     unsigned deckHits = 0;
     bool protectedDeck = false;
     unsigned earlyIce = 0;
     bool sawFreeze = false, lightningRelease = false;
-    bool timedGuard = false, snapshotChecked = false, liberated = false;
-    Entity::PlayerPtr frozenAlly;
-    Entity::BNpcPtr firstIce, secondIce;
+    bool timedGuard = false, snapshotChecked = false, liberated = false, recaptured = false;
+    Entity::PlayerPtr frozenAlly, earlyAlly;
+    Entity::BNpcPtr firstIce, secondIce, earlyIceBoulder;
     std::set< uint32_t > observed;
     if( content == 8 && boss->getMaxHp() != ( pull.layout == 3992765 ? 18054u : pull.layout == 3977791 ? 33099u : 19558u ) )
       return false;
@@ -1128,6 +1148,19 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         if( ( content == 10 || content == 14 || content == 15 || content == 16 || content == 17 || content == 18 || content == 19 || content == 20 || content == 21 || content == 22 || content == 23 || content == 24 || content == 25 || content == 27 || content == 26 || content == 28 ) && mob != boss &&
             ( fight->isSpawnedParticipant( *mob ) || fight->getBNpc( mob->getLayoutId() ) == mob ) )
         {
+          // The dormant statue layouts sit behind the circular wall. Check
+          // each awakened actor before it starts chasing the tank.
+          const auto id = mob->getLayoutId();
+          if( pull.layout == 3995259 && ( id == 4270134 || id == 4270132 ) && !adds.count( id ) )
+          {
+            const auto nav = area.getNaviProvider();
+            if( !nav || !nav->visible( fight->getArenaCenter(), mob->getPos(), mob->getId() ) ||
+                boss->getHpPercent() > ( id == 4270134 ? 53 : 33 ) )
+            {
+              Logger::error( "Psycheflayer statue {} awakened out of sight or too early at {} ms", id, elapsed );
+              return false;
+            }
+          }
           if( content == 20 )
           {
             const auto layout = mob->getLayoutId();
@@ -1218,7 +1251,13 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
       const auto breach = dungeon.earthbreak();
       scripts.onInstanceUpdate( area, now );
-      if( frozenAlly && !firstIce )
+      if( earlyAlly && !earlyIceBoulder )
+      {
+        // Occupy a slot before the simultaneous capture. Slots are allocated
+        // in arrival order and can be reused after a rescue.
+        OfflineParty::displace( *earlyAlly, fight->getArenaCenter() + Common::Vector3{ 19.f, 0, -5.f }, true );
+      }
+      else if( frozenAlly && !firstIce )
       {
         // Put both on the wall at the same encounter tick, after the simulated
         // melee player has taken its step toward the boss.
@@ -1226,6 +1265,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         owner->setPos( center + Common::Vector3{ 19.5f, 0, 0 }, false );
         OfflineParty::displace( *frozenAlly, center + Common::Vector3{ 19.f, 0, 5.f }, true );
       }
+      else if( firstIce && !recaptured && !earlyIceBoulder->isAlive() )
+        OfflineParty::displace( *earlyAlly, fight->getArenaCenter() + Common::Vector3{ 19.f, 0, -5.f }, true );
       dungeon.update( now );
       if( pull.layout == 4249676 && boss->isAlive() && !owner->hasAction() )
       {
@@ -1372,6 +1413,10 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         const auto middle = fight->getArenaCenter();
         if( content == 20004 )
         {
+          if( elapsed && elapsed % 60000 == 0 )
+            Logger::info( "Ifrit {} ms HP={} nails={} Hellfire={}/{} Cyclone={} Plumes={} Eruptions={} flags={}",
+                          elapsed, boss->getHp(), killed.size(), trial.count( 1357 ), trial.finished( 1357 ),
+                          trial.count( 457 ), trial.count( 1359 ), trial.count( 1358 ), boss->getFlags() );
           for( const auto layout : { 3640608u, 3640610u } )
             if( auto copy = fight->getBNpc( layout ) )
             {
@@ -1385,30 +1430,201 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
               }
             }
           // Fast parties can kill Ifrit during the final Cyclone telegraphs.
-          // Keep the third pull alive until both doubles have crossed and retired.
+          if( trialBoundaryCases && !trial.count( 1357 ) && !boss->getCurrentAction() &&
+              boss->hasFlag( Entity::Untargetable ) )
+          {
+            if( boss->hasFlag( Entity::Invisible ) ) hellfireJump = elapsed;
+            else if( hellfireJump && Common::Util::distance( boss->getPos(), middle ) < 0.1f )
+              hellfireLanding = elapsed;
+          }
+          if( trialBoundaryCases && !hellfireAt && trial.finished( 1357 ) &&
+              ( !hellfireJump || hellfireLanding <= hellfireJump || elapsed - hellfireLanding > 2300 ) )
+          {
+            Logger::error( "Missing Hellfire jump or late cast at {} ms, hidden {} landed {}", elapsed, hellfireJump, hellfireLanding );
+            return false;
+          }
+          // Keep the third pull alive through one full post-Hellfire rotation.
           if( trialBoundaryCases && trial.finished( 1357 ) && !completedDashes )
           {
             if( !holdingIfrit && boss->getInvincibilityType() == Common::InvincibilityNone )
             {
               boss->setInvincibilityType( Common::InvincibilityStayAlive );
               holdingIfrit = true;
+              hellfireAt = elapsed;
+              cleaves = trial.count( 1353 );
+              bursts = trial.count( 1354 );
             }
-            if( crossedLanes.size() == 2 && !fight->getBNpc( 3640608 ) && !fight->getBNpc( 3640610 ) )
+            if( holdingIfrit && ( trial.count( 1353 ) > cleaves + 1 || trial.count( 1354 ) > bursts + 1 ) )
             {
-              boss->setInvincibilityType( Common::InvincibilityNone );
-              completedDashes = true;
+              Logger::error( "Extra Incinerate or Vulcan Burst before the last Cyclone lane cleared" );
+              return false;
             }
-            if( elapsed > 85000 )
+            if( leadChargeAt && crossedLanes.size() == 2 && !fight->getBNpc( 3640608 ) && !fight->getBNpc( 3640610 ) )
+            {
+              const auto sinceLead = elapsed - leadChargeAt;
+              const bool locked = boss->hasFlag( Entity::Untargetable );
+              const auto offset = boss->getPos() - middle;
+              if( locked && !boss->hasFlag( Entity::Invisible ) && sinceLead >= 10800 &&
+                  std::hypot( offset.x, offset.z ) < 0.1f )
+                sawLanding = true;
+              if( !locked )
+              {
+                if( !sawLanding || sinceLead < 11900 || sinceLead > 12200 )
+                {
+                  Logger::error( "Ifrit returned at {} ms, visible landing {}", sinceLead, sawLanding );
+                  return false;
+                }
+                completedDashes = true;
+              }
+            }
+            if( completedDashes )
+            {
+              ringCount = trial.count( 1359 );
+              eruptionCount = trial.count( 1355 );
+              chargeCount = trial.count( 457 );
+            }
+            if( holdingIfrit && elapsed - hellfireAt > 48000 )
             {
               Logger::error( "Ifrit dash timeout after {} casts with {} doubles across", trial.count( 457 ), crossedLanes.size() );
               return false;
             }
           }
         }
+        if( completedDashes && !repeatedCharge )
+        {
+          const auto offset = elapsed - leadChargeAt;
+          // Outer, inner, Eruption, mixed ring, second Eruption, next charge.
+          static constexpr unsigned times[] = { 15200, 23500, 31900, 40100, 59700, 76000 };
+          static constexpr unsigned circles[] = { 8, 12, 12, 23, 23, 23 };
+          static constexpr unsigned eruptions[] = { 0, 0, 1, 1, 2, 2 };
+          const auto rings = trial.count( 1359 ) - ringCount;
+          const auto casts = trial.count( 1355 ) - eruptionCount;
+          const bool charging = trial.count( 457 ) > chargeCount;
+          const auto expected = times[ sequenceStep ];
+          if( offset > expected + 1500 || rings > circles[ sequenceStep ] ||
+              casts > eruptions[ sequenceStep ] || ( charging && sequenceStep != 5 ) )
+          {
+            Logger::error( "Ifrit rotation step {} at {} ms, circles={} eruptions={} charging={}",
+                           sequenceStep, offset, rings, casts, charging );
+            return false;
+          }
+          if( rings == circles[ sequenceStep ] && casts == eruptions[ sequenceStep ] &&
+              charging == ( sequenceStep == 5 ) )
+          {
+            Logger::info( "Ifrit rotation step {} at {} ms, circles={} eruptions={}", sequenceStep, offset, rings, casts );
+            if( offset + 100 < expected ) return false;
+            if( ++sequenceStep == 6 )
+            {
+              repeatedCharge = true;
+              boss->setInvincibilityType( Common::InvincibilityNone );
+            }
+          }
+        }
         if( content == 20017 && trial.count( 1861 ) )
           diveMoved |= std::abs( boss->getPos().z ) < 6.f && std::abs( boss->getPos().x ) == 4.f;
-        if( content == 20006 && boss->getCurrentAction() && boss->getCurrentAction()->getId() == 1390 )
-          songMoved |= std::abs( boss->getPos().z ) == 18.f;
+        if( content == 20006 )
+        {
+          if( auto song = boss->getCurrentAction(); song && song->getId() == 1390 )
+          {
+            songMoved |= std::abs( std::abs( boss->getPos().z - middle.z ) - 21.7f ) < 0.1f;
+            const auto pillar = fight->getBNpc( 4261607 );
+            if( pillar && pillar->isAlive() )
+            {
+              const auto ray = pillar->getPos() - boss->getPos();
+              sawCover |= !song->coversPosition( boss->getPos() + ray * 1.3f ) &&
+                           song->coversPosition( boss->getPos() + ray * 0.6f );
+            }
+          }
+          if( trial.finished( 1385 ) && !blastAt )
+          {
+            blastAt = elapsed;
+            for( unsigned i = 0; i < preBlastCounts.size(); ++i )
+              preBlastCounts[ i ] = trial.count( 1379 + i );
+            for( unsigned id = 4261604; id <= 4261607; ++id )
+              if( auto rock = fight->getBNpc( id ); rock && rock->isAlive() )
+              {
+                Logger::error( "Monolith {} survived Aerial Blast", id );
+                return false;
+              }
+            if( trialBoundaryCases )
+              boss->setInvincibilityType( Common::InvincibilityStayAlive );
+          }
+          if( blastAt )
+          {
+            constexpr unsigned delays[] = { 8500, 19000, 25400, 48500 };
+            for( unsigned i = 0; i < preBlastCounts.size(); ++i )
+              if( elapsed - blastAt < delays[ i ] && trial.count( 1379 + i ) != preBlastCounts[ i ] )
+              {
+                Logger::error( "Garuda action {} early, {} ms after Blast", 1379 + i, elapsed - blastAt );
+                return false;
+              }
+          }
+          if( const auto count = trial.count( 1386 ); count != windCount )
+          {
+            if( !firstWind ) firstWind = elapsed;
+            if( !blastAt || firstWind - blastAt < 16000 || firstWind - blastAt > 16200 ||
+                ( windCount < 5 && ( count != ( windCount == 3 ? 5 : windCount + 1 ) ||
+                  elapsed - firstWind != 2000 * windCount ) ) )
+            {
+              Logger::error( "Garuda storm cadence blast={} first={} now={} fields={}", blastAt, firstWind, elapsed, count );
+              return false;
+            }
+            const auto offset = elapsed - blastAt;
+            if( ( offset == 118700 || offset == 130700 ) && count != windCount + 3 )
+              return false;
+            windCount = count;
+          }
+          if( blastAt && elapsed - blastAt >= 42000 && elapsed - blastAt < 44500 &&
+              boss->hasFlag( Entity::Untargetable ) && std::abs( boss->getPos().z - middle.z - 21.7f ) < 0.1f )
+            sawSisterJump = true;
+          if( blastAt && elapsed - blastAt >= 48500 && elapsed - blastAt < 50000 &&
+              boss->getCurrentAction() && boss->getCurrentAction()->getId() == 1382 &&
+              std::abs( boss->getPos().z - middle.z - 21.7f ) < 0.1f )
+            sawSouthSlipstream = true;
+          auto green = fight->getBNpc( 4261631 ), red = fight->getBNpc( 4261632 );
+          if( trialBoundaryCases && blastAt && elapsed - blastAt == 50000 )
+            Logger::info( "Garuda approach jump={} slipstream={} z={} flags={} action={}", sawSisterJump,
+                          sawSouthSlipstream, boss->getPos().z - middle.z, boss->getFlags(),
+                          boss->getCurrentAction() ? boss->getCurrentAction()->getId() : 0 );
+          if( !sawSisters && green && red && green->isAlive() && red->isAlive() )
+          {
+            sawSisters = blastAt && elapsed - blastAt >= 50000 && sawSisterJump && sawSouthSlipstream &&
+                         !boss->hasFlag( Entity::Untargetable ) && green->getChannelingTarget() == boss->getId() &&
+                         red->getChannelingTarget() == boss->getId() && green->getChannelingEffect() == 4 &&
+                         red->getChannelingEffect() == 11 && fight->isPriorityTarget( *green ) &&
+                         !fight->isPriorityTarget( *red ) && boss->getInvincibilityType() != Common::InvincibilityIgnoreDamage;
+          }
+          if( auto satin = fight->getBNpc( 4261629 ); satin && satin->isAlive() )
+          {
+            if( !blastAt || !fight->isPriorityTarget( *satin ) ) return false;
+            sawSatin = true;
+          }
+          if( trialBoundaryCases && blastAt && !sawEye )
+          {
+            const auto offset = elapsed - blastAt;
+            if( offset >= 106700 )
+            {
+              for( const auto layout : { 4261629u, 4261625u, 4261626u, 72000601u, 72000602u, 72000603u, 72000604u, 72000605u } )
+                if( auto plume = fight->getBNpc( layout ); plume && plume->isAlive() )
+                  lateFeathers.insert( plume->getId() );
+              const auto expected = offset < 113000 ? 0u : std::min( 8u, 2u + ( offset - 113000 ) / 5000 * 2 );
+              if( lateFeathers.size() != expected )
+              {
+                Logger::error( "Garuda late plumes at +{} ms, saw {} expected {}", offset, lateFeathers.size(), expected );
+                return false;
+              }
+            }
+            for( const auto& helper : boss->getSubActors() )
+              if( auto field = helper.pAction; field && field->getId() == 1387 )
+              {
+                if( field->coversPosition( middle ) || !field->coversPosition( middle + Common::Vector3{ 15, 0, 0 } ) )
+                  return false;
+                sawEye = true;
+                boss->setInvincibilityType( Common::InvincibilityNone );
+              }
+            if( elapsed - blastAt > 145000 && !sawEye ) return false;
+          }
+        }
         if( content == 20024 && boss->hasFlag( Entity::TurningDisabled ) && !trial.count( 2466 ) )
           iceOrbit |= Common::Util::distance( boss->getPos(), middle ) > 6.f && std::abs( boss->getPos().x ) > 4.f;
         // The major cast must actually resolve before the following rotation.
@@ -1426,52 +1642,120 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
         if( pull.layout == 3292760 )
         {
-          auto lane = boss->getSubActor( "Cyclone1" );
-          if( lane && lane->pAction && lane->pAction->getId() == 457 )
+          if( holdingIfrit && !leadChargeAt && boss->getCurrentAction() && boss->getCurrentAction()->getId() == 457 )
+            leadChargeAt = elapsed;
+          for( unsigned i = 1; i <= 2; ++i )
+          {
+            auto lane = boss->getSubActor( "Cyclone" + std::to_string( i ) );
+            if( !lane || !lane->pAction || lane->pAction->getId() != 457 || lane->pAction->isInterrupted() )
+              continue;
+            auto model = fight->getBNpc( i == 1 ? 3640608u : 3640610u );
+            if( !model || lane->pAction->getCastActorId() != model->getId() ||
+                Common::Util::distance( lane->pAction->getPos(), middle ) < 20.f )
+              return false;
+            if( holdingIfrit && !completedDashes && announcedLanes.insert( i ).second )
+            {
+              const auto due = leadChargeAt + i * 2000;
+              if( !leadChargeAt || elapsed < due || elapsed > due + 200 )
+                return false;
+              const auto pos = lane->pAction->getPos();
+              const auto angle = lane->pAction->getRot();
+              if( std::hypot( pos.x + 21.f * std::sin( angle ) - middle.x,
+                              pos.z + 21.f * std::cos( angle ) - middle.z ) > 0.1f )
+                return false;
+            }
             extraCyclone = true;
+          }
         }
         if( content == 20024 )
         {
+          const auto iceFailure = [&]( int line ) {
+            Logger::error( "Shiva check {} at {} ms, freeze={} captured={} icicles={} owner HP={} first={} second={}",
+                           line, elapsed, sawFreeze, trial.count( 487 ), trial.count( 2462 ), owner->getHp(),
+                           earlyAlly ? earlyAlly->getHp() : 0, frozenAlly ? frozenAlly->getHp() : 0 );
+            return false;
+          };
           if( !trial.finished( 2466 ) )
           {
             earlyIce = trial.count( 2462 );
-            if( earlyIce % 5 ) return false;
+            if( earlyIce % 5 ) return iceFailure( __LINE__ );
             sawFreeze |= owner->hasStatusEffect( 487 );
           }
           else
           {
-            if( !sawFreeze || ( owner->hasStatusEffect( 487 ) && !fight->isCaptive( *owner ) ) ) return false;
-            if( trialBoundaryCases && !frozenAlly )
+            if( !sawFreeze || ( owner->hasStatusEffect( 487 ) && !fight->isCaptive( *owner ) ) ) return iceFailure( __LINE__ );
+            // Exercise the three simultaneous rescues after the rotating
+            // volley. A player forced onto a live impact may die before
+            // the party has a chance to break the prison.
+            if( trialBoundaryCases && !earlyAlly && trial.count( 2462 ) >= earlyIce + 9 &&
+                std::none_of( boss->getSubActors().begin(), boss->getSubActors().end(), []( const auto& field ) {
+                  return field.pAction && field.pAction->getId() == 2462;
+                } ) )
             {
+              // Freeze a ranged attacker and one healer. The other healer
+              // must still be able to tend to the three trapped players.
+              earlyAlly = find( FIRST_COMPANION_ID + 2 );
+              if( !earlyAlly || !earlyAlly->isAlive() ) return iceFailure( __LINE__ );
+            }
+            else if( earlyAlly && !earlyIceBoulder )
+            {
+              earlyIceBoulder = trial.boulderFor( *earlyAlly );
+              if( !earlyIceBoulder || !fight->isPriorityTarget( *earlyIceBoulder ) ||
+                  !earlyAlly->hasStatusEffect( 487 ) ) return iceFailure( __LINE__ );
               frozenAlly = find( FIRST_COMPANION_ID + 1 );
-              if( !frozenAlly || !frozenAlly->isAlive() ) return false;
+              if( !frozenAlly || !frozenAlly->isAlive() ) return iceFailure( __LINE__ );
             }
             else if( frozenAlly && !firstIce )
             {
-              firstIce = fight->getBNpc( 72002410 );
-              secondIce = fight->getBNpc( 72002411 );
+              firstIce = trial.boulderFor( *owner );
+              secondIce = trial.boulderFor( *frozenAlly );
               if( !firstIce || !secondIce || firstIce == secondIce ||
+                  earlyIceBoulder == firstIce || earlyIceBoulder == secondIce ||
+                  !owner->hasStatusEffect( 487 ) || !frozenAlly->hasStatusEffect( 487 ) ||
                   !fight->isCaptive( *owner ) || !fight->isCaptive( *frozenAlly ) ||
                   !fight->isPriorityTarget( *firstIce ) || !fight->isPriorityTarget( *secondIce ) )
               {
                 Logger::error( "Shiva simultaneous capture failed, boulders={} owner={} companion={}",
                                trial.count( 487 ), fight->isCaptive( *owner ), fight->isCaptive( *frozenAlly ) );
-                return false;
+                return iceFailure( __LINE__ );
               }
             }
             else if( firstIce && !liberated )
             {
-              const auto prisoners = static_cast< int >( fight->isCaptive( *owner ) ) + fight->isCaptive( *frozenAlly );
-              if( prisoners != static_cast< int >( firstIce->isAlive() ) + secondIce->isAlive() )
+              if( !recaptured && !earlyIceBoulder->isAlive() )
               {
-                Logger::error( "Boulder release mismatch at {} ms", elapsed );
-                return false;
+                auto next = trial.boulderFor( *earlyAlly );
+                if( !next || next == earlyIceBoulder || !fight->isPriorityTarget( *next ) )
+                  return iceFailure( __LINE__ );
+                recaptured = true;
               }
-              liberated = !firstIce->isAlive() && !secondIce->isAlive() &&
-                          !owner->hasStatusEffect( 487 ) && !frozenAlly->hasStatusEffect( 487 );
+              auto checkPrison = [&]( const Entity::PlayerPtr& player, Entity::BNpcPtr& ice ) {
+                // A later freeze can reuse the same layout with a new actor.
+                const auto current = trial.boulderFor( *player );
+                if( current && !ice->isAlive() )
+                  ice = current;
+                return ( !current || ( current == ice && fight->getBNpc( ice->getLayoutId() ) == ice ) ) &&
+                       fight->isCaptive( *player ) == ice->isAlive() && player->hasStatusEffect( 487 ) == ice->isAlive();
+              };
+              if( !checkPrison( owner, firstIce ) || !checkPrison( frozenAlly, secondIce ) ||
+                  !checkPrison( earlyAlly, earlyIceBoulder ) )
+              {
+                Logger::error( "Boulder release mismatch at {} ms, players {}/{}/{}, boulders {}/{}/{}, status {}/{}/{}",
+                               elapsed, owner->getHp(), frozenAlly->getHp(), earlyAlly->getHp(),
+                               firstIce->getHp(), secondIce->getHp(), earlyIceBoulder->getHp(),
+                               owner->hasStatusEffect( 487 ), frozenAlly->hasStatusEffect( 487 ),
+                               earlyAlly->hasStatusEffect( 487 ) );
+                return iceFailure( __LINE__ );
+              }
+              liberated = recaptured && !firstIce->isAlive() && !secondIce->isAlive() && !earlyIceBoulder->isAlive();
             }
             lateIcicles |= trial.count( 2462 ) >= earlyIce + 9;
           }
+        }
+        if( content == 20022 && trial.finished( 2279 ) && ( !trial.count( 2282 ) || !trial.count( 2283 ) ) )
+        {
+          Logger::error( "Judgment Bolt without both Grey Arbiter casts" );
+          return false;
         }
         if( trialBoundaryCases && content == 20022 && !lightningRelease && trial.count( 2280 ) )
         {
@@ -1495,10 +1779,10 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
         if( curePatient && !healedGuard )
         {
-          if( trial.count( 1619 ) || elapsed > 12000 )
+          if( trial.count( 1619 ) || elapsed > 30000 )
           {
             curePatient->setInvincibilityType( Common::InvincibilityNone );
-            healedGuard = trial.count( 1619 ) && curePatient->getHp() == 1 + curePatient->getMaxHp() / 5;
+            healedGuard = elapsed >= 21000 && trial.count( 1619 ) && curePatient->getHp() == 1 + curePatient->getMaxHp() / 5;
             if( !healedGuard )
             {
               Logger::error( "Pom Cure failed at {} ms, patient HP {}", elapsed, curePatient->getHp() );
@@ -1508,19 +1792,184 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         }
         if( pull.layout == 4145873 )
         {
-          if( boss->getSubActorCount() < 13 ) return false;
-          unsigned bombs = 0;
-          for( const auto& field : boss->getSubActors() )
-            if( field.pAction && field.pAction->getId() == 1052 )
-              ++bombs;
-          if( bombs && !trial.finished( 1366 ) ) return false;
-          fullBombPattern |= bombs == 9;
+          const auto titanFailure = [&]( int line ) {
+            Logger::error( "Titan check at line {} failed at {} ms, Fury {}, throws {}, bursts {}",
+                           line, elapsed, furyAt, trial.count( 645 ), trial.count( 1052 ) );
+            return false;
+          };
+          if( lastTankHp && !tank->isAlive() )
+          {
+            const auto pos = tank->getPos();
+            Logger::info( "Titan tank fell at {} ms from {} HP, pos {}/{}/{}, platform {}, boss HP {}, slides {}, bursts {}, busters {}",
+                          elapsed, lastTankHp, pos.x, pos.y, pos.z, fight->getPlatformRadius(), boss->getHp(),
+                          trial.count( 1364 ), trial.count( 1052 ), trial.count( 643 ) );
+          }
+          lastTankHp = tank->getHp();
+          if( auto heart = fight->getBNpc( 72000501 ); heart && heart->isAlive() )
+          {
+            lastLiveHeart = elapsed;
+            heartTravel = std::max( heartTravel, Common::Util::distance( boss->getPos(), middle ) );
+            // In the reference the second Rock Throw finishes about 1.5 s
+            // after the heart shatters. Reproduce this on the third pull.
+            if( trialBoundaryCases )
+            {
+              if( throws != trial.count( 645 ) ) ++heartMarks;
+              if( heartMarks < 2 || throws != trial.count( 645 ) || elapsed < markAt + 4000 )
+                heart->setInvincibilityType( Common::InvincibilityStayAlive );
+              else
+              {
+                heart->setInvincibilityType( Common::InvincibilityNone );
+                heart->takeDamage( heart->getHp(), false, owner->getId(), true );
+              }
+            }
+          }
+          if( !furyAt && trial.finished( 1366 ) )
+          {
+            furyAt = elapsed;
+            Logger::info( "Titan Fury {} ms after last live heart tick, boss radius {}", elapsed - lastLiveHeart, heartTravel );
+            if( !lastLiveHeart || elapsed - lastLiveHeart < 9200 || elapsed - lastLiveHeart > 9900 ) return titanFailure( __LINE__ );
+            if( trialBoundaryCases ) boss->setInvincibilityType( Common::InvincibilityStayAlive );
+          }
+          if( weightCasts != trial.count( 1362 ) )
+          {
+            const auto fields = trial.count( 1363 ) - weightFields;
+            if( !fields || fields > ( furyAt ? 5u : 3u ) ) return titanFailure( __LINE__ );
+            sawLateWeight |= furyAt && fields == 5;
+            weightFields += fields;
+            ++weightCasts;
+          }
+          if( throws != trial.count( 645 ) )
+          {
+            ++throws;
+            markAt = elapsed;
+          }
+          for( const auto layout : { 4256192u, 72000502u } )
+            if( auto gaol = fight->getBNpc( layout ); gaol && gaol->isAlive() )
+            {
+              if( !markAt || elapsed < markAt + 5500 ) return titanFailure( __LINE__ );
+              sawPrison = true;
+              if( !titanCaptive )
+              {
+                std::set< Entity::GameObjectPtr > players{ owner };
+                OfflineParty::addActionTargets( *owner, players, false, false );
+                for( const auto& actor : players )
+                  if( auto player = actor->getAsPlayer(); player && fight->isCaptive( *player ) )
+                    titanCaptive = player;
+                if( !titanCaptive || !titanCaptive->hasStatusEffect( 292 ) ) return titanFailure( __LINE__ );
+                gaolPenalty = titanCaptive->getStatusEffectById( 62 );
+                if( gaolPenalty )
+                {
+                  const auto& mods = gaolPenalty->getModifiers();
+                  if( gaolPenalty->getSrcActorId() != boss->getId() || gaolPenalty->getDuration() != 60000 ||
+                      !( gaolPenalty->getFlag() & static_cast< uint32_t >( Common::StatusEffectFlag::CanDispel ) ) ||
+                      !mods.count( Common::ParamModifier::DamageDealtPercent ) ||
+                      mods.at( Common::ParamModifier::DamageDealtPercent ) >= 0 ) return titanFailure( __LINE__ );
+                  sawDamageDown = true;
+                }
+                if( trialBoundaryCases && heartMarks == 2 && !furyAt && lastLiveHeart < elapsed )
+                {
+                  airborneGaol = true;
+                  Logger::info( "Titan gaol {} ms after heart break, {} ms after mark",
+                                elapsed - lastLiveHeart, elapsed - markAt );
+                }
+              }
+            }
+          if( testGeocrushGaol && trial.count( 1365 ) == 2 )
+          {
+            if( !secondJumpAt ) secondJumpAt = elapsed;
+            if( boss->hasStatusEffect( 2 ) ) return titanFailure( __LINE__ );
+            // Let Rock Throw resolve before forcing Geocrush. Exclude a
+            // normal rescue so only the warning can end this restraint.
+            if( !pushWithGaolAt && titanCaptive )
+            {
+              auto prison = fight->getBNpc( 4256192 );
+              const auto captureAt = elapsed - secondJumpAt;
+              Logger::info( "Titan pre-heart gaol at +{} ms from second Geocrush", captureAt );
+              if( !prison || captureAt < 53000 || captureAt > 53700 ) return titanFailure( __LINE__ );
+              prison->setInvincibilityType( Common::InvincibilityStayAlive );
+              boss->setHp( boss->getMaxHp() * 60 / 100 );
+              pushWithGaolAt = elapsed;
+            }
+            else if( !pushWithGaolAt && boss->getHpPercent() < 65 )
+              boss->setHp( boss->getMaxHp() * 70 / 100 );
+            if( pushWithGaolAt && ( !titanCaptive || !fight->isCaptive( *titanCaptive ) ) )
+              return titanFailure( __LINE__ );
+          }
+          if( pushWithGaolAt && !gaolAtWarning && trial.count( 1365 ) == 3 )
+          {
+            if( elapsed - pushWithGaolAt < 3000 || fight->getBNpc( 4256192 ) ||
+                !titanCaptive || fight->isCaptive( *titanCaptive ) ) return titanFailure( __LINE__ );
+            Logger::info( "Titan gaol released at Geocrush warning after {} ms", elapsed - pushWithGaolAt );
+            gaolAtWarning = true;
+          }
+          if( titanCaptive && !fight->isCaptive( *titanCaptive ) )
+          {
+            if( titanCaptive->hasStatusEffect( 292 ) ) return titanFailure( __LINE__ );
+            // A healer may already have dispelled it. Release must never
+            // create a fresh Damage Down or replace the original effect.
+            if( auto penalty = titanCaptive->getStatusEffectById( 62 ); penalty && penalty != gaolPenalty )
+              return titanFailure( __LINE__ );
+            gaolPenalty.reset();
+            titanCaptive.reset();
+          }
+          unsigned casting = 0, liveBombs = 0, imminent = 0;
+          for( auto layout : { 4256198, 4256208, 4256211, 4256213, 4256214, 4256215, 4256217, 4256218, 4256219,
+                               4256220, 4256224, 4256226, 4256228, 4256229, 4256231, 4256232, 4256233,
+                               4317336, 4317357, 4317359, 4317361 } )
+            if( auto bomb = fight->getBNpc( layout ); bomb && bomb->getBNpcNameId() == 1803 && bomb->isAlive() )
+            {
+              ++liveBombs;
+              if( bomb->getMaxHp() != 10278 || fight->isPriorityTarget( *bomb ) ) return titanFailure( __LINE__ );
+              if( auto cast = bomb->getCurrentAction(); cast && cast->getId() == 1052 )
+              {
+                if( cast->getCastActorId() != bomb->getId() ||
+                    Common::Util::distance( cast->getPos(), bomb->getPos() ) > 0.1f )
+                  return titanFailure( __LINE__ );
+                ++casting;
+                if( cast->getCastTimeRest() <= Encounter::HardTrial::burstAvoidanceMs ) ++imminent;
+              }
+            }
+          // No more than two rows or five consecutive ring bombs should
+          // restrict navigation at once, even with nine visible casts.
+          if( imminent > 6 ) return titanFailure( __LINE__ );
+          if( trialBoundaryCases && !interruptedBombs && !furyAt && trial.count( 1365 ) == 2 &&
+              casting && boss->getHpPercent() > 60 )
+          {
+            interruptedBombs = true;
+            boss->setHp( boss->getMaxHp() * 60 / 100 );
+            Logger::info( "Titan pushed to heart with {} live boulders", liveBombs );
+          }
+          if( interruptedBombs && !furyAt && trial.count( 1365 ) == 3 && liveBombs ) return titanFailure( __LINE__ );
+          fullBombPattern |= casting == 9;
+          if( furyAt && trialBoundaryCases )
+          {
+            const auto offset = elapsed - furyAt;
+            if( !rowStart && casting )
+            {
+              rowStart = offset;
+              Logger::info( "Titan first row at +{} ms, {} simultaneous casts", offset, casting );
+              if( offset < 30200 || offset > 31000 || casting != 3 ) return titanFailure( __LINE__ );
+            }
+            if( rowStart && offset - rowStart <= 3100 && casting != 3 * ( 1 + ( offset - rowStart ) / 1500 ) )
+            {
+              Logger::error( "Titan +{} ms after first row, {} boulders casting", offset - rowStart, casting );
+              return titanFailure( __LINE__ );
+            }
+            if( offset >= 97900 && casting == 9 && !sawBombRing )
+            {
+              sawBombRing = true;
+              Logger::info( "Titan late ring at +{} ms, Weight={} gaol={} Busters={} Landslides={}",
+                            offset, sawLateWeight, sawPrison, trial.count( 643 ), trial.count( 1364 ) );
+              boss->setInvincibilityType( Common::InvincibilityNone );
+            }
+            if( !sawBombRing && offset > 102000 ) return titanFailure( __LINE__ );
+          }
         }
         if( trialBoundaryCases && pull.layout == 3292760 && !cancelledPlumes )
         {
           if( auto cast = boss->getCurrentAction(); cast && cast->getId() == 1356 )
           {
-            if( trial.count( 1359 ) != 10 ) return false;
+            if( trial.count( 1359 ) != 8 ) return false;
             cast->interrupt();
             for( const auto& field : boss->getSubActors() )
               if( field.pAction && field.pAction->getId() == 1359 && !field.pAction->isInterrupted() )
@@ -1549,7 +1998,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           }
         }
         for( unsigned id : { 452, 1358, 1359, 1360, 1363, 1364, 1365, 1052, 1379, 1386, 1390, 1613, 1616, 1619,
-                             1621, 1623, 1626, 1627, 1856, 1857, 1859, 1860, 1861, 1868, 1877, 2280, 2281, 2282,
+                             1621, 1623, 1626, 1627, 1856, 1857, 1859, 1860, 1861, 1868, 1877, 2276, 2278, 2280, 2281, 2282,
                              514, 516, 517, 2451, 2452, 2453, 2456, 2457, 2461, 2462, 2466 } )
           if( trial.count( id ) )
             observed.insert( id );
@@ -1585,10 +2034,14 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( hardTrial )
       {
         // Follow the same priority targets as companions (nails, heart, orbs and adds).
+        // Among equally prioritized adds prefer the nearest, breaking ties by layout.
         for( const auto& [ layout, enemy ] : adds )
           if( enemy->isAlive() && !enemy->hasFlag( Entity::Untargetable ) &&
               ( !target->isAlive() || target->hasFlag( Entity::Untargetable ) ||
-                ( fight->isPriorityTarget( *enemy ) && !fight->isPriorityTarget( *target ) ) ) )
+                ( fight->isPriorityTarget( *enemy ) && !fight->isPriorityTarget( *target ) ) ||
+                ( target != boss && fight->isPriorityTarget( *enemy ) == fight->isPriorityTarget( *target ) &&
+                  Common::Util::distance( here, enemy->getPos() ) <
+                  Common::Util::distance( here, target->getPos() ) ) ) )
             target = enemy;
         if( !fight->isCaptive( *owner ) )
           owner->setTargetId( target->getId() );
@@ -1632,7 +2085,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       }
       const float distance = Common::Util::distance( here, target->getPos() );
       const auto reach = target->getRadius() + 2.5f;
-      const bool captive = fight->isCaptive( *owner ) || ( content == 23 &&
+      const bool captive = fight->isCaptive( *owner ) || ( content == 20022 && owner->hasStatusEffect( 516 ) ) ||
+                           ( content == 23 &&
                            ( owner->hasStatusEffect( 486 ) || owner->hasStatusEffect( 504 ) ) ) || ( content == 22 &&
                            ( owner->hasStatusEffect( 468 ) || owner->hasStatusEffect( 423 ) ) ) || ( content == 21 &&
                            ( owner->hasStatusEffect( 434 ) || owner->hasStatusEffect( 435 ) ) );
@@ -1777,8 +2231,15 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         for( const auto& enemy : mobs )
           if( auto cast = enemy->getCurrentAction() )
             cryptCasts.emplace( cast->getId(), elapsed );
-        pursued |= !!fight->getBNpc( 4752747 );
-        arrowClear |= pursued && elapsed < 35000 && !fight->getBNpc( 4752747 );
+        if( pull.layout == 4746722 && elapsed < 35000 )
+        {
+          // Rotting Arrow dismisses a living Best Man. A direct kill gives
+          // the party vulnerability and must not count as a successful stack.
+          const auto man = fight->getBNpc( 4752747 );
+          pursued |= !!man;
+          if( pursued && !man && adds.count( 4752747 ) && adds.at( 4752747 )->isAlive() )
+            arrowClear = true;
+        }
         intercepted |= fight->tamTaraDestination( owner->getId() ).has_value() && pull.layout == 4752990;
         if( auto edda = fight->getBNpc( 4753365 ) )
           veil |= edda->hasFlag( Entity::Untargetable ) && edda->getInvincibilityType() == Common::InvincibilityIgnoreDamage;
@@ -2026,8 +2487,6 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         {
           if( fight->getBNpc( member->getLayoutId() ) != member )
             continue;
-          if( member->getLayoutId() == 4270132 && boss->getHpPercent() > 33 )
-            return false;
           if( auto cast = member->getCurrentAction() )
           {
             keepOpener.emplace( cast->getId(), elapsed );
@@ -2187,6 +2646,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           toxicVomit = true;
         }
       }
+      const bool trialMovement = hardTrial && ( content == 20004 || content == 20005 || content == 20006 ||
+                                                 content == 20017 || content == 20022 || content == 20024 );
       if( content == 20007 )
       {
         const auto* warning = dungeon.missileWarning();
@@ -2427,9 +2888,51 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         else if( device )
           dungeon.interact( *owner, *device );
       }
-      else if( content == 11 || content == 21 || content == 22 || content == 26 )
+      else if( trialMovement && ( captive || owner->hasStatusEffect( 604 ) || owner->hasStatusEffect( 605 ) ) )
       {
+        // Wait out the ice prison and Permafrost without moving the Lancer.
+      }
+      else if( content == 11 || content == 21 || content == 22 || content == 26 || trialMovement )
+      {
+        const auto arenaCenter = fight->getArenaCenter();
+        bool geocrush = false;
+        if( trialMovement )
+          for( const auto& enemy : mobs )
+          {
+            if( auto cast = enemy->getCurrentAction(); cast && cast->getId() == 1365 )
+              geocrush = true;
+            for( const auto& helper : enemy->getSubActors() )
+              if( helper.pAction && helper.pAction->getId() == 1365 )
+                geocrush = true;
+          }
         auto unsafe = [&]( const Common::Vector3& point ) {
+          if( trialMovement )
+          {
+            // The test Lancer also responds to pillar cover, deck lanes
+            // and the eye of the storm, just like a companion.
+            if( const auto trial = fight->hardTrial() )
+              for( const auto& hint : trial->guidance() )
+                if( ( !hint.actor || hint.actor == owner->getId() ) &&
+                    ( Common::Util::distance( hint.center, point ) <= hint.radius ) != hint.inside )
+                  return true;
+            const auto avoidable = []( uint32_t id ) {
+              return id == 457 || id == 1353 || id == 1358 || id == 1359 || id == 1364 || id == 1363 || id == 1052 ||
+                     id == 1382 || id == 1386 || id == 1873 || id == 2277 || id == 2278 || id == 2282 ||
+                     id == 2456 || id == 2462 || id == 2465;
+            };
+            for( const auto& enemy : mobs )
+            {
+              if( auto cast = enemy->getCurrentAction(); cast && avoidable( cast->getId() ) &&
+                  !( content == 20005 && cast->getId() == 1052 &&
+                     cast->getCastTimeRest() > Encounter::HardTrial::burstAvoidanceMs ) &&
+                  cast->coversPosition( point ) )
+                return true;
+              for( const auto& helper : enemy->getSubActors() )
+                if( helper.pAction && avoidable( helper.pAction->getId() ) && helper.pAction->coversPosition( point ) )
+                  return true;
+            }
+            return geocrush && Common::Util::distance( point, arenaCenter ) <= 12.f;
+          }
           if( content == 26 )
           {
             if( auto sand = fight->getBNpc( 70002608 ); sand && Common::Util::distance( point, sand->getPos() ) < 8.6f )
@@ -2472,8 +2975,17 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             owner->setPos( here + ( destination - here ) * ( std::min( 0.6f, length ) / length ), false );
         };
         auto nearestSafe = [&]( const Common::Vector3& goal ) {
-          const auto center = fight->getPos();
+          const auto center = trialMovement ? arenaCenter : fight->getPos();
           const float arena = fight->getSafeRadius();
+          // At 17 yalms a two-yalm gap can fall between both the test
+          // runner's sample radii and its 15-degree spokes. Try the Plume
+          // gap itself before searching, still respecting overlapping casts.
+          if( content == 20004 && fight->hardTrial() )
+            for( const auto& hint : fight->hardTrial()->guidance() )
+              if( hint.inside && ( !hint.actor || hint.actor == owner->getId() ) &&
+                  fight->isPositionInside( hint.center ) && !fight->outsidePlatform( hint.center ) &&
+                  !unsafe( hint.center ) )
+                return hint.center;
           Common::Vector3 best = here;
           float bestScore = std::numeric_limits< float >::max();
           for( float radius : { 1.f, 2.f, 3.f, 5.f, 8.f, 12.f, 16.f, 22.f, 28.f } )
@@ -2482,9 +2994,25 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
               const float angle = i * 2.f * PI / 24.f;
               const Common::Vector3 point{ here.x + std::cos( angle ) * radius, here.y,
                                            here.z + std::sin( angle ) * radius };
-              if( Common::Util::distance( point, center ) > arena || unsafe( point ) )
+              if( trialMovement )
+              {
+                if( fight->outsidePlatform( point ) )
+                  continue;
+                const float limit = fight->getSafeRadius() > 0.f ? fight->getSafeRadius() : fight->getPlatformRadius();
+                if( limit > 0.f ? Common::Util::distance( point, center ) > limit : !fight->isPositionInside( point ) )
+                  continue;
+              }
+              else if( Common::Util::distance( point, center ) > arena )
                 continue;
-              const float score = Common::Util::distance( point, goal );
+              if( unsafe( point ) )
+                continue;
+              // Prefer escape lanes leading away from the next rotating
+              // icicle. Repeated ties otherwise alternate on the circle edge.
+              float score = Common::Util::distance( point, goal );
+              if( content == 20024 )
+                score += 0.2f * Common::Util::distance( point, center );
+              if( content == 20004 && boss->getCurrentAction() && boss->getCurrentAction()->getId() == 457 )
+                score += 0.2f * std::abs( 12.f - Common::Util::distance( point, center ) );
               if( score < bestScore )
               {
                 bestScore = score;
@@ -2502,7 +3030,19 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             if( auto hit = enemy->getCurrentAction(); hit && ( hit->getId() == 3104 || hit->getId() == 3106 ) &&
                 Common::Util::distance( hit->getPos(), here ) < 11.f )
               needles = hit;
-        if( needles )
+        if( trialMovement && geocrush )
+        {
+          const float limit = fight->getSafeRadius() > 12.f ? fight->getSafeRadius() :
+                              fight->getPlatformRadius() > 12.f ? fight->getPlatformRadius() : 23.f;
+          const auto offset = here - arenaCenter;
+          const float length = Common::Util::distance( arenaCenter, here );
+          const auto away = length > 0.1f ? offset * ( 1.f / length ) : Common::Vector3{ 1.f, 0.f, 0.f };
+          auto destination = arenaCenter + away * std::max( 12.5f, limit - 1.f );
+          if( !fight->isPositionInside( destination ) || fight->outsidePlatform( destination ) )
+            destination = nearestSafe( destination );
+          stepTo( destination );
+        }
+        else if( needles )
         {
           const auto origin = needles->getPos();
           const auto delta = here - origin;
@@ -2516,20 +3056,69 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           else if( Common::Util::distance( here, fight->getPos() ) > fight->getSafeRadius() )
             stepTo( nearestSafe( fight->getPos() ) );
         }
+        else if( content == 20017 && target == boss && !unsafe( here ) && distance > 3.f &&
+                 !unsafe( here + ( target->getPos() - here ) * ( 0.6f / distance ) ) )
+        {
+          // Stay at the bow while the companion travels to the stern.
+          stepTo( target->getPos() );
+        }
+        else if( content == 20004 && ( boss->hasFlag( Entity::Untargetable | Entity::Invisible ) ||
+                  ( boss->getCurrentAction() && boss->getCurrentAction()->getId() == 457 ) ) )
+        {
+          // The staging point is across the arena. Clear the charge lane
+          // instead of chasing Ifrit back across it before impact.
+          if( unsafe( here ) )
+            stepTo( nearestSafe( here ) );
+        }
+        else if( content == 20004 && target == boss && fight->hardTrial() &&
+                 ( ( !fight->hardTrial()->finished( 1357 ) && killed.count( 3668270 ) && killed.count( 3668271 ) &&
+                     killed.count( 4266579 ) && killed.count( 4266580 ) ) ||
+                   ( fight->hardTrial()->finished( 1357 ) && owner->getHpPercent() < 55 ) ) )
+        {
+          // Regroup after the last nail and fall back when hurt. Chasing
+          // Ifrit to the rim can put the Lancer outside both healers' range.
+          auto healer = find( FIRST_COMPANION_ID + 1 );
+          if( !healer || !healer->isAlive() )
+            healer = find( FIRST_COMPANION_ID + 6 );
+          const auto stack = healer && healer->isAlive() ? healer->getPos() : arenaCenter;
+          const auto length = Common::Util::distance( stack, here );
+          if( unsafe( here ) )
+            stepTo( nearestSafe( here ) );
+          else if( length > 4.f && !unsafe( here + ( stack - here ) * ( 0.6f / length ) ) )
+            stepTo( stack );
+        }
+        else if( ( content == 20004 || content == 20005 || content == 20024 ) && target == boss && !captive )
+        {
+          // Keep the test Lancer behind Incinerate, Titan's frontal
+          // cleaves and Glacier Bash, including after a tank swap.
+          const auto bossPos = boss->getPos();
+          const auto victim = content == 20004 ? tank : boss->hateListGetHighest();
+          const auto away = bossPos - ( victim && victim != owner ? victim->getPos() : tank ? tank->getPos() : here );
+          const float horizontal = std::hypot( away.x, away.z );
+          const auto behind = horizontal > 0.1f ? Common::Vector3{ away.x / horizontal, 0.f, away.z / horizontal } :
+                                                  Common::Vector3{ 1.f, 0.f, 0.f };
+          const auto goal = bossPos + behind * 2.f;
+          // Dodge the nearest edge first. A safe destination across a live
+          // Cyclone lane does not make the path to it safe.
+          if( unsafe( here ) )
+            stepTo( nearestSafe( here ) );
+          else if( fight->isPositionInside( goal ) && !fight->outsidePlatform( goal ) && !unsafe( goal ) )
+          {
+            const float length = Common::Util::distance( here, goal );
+            if( length > 0.01f && !unsafe( here + ( goal - here ) * ( std::min( length, 0.6f ) / length ) ) )
+              stepTo( goal );
+          }
+        }
         else if( distance > reach )
         {
           if( !unsafe( here ) && !unsafe( here + ( target->getPos() - here ) * ( 0.6f / distance ) ) )
             owner->setPos( here + ( target->getPos() - here ) * ( 0.6f / distance ), false );
           else
-            stepTo( nearestSafe( target->getPos() ) );
+            stepTo( nearestSafe( trialMovement ? here : target->getPos() ) );
         }
         else if( unsafe( here ) )
-          stepTo( nearestSafe( target->getPos() ) );
+          stepTo( nearestSafe( trialMovement ? here : target->getPos() ) );
       }
-      // Stand at the bow when attacking Leviathan. A companion must reach
-      // the converter at the stern even beyond the normal 30-yalm regroup range.
-      else if( content == 20017 && target == boss && !captive && distance > 3.f )
-        owner->setPos( here + ( target->getPos() - here ) * ( 0.6f / distance ), false );
       else if( !captive && distance > reach && ( pull.layout != 3977791 || elapsed >= 2000 ) )
         owner->setPos( here + ( target->getPos() - here ) * ( 0.6f / distance ), false );
       owner->Chara::update( now );
@@ -2537,7 +3126,9 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( !captive && !vigilHidden && elapsed % 2500 == 2000 && distance <= reach && ( hardTrial || content == 21 || content == 22 || content == 23 || content == 24 || content == 25 || content == 27 || content == 26 || content == 28 ? target : boss )->isAlive() && owner->isAlive() )
       {
         owner->face( target->getPos() );
-        actions.handleTargetedAction( *owner, 75, target->getId(), 0 );
+        constexpr unsigned thrust[] = { 75, 78, 84 }; // True Thrust, Vorpal Thrust, Full Thrust
+        const auto skill = hardTrial ? thrust[ ( elapsed / 2500 ) % 3 ] : 75u;
+        actions.handleTargetedAction( *owner, skill, target->getId(), 0 );
       }
       // In Thornmarch the two tanks can pick different guards while the party focuses the king.
       if( content == 20011 && elapsed >= 8000 && !tanked )
@@ -2639,12 +3230,22 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         Logger::error( "Mogglesguard revival deadline failed at {}", elapsed );
         return false;
       }
+      if( content == 20006 )
+      {
+        Logger::info( "Garuda cover={} blast={} wind={} fields={} sisters={} satin={} eye={}",
+                      sawCover, blastAt, firstWind, windCount, sawSisters, sawSatin, sawEye );
+        if( !sawCover || !blastAt || windCount < 5 || ( trialBoundaryCases && ( !sawSisters || !sawSatin || !sawEye || windCount < 70 ) ) )
+          return false;
+      }
       if( trialBoundaryCases && content == 20024 && !liberated )
       {
-        Logger::error( "Shiva rescue incomplete, HP={}/{}", firstIce ? firstIce->getHp() : 0, secondIce ? secondIce->getHp() : 0 );
+        Logger::error( "Shiva rescue incomplete, HP={}/{}/{} recaptured={}", firstIce ? firstIce->getHp() : 0,
+                       secondIce ? secondIce->getHp() : 0, earlyIceBoulder ? earlyIceBoulder->getHp() : 0, recaptured );
         return false;
       }
-      if( trialBoundaryCases && ( ( pull.layout == 3292760 && ( !cancelledPlumes || !completedDashes ) ) ||
+      if( testGeocrushGaol && !gaolAtWarning ) return false;
+      if( trialBoundaryCases && ( ( pull.layout == 3292760 && ( !cancelledPlumes || !repeatedCharge || announcedLanes.size() != 2 ) ) ||
+          ( pull.layout == 4145873 && ( !interruptedBombs || !airborneGaol || !sawPrison || !sawDamageDown || !sawLateWeight || !sawBombRing ) ) ||
           ( pull.layout == 4405798 && !healedGuard ) || ( content == 20022 && !lightningRelease ) ) )
       {
         Logger::error( "Missing hard trial boundary case for {}", pull.key );
@@ -2770,7 +3371,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
       if( pull.layout == 3995259 && ( !keepOpener.count( 1082 ) || !keepOpener.count( 1085 ) ||
           !keepOpener.count( 1078 ) || !keepOpener.count( 1079 ) || !keepOpener.count( 1087 ) ||
           !adds.count( 4270134 ) || adds.at( 4270134 )->getMaxHp() != 1389000 ||
-          !adds.count( 4270132 ) || adds.at( 4270132 )->getMaxHp() != 5167 || !killed.count( 4270171 ) ) )
+          !adds.count( 4270132 ) || adds.at( 4270132 )->getMaxHp() != 5167 ||
+          !killed.count( 4270171 ) || !killed.count( 4270132 ) || killed.count( 4270134 ) ) )
         return false;
       if( pull.layout == 3995506 && ( !opened( 1045, 6400 ) || !opened( 1046, 10400 ) || !opened( 1047, 31300 ) ||
           laneStarts.size() != 3 || laneStarts[ 4306240 ] != laneStarts[ 4306242 ] || !wallAdvanced ) )
@@ -3366,7 +3968,10 @@ static InstanceContentPtr createPartyInstance( uint32_t content )
 
 bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall, bool testBreaks )
 {
-  SimulationClock::Scope clock( Common::Util::getTimeMs() );
+  // Every hard-trial pull starts on the same server tick phase, including
+  // one-second status expiry and three-second regeneration ticks.
+  const auto startMs = Common::Util::getTimeMs();
+  SimulationClock::Scope clock( isArrHardTrial( content ) && !testFall ? startMs + 60000 - startMs % 60000 : startMs );
   auto& mgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto& players = Common::Service< Manager::PlayerMgr >::ref();
   auto& tasks = Common::Service< Manager::TaskMgr >::ref();
@@ -3404,9 +4009,11 @@ bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall, bool tes
     // Two tanks, two healers and four damage dealers including the owner.
     OfflineRoster::Lineup team{};
     const int jobs[] = { 1, 5, 6, 3, 2, 7, 6 };
+    // Level 50 trials use job actions, including tank stances and healer cooldowns.
+    const int trialJobs[] = { 19, 24, 23, 21, 20, 25, 28 };
     for( size_t i = 0; i < team.size(); ++i )
     {
-      team[ i ] = { jobs[ i ], static_cast< int >( i % 6 ) + 1, true, OfflineRoster::suggestions[ i ] };
+      team[ i ] = { hardTrial ? trialJobs[ i ] : jobs[ i ], static_cast< int >( i % 6 ) + 1, true, OfflineRoster::suggestions[ i ] };
       OfflineRoster::applyDefaults( team[ i ] );
     }
     persist( partyFolder + "127.party", OfflineRoster::write( team ) );
@@ -3428,6 +4035,18 @@ bool OfflinePartyTest::testLightParty( uint32_t content, bool testFall, bool tes
   owner->setPos( boss ? boss->getPos() + Common::Vector3{ -3, 0, 0 } : trial->getEObjByName( "Entrance" )->getPos(), false );
   trial->pushActor( owner );
   trial->setState( InstanceContentState::DutyInProgress );
+  if( hardTrial )
+  {
+    // Finish the duty transfer at the entrance before pulling. The first
+    // aggro tick should see the same lineup as the subsequent pulls.
+    for( unsigned i = 0; i < 30 && tank->getTerritoryId() != trial->getGuId(); ++i )
+    {
+      clock.advance( 100 );
+      OfflineParty::update( *owner, Common::Util::getTimeMs() );
+    }
+    Logger::info( "Hard trial {} party entered={} player HP={} tank HP={}", content,
+                  tank->getTerritoryId() == trial->getGuId(), owner->getHp(), tank->getHp() );
+  }
   if( testBreaks )
   {
     clock.advance( 200 );
@@ -4027,7 +4646,9 @@ static bool testGameFrameStream()
 
 bool OfflinePartyTest::run( const Common::Vector3& start )
 {
-  if( std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" ) )
+  const bool pairOnly = std::getenv( "XIV_PRIMAL_PAIR_TEST_ONLY" ) != nullptr;
+  const bool titanOnly = std::getenv( "XIV_TITAN_HARD_TEST_ONLY" ) != nullptr;
+  if( titanOnly || pairOnly || std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" ) )
   {
     const auto original = partyFolder;
     partyFolder = "../../../build/trial-party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
@@ -4038,13 +4659,17 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     doubleMoved = diveMoved = songMoved = iceOrbit = false;
     for( auto content : arrHardTrials )
     {
+      if( titanOnly && content != 20005 ) continue;
+      if( pairOnly && content != 20004 && content != 20006 ) continue;
       for( auto seed : { content, content + 100u, content + 200u } )
       {
         Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
         Logger::info( "Testing ARR hard trial {} seed {}", content, seed );
         // The third pull exercises interruptions and an injured guard.
         trialBoundaryCases = seed == content + 200u;
+        testGeocrushGaol = content == 20005 && seed == content + 100u;
         const bool cleared = testLightParty( content );
+        testGeocrushGaol = false;
         trialBoundaryCases = false;
         if( !cleared )
         {
@@ -4053,6 +4678,20 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
           break;
         }
       }
+    }
+    if( titanOnly )
+    {
+      partyFolder = original;
+      for( unsigned id : { 1360, 1363, 1364, 1365, 1052 } )
+        if( !hardMechanics.count( id ) ) return false;
+      return passed && fullBombPattern;
+    }
+    if( pairOnly )
+    {
+      partyFolder = original;
+      for( unsigned id : { 452, 1359, 1379, 1386, 1390 } )
+        if( !hardMechanics.count( id ) ) return false;
+      return passed && doubleMoved && extraCyclone && songMoved;
     }
     Logger::info( "Hard trial movement double={} dive={} song={} orbit={}", doubleMoved, diveMoved, songMoved, iceOrbit );
     if( !doubleMoved || !diveMoved || !songMoved || !iceOrbit )
@@ -4068,7 +4707,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       passed = false;
     }
     for( unsigned id : { 452, 1359, 1363, 1365, 1052, 1379, 1386, 1390, 1616, 1619, 1621, 1623,
-                         1856, 1859, 1860, 1861, 1877, 2280, 2281, 514, 516, 2451, 2453, 2456, 2457, 2461, 2462 } )
+                         1856, 1859, 1860, 1861, 1877, 2276, 2278, 2280, 2281, 514, 516, 2451, 2453, 2456, 2457, 2461, 2462 } )
       if( !hardMechanics.count( id ) )
       {
         Logger::error( "Missing hard trial mechanic {}", id );
@@ -4077,17 +4716,22 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     partyFolder = original;
     return passed;
   }
-  const bool qarnHard = std::getenv( "XIV_QARN_HARD_TEST_ONLY" ) != nullptr;
-  const bool castrum = std::getenv( "XIV_CASTRUM_TEST_ONLY" ) != nullptr;
-  const bool praetorium = std::getenv( "XIV_PRAETORIUM_TEST_ONLY" ) != nullptr;
-  if( praetorium || castrum || qarnHard || std::getenv( "XIV_SASTASHA_HARD_TEST_ONLY" ) )
+  static constexpr struct { const char* selector; unsigned duty, firstSeed; } dungeons[] = {
+    { "XIV_AMDAPOR_TEST_ONLY", 14, 16901 },
+    { "XIV_TAM_TARA_HARD_TEST_ONLY", 24, 18001 },
+    { "XIV_PRAETORIUM_TEST_ONLY", 16, 17901 },
+    { "XIV_CASTRUM_TEST_ONLY", 15, 16901 },
+    { "XIV_QARN_HARD_TEST_ONLY", 26, 36701 },
+    { "XIV_SASTASHA_HARD_TEST_ONLY", 28, 38701 },
+  };
+  for( const auto& [ selector, duty, firstSeed ] : dungeons )
   {
+    if( !std::getenv( selector ) )
+      continue;
     const auto original = partyFolder;
     partyFolder = "../../../build/dungeon-party-test-" + std::to_string( Common::Util::getTimeMs() ) + "/";
     fs::create_directories( partyFolder );
     bool passed = true;
-    const unsigned duty = praetorium ? 16 : castrum ? 15 : qarnHard ? 26 : 28;
-    const unsigned firstSeed = praetorium ? 17901 : castrum ? 16901 : qarnHard ? 36701 : 38701;
     for( unsigned seed = firstSeed; seed < firstSeed + 3 && passed; ++seed )
     {
       Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( seed );
@@ -4221,10 +4865,13 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
       return false;
     }
     Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( 18001 );
-    if( !testLightParty( 18 ) || !testLightParty( 19 ) || !testLightParty( 20 ) || !testLightParty( 21 ) || !testLightParty( 22 ) || !testLightParty( 23 ) || !testLightParty( 24 ) || !testLightParty( 25 ) || !testLightParty( 27 ) )
+    for( unsigned duty : { 18, 19, 20, 21, 22, 23, 24, 25, 27 } )
     {
-      Logger::error( "Copperbell Mines (Hard) party run failed" );
-      return false;
+      if( !testLightParty( duty ) )
+      {
+        Logger::error( "Duty {} party run failed", duty );
+        return false;
+      }
     }
   }
 
@@ -6071,7 +6718,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pZone->removeActor( ambush );
   Logger::info( "Quest display flags and companion tank first hit passed" );
   Logger::info( "Companion party claim, spawn and release passed" );
-  pOwner->setTargetId( enemyId );
+  // A FATE the leader has already engaged remains an assist target even
+  // while the leader clears selection to heal, or the tank holds the boss.
+  pOwner->setFateId( 201 );
+  pHostile->setFateId( 201 );
+  pOwner->setTargetId( Common::INVALID_GAME_OBJECT_ID64 );
   pHostile->aggro( pOwner );
   update( *pOwner, 10100 );
   resolveHits();
@@ -6086,6 +6737,14 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   resolveHits();
   if( pDefender->getLastComboActionId() != 11 )
     return false;
+  if( rosters.at( 125 ).companions[ 1 ].pAttackTarget.lock() != pHostile )
+    return false;
+  pOwner->setFateId( 0 );
+  pHostile->setFateId( 0 );
+  pMedic->setFateId( 0 );
+  pDefender->setFateId( 0 );
+  pOwner->setTargetId( enemyId );
+  Logger::info( "FATE assist without owner selection passed for tank and healer" );
   const auto fullHp = pDefender->getHp();
   pHostile->setLastAttack( 0 );
   pHostile->autoAttack( pHostile->hateListGetHighest() );
@@ -6133,6 +6792,21 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( !emitter->getActionTargets( true, false ).count( pMedic ) || !emitter->canResolveAction( *pMedic ) )
     return false;
   Logger::info( "Encounter helper and companion-only enemy hate passed" );
+  pOwner->setFateId( 201 );
+  pDefender->setFateId( 201 );
+  emitter->setFateId( 201 );
+  if( !pDefender->canResolveAction( *emitter ) )
+    return false;
+  emitter->hateListClear();
+  if( pDefender->canResolveAction( *emitter ) )
+    return false;
+  emitter->hateListAdd( pDefender, 1 );
+  emitter->setFateId( 202 );
+  if( pDefender->canResolveAction( *emitter ) )
+    return false;
+  pOwner->setFateId( 0 );
+  pDefender->setFateId( 0 );
+  emitter->setFateId( 0 );
   for( const auto& pAdd : pack )
   {
     pAdd->hateListClear();

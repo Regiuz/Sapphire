@@ -1,0 +1,275 @@
+{
+  "version": 31,
+  "key": "Phoenix",
+  "name": "Phoenix",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -53.7,
+      -174.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Phoenix1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81019501,
+      "hp": 287000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Phoenix2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019502,
+      "hp": 10900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Phoenix3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019503,
+      "hp": 10900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Phoenix4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019504,
+      "hp": 14300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Phoenix5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019505,
+      "hp": 14300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Phoenix6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019506,
+      "hp": 19600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Phoenix7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019507,
+      "hp": 7100,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3204,
+      "baseId": 3295,
+      "autoAttackId": 7,
+      "autoAttackPotency": 3025,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3209,
+      "baseId": 3296,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3208,
+      "baseId": 3299,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3207,
+      "baseId": 3298,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3204,
+      "baseId": 3295,
+      "actionId": 2951,
+      "range": 70,
+      "initialDelayMs": 13500,
+      "cooldownMs": 32000,
+      "fallbackPotency": 7478
+    },
+    {
+      "nameId": 3204,
+      "baseId": 3295,
+      "actionId": 2968,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 22000,
+      "fallbackPotency": 697,
+      "targetSelf": true,
+      "hpMax": 85
+    },
+    {
+      "nameId": 3208,
+      "baseId": 3299,
+      "actionId": 2977,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1525,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3207,
+      "baseId": 3298,
+      "actionId": 2974,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 970
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81019502
+      ],
+      "source": 81019501,
+      "hpMax": 90
+    },
+    {
+      "actors": [
+        81019503
+      ],
+      "source": 81019501,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        81019504,
+        81019505
+      ],
+      "source": 81019501,
+      "hpMax": 55,
+      "holdSource": true,
+      "protectors": [
+        81019504,
+        81019505
+      ]
+    },
+    {
+      "actors": [
+        81019506,
+        81019507
+      ],
+      "source": 81019501,
+      "hpMax": 35
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "MidanDolls",
+      "sequence": 1,
+      "destination": [
+        0,
+        0,
+        17
+      ],
+      "checkpoint": [
+        0,
+        0,
+        17
+      ]
+    },
+    {
+      "encounter": "Quickthinx",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

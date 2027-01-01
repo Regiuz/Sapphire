@@ -139,21 +139,19 @@ uint32_t CalcStats::calculateMaxHp( Entity::Player& player )
 
   uint8_t level = player.getEffectiveLevel();
 
-  float baseStat = calculateBaseStat( player );
-  auto vitStat = player.getStatValue( Common::BaseParam::Vitality );
-  uint16_t hpMod = paramGrowthInfo->data().ParamBase;
-  uint16_t jobModHp = classInfo->data().Hp;
-  float approxBaseHp = 0.0f; // Read above
-  float hpModPercent = player.getModifier( Common::ParamModifier::HPPercent );
+  const double baseStat = calculateBaseStat( player );
+  const double vitStat = player.getStatValue( Common::BaseParam::Vitality );
+  // The 3.3 reader calls the HP modifier RepairExp. ParamBase is the secondary stat baseline.
+  const double hpMod = paramGrowthInfo->data().RepairExp;
+  const double jobModHp = classInfo->data().Hp;
+  const double approxBaseHp = static_cast< double >( levelTable[ level ][ Common::LevelTableEntry::HP ] );
+  const double hpModPercent = player.getModifier( Common::ParamModifier::HPPercent );
 
-  approxBaseHp = static_cast< float >( levelTable[ level ][ Common::LevelTableEntry::HP ] );
+  const double baseHp = std::floor( jobModHp * approxBaseHp / 100.0 );
+  const double vitHp = std::floor( hpMod * ( vitStat - baseStat ) / 100.0 );
+  const double result = ( baseHp + vitHp ) * hpModPercent;
 
-  auto result = static_cast< uint32_t >( floor( jobModHp * ( approxBaseHp / 100.0f ) ) +
-                                         floor( hpMod / 100.0f * ( vitStat - baseStat ) ) );
-
-  result *= hpModPercent;
-
-  return result;
+  return static_cast< uint32_t >( std::max( 1.0, result ) );
 }
 
 uint32_t CalcStats::calculateMaxHp( Chara& chara )

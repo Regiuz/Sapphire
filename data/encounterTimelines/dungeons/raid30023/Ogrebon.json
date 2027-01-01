@@ -1,0 +1,135 @@
+{
+  "version": 31,
+  "key": "Ogrebon",
+  "name": "Ogrebon",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      58.0,
+      -9.0,
+      -56.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ogrebon1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044401,
+      "hp": 54700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ogrebon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044402,
+      "hp": 22500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Ogrebon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044403,
+      "hp": 24200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3763,
+      "baseId": 4432,
+      "autoAttackId": 7,
+      "autoAttackPotency": 198,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3762,
+      "baseId": 4433,
+      "autoAttackId": 7,
+      "autoAttackPotency": 145,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3764,
+      "baseId": 4434,
+      "autoAttackId": 7,
+      "autoAttackPotency": 540,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3762,
+      "baseId": 4433,
+      "actionId": 4399,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 167
+    },
+    {
+      "nameId": 3764,
+      "baseId": 4434,
+      "actionId": 4395,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1121
+    }
+  ]
+}

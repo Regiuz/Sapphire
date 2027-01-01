@@ -1,0 +1,67 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Basicconveyanceunit"
+      ],
+      "destination": [
+        -288,
+        196.5,
+        15
+      ],
+      "checkpoint": [
+        -288,
+        196.5,
+        15
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "Cetus",
+      "sequence": 2,
+      "destination": [
+        0,
+        -192,
+        146
+      ],
+      "checkpoint": [
+        0,
+        -192,
+        146
+      ]
+    },
+    {
+      "encounter": "Sawtooth",
+      "sequence": 3,
+      "destination": [
+        288,
+        -416,
+        153
+      ],
+      "checkpoint": [
+        288,
+        -416,
+        153
+      ]
+    },
+    {
+      "encounter": "Cuchulainn",
+      "sequence": 4,
+      "destination": [
+        288,
+        -384,
+        -112
+      ],
+      "checkpoint": [
+        288,
+        -384,
+        -112
+      ]
+    },
+    {
+      "encounter": "Echidna",
+      "sequence": 5
+    }
+  ],
+  "treasure": []
+}

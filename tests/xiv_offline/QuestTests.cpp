@@ -2151,6 +2151,67 @@ namespace Sapphire::World::Tests
       return true;
     };
     {
+      constexpr uint32_t id = 65873;
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Gladiator );
+      player->setLevel( 20 );
+      player->initInventory();
+      player->setLoadingComplete( true );
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+      quest.setUI8BH( 4 );
+      auto script = scripts.getNativeScriptHandler().getScript< ScriptAPI::QuestScript >( id );
+      const uint32_t traps[] = { 3951678, 3951683, 3951862, 3951883 };
+      for( uint8_t i = 0; i < 4; ++i )
+      {
+        if( !script || !enter( *player, traps[ i ] ) || !talk( *player, traps[ i ], id ) )
+        {
+          Logger::error( "By the Toe trap {} missed interaction", i );
+          return false;
+        }
+        auto action = player->getCurrentAction();
+        if( !action || action->getId() != 20 )
+          return false;
+        action->execute();
+        player->setCurrentAction( nullptr );
+        events.checkEvent( *player, id );
+        if( i < 3 )
+        {
+          script->onEventItem( quest, *player, 2001374 + i );
+          if( quest.getSeq() != 1 || quest.getUI8AL() != i + 1 || !quest.getBitFlag8( i + 1 ) )
+            return false;
+        }
+      }
+      if( quest.getSeq() != 255 || player->getEventCount() )
+        return false;
+      Logger::info( "By the Toe four Trap Point interactions and duplicate item use passed" );
+    }
+    {
+      for( const uint32_t id : { 65571, 65603, 65627, 65797, 65850, 65884, 65992, 66091 } )
+      {
+        auto recruit = Entity::make_Player();
+        recruit->setId( 0x1000000f );
+        recruit->setClassJob( Common::ClassJob::Thaumaturge );
+        recruit->setLevel( 10 );
+        recruit->initInventory();
+        recruit->updateQuestsCompleted( 65881 );
+        recruit->updateQuestsCompleted( 65883 );
+        recruit->addGearSet();
+        if( recruit->getMaxGearSets() || recruit->hasReward( Common::UnlockEntry::GearSets ) )
+          return false;
+        recruit->updateQuestsCompleted( id );
+        recruit->updateQuestsCompleted( id );
+        if( !recruit->hasReward( Common::UnlockEntry::GearSets ) || recruit->getMaxGearSets() != 5 )
+          return false;
+        recruit->addGearSet();
+        recruit->updateQuestsCompleted( id );
+        if( recruit->getMaxGearSets() != 6 )
+          return false;
+      }
+      Logger::info( "All eight starting class quests grant five gear sets once and allow later slot additions" );
+    }
+    {
       struct Reception { uint32_t intro, layout; };
       const Reception guilds[] = {
         { 65637, 5013509 }, { 65713, 3279279 }, { 65714, 2360563 }, { 65715, 1673096 },
@@ -2364,6 +2425,104 @@ namespace Sapphire::World::Tests
         return failed( __LINE__ );
       Logger::info( "Way Down in the Hole passed cookie trades, cancellation, reminder, ruins and Wystan turn before rescue dialogue" );
     }
+    {
+      // The Face of Thal and Duty, Honor, Country can be tracked together.
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Gladiator );
+      player->setLevel( 15 );
+      player->setTerritoryTypeId( 130 );
+      player->updateQuest( Quest( 65799 - 65536, 4, 0 ) );
+      player->updateQuest( Quest( 66087 - 65536, 1, 0 ) );
+      player->updateQuest( Quest( 66223 - 65536, 2, 0 ) );
+      using Map = Manager::MapMgr;
+      auto check = [&]( uint32_t zone, uint32_t id, uint32_t layout ) {
+        player->setTerritoryTypeId( zone );
+        for( auto mode : { Map::All, Map::Quest, Map::QuestCompletion, Map::All } )
+        {
+          const auto markers = maps.getMarkers( *player, mode );
+          unsigned found = 0;
+          for( const auto& marker : markers )
+          {
+            if( marker.handlerId != 65799 && marker.handlerId != 66087 && marker.handlerId != 66223 )
+              continue;
+            if( marker.handlerId != id || marker.layoutId != layout || !marker.iconId )
+              return false;
+            ++found;
+          }
+          if( found != ( layout ? 1u : 0u ) )
+          {
+            Logger::error( "Quest marker refresh failed in {} for {} layout {} count {}", zone, id, layout, found );
+            return false;
+          }
+        }
+        return true;
+      };
+      if( !check( 130, 65799, 2360548 ) || !check( 131, 66087, 4094111 ) ||
+          !check( 210, 66087, 4094165 ) || !check( 130, 65799, 2360548 ) )
+        return false;
+      player->updateQuest( Quest( 65799 - 65536, 5, 0 ) );
+      if( !check( 130, 0, 0 ) )
+        return false;
+      player->updateQuest( Quest( 66087 - 65536, 2, 0 ) );
+      if( !check( 141, 66087, 3978247 ) )
+        return false;
+      player->updateQuest( Quest( 66087 - 65536, 255, 0 ) );
+      if( !check( 210, 66087, 4094167 ) )
+        return false;
+      player->removeQuest( 65799 - 65536 );
+      player->removeQuest( 66087 - 65536 );
+      player->removeQuest( 66223 - 65536 );
+      Logger::info( "Quest marker refresh passed Wymond, palace gate, Owyne, Papashan and stale removal" );
+    }
+    auto checkLimsa = [&]( uint32_t id ) {
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( id == 65644 ? Common::ClassJob::Marauder : Common::ClassJob::Arcanist );
+      player->setLevel( 1 );
+      player->setLookAt( Common::CharaLook::Tribe, 1 );
+      player->initInventory();
+      auto failed = [ & ]( int line ) {
+        Logger::error( "Close to Home {} failed at {} in territory {}", id, line, player->getTerritoryTypeId() );
+        return false;
+      };
+      constexpr uint32_t baderon = 4102072;
+      if( !enter( *player, baderon ) || !territories.joinWorld( *player ) || player->getTerritoryTypeId() != 181 )
+        return failed( __LINE__ );
+      auto pos = player->getPos();
+      player->setLoadingComplete( true );
+      if( !talk( *player, baderon, id ) || !answer( *player, id, 0, 0 ) || player->hasQuest( id ) ||
+          !talk( *player, baderon, id ) || !answer( *player, id, 0, 1 ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *player, id, 1, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( player->hasQuest( id ) || player->getPrevTerritoryTypeId() == 181 || !talk( *player, baderon, id ) ||
+          !answer( *player, id, 0, 1 ) )
+        return failed( __LINE__ );
+      player->setConnected( true );
+      if( !answer( *player, id, 1, 0 ) || !player->hasQuest( id ) || player->getEventCount() )
+        return failed( __LINE__ );
+      auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+      tasks.update( Common::Util::getTimeMs() );
+      tasks.update( Common::Util::getTimeMs() + 1100 );
+      const auto accepted = player->getTerritoryTypeId() == 128 && Common::Util::distance( player->getPos(), pos ) < 0.1f &&
+                            Common::Service< Manager::WarpMgr >::ref().finishWarp( *player );
+      auto& active = player->getQuestByIndex( player->getQuestIndex( static_cast< uint16_t >( id ) ) );
+      if( !accepted || active.getSeq() != 1 || active.getUI8CH() != 1 )
+        return failed( __LINE__ );
+      territories.getTerritoryByTypeId( 128 )->removeActor( player );
+      // Simulate reconnecting with a pre-fix save that already has progress.
+      active.setUI8BL( 1 );
+      if( !enter( *player, baderon ) || !territories.joinWorld( *player ) || player->getTerritoryTypeId() != 128 ||
+          active.getSeq() != 1 || active.getUI8BL() != 1 || active.getUI8CH() != 1 )
+        return failed( __LINE__ );
+      territories.getTerritoryByTypeId( 128 )->removeActor( player );
+      player->removeQuest( static_cast< uint16_t >( id ) );
+      return true;
+    };
+    for( uint32_t id : { 65644u, 65645u } )
+      if( !checkLimsa( id ) )
+        return false;
+    Logger::info( "Close to Home both Limsa routes passed decline, cancel, transition and saved progress recovery" );
     {
       constexpr uint32_t id = 66543, guard = 3861082, lewin = 3883960;
       auto player = Entity::make_Player();

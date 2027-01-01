@@ -170,6 +170,7 @@ namespace Sapphire::World::Manager
         pRotation->activate( fate, now );
         if( !fate.pEncounter )
           return false;
+        std::shared_ptr< TestPlayer > challenger;
         Entity::BNpcPtr defender;
         for( const auto& actor : fate.definition.participants )
           if( actor.onDefeat.type == Encounter::FateDefeat::Type::Fail )
@@ -273,6 +274,15 @@ namespace Sapphire::World::Manager
               gatherer->getFateId() != id )
             return false;
           auto node = fate.objects.begin();
+          const auto first = node->second;
+          if( id == 378 )
+          {
+            gatherer->resetObjSpawnIndex();
+            gatherer->addInRangeActor( first );
+            first->spawn( gatherer );
+            if( gatherer->getNextObjSpawnIndexForActorId( first->getId() ) != 0 )
+              return false;
+          }
           for( uint32_t n = 0; n < fate.config().goal; ++n )
           {
             gatherer->setPos( node->second->getPos(), false );
@@ -328,6 +338,30 @@ namespace Sapphire::World::Manager
             }
             else
               fate.collect( *gatherer, node->first, time );
+            if( id == 378 && n == 0 )
+            {
+              // No allocation on an in-range refresh for the picker. A second
+              // viewer can still spawn the same world object independently.
+              fate.collect( *gatherer, node->first, time );
+              first->spawn( gatherer );
+              auto viewer = std::make_shared< TestPlayer >();
+              viewer->setId( 0x10000125 );
+              first->spawn( viewer );
+              if( fate.participants.at( gatherer->getId() ).itemCount != 1 ||
+                  gatherer->getNextObjSpawnIndexForActorId( 0x10000126 ) != 1 ||
+                  gatherer->getNextObjSpawnIndexForActorId( first->getId() ) != 2 ||
+                  viewer->getNextObjSpawnIndexForActorId( 0x10000126 ) != 1 )
+                return false;
+              gatherer->freeObjSpawnIndexForActorId( first->getId() );
+            }
+            if( id == 378 && n == 3 )
+            {
+              // The fourth distinct pickup releases the oldest in-range leaf.
+              if( gatherer->getNextObjSpawnIndexForActorId( 0x10000127 ) != 4 ||
+                  gatherer->getNextObjSpawnIndexForActorId( first->getId() ) != 3 )
+                return false;
+              Logger::info( "Cactus leaf despawn, repeat rejection, independent viewer and fourth pickup respawn passed" );
+            }
             if( collection->reuseSeconds )
             {
               fate.collect( *gatherer, node->first, time + collection->reuseSeconds * 1000ULL - 1 );
@@ -351,7 +385,8 @@ namespace Sapphire::World::Manager
             if( gatherer->getEventCount() )
               return false;
           }
-          if( !fate.deliver( *gatherer, collector->getId(), collection->item, fate.config().goal, now ) )
+          if( !fate.deliver( *gatherer, collector->getId(), collection->item, fate.config().goal, now ) ||
+              !fate.objects.empty() || !fate.deliveryDeadline )
             return false;
           pRotation->clearPlayer( *gatherer );
         }
@@ -364,6 +399,64 @@ namespace Sapphire::World::Manager
           {
             Logger::error( "FATE {} initial boss enmity toward defense target is incorrect", id );
             return false;
+          }
+          if( id >= 198 && id <= 207 )
+          {
+            auto nav = pZone->getNaviProvider();
+            NpcSpawnPacket rider( *pBoss, *pPlayer );
+            if( !nav || !nav->isAgentNavigable( pBoss->getAgentId() ) || rider.data().Mount.Id != 42 ||
+                rider.data().Mode != static_cast< uint8_t >( Common::ActorStatus::Mounted ) )
+            {
+              Logger::error( "Steel Reign {} missing rider mode or valid ground", id );
+              return false;
+            }
+            if( id == 201 )
+            {
+              // The old arena center is under a collision surface. Require
+              // a visible, reachable challenger and actual pursuit.
+              const auto start = pBoss->getPos();
+              challenger = std::make_shared< TestPlayer >();
+              challenger->setId( 0x10000129 );
+              challenger->setTerritoryId( pZone->getGuId() );
+              challenger->setTerritoryTypeId( area );
+              challenger->setClassJob( Common::ClassJob::Gladiator );
+              challenger->setLevel( 50 );
+              challenger->setLoadingComplete( true );
+              challenger->setFateId( id );
+              bool found = false;
+              for( int i = 0; i < 16; ++i )
+              {
+                const auto angle = i * 0.392699f;
+                const auto goal = nav->findNearestPosition( start.x + std::cos( angle ) * 16.f, start.y,
+                                                             start.z + std::sin( angle ) * 16.f );
+                if( Common::Util::distance( goal, start ) >= 12.f && nav->visible( goal, start ) &&
+                    nav->isPointReachable( start, goal ) )
+                {
+                  challenger->setPos( goal, false );
+                  found = true;
+                  break;
+                }
+              }
+              if( !found )
+                return false;
+              pZone->pushActor( challenger );
+              pBoss->addInRangeActor( challenger );
+              challenger->addInRangeActor( pBoss );
+              pBoss->aggro( challenger );
+              for( uint64_t elapsed = 100; elapsed <= 2000; elapsed += 100 )
+              {
+                nav->update( 0.1f );
+                pBoss->update( now + elapsed );
+              }
+              const auto moved = Common::Util::distance( pBoss->getPos(), start );
+              pBoss->hateListClear();
+              if( moved < 2.f )
+              {
+                Logger::error( "Steel Reign 201 Odin failed to chase, moved {}", moved );
+                return false;
+              }
+              Logger::info( "Steel Reign 201 mounted Odin pursued a visible challenger for {} yalms", moved );
+            }
           }
           if( id == 331 )
           {
@@ -710,6 +803,9 @@ namespace Sapphire::World::Manager
         if( fate.progress != 100 || fate.failed )
           return false;
         pRotation->remove( fate );
+        // Removing the final player tears down any active FATE in the zone.
+        if( challenger )
+          pZone->removeActor( challenger );
         if( defender )
         {
           pRotation->activate( fate, now );
@@ -1413,7 +1509,8 @@ namespace Sapphire::World::Manager
     territory.pushActor( challenger );
     challenger->setFateId( 196 );
     NpcSpawnPacket odinSpawn( *odin, *challenger );
-    if( odinSpawn.data().Mount.Id != 42 )
+    if( odinSpawn.data().Mount.Id != 42 ||
+        odinSpawn.data().Mode != static_cast< uint8_t >( Common::ActorStatus::Mounted ) )
       return false;
     challenger->addInRangeActor( odin );
     const auto centre = challenger->getPos();

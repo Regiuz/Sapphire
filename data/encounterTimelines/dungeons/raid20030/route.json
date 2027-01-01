@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "Enkidu",
+      "sequence": 1,
+      "destination": [
+        -38,
+        0,
+        0
+      ],
+      "checkpoint": [
+        -38,
+        0,
+        0
+      ]
+    },
+    {
+      "encounter": "Gilgamesh",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

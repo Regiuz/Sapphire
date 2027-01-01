@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "Gilgamesh",
+      "sequence": 1
+    },
+    {
+      "encounter": "BridgeCrossing",
+      "sequence": 2
+    },
+    {
+      "encounter": "GilgameshReturns",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

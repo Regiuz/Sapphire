@@ -54,7 +54,7 @@ namespace Sapphire::World::Encounter
     };
     if( !s.captive && party.size() >= ( s.runner ? 3u : 2u ) &&
         ( pending.count( 2280 ) || !fight.m_completedWaves || finished( 2279 ) ) &&
-        resolved( 2280, 3500, 24000 ) )
+        resolved( 2280, 45400, 41700 ) )
     {
       for( size_t i = 0; i < party.size(); ++i )
       {
@@ -107,10 +107,22 @@ namespace Sapphire::World::Encounter
         }
       }
     }
+    // Thunderstorm is a self-cast warning. Ramuh's field actors deliver
+    // the individual circles. Grey Arbiters use Thunderbolt instead.
+    if( !pending.count( 2280 ) && castDue( boss, 2276, 4200, 21700 ) )
+    {
+      // All three Thunderstorm rows begin on the same beat. The primary
+      // five-yalm field and the smaller fields have independent sources.
+      const auto first = count( 2276 ) * 3;
+      circle( 2277, party[ ( first + 4 ) % party.size() ]->getPos(), 140 );
+      for( size_t i = 0; i < std::min< size_t >( 4, party.size() ); ++i )
+        circle( 2278, party[ ( first + i ) % party.size() ]->getPos(), 95 );
+      record( 2276 );
+    }
     // Rolling Thunder enters the rotation after Judgment Bolt.
     if( finished( 2279 ) )
-      timers.try_emplace( 2281, now + 1500 );
-    if( finished( 2279 ) && !s.runner && party.size() >= ( s.captive ? 3u : 2u ) && resolved( 2281, 0, 26500 ) )
+      timers.try_emplace( 2281, now + 18500 );
+    if( finished( 2279 ) && !s.runner && party.size() >= ( s.captive ? 3u : 2u ) && resolved( 2281, 0, 49000 ) )
     {
       for( size_t i = 0; i < party.size(); ++i )
       {

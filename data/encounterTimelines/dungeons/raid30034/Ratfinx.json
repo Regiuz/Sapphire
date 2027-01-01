@@ -1,0 +1,203 @@
+{
+  "version": 31,
+  "key": "Ratfinx",
+  "name": "Ratfinx",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -10.0,
+      -188.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Ratfinx1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81052904,
+      "hp": 988900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Ratfinx2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052905,
+      "hp": 22010,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Ratfinx3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052906,
+      "hp": 22010,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Ratfinx4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052907,
+      "hp": 28210,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Ratfinx5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81052908,
+      "hp": 28210,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4687,
+      "baseId": 5381,
+      "autoAttackId": 7,
+      "autoAttackPotency": 960,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4688,
+      "baseId": 5382,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1391,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4687,
+      "baseId": 5381,
+      "actionId": 5804,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 3210,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4687,
+      "baseId": 5381,
+      "actionId": 5801,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1544
+    },
+    {
+      "nameId": 4687,
+      "baseId": 5381,
+      "actionId": 5807,
+      "range": 5,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 3575
+    },
+    {
+      "nameId": 4688,
+      "baseId": 5382,
+      "actionId": 5800,
+      "range": 6,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2060,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81052905,
+        81052906
+      ],
+      "source": 81052904,
+      "hpMax": 75
+    },
+    {
+      "actors": [
+        81052907,
+        81052908
+      ],
+      "source": 81052904,
+      "hpMax": 35
+    }
+  ]
+}

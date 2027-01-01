@@ -38,6 +38,9 @@ namespace
 {
   using namespace Sapphire::World;
 
+  constexpr uint64_t offlineMatchDelayMs = 2000;
+  constexpr uint64_t invitationTimeoutMs = 45000;
+
   void reject( Entity::Player& player, uint16_t territory, const std::string& reason )
   {
     player.removeCondition( PlayerCondition::WaitingForDutyFinder );
@@ -147,7 +150,7 @@ void World::ContentFinder::queueForContent( Entity::Player& player, const std::v
     pMatch->queuePlayer( pQueued );
     if( offline )
     {
-      pMatch->m_companionSlots = party.slots;
+      pMatch->m_offlineParty = party;
       pMatch->m_partyMemberCount = party.size();
       pMatch->m_tankCount = party.tanks;
       pMatch->m_healerCount = party.healers;
@@ -171,6 +174,8 @@ void World::ContentFinder::completeRegistration( const Entity::Player& player, u
 {
   auto& server = Service< WorldServer >::ref();
   auto pMatch = m_queuedContent.at( m_queuedPlayer.at( player.getId() )->getActiveRegisterId() );
+  if( Common::isOfflineSession() )
+    pMatch->m_registrationTime = Common::Util::getTimeMs();
   server.queueForPlayer( player.getCharacterId(), makeUpdateFindContent( player.getId(), pMatch->m_territoryType,
                                                                          CompleteRegistration, 1, static_cast< uint32_t >( player.getClass() ), flags ) );
 
@@ -206,7 +211,8 @@ bool World::ContentFinder::validateMatch( const QueuedContent& content )
       DutyParty party;
       if( pPlayer->getTerritoryId() != content.m_origin ||
           !OfflineDuty::selectParty( *pPlayer, content.m_contentFinderId, undersized, party ).empty() ||
-          party.slots != content.m_companionSlots || party.tanks != content.m_tankCount ||
+          party.slots != content.m_offlineParty.slots || party.calledSlots != content.m_offlineParty.calledSlots ||
+          party.guestRoles != content.m_offlineParty.guestRoles || party.tanks != content.m_tankCount ||
           party.healers != content.m_healerCount || party.size() != content.m_partyMemberCount )
         return false;
     }
@@ -216,7 +222,7 @@ bool World::ContentFinder::validateMatch( const QueuedContent& content )
 
 void World::ContentFinder::update()
 {
-  const auto now = Common::Util::getTimeSeconds();
+  const auto now = Common::Util::getTimeMs();
   auto& server = Service< WorldServer >::ref();
   for( auto it = m_queuedContent.begin(); it != m_queuedContent.end(); )
   {
@@ -230,6 +236,8 @@ void World::ContentFinder::update()
           cancel( content, "The party changed. Please register again." );
           break;
         }
+        if( Common::isOfflineSession() && now < content.m_registrationTime + offlineMatchDelayMs )
+          break;
         content.m_contentPopTime = now;
         content.setState( WaitingForAccept );
         for( const auto& pQueued : content.m_players )
@@ -242,7 +250,7 @@ void World::ContentFinder::update()
         break;
       }
       case WaitingForAccept:
-        if( now >= content.m_contentPopTime + 45 )
+        if( now >= content.m_contentPopTime + invitationTimeoutMs )
           cancel( content, "The duty invitation expired." );
         break;
       case Accepted:
@@ -414,7 +422,7 @@ void World::ContentFinder::accept( Entity::Player& player )
   auto pMatch = findContentByRegisterId( queued.getActiveRegisterId() );
   if( !pMatch || pMatch->getState() != WaitingForAccept || queued.getCharacterId() != player.getCharacterId() )
     return;
-  if( Common::Util::getTimeSeconds() >= pMatch->m_contentPopTime + 45 )
+  if( Common::Util::getTimeMs() >= pMatch->m_contentPopTime + invitationTimeoutMs )
   {
     cancel( *pMatch, "The duty invitation expired." );
     return;
@@ -466,7 +474,7 @@ void World::ContentFinder::enterInstance( QueuedContent& content )
   {
     auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );
     if( !pPlayer || !pInstance->bindPlayer( pQueued->getEntityId(), Common::isOfflineSession() ? content.m_partyMemberCount : 1 ) ||
-        !OfflineParty::beginDuty( *pPlayer, content.m_companionSlots ) )
+        !OfflineParty::beginDuty( *pPlayer, content.m_offlineParty ) )
     {
       mgr.removeTerritoryInstance( pInstance->getGuId() );
       cancel( content, "The party could not enter this duty." );

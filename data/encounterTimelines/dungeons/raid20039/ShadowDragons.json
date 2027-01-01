@@ -1,0 +1,147 @@
+{
+  "version": 31,
+  "key": "ShadowDragons",
+  "name": "Shadow Dragons",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -8.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "ShadowDragons1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055902,
+      "hp": 36300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "ShadowDragons2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055903,
+      "hp": 34200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "ShadowDragons3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81055904,
+      "hp": 29100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4960,
+      "baseId": 5860,
+      "autoAttackId": 7,
+      "autoAttackPotency": 410,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4961,
+      "baseId": 5861,
+      "autoAttackId": 7,
+      "autoAttackPotency": 484,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4959,
+      "baseId": 5862,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4960,
+      "baseId": 5860,
+      "actionId": 6306,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1706,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4961,
+      "baseId": 5861,
+      "actionId": 6305,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2277,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4959,
+      "baseId": 5862,
+      "actionId": 6307,
+      "range": 5,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2193,
+      "targetSelf": true
+    }
+  ]
+}

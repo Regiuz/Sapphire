@@ -1,0 +1,147 @@
+{
+  "version": 31,
+  "key": "Phlegethon",
+  "name": "Phlegethon",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -110.03,
+      650.93,
+      181.52
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Phlegethon1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4314890,
+      "hp": 138000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Phlegethon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -102.03,
+          650.93,
+          187.52
+        ]
+      },
+      "layoutId": 4506767,
+      "hp": 13500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Phlegethon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -118.03,
+          650.93,
+          187.52
+        ]
+      },
+      "layoutId": 4314894,
+      "hp": 4600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 732,
+      "baseId": 2360,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 730,
+      "baseId": 2436,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 733,
+      "baseId": 2362,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 732,
+      "baseId": 2360,
+      "actionId": 1725,
+      "range": 5,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1663,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4506767,
+        4314894
+      ],
+      "source": 4314890,
+      "hpMax": 55
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "version": 31,
+  "key": "Cuchulainn",
+  "name": "Cuchulainn",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      288.0,
+      -416.0,
+      139.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Cuchulainn1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81050809,
+      "hp": 920000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "autoAttackId": 7,
+      "autoAttackPotency": 739,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "actionId": 5175,
+      "range": 18,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 582,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "actionId": 5182,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 658,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "actionId": 5188,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1735,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "actionId": 5179,
+      "range": 25,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1674,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4626,
+      "baseId": 5139,
+      "actionId": 5177,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1609,
+      "target": "randomPlayer"
+    }
+  ]
+}

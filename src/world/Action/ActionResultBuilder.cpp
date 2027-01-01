@@ -487,7 +487,7 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
 {
   auto targetCount = targetList.size();
   auto& taskMgr = Common::Service< World::Manager::TaskMgr >::ref();
-  const auto delay = integrityDelayMs( m_sourceChara->isBattleNpc(), m_actionId );
+  const auto delay = integrityDelayMs( m_sourceChara->isBattleNpc(), m_actionId, m_sourceChara->getTerritoryTypeId() );
 
   // need to get actionData
   auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -511,8 +511,9 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
 
 
     const bool hitsCaster = std::find( targetList.begin(), targetList.end(), m_sourceChara ) != targetList.end();
-    for( auto it = m_actorResultsMap.begin(); it != m_actorResultsMap.end() && actionResult->data().TargetCount < 16; )
-    {
+    // Keep the snapshot order when scheduling simultaneous impacts. Walking
+    // the pointer hash table here would randomize enmity and on-hit effects.
+    const auto append = [&]( auto it ) {
       auto& [ actor, actorResultList ] = *it;
       if( actor )
         taskMgr.queueTask( World::makeActionIntegrityTask( m_resultId, m_sourceChara, actor, actorResultList, delay ) );
@@ -526,8 +527,18 @@ std::shared_ptr< FFXIVPacketBase > ActionResultBuilder::createActionResultPacket
         if( target )
           actionResult->addEffect( target->getId(), effect, !directHeal && result->getTarget() == m_sourceChara );
       }
-      it = m_actorResultsMap.erase( it );
+      m_actorResultsMap.erase( it );
+    };
+    for( const auto& actor : targetList )
+    {
+      if( actionResult->data().TargetCount == 16 )
+        break;
+      if( auto it = m_actorResultsMap.find( actor ); it != m_actorResultsMap.end() )
+        append( it );
     }
+    // Scripted effects can include an extra recipient, such as the caster.
+    while( !m_actorResultsMap.empty() && actionResult->data().TargetCount < 16 )
+      append( m_actorResultsMap.begin() );
     return actionResult;
   }
   else  // use Effect for single target

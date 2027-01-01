@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <deque>
 #include <map>
 #include <set>
 
@@ -55,19 +56,28 @@ namespace Sapphire::World::OfflinePartyDetail
   };
 
   struct GuestParty {
-    OfflineRoster::Lineup members{};
-    std::array< uint16_t, OfflineRoster::suggestions.size() > identities{};
+    std::vector< OfflineRoster::Member > members;
+    std::vector< uint16_t > identities;
   };
-  bool matchGuests( Entity::Player& owner, GuestParty& guests, unsigned tanks, unsigned healers, unsigned damage, unsigned level );
+  bool matchGuests( Entity::Player& owner, GuestParty& guests, const std::vector< int >& roles,
+                    unsigned level, const std::set< std::string >& excluded );
   void rememberGuests( Entity::Player& owner, const GuestParty& guests );
 
   struct Roster {
-    bool matchRequested = false;
-    bool guestsActive = false;
     GuestParty guests;
     std::weak_ptr< Entity::Player > pOwner;
-    std::array< Companion, OfflineRoster::suggestions.size() > companions{};
+    std::deque< Companion > companions{ OfflineRoster::suggestions.size() };
     OfflineRoster::Lineup lineup{};
+    std::array< uint64_t, 2 > allianceParties{};
+
+    bool guestsActive() const { return !guests.identities.empty(); }
+    bool isGuest( size_t i ) const { return i < guests.identities.size() && guests.identities[ i ]; }
+    const OfflineRoster::Member& member( size_t i ) const { return isGuest( i ) ? guests.members[ i ] : lineup.at( i ); }
+    uint64_t partyFor( size_t i ) const
+    {
+      return i < lineup.size() ? party : allianceParties.at( ( i - lineup.size() ) / 8 );
+    }
+
     std::unique_ptr< CompanionNavigation > pNavigation;
     uint64_t liftUntil{}, nextLiftMove{};
     uint64_t nextUpdate = 0;
@@ -83,7 +93,7 @@ namespace Sapphire::World::OfflinePartyDetail
     uint8_t ownerLevel = 0;
     uint8_t syncedLevel = 0;
     bool inDuty = false;
-    uint8_t dutySlots = 0;
+    uint32_t dutySlots = 0;
     uint8_t reservedSlots = 0;
   };
 

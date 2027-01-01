@@ -129,6 +129,7 @@ Player::Player() :
   m_characterId( 0 ),
   m_modelMainWeapon( 0 ),
   m_modelSubWeapon( 0 ),
+  m_equippedMannequin( 0 ),
   m_homePoint( 0 ),
   m_startTown( 0 ),
   m_townWarpFstFlags( 0 ),
@@ -1541,20 +1542,16 @@ void Player::setMaxGearSets( uint8_t amount )
 
 void Player::addGearSet()
 {
-  uint8_t amount = 1;
-
-  if( getMaxGearSets() == 0 )
-  {
-    // unlock 5 gearsets the first time
-    amount = 5;
-    setRewardFlag( UnlockEntry::GearSets );
-  }
-
-  setMaxGearSets( getMaxGearSets() + amount );
+  // Learning another class adds a slot. Only the starting class quest
+  // grants access to the Armoury System and the first five slots.
+  if( getMaxGearSets() && getMaxGearSets() < UINT8_MAX )
+    setMaxGearSets( getMaxGearSets() + 1 );
 }
 
 uint8_t Player::getMaxGearSets() const
 {
+  if( static_cast< uint8_t >( m_firstClass ) && !hasReward( UnlockEntry::GearSets ) )
+    return 0;
   return m_equippedMannequin;
 }
 

@@ -1,0 +1,257 @@
+{
+  "version": 31,
+  "key": "BruteJusticeComponents",
+  "name": "Brute Justice Components",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -7.0,
+      10.5,
+      -4.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BruteJusticeComponents1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053204,
+      "hp": 134850,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "BruteJusticeComponents2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053205,
+      "hp": 134850,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "BruteJusticeComponents3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81053206,
+      "hp": 143685,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "BruteJusticeComponents4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81053207,
+      "hp": 143685,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4699,
+      "baseId": 5417,
+      "autoAttackId": 7,
+      "autoAttackPotency": 756,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5421,
+      "autoAttackId": 7,
+      "autoAttackPotency": 710,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4705,
+      "baseId": 5420,
+      "autoAttackId": 7,
+      "autoAttackPotency": 783,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4706,
+      "baseId": 5419,
+      "autoAttackId": 7,
+      "autoAttackPotency": 759,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4699,
+      "baseId": 5417,
+      "actionId": 5688,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1333
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5421,
+      "actionId": 5694,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2068,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5421,
+      "actionId": 5691,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1097
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5421,
+      "actionId": 5697,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2493,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5421,
+      "actionId": 5695,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1076
+    },
+    {
+      "nameId": 4705,
+      "baseId": 5420,
+      "actionId": 5702,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1193
+    },
+    {
+      "nameId": 4705,
+      "baseId": 5420,
+      "actionId": 5705,
+      "range": 5,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1669,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4706,
+      "baseId": 5419,
+      "actionId": 5709,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1490
+    },
+    {
+      "nameId": 4706,
+      "baseId": 5419,
+      "actionId": 5719,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 2481,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4706,
+      "baseId": 5419,
+      "actionId": 5717,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 3271,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4706,
+      "baseId": 5419,
+      "actionId": 5710,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 3247,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81053206,
+        81053207
+      ]
+    }
+  ]
+}

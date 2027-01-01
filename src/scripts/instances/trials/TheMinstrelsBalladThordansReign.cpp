@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000182, 5854853, 5854861, 5, { 0.035266f, 0.012478f, 11.380060f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000182, 5854853, 5854861, 5, { 0.035266f, 0.012478f, 11.380060f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { 0.035266, 2.012478, 8.380060 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { 0.045068, 2.012478, 14.380060 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -25,7 +26,7 @@ public:
     pEObj->addCollisionBox( { 2.135266, 2.012478, 9.280060 }, 0.785398, 1.400000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -2.064734, 2.012478, 13.480061 }, 0.785398, 1.400000, 4.000000, 0.250000 );
 
-    pEObj = instance.addEObj( "Exit", 2000139, 0, 5854862, 4, { 0.000000f, 0.012478f, -18.000000f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2000139, 0, 5854862, 4, { 0.000000f, 0.012478f, -18.000000f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "sgbg_a2fb_a1_mete2_4", 2005915, 5894863, 5894882, 4, { 9.000000f, 0.012478f, -16.600000f }, 1.000000f, 0.000000f, 0 ); 
     // States -> come_off_01 (id: 2) come_off_02 (id: 3) come_on_01 (id: 4) come_off_03 (id: 5) come_on_02 (id: 6) come_on_03 (id: 7) come_on_04 (id: 8) come_on_05 (id: 9) come_on_06 (id: 10) come_fdout (id: 15) 
@@ -109,9 +110,9 @@ public:
 
     pEObj = instance.addEObj( "unknown_7", 2006574, 6059912, 6059925, 4, { 0.000000f, 0.039305f, 0.000000f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_8", 2006587, 6056540, 6061731, 4, { -0.607457f, 0.039305f, -0.008893f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "unknown_8", 2006587, 6056540, 6061731, 4, { -0.607457f, 0.039305f, -0.008893f }, 1.000000f, 0.000000f, 0 );
 
-
+    instance.getDungeon().load( "raid20036" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -121,7 +122,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

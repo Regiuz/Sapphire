@@ -37,7 +37,7 @@
         "activation": "initial"
       },
       "layoutId": 72002401,
-      "hp": 46200,
+      "hp": 342860,
       "flags": [
         "NoRoam"
       ],
@@ -70,7 +70,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002402,
-      "hp": 1950,
+      "hp": 15084,
       "flags": [
         "NoRoam"
       ],
@@ -89,7 +89,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002403,
-      "hp": 1950,
+      "hp": 15084,
       "flags": [
         "NoRoam"
       ],
@@ -108,7 +108,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002404,
-      "hp": 1950,
+      "hp": 15084,
       "flags": [
         "NoRoam"
       ],
@@ -127,7 +127,7 @@
         "activation": "timeline"
       },
       "layoutId": 72002405,
-      "hp": 1950,
+      "hp": 15084,
       "flags": [
         "NoRoam"
       ],
@@ -137,14 +137,14 @@
       "subactors": [],
       "priorityTarget": true
     },
-    {"id": 6, "name": "IceBoulder1", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002410, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 7, "name": "IceBoulder2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002411, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 8, "name": "IceBoulder3", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002412, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 9, "name": "IceBoulder4", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002413, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 10, "name": "IceBoulder5", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002414, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 11, "name": "IceBoulder6", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002415, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 12, "name": "IceBoulder7", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002416, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
-    {"id": 13, "name": "IceBoulder8", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002417, "hp": 700, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true}
+    {"id": 6, "name": "IceBoulder1", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002410, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 7, "name": "IceBoulder2", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002411, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 8, "name": "IceBoulder3", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002412, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 9, "name": "IceBoulder4", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002413, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 10, "name": "IceBoulder5", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002414, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 11, "name": "IceBoulder6", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002415, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 12, "name": "IceBoulder7", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002416, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true},
+    {"id": 13, "name": "IceBoulder8", "type": "bnpc", "binding": {"source": "definition", "activation": "timeline"}, "layoutId": 72002417, "hp": 3361, "flags": ["NoRoam", "Immobile", "AutoAttackDisabled", "TurningDisabled", "NoDeaggro"], "completionRole": "supporting", "triggers": [], "phases": [], "subactors": [], "priorityTarget": true}
   ],
   "combatProfiles": [
     {"nameId": 2994, "baseId": 3100, "autoAttackId": 2458, "autoAttackPotency": 417, "intervalMs": 3000, "range": 5},
@@ -164,19 +164,19 @@
     {
       "nameId": 2994,
       "actionId": 2454,
-      "cooldownMs": 11000,
+      "cooldownMs": 42700,
       "range": 12,
       "fallbackPotency": 195,
-      "initialDelayMs": 4000,
+      "initialDelayMs": 49900,
       "targetSelf": true
     },
     {
       "nameId": 2994,
       "actionId": 2465,
-      "cooldownMs": 18000,
+      "cooldownMs": 52000,
       "range": 8,
       "fallbackPotency": 175,
-      "initialDelayMs": 14000,
+      "initialDelayMs": 108000,
       "targetSelf": true
     },
     {
@@ -191,11 +191,11 @@
     {
       "nameId": 2994,
       "actionId": 2464,
-      "cooldownMs": 19000,
+      "cooldownMs": 42800,
       "range": 20,
       "fallbackPotency": 165,
-      "targetSelf": true,
-      "afterWave": 1
+      "initialDelayMs": 56000,
+      "targetSelf": true
     }
   ],
   "waves": [

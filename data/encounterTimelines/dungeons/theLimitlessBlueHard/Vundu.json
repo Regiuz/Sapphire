@@ -30,14 +30,14 @@
   "actors": [
     {
       "id": 1,
-      "name": "Vundu1",
+      "name": "Vundu2",
       "type": "bnpc",
       "binding": {
         "source": "definition",
         "activation": "initial"
       },
-      "layoutId": 72003301,
-      "hp": 2650,
+      "layoutId": 72003302,
+      "hp": 46522,
       "flags": [
         "NoRoam"
       ],
@@ -48,24 +48,6 @@
     },
     {
       "id": 2,
-      "name": "Vundu2",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "initial"
-      },
-      "layoutId": 72003302,
-      "hp": 2650,
-      "flags": [
-        "NoRoam"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": []
-    },
-    {
-      "id": 3,
       "name": "Vundu3",
       "type": "bnpc",
       "binding": {
@@ -73,7 +55,7 @@
         "activation": "initial"
       },
       "layoutId": 72003303,
-      "hp": 2650,
+      "hp": 43511,
       "flags": [
         "NoRoam"
       ],
@@ -85,22 +67,31 @@
   ],
   "actions": [
     {
-      "nameId": 3651,
-      "actionId": 4021,
-      "cooldownMs": 10000,
-      "range": 3,
-      "fallbackPotency": 140,
-      "initialDelayMs": 4000,
+      "nameId": 3652,
+      "actionId": 4928,
+      "cooldownMs": 17600,
+      "range": 30,
+      "fallbackPotency": 155,
+      "initialDelayMs": 16300,
       "targetSelf": true
     },
     {
-      "nameId": 3652,
-      "actionId": 4015,
-      "cooldownMs": 13000,
-      "range": 3,
-      "fallbackPotency": 155,
-      "initialDelayMs": 6000,
-      "targetSelf": true
+      "nameId": 3653,
+      "actionId": 4929,
+      "cooldownMs": 16000,
+      "range": 100,
+      "fallbackPotency": 150,
+      "initialDelayMs": 28600,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3653,
+      "actionId": 4029,
+      "cooldownMs": 3200,
+      "range": 100,
+      "fallbackPotency": 150,
+      "initialDelayMs": 9200,
+      "target": "randomPlayer"
     }
   ]
 }

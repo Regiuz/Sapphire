@@ -1,4 +1,5 @@
 #include "Fate.h"
+#include <Actor/EventObject.h>
 
 #include <algorithm>
 #include <cmath>
@@ -219,6 +220,11 @@ namespace Sapphire::World
     completed += std::min( amount, config().goal - completed );
     if( completed == config().goal && config().collection )
     {
+      // Only hand-ins remain during grace. Remove the shared nodes without
+      // clearing personal inventory or the collector until the timer ends.
+      for( const auto& [ id, node ] : objects )
+        pEncounter->getTeriPtr()->removeActor( node );
+      objects.clear();
       deliveryDeadline = time + config().collection->graceSeconds * 1000ULL;
       startEpoch = Common::Util::getTimeSeconds();
     }

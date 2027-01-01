@@ -1,0 +1,248 @@
+{
+  "version": 31,
+  "key": "NaelDeusDarnus",
+  "name": "Nael Deus Darnus",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.02,
+      -0.02,
+      -11.09
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "NaelDeusDarnus1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4616639,
+      "hp": 129000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "NaelDeusDarnus2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          10.02,
+          -0.02,
+          -0.09
+        ]
+      },
+      "layoutId": 4616645,
+      "hp": 15600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "NaelDeusDarnus3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -9.98,
+          -0.02,
+          -0.09
+        ]
+      },
+      "layoutId": 4616646,
+      "hp": 15600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "NaelDeusDarnus4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4616641,
+      "hp": 11600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2634,
+      "baseId": 2748,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2634,
+      "baseId": 2749,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2629,
+      "baseId": 2744,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2005,
+      "range": 12,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2533,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2006,
+      "range": 70,
+      "initialDelayMs": 15000,
+      "cooldownMs": 30000,
+      "fallbackPotency": 6893
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2008,
+      "range": 6,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2097,
+      "targetSelf": true,
+      "hpMax": 65
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2012,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 3375,
+      "target": "randomPlayer",
+      "hpMax": 65
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2013,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 453,
+      "target": "randomPlayer",
+      "hpMax": 65
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2161,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1748,
+      "hpMax": 65
+    },
+    {
+      "nameId": 2612,
+      "baseId": 2742,
+      "actionId": 2009,
+      "range": 6,
+      "initialDelayMs": 27500,
+      "cooldownMs": 31800,
+      "fallbackPotency": 2568,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4616645,
+        4616646
+      ],
+      "source": 4616639,
+      "hpMax": 65,
+      "holdSource": true,
+      "protectors": [
+        4616645,
+        4616646
+      ]
+    },
+    {
+      "actors": [
+        4616641
+      ],
+      "source": 4616639,
+      "hpMax": 47
+    }
+  ]
+}

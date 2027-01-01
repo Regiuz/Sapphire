@@ -1,0 +1,282 @@
+{
+  "version": 31,
+  "key": "UltrosAndTyphon",
+  "name": "Ultros And Typhon",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -261.0,
+      19.07,
+      18.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "UltrosAndTyphon1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81014201,
+      "hp": 49500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "UltrosAndTyphon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81014202,
+      "hp": 47500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "UltrosAndTyphon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81014203,
+      "hp": 3300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "UltrosAndTyphon4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81014204,
+      "hp": 3300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "UltrosAndTyphon5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81014205,
+      "hp": 3300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "UltrosAndTyphon6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81014206,
+      "hp": 3300,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3047,
+      "baseId": 3367,
+      "autoAttackId": 7,
+      "autoAttackPotency": 855,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "autoAttackId": 7,
+      "autoAttackPotency": 639,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3048,
+      "baseId": 3370,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3047,
+      "baseId": 3367,
+      "actionId": 3133,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 458,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3047,
+      "baseId": 3367,
+      "actionId": 3134,
+      "range": 6,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1130,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3047,
+      "baseId": 3367,
+      "actionId": 3131,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1371,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3118,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 243,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3159,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 337,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3117,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 458,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3128,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1889
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3125,
+      "range": 8,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 731,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3046,
+      "baseId": 3366,
+      "actionId": 3126,
+      "range": 8,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 742,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81014203,
+        81014204
+      ],
+      "source": 81014201,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        81014205,
+        81014206
+      ],
+      "source": 81014201,
+      "hpMax": 35
+    }
+  ]
+}

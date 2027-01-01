@@ -1,0 +1,109 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Wormholegenerator"
+      ],
+      "destination": [
+        -77,
+        16,
+        398
+      ],
+      "checkpoint": [
+        -77,
+        16,
+        398
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "Garm",
+      "sequence": 2,
+      "destination": [
+        -147,
+        34,
+        312
+      ],
+      "checkpoint": [
+        -147,
+        34,
+        312
+      ]
+    },
+    {
+      "encounter": "AngraMainyu",
+      "sequence": 3,
+      "destination": [
+        130,
+        64,
+        277
+      ],
+      "checkpoint": [
+        130,
+        64,
+        277
+      ]
+    },
+    {
+      "encounter": "QueenScylla",
+      "sequence": 4,
+      "destination": [
+        200,
+        82,
+        194
+      ],
+      "checkpoint": [
+        200,
+        82,
+        194
+      ]
+    },
+    {
+      "encounter": "FiveHeadedDragon",
+      "sequence": 5,
+      "destination": [
+        0,
+        95.25,
+        4
+      ],
+      "checkpoint": [
+        0,
+        95.25,
+        4
+      ]
+    },
+    {
+      "encounter": "Atomos",
+      "sequence": 6,
+      "destination": [
+        0,
+        129.3,
+        -182
+      ],
+      "checkpoint": [
+        0,
+        129.3,
+        -182
+      ]
+    },
+    {
+      "encounter": "Cerberus",
+      "sequence": 7,
+      "destination": [
+        -300,
+        280,
+        -386
+      ],
+      "checkpoint": [
+        -300,
+        280,
+        -386
+      ]
+    },
+    {
+      "encounter": "CloudOfDarkness",
+      "sequence": 8
+    }
+  ],
+  "treasure": []
+}

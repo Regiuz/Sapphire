@@ -14,7 +14,7 @@ public:
     step( 1, Trigger::Talk, 1007531, { dialogue( 4 ) } ).count( Counter::AL, 5, 3 );
     step( 1, Trigger::Talk, 1007530, { dialogue( 5 ) } ).count( Counter::AL, 5, 4 );
     step( 1, Trigger::Talk, 1007478, { dialogue( 6 ) } ).count( Counter::AL, 5, 5 );
-    step( SeqFinish, Trigger::Talk, 1007722, { rewards( 8, HIDE_HOTBAR | CONDITION_CUTSCENE ) } );
+    step( SeqFinish, Trigger::Talk, 1007722, { rewards( 8, HIDE_HOTBAR | CONDITION_CUTSCENE ) } ).restoreView();
   }
 };
 

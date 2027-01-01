@@ -10,6 +10,12 @@
       ]
     },
     {
+      "objects": [
+        "Dragonkiller",
+        "Dragonkiller_1"
+      ]
+    },
+    {
       "encounter": "Bismarck",
       "sequence": 2
     }

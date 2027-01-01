@@ -1,0 +1,186 @@
+{
+  "version": 31,
+  "key": "Xande",
+  "name": "Xande",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -400.02,
+      499.99,
+      -200.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Xande1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741317,
+      "hp": 164000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Xande2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -409.02,
+          499.99,
+          -200.0
+        ]
+      },
+      "layoutId": 4741318,
+      "hp": 9500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Xande3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -391.02,
+          499.99,
+          -200.0
+        ]
+      },
+      "layoutId": 4741319,
+      "hp": 7500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2823,
+      "baseId": 3036,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2822,
+      "baseId": 3037,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "actionId": 2354,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1349
+    },
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "actionId": 2355,
+      "range": 6,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1286,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "actionId": 2356,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1399,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "actionId": 2359,
+      "range": 25,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1022,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2824,
+      "baseId": 3035,
+      "actionId": 2361,
+      "range": 25,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 4606,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4741318,
+        4741319
+      ],
+      "source": 4741317,
+      "hpMax": 70
+    }
+  ]
+}

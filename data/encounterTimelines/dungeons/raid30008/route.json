@@ -1,0 +1,39 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Innerbulkhead"
+      ],
+      "destination": [
+        -450,
+        800,
+        -14
+      ],
+      "checkpoint": [
+        -450,
+        800,
+        -14
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "MaintenanceModule",
+      "sequence": 2,
+      "destination": [
+        -450,
+        800,
+        66
+      ],
+      "checkpoint": [
+        -450,
+        800,
+        66
+      ]
+    },
+    {
+      "encounter": "Melusine",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

@@ -1,0 +1,81 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "Basicconveyanceunit"
+      ],
+      "destination": [
+        16,
+        -0.6,
+        -40
+      ],
+      "checkpoint": [
+        16,
+        -0.6,
+        -40
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "ArachneEve",
+      "sequence": 2,
+      "destination": [
+        -300,
+        -74.11,
+        -401
+      ],
+      "checkpoint": [
+        -300,
+        -74.11,
+        -401
+      ]
+    },
+    {
+      "encounter": "Forgall",
+      "sequence": 3,
+      "destination": [
+        -168,
+        -394.5,
+        239
+      ],
+      "checkpoint": [
+        -168,
+        -394.5,
+        239
+      ]
+    },
+    {
+      "encounter": "Headstone",
+      "sequence": 4,
+      "destination": [
+        280,
+        -444.9,
+        -384
+      ],
+      "checkpoint": [
+        280,
+        -444.9,
+        -384
+      ]
+    },
+    {
+      "encounter": "Ozma",
+      "sequence": 5,
+      "destination": [
+        -300,
+        -436.1,
+        -20
+      ],
+      "checkpoint": [
+        -300,
+        -436.1,
+        -20
+      ]
+    },
+    {
+      "encounter": "Calofisteri",
+      "sequence": 6
+    }
+  ],
+  "treasure": []
+}

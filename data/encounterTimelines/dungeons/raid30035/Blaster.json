@@ -1,0 +1,112 @@
+{
+  "version": 31,
+  "key": "Blaster",
+  "name": "Blaster",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -26.0,
+      -119.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Blaster1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053001,
+      "hp": 311550,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "autoAttackId": 7,
+      "autoAttackPotency": 604,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "actionId": 5618,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2858
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "actionId": 5626,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1653,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "actionId": 5619,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1917,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "actionId": 5623,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 3064,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4699,
+      "baseId": 5393,
+      "actionId": 5621,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 2225,
+      "target": "randomPlayer"
+    }
+  ]
+}

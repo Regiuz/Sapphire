@@ -1,6 +1,7 @@
 #include "Encounter.h"
 #include "HardTrial.h"
 #include "QuestNpcMovement.h"
+#include "RaidPhases.h"
 #include "Territory/Dungeon.h"
 #include <Navi/NavPolicy.h>
 #include <Navi/NaviProvider.h>
@@ -15,6 +16,7 @@
 #include "StatusEffect/StatusEffect.h"
 #include "Action/Action.h"
 #include "Action/ActionResultBuilder.h"
+#include <Math/CalcStats.h>
 #include "Actor/BNpc.h"
 #include "Actor/EventObject.h"
 #include "Actor/GameObject.h"
@@ -388,6 +390,11 @@ namespace Sapphire::World::Encounter
     }
     if( m_definition.fate.id && type == Common::BNpcType::Friendly )
       pBNpc->setDirectorId( Common::FATE_DIRECTOR_ID );
+    if( ( layoutId == 4261631 || layoutId == 4261632 ) && m_pTeri->getTerritoryTypeId() == 294 )
+      if( auto garuda = getBNpc( 4261623 ) )
+        // The channel is part of the spawn packet. Use the 3.3 wind
+        // and red links to distinguish healing from damage amplification.
+        pBNpc->setChannelingTarget( garuda->getId(), m_hardTrial && m_hardTrial->garudaHealer( layoutId ) ? 4 : 11 );
     pBNpc->createSubActors( names );
     // Concurrent plumes, ice circles and meteors need independent cast IDs
     // so one player's warning cannot replace another's.
@@ -907,7 +914,9 @@ namespace Sapphire::World::Encounter
       return false;
     if( m_nextWave > m_completedWaves )
     {
+      const auto& phase = m_definition.waves[ m_nextWave - 1 ];
       ++m_nextSwitch;
+      RaidPhases::devices( m_pTeri->getAsInstanceContent(), phase, m_nextSwitch );
       return true;
     }
 
@@ -969,9 +978,17 @@ namespace Sapphire::World::Encounter
 
   void Encounter::releaseCaptive()
   {
-    m_prisonLayout = 0;
     auto pTarget = m_pCaptive.lock();
     auto pEffect = m_pRestraint.lock();
+    if( pTarget && ( ( m_prisonLayout >= 81052210 && m_prisonLayout <= 81052213 ) ||
+                    ( m_prisonLayout >= 81053110 && m_prisonLayout <= 81053113 ) ) )
+    {
+      if( pEffect && m_prisonLayout >= 81053110 )
+        pTarget->removeSingleStatusEffectById( 7, pEffect->getSrcActorId() );
+      if( pTarget->isAlive() && pTarget->getTerritoryId() == m_pTeri->getGuId() )
+        RaidPhases::move( pTarget->getAsPlayer(), { 0, 0, 9 } );
+    }
+    m_prisonLayout = 0;
     m_pCaptive.reset();
     m_pRestraint.reset();
     if( m_addedAffliction && pTarget && pTarget->isPlayer() )
@@ -1734,14 +1751,32 @@ namespace Sapphire::World::Encounter
     if( m_nextWave > m_completedWaves && !m_deviceActive && !guardReinforcements )
     {
       const auto& previous = m_definition.waves[ m_nextWave - 1 ];
+      if( RaidPhases::echoes( previous ) )
+        RaidPhases::updateEchoes( *this, m_pTeri->getAsInstanceContent() );
+      RaidPhases::advanceHeart( *this, previous, time, m_waveDeadline );
       if( previous.consumeAction && updateConsumption( previous, time ) )
         return;
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
-      if( std::any_of( blocking.begin(), blocking.end(), blocksWave ) || m_nextSwitch < previous.switches.size() )
+      const bool blocked = std::any_of( blocking.begin(), blocking.end(), blocksWave );
+      // Nails are checked on Hellfire impact. Destroying the last one
+      // early must neither skip the cast nor bring the deadline forward.
+      if( previous.source == 3292760 && m_hardTrial && !m_hardTrial->finished( 1357 ) )
+        return;
+      if( !blocked && m_nextSwitch < previous.switches.size() )
+      {
+        if( !m_nextSwitch && RaidPhases::stomach( previous ) )
+          if( auto source = getBNpc( previous.source ) )
+            RaidPhases::relocate( *this, previous, source, m_pTeri->getAsInstanceContent(), false );
+        RaidPhases::devices( m_pTeri->getAsInstanceContent(), previous, m_nextSwitch );
+      }
+      if( blocked || m_nextSwitch < previous.switches.size() )
       {
         if( m_waveDeadline && time >= m_waveDeadline )
         {
+          if( previous.source == RaidPhases::Ozma )
+            if( auto boss = getBNpc( previous.source ) )
+              RaidPhases::signal( boss, m_pTeri, 6145 ); // Doomsday
           // Damage can change the hate list. Iterate a snapshot of the party.
           auto pSource = getBNpc( previous.source );
           if( pSource )
@@ -1757,9 +1792,21 @@ namespace Sapphire::World::Encounter
           return;
       if( previous.source == 70001303 && !previous.protectors.empty() )
         m_actionStates.clear();
+      if( previous.source == RaidPhases::Bismarck || ( previous.source == RaidPhases::Ozma && !RaidPhases::echoes( previous ) ) )
+        RaidPhases::relocate( *this, previous, getBNpc( previous.source ), m_pTeri->getAsInstanceContent(), false );
+      // Bismarck Hard uses the same visible body for both back targets.
+      // Replace the broken carapace exactly once, after both Sanuwa die.
+      if( previous.source == RaidPhases::BismarckHard && m_nextWave == 1 )
+        if( auto body = getBNpc( previous.source ) )
+        {
+          body->setEncounterHp( 95644 );
+          body->sendStatusEffectUpdate();
+        }
       m_completedWaves = m_nextWave;
       m_nextSwitch = 0;
-      m_waveDeadline = 0;
+      // Doomsday runs continuously through the Echo and Ozmashade phases.
+      if( !RaidPhases::echoes( previous ) )
+        m_waveDeadline = 0;
       if( previous.captiveStatus )
         releaseCaptive();
       if( !previous.protectors.empty() || previous.source == 4509150 )
@@ -1785,8 +1832,7 @@ namespace Sapphire::World::Encounter
           }
         }
     }
-    // Titan Hard has another gaol wave after the heart. Do not let its
-    // HP gate replace IgnoreDamage or spawn a gaol during the jump.
+    // Keep wave HP gates from replacing the jump immunity before touchdown.
     if( m_jump.actor || m_nextWave == m_definition.waves.size() )
       return;
 
@@ -1945,6 +1991,9 @@ namespace Sapphire::World::Encounter
       pSource->setInvincibilityType( Common::InvincibilityStayAlive );
     // Praetorium helpers must inherit a live pull target, even at full boss HP.
     const bool openingHelpers = ( m_pTeri->getTerritoryTypeId() == 224 || wave.source == 3995506 ) && wave.hpMax == 100;
+    // A held carapace breaks at one remaining HP, not at a rounded percent.
+    if( wave.source == RaidPhases::BismarckHard && m_nextWave == 0 && pSource->getHp() > 1 )
+      return;
     if( pSource->getHpPercent() > wave.hpMax || ( ( wave.holdSource || openingHelpers ) && !pSource->hateListGetHighest() ) )
       return;
     auto pTarget = pSource->hateListGetHighest();
@@ -1974,7 +2023,9 @@ namespace Sapphire::World::Encounter
           landings.push_back( pVictim->getPos() );
       clearOdinMarkers();
     }
-    if( spawn( wave.layouts, engageTarget, wave.spawnAtSource || pCaptive ? &position : nullptr,
+    // Quickthinx throws the prisoner into a fixed corner. Other prisons
+    // (gaols and bubbles) are created where the victim stands.
+    if( spawn( wave.layouts, engageTarget, wave.spawnAtSource || ( pCaptive && !RaidPhases::jail( wave ) ) ? &position : nullptr,
                landings.empty() ? nullptr : &landings ) )
     {
       if( odin )
@@ -1993,9 +2044,30 @@ namespace Sapphire::World::Encounter
       if( wave.source == 4240164 && !m_pTeri->getPlayers().empty() )
         if( auto instance = m_pTeri->getAsInstanceContent() )
           instance->sendEventLogMessage( *m_pTeri->getPlayers().begin()->second, *instance, 1582 );
+      if( wave.source == RaidPhases::Ozma || RaidPhases::stomach( wave ) || wave.source == RaidPhases::Bismarck )
+      {
+        if( RaidPhases::echoes( wave ) || RaidPhases::stomach( wave ) )
+          RaidPhases::signal( pSource, m_pTeri, wave.source == RaidPhases::Ozma ? 6144 : 3242 );
+        RaidPhases::relocate( *this, wave, pSource, m_pTeri->getAsInstanceContent(), true );
+        RaidPhases::devices( m_pTeri->getAsInstanceContent(), wave, wave.switches.size() );
+        m_partFlags = ( Entity::AutoAttackDisabled | Entity::Immobile ) & ~pSource->getFlags();
+        pSource->setFlag( m_partFlags );
+      }
       if( pCaptive )
-        restrain( pCaptive, getBNpc( wave.layouts.front() ), wave.captiveStatus );
-      m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
+      {
+        const auto prison = getBNpc( wave.layouts.front() );
+        if( RaidPhases::jail( wave ) )
+        {
+          RaidPhases::signal( pSource, m_pTeri, 5569 );
+          if( OfflineParty::isCompanion( pCaptive->getId() ) )
+            OfflineParty::displace( *pCaptive->getAsPlayer(), prison->getPos() );
+          if( wave.source == RaidPhases::QuickthinxSavage )
+            pCaptive->addStatusEffect( StatusEffect::make_StatusEffect( 7, prison, pCaptive, wave.deadlineMs, 3000 ) );
+        }
+        restrain( pCaptive, prison, wave.captiveStatus );
+      }
+      if( wave.source != RaidPhases::Ozma || !m_waveDeadline )
+        m_waveDeadline = wave.deadlineMs ? time + wave.deadlineMs : 0;
       m_nextConsume = time + wave.consumeDelayMs;
       if( wave.exposePart && !wave.protectors.empty() )
       {
@@ -2005,7 +2077,11 @@ namespace Sapphire::World::Encounter
             pSource->setPartState( *part, Entity::BNpc::PartState::Visible );
         if( !wave.regeneratePart )
         {
-          m_partFlags = ( Entity::Untargetable | Entity::Immobile ) & ~pSource->getFlags();
+          // In the Navel (Hard) Titan still follows the tank with his heart exposed.
+          uint32_t locks = Entity::Untargetable;
+          if( wave.source != 4145873 || m_pTeri->getTerritoryTypeId() != 293 )
+            locks |= Entity::Immobile;
+          m_partFlags = locks & ~pSource->getFlags();
           pSource->setFlag( m_partFlags );
         }
       }
@@ -2019,7 +2095,7 @@ namespace Sapphire::World::Encounter
         m_actionStates.clear();
       }
       if( !wave.protectors.empty() )
-        pSource->setInvincibilityType( Common::InvincibilityIgnoreDamage );
+        pSource->setInvincibilityType( wave.source == 3292760 ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage );
       else if( wave.source == 4509150 )
         pSource->setInvincibilityType( Common::InvincibilityStayAlive );
       else if( !crystalVeil && !holdAfter( *pSource, m_nextWave + 1 ) )
@@ -2084,7 +2160,7 @@ namespace Sapphire::World::Encounter
           return false;
     for( const auto& participant : m_definition.participants )
       if( participant.layoutId == layout && participant.priorityTarget )
-        return true;
+        return !m_hardTrial || m_pTeri->getTerritoryTypeId() != 294 || m_hardTrial->garudaPriority( layout );
 
     if( !m_nextWave )
       return false;
@@ -2136,6 +2212,11 @@ namespace Sapphire::World::Encounter
   {
     if( m_status != EncounterStatus::ACTIVE )
       return 0.f;
+
+    // The Cyclone staging points are at radius 21, beyond the playable
+    // floor. Don't choose a dodge behind a double or beyond the flame wall.
+    if( m_definition.key == "Ifrit" && m_pTeri->getTerritoryTypeId() == 292 )
+      return 19.5f;
 
     if( m_definition.key == "Garuda" )
     {
@@ -2662,7 +2743,7 @@ namespace Sapphire::World::Encounter
     const bool hullbreaker = m_pTeri->getTerritoryTypeId() == 361;
     const bool lostCity = m_pTeri->getTerritoryTypeId() == 363;
     const bool halatali = m_pTeri->getTerritoryTypeId() == 360;
-    m_nextActionUpdate = time + ( snowcloak || vigilHard || deepcroftHard || hullbreaker || lostCity || halatali || manorHard || copperbellHard || pharos || amdapor || palace || navel || howlingEye || tamTara || copperbellSprites || totoRak || haukke || brayflox || qarn || cuttersCry || stoneVigil || darkhold || castrum || praetorium ? 100 : 500 );
+    m_nextActionUpdate = time + ( snowcloak || vigilHard || deepcroftHard || hullbreaker || lostCity || halatali || manorHard || copperbellHard || pharos || amdapor || palace || navel || ( m_hardTrial && m_pTeri->getTerritoryTypeId() == 293 ) || howlingEye || tamTara || copperbellSprites || totoRak || haukke || brayflox || qarn || cuttersCry || stoneVigil || darkhold || castrum || praetorium ? 100 : 500 );
     std::set< uint32_t > processed;
     auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
     for( const auto& [ id, pPlayer ] : m_pTeri->getPlayers() )
@@ -3099,8 +3180,9 @@ namespace Sapphire::World::Encounter
             };
             const bool primal = owner && pEnemy->getLayoutId() == 4323731 &&
                                 ( actionId == 1403 || actionId == 1424 || actionId == 1402 );
-            // Hard Weight is the tell. Each 1363 subactor owns its own impact.
-            if( m_hardTrial && actionId == 1362 )
+            // Weight and Eruption have separate impacts. Increased Sentence
+            // is an Arbiter cast during the Judgment Bolt check, not a hit.
+            if( m_hardTrial && ( actionId == 1362 || actionId == 1355 || actionId == 2283 ) )
               effects = &encounterSignal;
             Action::ActionEntry blast{};
             if( m_hardTrial && ( actionId == 1385 || actionId == 1628 ) )
@@ -3359,6 +3441,13 @@ namespace Sapphire::World::Encounter
             const uint32_t recastMs = snowcloak || vigilHard || deepcroftHard || hullbreaker || lostCity || halatali || manorAdd || mortalRay || chudo || whetstone ? 0 : pAction->data().RecastTime * 100;
             if( rule.once )
               state.due = UINT64_MAX;
+            else if( pEnemy->getLayoutId() == 4261623 && m_hardTrial && m_hardTrial->finished( 1385 ) &&
+                     actionId >= 1379 && actionId <= 1382 )
+            {
+              // Post-Blast repeats. The sisters keep their own spawn clocks.
+              constexpr unsigned intervals[] = { 20000, 15400, 39700, 38000 };
+              state.due = time + intervals[ actionId - 1379 ];
+            }
             else if( ( ( lostCity && !m_definition.ambient ) || ( halatali && ( pEnemy->getBNpcBaseId() == 2757 || pEnemy->getBNpcBaseId() == 2761 ) ) ||
                        ( navel && rule.afterWave ) ) && recastMs < rule.cooldownMs )
             {
@@ -4021,13 +4110,35 @@ namespace Sapphire::World::Encounter
       {
         auto prisoner = m_pCaptive.lock();
         auto maw = getBNpc( 70002201 );
-        if( !prisoner || !prisoner->isAlive() || !maw || !maw->isAlive() )
+        const bool mawDied = maw && !maw->isAlive();
+        if( !prisoner || !prisoner->isAlive() || prisoner->getTerritoryId() != m_pTeri->getGuId() ||
+            !maw || !maw->isAlive() )
         {
           if( maw && maw->isAlive() )
             maw->takeDamage( maw->getHp(), false );
           if( !boss->hasAction() )
           {
-            actions.handleTargetedAction( *boss, 1850, boss->getId(), 0, 0, &encounterSignal );
+            Entity::CharaPtr target;
+            if( mawDied && m_status == EncounterStatus::ACTIVE && m_pTeri->getTerritoryTypeId() == 363 &&
+                !m_definition.ambient )
+              target = state.prey.lock();
+            if( !target || !target->isPlayer() || !target->isAlive() ||
+                target->getTerritoryId() != m_pTeri->getGuId() )
+              target.reset();
+            if( target )
+            {
+              Entity::CharaPtr source = boss;
+              const auto calcStat = source->getPrimaryStat() == Common::BaseParam::Dexterity ?
+                                    Common::BaseParam::Dexterity : Common::BaseParam::Strength;
+              const auto damage = Math::CalcStats::calcActionDamage( *source, 70, calcStat,
+                source->getPhysicalWeaponDamage(), 0, false, false );
+              Action::ActionResultBuilder spit( source, 1850, 0.f, m_pTeri->getNextActionResultId(), 0 );
+              spit.setMainTarget( target->getId() );
+              spit.damage( source, target, static_cast< uint32_t >( damage.first ), damage.second );
+              spit.sendActionResults( { target } );
+            }
+            else
+              actions.handleTargetedAction( *boss, 1850, boss->getId(), 0, 0, &encounterSignal );
             state.digestAt = 0;
           }
         }
@@ -4941,7 +5052,13 @@ namespace Sapphire::World::Encounter
     }
     if( !m_jump.actor )
     {
+      // The first hit can trigger a phase before the pull enters ACTIVE.
+      const bool atomos = m_definition.key == "Atomos" && m_pTeri->getTerritoryTypeId() == 151;
+      if( atomos )
+        RaidPhases::syncAtomos( *this, m_completedWaves == 0 );
       updateWaves( currTime );
+      if( atomos )
+        RaidPhases::syncAtomos( *this, m_completedWaves == 0 );
       if( m_status == EncounterStatus::ACTIVE && m_hardTrial && m_hardTrial->summonKing() )
       {
         setStatus( EncounterStatus::SUCCESS );
@@ -5106,6 +5223,14 @@ namespace Sapphire::World::Encounter
 
   void Encounter::reset()
   {
+    if( m_nextWave > m_completedWaves && m_nextWave <= m_definition.waves.size() )
+    {
+      const auto& phase = m_definition.waves[ m_nextWave - 1 ];
+      if( phase.source == RaidPhases::Ozma || phase.source == RaidPhases::Bismarck ||
+          phase.source == RaidPhases::BismarckHard || RaidPhases::stomach( phase ) )
+        RaidPhases::relocate( *this, phase, getBNpc( phase.source ), m_pTeri->getAsInstanceContent(), false );
+      RaidPhases::devices( m_pTeri->getAsInstanceContent(), phase, phase.switches.size() );
+    }
     // A wipe retries the King directly. Do not replay a failed DPS check
     // forever when the first encounter has already ended.
     if( m_pTeri->getTerritoryTypeId() == 207 && m_definition.key == "KingMoggleMog" )

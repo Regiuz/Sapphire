@@ -1,0 +1,109 @@
+{
+  "version": 31,
+  "key": "MidanDolls",
+  "name": "Midan Dolls",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      51.0,
+      40.0,
+      95.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "MidanDolls1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053101,
+      "hp": 75950,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "MidanDolls2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053102,
+      "hp": 90210,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3746,
+      "baseId": 5386,
+      "autoAttackId": 7,
+      "autoAttackPotency": 275,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3774,
+      "baseId": 5387,
+      "autoAttackId": 7,
+      "autoAttackPotency": 203,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3746,
+      "baseId": 5386,
+      "actionId": 5886,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1285,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3774,
+      "baseId": 5387,
+      "actionId": 5884,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 528
+    }
+  ]
+}

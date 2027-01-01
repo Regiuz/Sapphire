@@ -1,0 +1,289 @@
+{
+  "version": 31,
+  "key": "BismarckExtreme",
+  "name": "Bismarck Extreme",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 34,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "BismarckExtreme1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044706,
+      "hp": 171000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "BismarckExtreme2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044707,
+      "hp": 14700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "BismarckExtreme3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044708,
+      "hp": 14700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "BismarckExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044709,
+      "hp": 14700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "BismarckExtreme5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044710,
+      "hp": 14700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 3651,
+      "baseId": 3825,
+      "autoAttackId": 7,
+      "autoAttackPotency": 731,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3652,
+      "baseId": 3826,
+      "autoAttackId": 7,
+      "autoAttackPotency": 390,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3653,
+      "baseId": 3827,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "actionId": 4036,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 248,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "actionId": 4037,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 782,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "actionId": 4035,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1037,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "actionId": 4071,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1135,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3649,
+      "baseId": 3820,
+      "actionId": 4069,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1681,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3651,
+      "baseId": 3825,
+      "actionId": 4025,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1359,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3652,
+      "baseId": 3826,
+      "actionId": 4028,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 789,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3653,
+      "baseId": 3827,
+      "actionId": 4029,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 271
+    },
+    {
+      "nameId": 3653,
+      "baseId": 3827,
+      "actionId": 4030,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 738,
+      "target": "randomPlayer"
+    }
+  ],
+  "waves": [
+    {
+      "source": 81044706,
+      "actors": [
+        81044708,
+        81044709
+      ],
+      "protectors": [
+        81044708,
+        81044709
+      ],
+      "holdSource": true,
+      "hpMax": 67,
+      "deadlineMs": 60000,
+      "switches": [
+        "Dragonkiller",
+        "Dragonkiller_1"
+      ]
+    },
+    {
+      "source": 81044706,
+      "actors": [
+        81044710
+      ],
+      "protectors": [
+        81044710
+      ],
+      "holdSource": true,
+      "hpMax": 34,
+      "deadlineMs": 60000,
+      "switches": [
+        "Dragonkiller",
+        "Dragonkiller_1"
+      ]
+    }
+  ]
+}

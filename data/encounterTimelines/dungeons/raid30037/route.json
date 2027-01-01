@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "Onslaughter",
+      "sequence": 1
+    },
+    {
+      "encounter": "BruteJusticeComponents",
+      "sequence": 2
+    },
+    {
+      "encounter": "BruteJustice",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

@@ -81,7 +81,8 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "timeline"
+        "activation": "timeline",
+        "position": [-10.0, 0.2, -0.43]
       },
       "layoutId": 4270134,
       "hp": 1389000,
@@ -100,7 +101,8 @@
       "type": "bnpc",
       "binding": {
         "source": "definition",
-        "activation": "timeline"
+        "activation": "timeline",
+        "position": [-26.28, 0.2, -17.0]
       },
       "layoutId": 4270132,
       "hp": 5167,

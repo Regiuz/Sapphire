@@ -1,0 +1,206 @@
+{
+  "version": 31,
+  "key": "GlasyaLabolas",
+  "name": "Glasya Labolas",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.08,
+      -0.02,
+      -199.76
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "GlasyaLabolas1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4741208,
+      "hp": 136000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "GlasyaLabolas2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          8.08,
+          -0.02,
+          -199.76
+        ]
+      },
+      "layoutId": 4741210,
+      "hp": 4100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "GlasyaLabolas3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -7.92,
+          -0.02,
+          -199.76
+        ]
+      },
+      "layoutId": 4741211,
+      "hp": 6000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "GlasyaLabolas4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          0.08,
+          -0.02,
+          -191.76
+        ]
+      },
+      "layoutId": 4756202,
+      "hp": 13400,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2815,
+      "baseId": 3031,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2813,
+      "baseId": 3033,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2812,
+      "baseId": 3034,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2913,
+      "baseId": 3061,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2815,
+      "baseId": 3031,
+      "actionId": 2346,
+      "range": 8,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1253,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2815,
+      "baseId": 3031,
+      "actionId": 2349,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 464,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2815,
+      "baseId": 3031,
+      "actionId": 2353,
+      "range": 25,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1449,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4741210,
+        4741211
+      ],
+      "source": 4741208,
+      "hpMax": 70
+    },
+    {
+      "actors": [
+        4756202
+      ],
+      "source": 4741208,
+      "hpMax": 40
+    }
+  ]
+}

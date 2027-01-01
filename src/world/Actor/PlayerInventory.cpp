@@ -1214,6 +1214,53 @@ namespace
     return !ItemMgr::isArmory( storage ) || ItemMgr::getCharaEquipSlotCategoryToArmoryId( item.getSlot() ) == storage;
   }
 
+  bool covers( const ItemPtr& item, uint16_t slot )
+  {
+    if( !item )
+      return false;
+    switch( item->getSlot() )
+    {
+      case BodyDisallowHead: return slot == Head;
+      case BodyDisallowHands: return slot == Hands;
+      case BodyDisallowAll: return slot == Head || slot == Hands || slot == Legs || slot == Feet;
+      case BodyDisallowHandsLegsFeet: return slot == Hands || slot == Legs || slot == Feet;
+      case BodyDisallowLegsFeet: return slot == Legs || slot == Feet;
+      case LegsDisallowFeet: return slot == Feet;
+      default: return false;
+    }
+  }
+
+  // A direct equip can move more than the two items in the request. Use
+  // the gear-set transaction in that case, with the incoming item winning.
+  struct ArmourChange
+  {
+    uint16_t storage[ SoulCrystal + 1 ]{};
+    int16_t indices[ SoulCrystal + 1 ]{};
+
+    bool prepare( Entity::Player& player, const ItemPtr& item, uint16_t slot, uint16_t tab, uint16_t index )
+    {
+      if( tab == GearSet0 || index > INT8_MAX || slot < Head || slot > Feet )
+        return false;
+      bool conflict = false;
+      for( uint16_t i = MainHand; i <= SoulCrystal; ++i )
+      {
+        storage[ i ] = GearSet0;
+        indices[ i ] = i;
+        if( i < Head || i > Feet || i == slot )
+          continue;
+        auto equipped = player.getItemAt( GearSet0, i );
+        if( equipped && ( covers( item, i ) || covers( equipped, slot ) ) )
+        {
+          indices[ i ] = -1;
+          conflict = true;
+        }
+      }
+      storage[ slot ] = tab;
+      indices[ slot ] = static_cast< int16_t >( index );
+      return conflict;
+    }
+  };
+
   bool canEquip( Entity::Player& player, const Sapphire::Item& item, uint16_t slot, ClassJob destination )
   {
     static constexpr uint16_t armory[] = {
@@ -1318,6 +1365,12 @@ bool Player::applyEquipment( std::optional< uint32_t > contextId, const uint16_t
     else
       return false;
   }
+  // A legacy save already on a secondary class must be able to return
+  // to the starting guild. Recommended gear for the current class is safe.
+  if( static_cast< uint8_t >( getFirstClass() ) && job != getClass() && job != getFirstClass() &&
+      !hasReward( UnlockEntry::GearSets ) )
+    return false;
+
   for( uint16_t slot = OffHand; slot < SoulCrystal; ++slot )
   {
     if( !desired[ slot ] )
@@ -1332,6 +1385,20 @@ bool Player::applyEquipment( std::optional< uint32_t > contextId, const uint16_t
       desired[ slot ].reset();
     }
   }
+
+  // Reject a contradictory saved set. A reference to a retained piece,
+  // however, may be displaced by a newly selected robe or pair of boots.
+  for( auto outer : { Body, Legs } )
+    for( auto inner : { Head, Hands, Legs, Feet } )
+    {
+      if( !desired[ inner ] || !covers( desired[ outer ], inner ) )
+        continue;
+      const bool keepOuter = storage[ outer ] == GearSet0 && indices[ outer ] == outer;
+      const bool keepInner = storage[ inner ] == GearSet0 && indices[ inner ] == inner;
+      if( !keepOuter && !keepInner )
+        return false;
+      desired[ keepInner ? inner : outer ].reset();
+    }
 
   // Reserve destinations in the projected inventory. An item being equipped
   // frees its slot, even if it is the last space in a full tab.
@@ -1448,6 +1515,13 @@ Player::moveItem( uint16_t fromInventoryId, uint16_t fromSlotId, uint16_t toInve
 
   if( m_storageMap[ toInventoryId ]->getItem( toSlot ) )
     return;
+
+  ArmourChange armour;
+  if( toInventoryId == GearSet0 && armour.prepare( *this, tmpItem, toSlot, fromInventoryId, fromSlotId ) )
+  {
+    applyEquipment( std::nullopt, armour.storage, armour.indices, true );
+    return;
+  }
 
   if( fromInventoryId != GearSet0 && toInventoryId == GearSet0 && toSlot == MainHand )
   {
@@ -1575,6 +1649,15 @@ Player::InvSlotPair Player::swapItem( uint16_t fromInventoryId, uint16_t fromSlo
       ( toInventoryId == GearSet0 && !canEquip( *this, *fromItem, toSlot, getClass() ) ) ||
       ( fromInventoryId == GearSet0 && !canEquip( *this, *toItem, fromSlotId, getClass() ) ) )
     return { 0, -1 };
+
+  ArmourChange armour;
+  if( ( toInventoryId == GearSet0 && armour.prepare( *this, fromItem, toSlot, fromInventoryId, fromSlotId ) ) ||
+      ( fromInventoryId == GearSet0 && armour.prepare( *this, toItem, fromSlotId, toInventoryId, toSlot ) ) )
+  {
+    if( !applyEquipment( std::nullopt, armour.storage, armour.indices, true ) )
+      return { 0, -1 };
+    return { fromInventoryId, static_cast< int8_t >( fromSlotId ) };
+  }
 
   if( fromInventoryId != GearSet0 && toInventoryId == GearSet0 && toSlot == MainHand )
   {

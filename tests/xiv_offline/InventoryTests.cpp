@@ -951,6 +951,82 @@ namespace Sapphire::World::Tests
              player->getItemAt( bag, slot ) == copper && player->getItemAt( GearSet0, Ring1 ) == overflow;
     }
 
+    bool checkRobeAndBoots()
+    {
+      auto player = Entity::make_Player();
+      player->initInventory();
+      player->setId( 0x10000003 );
+      player->setClassJob( ClassJob::Gladiator );
+      player->setLevel( 20 );
+      auto sword = player->createItem( 1601 );
+      auto hat = player->createItem( 366 );
+      auto robe = player->createItem( 617 );
+      auto cowl = player->createItem( 708 );
+      auto suit = player->createItem( 2966 );
+      auto boots = player->createItem( 1269 );
+      auto spare = player->createItem( 1270 );
+      if( !sword || !hat || !robe || !cowl || !suit || !boots || !spare )
+        return false;
+      player->updateContainer( GearSet0, MainHand, sword );
+      player->updateContainer( GearSet0, Head, hat );
+      player->updateContainer( GearSet0, Body, robe );
+      player->updateContainer( ArmoryFeet, 0, boots );
+      player->updateContainer( ArmoryFeet, 1, spare );
+      player->updateContainer( ArmoryBody, 0, cowl );
+      player->updateContainer( ArmoryBody, 1, suit );
+      player->moveItem( ArmoryFeet, 0, GearSet0, Feet );
+      for( int i = 0; i < 2; ++i )
+      {
+        if( player->swapItem( ArmoryFeet, 1, GearSet0, Feet ).second < 0 ||
+            player->getItemAt( GearSet0, Feet ) != ( i ? boots : spare ) ||
+            player->getItemAt( GearSet0, Body ) != robe || !player->getModelForSlot( ModelFeet ) )
+          return false;
+      }
+
+      if( player->swapItem( ArmoryBody, 0, GearSet0, Body ).second < 0 ||
+          player->getItemAt( GearSet0, Body ) != cowl || player->getItemAt( GearSet0, Head ) ||
+          player->getItemAt( ArmoryHead, 0 ) != hat || player->getItemAt( GearSet0, Feet ) != boots )
+        return false;
+      if( player->swapItem( ArmoryBody, 1, GearSet0, Body ).second < 0 ||
+          player->getItemAt( GearSet0, Body ) != suit || player->getItemAt( GearSet0, Feet ) ||
+          player->getItemAt( ArmoryFeet, 0 ) != boots || player->getModelForSlot( ModelFeet ) )
+        return false;
+      player->moveItem( ArmoryFeet, 0, GearSet0, Feet );
+      if( player->getItemAt( GearSet0, Feet ) != boots || player->getItemAt( GearSet0, Body ) ||
+          player->getItemAt( ArmoryBody, 0 ) != robe || player->getItemAt( ArmoryBody, 1 ) != cowl ||
+          player->getItemAt( ArmoryBody, 2 ) != suit || player->getItemAt( ArmoryFeet, 1 ) != spare )
+        return false;
+      uint16_t tabs[ SoulCrystal + 1 ]{};
+      int16_t slots[ SoulCrystal + 1 ]{};
+      for( int16_t i = MainHand; i <= SoulCrystal; ++i )
+      {
+        tabs[ i ] = GearSet0;
+        slots[ i ] = i;
+      }
+      tabs[ Body ] = ArmoryBody;
+      slots[ Body ] = 2;
+      tabs[ Feet ] = ArmoryFeet;
+      slots[ Feet ] = 1;
+      // Two explicitly requested pieces conflict. Do not lose either.
+      if( player->applyGearSet( 41, tabs, slots ) || player->getItemAt( GearSet0, Feet ) != boots ||
+          player->getItemAt( ArmoryFeet, 1 ) != spare || player->getItemAt( ArmoryBody, 2 ) != suit )
+        return false;
+      tabs[ Feet ] = GearSet0;
+      slots[ Feet ] = Feet;
+      if( !player->applyGearSet( 42, tabs, slots ) || player->getItemAt( GearSet0, Body ) != suit ||
+          player->getItemAt( GearSet0, Feet ) || player->getItemAt( ArmoryFeet, 0 ) != boots )
+        return false;
+      tabs[ Feet ] = ArmoryFeet;
+      slots[ Feet ] = 0;
+      tabs[ Body ] = GearSet0;
+      slots[ Body ] = Body;
+      if( !player->applyGearSet( 43, tabs, slots ) || player->getItemAt( GearSet0, Feet ) != boots ||
+          player->getItemAt( GearSet0, Body ) || player->getItemAt( ArmoryBody, 2 ) != suit )
+        return false;
+      Logger::info( "Robe, cowl, repeated boot swaps, gear sets and both directions of suit displacement passed" );
+      return true;
+    }
+
     bool checkGearSets()
   {
     using namespace Network::Packets;
@@ -1393,7 +1469,7 @@ namespace Sapphire::World::Tests
     {
       db.execute( "INSERT INTO charaitemgearset (CharacterId, storageId) VALUES (0, 1000)" );
       db.execute( "INSERT INTO charaiteminventory (CharacterId, storageId) VALUES (0, 3200), (0, 3400)" );
-      passed = checkGearSets();
+      passed = checkGearSets() && checkRobeAndBoots();
       if( !passed )
         Logger::error( "Gearset switch, empty slots, paired weapon models or equipment reload failed" );
       db.execute( "DELETE FROM charaitemgearset WHERE CharacterId = 0 AND storageId = 1000" );

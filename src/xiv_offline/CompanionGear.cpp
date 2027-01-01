@@ -175,18 +175,52 @@ namespace
   {
     int main = 0;
     int vitality = 0;
+    int strength = 0;
     for( int i = 0; i < 6; ++i )
     {
       if( item.BonusType[ i ] == static_cast< uint8_t >( primary ) )
         main = item.BonusValue[ i ];
       if( item.BonusType[ i ] == static_cast< uint8_t >( BaseParam::Vitality ) )
         vitality = item.BonusValue[ i ];
+      if( item.BonusType[ i ] == static_cast< uint8_t >( BaseParam::Strength ) )
+        strength = item.BonusValue[ i ];
+    }
+    if( primary == BaseParam::Vitality )
+    {
+      // Tanks prefer Vitality, with Strength as a secondary stat and fallback for pieces without Vitality.
+      if( !vitality && !strength )
+        return 0;
+      const int tankMain = vitality ? vitality : strength;
+      return item.Damage * 200 + tankMain * 100 + vitality * 20 + ( vitality ? strength * 10 : 0 ) +
+             item.Level + item.Defense + item.MagicDefense;
     }
     if( !main && !vitality )
       return 0;
     const bool caster = primary == BaseParam::Intelligence || primary == BaseParam::Mind;
     const auto damage = caster ? item.MagicDamage : item.Damage;
     return damage * 200 + main * 100 + vitality * 20 + item.Level + item.Defense + item.MagicDefense;
+  }
+
+  // Chara::getPrimaryStat() derives a BaseParam from the ClassJob role id.
+  BaseParam primaryStat( const Entity::Player& member )
+  {
+    switch( member.getRole() )
+    {
+      case Role::Tank:
+        return BaseParam::Vitality;
+      case Role::Melee:
+        if( member.getClass() == ClassJob::Rogue || member.getClass() == ClassJob::Ninja )
+          return BaseParam::Dexterity;
+        return BaseParam::Strength;
+      case Role::RangedPhysical:
+        return BaseParam::Dexterity;
+      case Role::RangedMagical:
+        return BaseParam::Intelligence;
+      case Role::Healer:
+        return BaseParam::Mind;
+      default:
+        return member.getPrimaryStat();
+    }
   }
 
   const Kit& upgrades( const Entity::Player& member, int level )
@@ -204,7 +238,7 @@ namespace
       if( pItem->EquipLevel > level || !isSharedUpgrade( *pItem ) || !matchesJob( *pItem, job ) )
         continue;
       const auto slot = gearSlot( *pItem );
-      const auto value = score( *pItem, member.getPrimaryStat() );
+      const auto value = score( *pItem, primaryStat( member ) );
       if( value > best[ slot ] )
       {
         best[ slot ] = value;
@@ -245,7 +279,7 @@ void CompanionGear::exportCatalogue( const std::string& path )
 {
   using namespace Sapphire::Common;
   // Keep the kit selection revision separate from the launcher's catalogue format.
-  constexpr uint32_t kitRevision = 2;
+  constexpr uint32_t kitRevision = 4;
   OfflineGear::Catalogue data;
   {
     std::ifstream cache( path );
@@ -308,7 +342,7 @@ void CompanionGear::exportCatalogue( const std::string& path )
       if( selectable && matchesJob( item, job ) )
         piece.jobs |= 1ULL << job;
       pMember->setClassJob( static_cast< ClassJob >( job ) );
-      piece.rank.at( job ) = score( item, pMember->getPrimaryStat() );
+      piece.rank.at( job ) = score( item, primaryStat( *pMember ) );
     }
     static const std::map< int, std::string > labels{
             { 1, "STR" },
@@ -511,7 +545,7 @@ bool CompanionGear::isUpgrade( Entity::Player& member, uint32_t itemId ) const
       !matchesJob( item, static_cast< int >( member.getClass() ) ) )
     return false;
   auto pOld = m_pEquipped->getItem( static_cast< uint16_t >( slot ) );
-  auto primary = member.getPrimaryStat();
+  auto primary = primaryStat( member );
   return score( item, primary ) > ( pOld ? score( exd().getRow< Excel::Item >( pOld->getId() )->data(), primary ) : 0 );
 }
 
@@ -544,7 +578,7 @@ void CompanionGear::equip( Entity::Player& member )
       return std::make_pair( -1, 0 );
     const auto& item = pItem->data();
     const auto slot = gearSlot( item );
-    return std::make_pair( slot, reward && !available( id, slot, starter, member ) ? 0 : score( item, member.getPrimaryStat() ) );
+    return std::make_pair( slot, reward && !available( id, slot, starter, member ) ? 0 : score( item, primaryStat( member ) ) );
   } ) );
   auto allowed = [ & ]( uint16_t number, int slot ) {
     return available( m_items[ number - 1 ]->getId(), slot, starter, member );

@@ -1,6 +1,7 @@
 #include "EventObject.h"
 
 #include "Territory/InstanceContent.h"
+#include <algorithm>
 #include <Navi/NaviProvider.h>
 #include "Actor/Player.h"
 
@@ -16,6 +17,7 @@
 #include "WorldServer.h"
 #include "Session.h"
 #include "Manager/MgrUtil.h"
+#include "Manager/FateMgr.h"
 #include "Manager/TerritoryMgr.h"
 #include <Network/PacketWrappers/MoveActorPacket.h>
 
@@ -190,6 +192,19 @@ TerritoryPtr EventObject::getParentInstance() const
 
 void EventObject::spawn( PlayerPtr pTarget )
 {
+  if( m_fateId )
+  {
+    auto territory = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
+    auto pFate = territory && territory->getFateMgr() ? territory->getFateMgr()->activeFate( m_fateId ) : nullptr;
+    if( pFate )
+    {
+      auto participant = pFate->participants.find( pTarget->getId() );
+      if( participant != pFate->participants.end() &&
+          std::find( participant->second.recent.begin(), participant->second.recent.end(), getId() ) != participant->second.recent.end() )
+        return;
+    }
+  }
+
   auto spawnIndex = pTarget->getNextObjSpawnIndexForActorId( getId() );
   if( !pTarget->isObjSpawnIndexValid( spawnIndex ) )
     return;

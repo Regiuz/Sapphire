@@ -1,5 +1,7 @@
 #include "OfflineParty.h"
+#include "OfflineDuty.h"
 #include "OfflinePartyInternal.h"
+#include "Network/PacketWrappers/AlliancePacket.h"
 #include "CompanionTactics.h"
 #include <Action/Job/Astrologian.h>
 #include "LivingWorld.h"
@@ -357,7 +359,7 @@ namespace Sapphire::World::OfflinePartyDetail
       return false;
     };
     const auto nearby = [&]( const Entity::PlayerPtr& ally, float radius ) {
-      return ally && ally->getPartyId() == state.party &&
+      return ally && ally->getPartyId() == caster->getPartyId() &&
              inActionRange( *caster, *ally, radius, *state.pNavigation ) && caster->canResolveAction( *ally );
     };
     const auto leader = owner.getAsPlayer();
@@ -511,7 +513,7 @@ namespace Sapphire::World::OfflinePartyDetail
   HealingTarget selectHealTarget( const Roster& state, Entity::Player& owner, size_t index, uint64_t tick )
   {
     HealingTarget result{ owner.getAsPlayer() };
-    const auto& member = state.lineup[ index ];
+    const auto& member = state.member( index );
     const auto& companion = state.companions[ index ];
     const auto& pMember = companion.pActor;
     if( state.travel != TravelMode::Follow || std::none_of( member.rules.begin(), member.rules.end(), []( const auto& rule ) {
@@ -533,7 +535,7 @@ namespace Sapphire::World::OfflinePartyDetail
     int wounded = 0;
     auto consider = [ & ]( const Entity::PlayerPtr& pAlly ) {
       const auto hp = getHpPercent( *pAlly );
-      if( hp >= 100 || !pAlly->isAlive() || pAlly->getPartyId() != state.party )
+      if( hp >= 100 || !pAlly->isAlive() || pAlly->getPartyId() != pMember->getPartyId() )
         return;
       // An ally dodging across the arena may need the healer to move first.
       // Don't chase anyone left behind in a different room.
@@ -688,13 +690,17 @@ namespace Sapphire::World::OfflinePartyDetail
         }
         if( pInstance->getInstanceContentId() == 24 )
         {
+          // Leave space around the pursuing Best Men. They stop 1.5 yalms
+          // from the quarry and Rotting Arrow reaches 10 yalms.
+          const bool liavinne = pEncounter->getBNpc( 4746722 ) != nullptr;
+          const float goalRadius = liavinne ? 6.f : 1.6f;
           for( const auto& member : state.companions )
             if( member.pActor )
               if( auto goal = pEncounter->tamTaraDestination( member.pActor->getId() ) )
-                regions.push_back( { Region::Rule::StayInside, *goal, 1.6f, 0, {}, member.pActor->getId() } );
+                regions.push_back( { Region::Rule::StayInside, *goal, goalRadius, 0, {}, member.pActor->getId() } );
           if( auto paiyo = pEncounter->getBNpc( 4752989 ) )
             regions.push_back( { Region::Rule::StayInside, paiyo->getPos(), 18.f } );
-          if( pEncounter->getBNpc( 4746722 ) )
+          if( liavinne )
             regions.push_back( { Region::Rule::StayInside, pEncounter->getPos(), 21.f } );
           if( auto cloud = pEncounter->cloudcover() )
             regions.push_back( { Region::Rule::StayOutside, *cloud, 6.4f } );
@@ -872,6 +878,10 @@ namespace Sapphire::World::OfflinePartyDetail
           return;
         }
       }
+      // Later Burst bombs still leave room to dodge before they explode.
+      if( source.getTerritoryTypeId() == 293 && pAction->getId() == 1052 &&
+          pAction->getCastTimeRest() > Encounter::HardTrial::burstAvoidanceMs )
+        return;
       // Cover and slippery ground have explicit guidance in the trial.
       if( ( source.getTerritoryTypeId() == 294 && pAction->getId() == 1390 ) ||
           ( source.getTerritoryTypeId() == 377 && pAction->getId() == 2457 ) )
@@ -918,7 +928,8 @@ namespace Sapphire::World::OfflinePartyDetail
         return;
       // Geocrush covers the entire platform. Its centre is dangerous, but
       // treating the whole cast as forbidden leaves no path off the rim.
-      if( pAction->getId() == 651 || pAction->getId() == 1365 )
+      if( pAction->getId() == 651 || pAction->getId() == 1365 ||
+          ( pAction->getId() == 1472 && source.getTerritoryTypeId() == 296 ) )
       {
         regions.push_back( { Region::Rule::StayOutside, source.getPos(), 12.f } );
         return;
@@ -952,8 +963,12 @@ namespace Sapphire::World::OfflinePartyDetail
     if( actor.hateListHasActor( owner.getAsChara() ) )
       return true;
 
-    return ( state.inDuty || incoming ) && std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
-      return ally.visible && ally.pActor && actor.hateListHasActor( ally.pActor );
+    const auto fateId = owner.getFateId();
+    const bool sameFate = fateId != 0 && actor.getFateId() == fateId;
+    const bool partyEngaged = state.inDuty || incoming;
+    return ( partyEngaged || sameFate ) && std::any_of( state.companions.begin(), state.companions.end(), [ & ]( const auto& ally ) {
+      return ally.visible && ally.pActor && ( partyEngaged || ally.pActor->isAlive() ) &&
+             actor.hateListHasActor( ally.pActor );
     } );
   }
 
@@ -997,7 +1012,10 @@ namespace Sapphire::World::OfflinePartyDetail
     if( !player || !player->isAlive() || plan.isCaptive( *player ) )
       return false;
     if( OfflineParty::isCompanion( player->getId() ) )
-      return OfflineRoster::effectiveRole( state.lineup[ player->getId() - FIRST_COMPANION_ID ] ) == OfflineRoster::Tank;
+    {
+      const auto slot = player->getId() - FIRST_COMPANION_ID;
+      return slot < state.companions.size() && OfflineRoster::effectiveRole( state.member( slot ) ) == OfflineRoster::Tank;
+    }
     return player->getRole() == Common::Role::Tank;
   }
 
@@ -1105,8 +1123,11 @@ namespace Sapphire::World::OfflinePartyDetail
     }
     if( !OfflineParty::isCompanion( actor.getId() ) )
       return &actor == &owner;
-    const auto& companion = state.companions[ actor.getId() - FIRST_COMPANION_ID ];
-    return companion.visible && companion.pActor.get() == &actor && companion.pActor->getPartyId() == state.party &&
+    const auto slot = actor.getId() - FIRST_COMPANION_ID;
+    if( slot >= state.companions.size() )
+      return false;
+    const auto& companion = state.companions[ slot ];
+    return companion.visible && companion.pActor.get() == &actor && companion.pActor->getPartyId() == state.partyFor( slot ) &&
            owner.hasSpawnedActor( actor.getId() );
   }
 
@@ -1126,7 +1147,7 @@ namespace Sapphire::World::OfflinePartyDetail
 
   Entity::PlayerPtr selectRaiseTarget( const Roster& state, Entity::Player& owner, size_t index, uint64_t tickCount )
   {
-    const auto& member = state.lineup[ index ];
+    const auto& member = state.member( index );
     const auto& companion = state.companions[ index ];
     auto& caster = *companion.pActor;
     if( !companion.visible || state.travel != TravelMode::Follow || tickCount < companion.nextAction )
@@ -1173,7 +1194,7 @@ namespace Sapphire::World::OfflinePartyDetail
       for( size_t i = 0; i < state.companions.size(); ++i )
       {
         const auto& ally = state.companions[ i ];
-        if( ally.visible && OfflineRoster::effectiveRole( state.lineup[ i ] ) == role && eligible( ally.pActor ) )
+        if( ally.visible && OfflineRoster::effectiveRole( state.member( i ) ) == role && eligible( ally.pActor ) )
           return ally.pActor;
       }
     }
@@ -1300,7 +1321,8 @@ namespace Sapphire::World::OfflinePartyDetail
     {
       if( !companion.pActor )
         continue;
-      if( state.party && companion.pActor->getPartyId() == state.party && owner.getPartyId() == state.party )
+      const auto party = state.partyFor( companion.pActor->getId() - FIRST_COMPANION_ID );
+      if( party && companion.pActor->getPartyId() == party && owner.getPartyId() == state.party )
         continue;
       if( auto mgr = Common::Service< Manager::FreeCompanyMgr >::get().lock() )
         mgr->noteCompanionLogout( owner, companion.pActor->getId() );
@@ -1385,7 +1407,7 @@ void OfflineParty::updateGear( Entity::Player& owner, std::size_t slotIndex )
 
 bool OfflineParty::isCompanion( uint32_t id )
 {
-  return enabled && id >= FIRST_COMPANION_ID && id < FIRST_COMPANION_ID + OfflineRoster::suggestions.size();
+  return enabled && id >= FIRST_COMPANION_ID && id < FIRST_COMPANION_ID + maxDutyCompanions;
 }
 
 void OfflineParty::syncBoundEncounterId( Entity::Player& owner )
@@ -1403,7 +1425,7 @@ void OfflineParty::syncBoundEncounterId( Entity::Player& owner )
   for( auto& companion : state.companions )
   {
     auto pMember = companion.pActor;
-    if( !pMember || !companion.visible || pMember->getPartyId() != state.party ||
+    if( !pMember || !companion.visible || pMember->getPartyId() != state.partyFor( pMember->getId() - FIRST_COMPANION_ID ) ||
         pMember->getTerritoryId() != owner.getTerritoryId() )
       continue;
     pMember->setBoundEncounterId( owner.getBoundEncounterId() );
@@ -1716,7 +1738,7 @@ void OfflineParty::syncLevels( Entity::Player& owner )
   for( auto& companion : state.companions )
   {
     auto pMember = companion.pActor;
-    if( !pMember || pMember->getPartyId() != state.party )
+    if( !pMember || pMember->getPartyId() != state.partyFor( pMember->getId() - FIRST_COMPANION_ID ) )
       continue;
 
     pMember->setFateId( owner.getFateId() );
@@ -1788,7 +1810,7 @@ uint32_t OfflineParty::absorb( Entity::Player& owner, uint32_t damage )
 bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
 {
   auto& state = rosters.at( owner.getCharacterId() );
-  const auto& member = state.lineup.at( slotIndex );
+  const auto& member = state.member( slotIndex );
   const int jobId = member.job;
   if( !isCombat( jobId ) || find( FIRST_COMPANION_ID + slotIndex ) )
     return false;
@@ -1800,7 +1822,7 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
   }
   auto& companion = state.companions[ slotIndex ];
   auto path = partyFolder + std::to_string( owner.getCharacterId() ) + "-" + std::to_string( slotIndex ) + ".gear";
-  if( state.guestsActive )
+  if( state.isGuest( slotIndex ) )
     companion.gear = {};
   else if( !companion.gear.load( path, owner.getCharacterId(), slotIndex ) )
   {
@@ -1813,13 +1835,33 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
   pMember->m_characterId = 0x7fff000000000001ULL + slotIndex;
   companion.pActor = pMember;
   configureMember( owner, slotIndex );
-  getPartyMgr().onJoin( *pMember, owner );
+  if( slotIndex < state.lineup.size() )
+  {
+    getPartyMgr().onJoin( *pMember, owner );
+    state.party = owner.getPartyId();
+  }
+  else
+  {
+    // Each additional group needs its own PartyMgr record. The first guest
+    // leads it, and the second join creates the party as for a real inviter.
+    const auto group = ( slotIndex - state.lineup.size() ) / 8;
+    const auto first = state.lineup.size() + group * 8;
+    auto& partyId = state.allianceParties.at( group );
+    auto existing = getPartyMgr().getParty( partyId );
+    auto leader = existing ? getPartyMgr().getPartyLeader( *existing ) : state.companions[ first ].pActor;
+    if( leader == pMember )
+      return true;
+    if( leader )
+    {
+      getPartyMgr().onJoin( *pMember, *leader );
+      partyId = leader->getPartyId();
+    }
+  }
   if( !pMember->getPartyId() )
   {
     companion.pActor.reset();
     return false;
   }
-  state.party = owner.getPartyId();
   // A fast recall reuses the same entity ID. Delete the old visual before
   // spawning the replacement so its expiry cannot remove the new actor.
   companion.finishDeparture( owner, pMember->getId() );
@@ -1830,7 +1872,7 @@ bool OfflineParty::summon( Entity::Player& owner, std::size_t slotIndex )
 void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex )
 {
   auto& state = rosters.at( owner.getCharacterId() );
-  const auto& member = state.lineup.at( slotIndex );
+  const auto& member = state.member( slotIndex );
   const int jobId = member.job;
   auto& companion = state.companions[ slotIndex ];
   auto pMember = companion.pActor;
@@ -1848,7 +1890,7 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
     companion.shield = 0;
     pMember->setClassJob( job );
   }
-  if( state.guestsActive )
+  if( state.isGuest( slotIndex ) )
   {
     const auto slot = state.guests.identities[ slotIndex ];
     setEnlistment( *pMember, slot );
@@ -1899,12 +1941,13 @@ std::vector< Entity::PlayerPtr > OfflineParty::getLootCandidates( Entity::Player
 {
   std::vector< Entity::PlayerPtr > candidates;
   auto it = rosters.find( owner.getCharacterId() );
-  if( it == rosters.end() || !it->second.inDuty || it->second.guestsActive )
+  if( it == rosters.end() || !it->second.inDuty )
     return candidates;
   for( const auto& companion : it->second.companions )
   {
     auto pMember = companion.pActor;
-    if( pMember && companion.visible && pMember->getPartyId() == owner.getPartyId() &&
+    if( pMember && !it->second.isGuest( pMember->getId() - FIRST_COMPANION_ID ) && companion.visible &&
+        pMember->getPartyId() == owner.getPartyId() &&
         pMember->getTerritoryId() == owner.getTerritoryId() && companion.gear.isUpgrade( *pMember, itemId ) )
       candidates.push_back( pMember );
   }
@@ -1914,14 +1957,14 @@ std::vector< Entity::PlayerPtr > OfflineParty::getLootCandidates( Entity::Player
 bool OfflineParty::grantLoot( Entity::Player& owner, uint32_t memberId, uint32_t itemId )
 {
   auto it = rosters.find( owner.getCharacterId() );
-  if( it == rosters.end() || !it->second.inDuty || it->second.guestsActive )
+  if( it == rosters.end() || !it->second.inDuty )
     return false;
   auto& companions = it->second.companions;
   for( size_t i = 0; i < companions.size(); ++i )
   {
     auto& companion = companions[ i ];
     auto pMember = companion.pActor;
-    if( pMember && companion.visible && pMember->getId() == memberId && pMember->getPartyId() == owner.getPartyId() &&
+    if( pMember && !it->second.isGuest( i ) && companion.visible && pMember->getId() == memberId && pMember->getPartyId() == owner.getPartyId() &&
         pMember->getTerritoryId() == owner.getTerritoryId() && companion.gear.receive( *pMember, itemId ) )
     {
       updateGear( owner, i );
@@ -2010,23 +2053,14 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
       reply( "No resurrection offer is available." );
     return true;
   }
-  if( state.guestsActive )
+  if( state.guestsActive() )
   {
     reply( "Duty guests leave when the duty ends. Your saved party is unchanged." );
     return true;
   }
   if( verb == "match" )
   {
-    if( state.inDuty || owner.getPartyId() || owner.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) )
-      reply( "Leave your party and the queue before changing visitor matching." );
-    else if( !target.empty() && target != "on" && target != "off" )
-      reply( "Use !vparty match on or !vparty match off." );
-    else
-    {
-      state.matchRequested = target != "off";
-      reply( state.matchRequested ? "Queue solo for a regular duty to meet adventurers. Use !vparty match off to cancel." :
-                                   "Visitor matching disabled." );
-    }
+    reply( "Duty Finder fills missing roles automatically. Select Undersized Party to enter with only your own party." );
     return true;
   }
   if( verb == "gear" || verb == "bag" || verb == "equip" )
@@ -2081,7 +2115,7 @@ bool OfflineParty::handleCommand( Entity::Player& owner, const std::string& mess
   if( verb.empty() || verb == "list" || verb == "help" )
   {
     reply( "Use !vparty call or !vparty dismiss. Add a slot or full name for one companion." );
-    reply( "Use !vparty match to find adventurers for your next regular solo queue." );
+    reply( "Duty Finder fills missing roles automatically unless you select Undersized Party." );
     reply( "Use !vparty switch to toggle saved parties, or !vparty switch light or !vparty switch full to choose one." );
     reply( "Save your current lineup with !vparty save light or !vparty save full." );
     reply( "Gear commands are !vparty gear <slot>, !vparty bag <slot> [page] and !vparty equip <slot> <number or auto>." );
@@ -2378,7 +2412,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       companion.detach();
       companion.visible = false;
     }
-  if( tickCount >= state.nextRosterCheck )
+  const bool checkRoster = tickCount >= state.nextRosterCheck;
+  if( checkRoster )
   {
     state.nextRosterCheck = tickCount + 500;
     if( !state.inDuty )
@@ -2388,13 +2423,13 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       if( initial && state.loaded )
         Network::Util::Packet::sendChat( owner, Common::ChatType::SystemMessage, loginMessage( state.lineup ) );
     }
-    if( !state.guestsActive && !owner.isInCombat() )
+    if( !owner.isInCombat() )
     {
       for( size_t i = 0; i < state.companions.size(); ++i )
       {
         auto& companion = state.companions[ i ];
         auto pActor = companion.pActor;
-        if( pActor && !pActor->isInCombat() && !pActor->hasAction() &&
+        if( pActor && !state.isGuest( i ) && !pActor->isInCombat() && !pActor->hasAction() &&
             companion.gear.reloadChoices( static_cast< int >( pActor->getClass() ) ) )
           updateGear( owner, i );
       }
@@ -2413,7 +2448,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     state.navigationPending = false;
     auto pZone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( state.territory );
     if( pZone && pZone->getNaviProvider() )
-      state.pNavigation = std::make_unique< CompanionNavigation >( pZone->getNaviProvider() );
+      state.pNavigation = std::make_unique< CompanionNavigation >( pZone->getNaviProvider(), state.companions.size() > state.lineup.size() );
     else
       Manager::PlayerMgr::sendDebug( owner,
                                      "No navigation data here. Companions will wait until the next mapped area." );
@@ -2545,15 +2580,17 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
             Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
           tankTargets.enemies.push_back( pMob );
       }
-      if( state.inDuty && attackable &&
+      // canInteractWithFate above ensures a nonzero FATE matches the owner.
+      if( ( state.inDuty || pMob->getFateId() ) && attackable &&
           Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
       {
-        if( isDutyObjective( state, *pMob ) )
+        if( state.inDuty && isDutyObjective( state, *pMob ) )
         {
           if( owner.isInCombat() && prefer( pMob, pObjective ) )
             pObjective = pMob;
         }
-        else if( engagedWithParty( state, owner, *pMob ) && ( owner.isInCombat() || pMob->isHostile( owner ) ) &&
+        else if( engagedWithParty( state, owner, *pMob ) &&
+                 ( owner.isInCombat() || ( state.inDuty && pMob->isHostile( owner ) ) ) &&
                  prefer( pMob, pAssist ) )
           pAssist = pMob;
       }
@@ -2561,7 +2598,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       for( const auto& subActor : pMob->getSubActors() )
         plan.considerCast( state, owner, *pMob, subActor.pAction );
     }
-    if( !waiting && !riding && owner.isInCombat() && !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
+    if( !waiting && !riding && owner.isInCombat() && owner.canInteractWithFate( *pMob ) &&
+        !pMob->hasFlag( Entity::Untargetable | Entity::DeviceCharge ) &&
         !( owner.getTerritoryTypeId() == 373 && pMob->getBNpcBaseId() == 3048 ) &&
         !( owner.getTerritoryTypeId() == 371 && ( pMob->getBNpcBaseId() == 3340 || pMob->getBNpcBaseId() == 3341 ) ) &&
         pMob->getId() == owner.getTargetId() &&
@@ -2634,7 +2672,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     // Let the assigned runner reach it without warping back mid-interaction.
     const bool converter = plan.pDevice && owner.getTerritoryTypeId() == 281 && plan.pDevice->getBaseId() == 2003498;
     const bool runningDevice = ( ( plan.lampRoom && plan.pDevice ) || converter ) && !pObjective &&
-                               OfflineRoster::effectiveRole( state.lineup[ i ] ) == OfflineRoster::Damage;
+                               OfflineRoster::effectiveRole( state.member( i ) ) == OfflineRoster::Damage;
     // A closing entrance can strand a follower well inside the usual 30y
     // catch-up distance. Only recover at bind, on the far side of the wall.
     const auto separatedAtSeal = [&] {
@@ -2726,7 +2764,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     }
 
     const auto job = pMember->getClass();
-    const auto& member = state.lineup[ i ];
+    const auto& member = state.member( i );
     const auto attackReach = std::min( 25.f, OfflineRoster::attackReach( member.job ) );
     // Virtual players share their owner's combat state while following. Support
     // gambits can run without an enemy target, including between pulls.
@@ -3036,7 +3074,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pMember, owner );
       if( !owner.isActorSpawnIdValid( pSpawn->data().Index ) )
         continue;
-      if( state.guestsActive )
+      if( state.isGuest( i ) )
         LivingWorld::setCompanyTag( pSpawn->data().FreeCompanyTag, state.guests.identities[ i ] );
       else if( auto fc = Common::Service< Manager::FreeCompanyMgr >::ref().companionCompany( owner, pMember->getId() ) )
         fc->getTag().copy( reinterpret_cast< char* >( pSpawn->data().FreeCompanyTag ), 5 );
@@ -3296,6 +3334,23 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     companion.recasts[ data.RecastGroup ] = tickCount + Math::CalcStats::actionTimeMs( *pMember, category, data.RecastTime * 100 );
   }
 
+  // The client clears its alliance on zoning. Publish only after arriving
+  // in the instance and republish on spawn, reset and HP/position refreshes.
+  if( duty && state.companions.size() == maxDutyCompanions && state.allianceParties[ 0 ] && state.allianceParties[ 1 ] &&
+      ( refresh || checkRoster ) )
+  {
+    AllianceMembers allies{};
+    for( size_t i = 0; i < allies.size(); ++i )
+    {
+      const auto slot = state.lineup.size() + i;
+      const auto& actor = state.companions[ slot ].pActor;
+      if( actor && actor->getPartyId() == state.partyFor( slot ) )
+        allies[ i ] = actor;
+    }
+    getWorldServer().queueForPlayer( owner.getCharacterId(), makeAllianceUpdate( owner, allies ) );
+    getWorldServer().queueForPlayer( owner.getCharacterId(), makeAlliancePos( owner, allies ) );
+  }
+
   if( refresh )
   {
     if( auto pParty = getPartyMgr().getParty( state.party ) )
@@ -3305,55 +3360,75 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
 
 namespace
 {
+  void disbandAlliance( Roster& state )
+  {
+    for( auto& id : state.allianceParties )
+    {
+      if( auto group = getPartyMgr().getParty( id ) )
+        if( auto leader = OfflineParty::find( group->LeaderId ) )
+          getPartyMgr().onDisband( *leader );
+      id = 0;
+    }
+  }
+
   void releaseGuests( Entity::Player& owner, Roster& state )
   {
-    if( state.party && state.party == owner.getPartyId() && getPartyMgr().getParty( state.party ) )
-      getPartyMgr().onDisband( owner );
+    disbandAlliance( state );
+    for( size_t i = 0; i < state.lineup.size(); ++i )
+    {
+      const auto& actor = state.companions[ i ].pActor;
+      if( state.isGuest( i ) && actor && state.party && actor->getPartyId() == state.party &&
+          state.party == owner.getPartyId() && getPartyMgr().getParty( state.party ) )
+        getPartyMgr().onKick( *actor, owner );
+    }
     pruneDeparted( owner, state );
-    std::swap( state.lineup, state.guests.members );
+    state.companions.resize( state.lineup.size() );
     state.guests = {};
-    state.guestsActive = false;
-    state.nextRosterCheck = 0;
   }
 }
 
 bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
 {
+  DutyParty party;
+  party.slots = slots;
+  return beginDuty( owner, party );
+}
+
+bool OfflineParty::beginDuty( Entity::Player& owner, const DutyParty& party )
+{
   if( !enabled )
     return true;
 
   auto& state = rosters[ owner.getCharacterId() ];
-  if( state.inDuty || state.party != owner.getPartyId() )
+  if( state.inDuty || state.party != owner.getPartyId() || party.guestRoles.size() > maxDutyCompanions )
     return false;
 
-  if( slots && state.matchRequested && !owner.getPartyId() )
-  {
-    LivingWorld::logout( owner );
-    std::swap( state.lineup, state.guests.members );
-    state.guestsActive = true;
-    for( size_t i = 0; i < state.companions.size(); ++i )
-    {
-      if( ( slots & ( 1u << i ) ) && !summon( owner, i ) )
-      {
-        releaseGuests( owner, state );
-        return false;
-      }
-    }
-    state.matchRequested = false;
-  }
   uint8_t called = 0;
+  std::set< std::string > excluded;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
     auto pMember = state.companions[ i ].pActor;
     if( pMember && pMember->getPartyId() == owner.getPartyId() )
+    {
       called |= 1u << i;
+      excluded.insert( OfflineRoster::key( pMember->getName() ) );
+    }
   }
-  if( ( slots & called ) != slots )
+  if( ( party.slots & called ) != party.slots )
     return false;
 
+  GuestParty guests;
+  if( !party.guestRoles.empty() )
+  {
+    if( !matchGuests( owner, guests, party.guestRoles, party.level, excluded ) )
+      return false;
+    LivingWorld::logout( owner );
+  }
+
+  state.pOwner = owner.getAsPlayer();
   state.inDuty = true;
-  state.dutySlots = slots;
-  state.reservedSlots = called & ~slots;
+  state.dutySlots = party.slots;
+  state.reservedSlots = called & ~party.slots;
   for( size_t i = 0; i < state.companions.size(); ++i )
   {
     if( state.reservedSlots & ( 1u << i ) )
@@ -3362,6 +3437,28 @@ bool OfflineParty::beginDuty( Entity::Player& owner, uint8_t slots )
       pMember->setCondition( Common::PlayerCondition::BoundByDuty );
   }
   pruneDeparted( owner, state );
+
+  state.guests = std::move( guests );
+  if( state.guests.members.size() > state.companions.size() )
+  {
+    state.pNavigation.reset();
+    state.navigationPending = true;
+    state.companions.resize( state.guests.members.size() );
+  }
+  for( size_t i = 0; i < state.guests.members.size(); ++i )
+  {
+    if( !state.isGuest( i ) )
+      continue;
+    if( !summon( owner, i ) )
+    {
+      releaseGuests( owner, state );
+      state.dutySlots = party.slots;
+      endDuty( owner );
+      return false;
+    }
+    state.dutySlots |= 1u << i;
+    state.companions[ i ].pActor->setCondition( Common::PlayerCondition::BoundByDuty );
+  }
   return true;
 }
 
@@ -3412,6 +3509,14 @@ void OfflineParty::endDuty( Entity::Player& owner )
     return;
 
   auto& state = it->second;
+  if( state.guestsActive() )
+  {
+    rememberGuests( owner, state.guests );
+    for( size_t i = 0; i < state.companions.size(); ++i )
+      if( state.isGuest( i ) )
+        state.dutySlots &= ~( 1u << i );
+    releaseGuests( owner, state );
+  }
   resetDuty( owner );
   state.inDuty = false;
   state.dutySlots = 0;
@@ -3423,11 +3528,6 @@ void OfflineParty::endDuty( Entity::Player& owner )
       summon( owner, i );
   }
   state.reservedSlots = 0;
-  if( state.guestsActive )
-  {
-    rememberGuests( owner, state.guests );
-    releaseGuests( owner, state );
-  }
   state.nextRosterCheck = 0;
 }
 
@@ -3437,6 +3537,7 @@ void OfflineParty::logout( Entity::Player& owner )
   auto it = rosters.find( owner.getCharacterId() );
   if( it == rosters.end() )
     return;
+  disbandAlliance( it->second );
   for( size_t i = 0; i < it->second.companions.size(); ++i )
   {
     auto& companion = it->second.companions[ i ];

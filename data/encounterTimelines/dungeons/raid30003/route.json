@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "encounter": "MonitoringNode",
+      "sequence": 1,
+      "destination": [
+        47,
+        -21,
+        46
+      ],
+      "checkpoint": [
+        47,
+        -21,
+        46
+      ]
+    },
+    {
+      "encounter": "DefenseNode",
+      "sequence": 2,
+      "destination": [
+        45,
+        -42,
+        79
+      ],
+      "checkpoint": [
+        45,
+        -42,
+        79
+      ]
+    },
+    {
+      "encounter": "DisposalNode",
+      "sequence": 3,
+      "destination": [
+        0,
+        -66,
+        90
+      ],
+      "checkpoint": [
+        0,
+        -66,
+        90
+      ]
+    },
+    {
+      "encounter": "ADS",
+      "sequence": 4,
+      "destination": [
+        0,
+        -104,
+        5
+      ]
+    }
+  ],
+  "treasure": []
+}

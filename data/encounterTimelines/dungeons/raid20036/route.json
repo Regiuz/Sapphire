@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "KingThordan",
+      "sequence": 1
+    },
+    {
+      "encounter": "KnightsOfTheRound",
+      "sequence": 2
+    },
+    {
+      "encounter": "ThordansReign",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

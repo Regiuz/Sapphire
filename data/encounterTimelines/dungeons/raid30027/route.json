@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "Ogrebon",
+      "sequence": 1,
+      "destination": [
+        87,
+        -10.5,
+        -62
+      ],
+      "checkpoint": [
+        87,
+        -10.5,
+        -62
+      ]
+    },
+    {
+      "encounter": "LivingLiquid",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

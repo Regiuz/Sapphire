@@ -117,7 +117,7 @@ namespace Sapphire::World::Encounter
           timers[ 1619 ] = now + 400;
       }
     }
-    if( injured && !g.cure && castDue( healer, 1619, 700, 9500 ) )
+    if( injured && !g.cure && castDue( healer, 1619, 21000, 16600 ) )
     {
       g.healer = healer;
       g.patient = injured;
@@ -158,7 +158,7 @@ namespace Sapphire::World::Encounter
         }
       }
     }
-    if( !g.march && castDue( bard, 1623, 500, 17500 ) )
+    if( !g.march && castDue( bard, 1623, 23000, 41500 ) )
       g.march = bard->getCurrentAction();
 
     if( g.provoked && ( !tank || !g.provoked->isAlive() || now >= g.releaseAt ) )
@@ -168,7 +168,7 @@ namespace Sapphire::World::Encounter
       remove( g.provoked, 402 );
       g.provoked.reset();
     }
-    if( castDue( tank, 1616, 1000, 13000 ) )
+    if( castDue( tank, 1616, 30500, 26000 ) )
     {
       g.tank = tank;
       g.provoked = party[ count( 1616 ) % party.size() ];

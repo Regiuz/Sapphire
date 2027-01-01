@@ -1,4 +1,6 @@
 #include "TestSuites.h"
+#include "SimulationClock.h"
+#include <array>
 #include <Script/ScriptMgr.h>
 #include <Territory/InstanceObjectCache.h>
 #include <fstream>
@@ -22,6 +24,7 @@
 #include "Network/PacketWrappers/WarpPacket.h"
 #include "Network/PacketWrappers/EventOrderPacket.h"
 #include "Network/PacketWrappers/PartyPosPacket.h"
+#include "Network/PacketWrappers/AlliancePacket.h"
 #include "Actor/EventObject.h"
 #include "Actor/BNpc.h"
 #include "Encounter/Encounter.h"
@@ -41,6 +44,8 @@ namespace
     using namespace Network::Packets::WorldPackets::Server;
     static_assert( sizeof( FFXIVIpcMoveTerritory ) == 64 && offsetof( FFXIVIpcMoveTerritory, zoneId ) == 4 );
     static_assert( sizeof( FFXIVIpcPartyPos ) == 64 );
+    static_assert( sizeof( FFXIVIpcUpdateAlliance ) == 836 );
+    static_assert( sizeof( FFXIVIpcAlliancePos ) == 128 );
     auto& exd = Common::Service< Data::ExdData >::ref();
     auto ready = eventOrderReply( exd, 1, 161, 3, 0x110001, 0x80000000 );
     auto node = eventOrderReply( exd, 1, 148, 0, 0x375c8, 0 );
@@ -478,13 +483,34 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   progress.unlock( player, 4 );
   progress.unlock( player, 20001 );
+  SimulationClock::Scope queueClock( Common::Util::getTimeMs() );
+  const auto pop = [&] {
+    queueClock.advance( 2000 );
+    finder.update();
+  };
   finder.registerContentRequest( player, 157, 0 );
-  if( finder.isQueued( player ) )
+  queueClock.advance( 1999 );
+  finder.update();
+  finder.accept( player );
+  if( !finder.isQueued( player ) || !player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) ||
+      player.hasCondition( Common::PlayerCondition::WaitingForDuty ) || player.getPartyId() )
+    return false;
+  queueClock.advance( 1 );
+  finder.update();
+  if( player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) )
+    return false;
+  queueClock.advance( 44999 );
+  finder.update();
+  if( !finder.isQueued( player ) )
+    return false;
+  queueClock.advance( 1 );
+  finder.update();
+  if( finder.isQueued( player ) || player.getPartyId() )
     return false;
   finder.registerContentRequest( player, 157, 1 );
   if( !player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) )
     return false;
-  finder.update();
+  pop();
   if( !finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) ||
       player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
     return false;
@@ -495,26 +521,24 @@ bool Tests::testDutyFinder( Entity::Player& player )
 
   // Guests are selected for solo matchmaking, but never summoned by queueing or cancelling.
   OfflineParty::update( player, Common::Util::getTimeMs() );
-  if( !OfflineParty::handleCommand( player, "!vparty match" ) )
-    return false;
   auto& matching = rosters.at( player.getCharacterId() );
   const auto original = OfflineRoster::write( matching.lineup );
   finder.registerContentRequest( player, 157, 0 );
-  finder.update();
+  pop();
   if( !finder.isQueued( player ) || player.getPartyId() )
     return false;
   finder.withdraw( player );
-  if( player.getPartyId() || matching.guestsActive || original != OfflineRoster::write( matching.lineup ) )
+  if( player.getPartyId() || matching.guestsActive() || original != OfflineRoster::write( matching.lineup ) )
     return false;
   DutyParty visitors;
   if( !OfflineDuty::selectParty( player, 4, false, visitors ).empty() || visitors.size() != 4 ||
-      visitors.slots != 7 || !OfflineParty::beginDuty( player, visitors.slots ) || !matching.guestsActive || !player.getPartyId() )
+      visitors.slots != 0 || !OfflineParty::beginDuty( player, visitors ) || !matching.guestsActive() || !player.getPartyId() )
     return false;
   OfflineParty::resetDuty( player );
   for( size_t i = 0; i < 3; ++i )
   {
     auto& guest = matching.companions[ i ];
-    if( !guest.pActor || guest.pActor->getName() != matching.lineup[ i ].name )
+    if( !guest.pActor || guest.pActor->getName() != matching.member( i ).name )
       return false;
     const auto territory = guest.pActor->getTerritoryId();
     const auto visible = guest.visible;
@@ -527,9 +551,104 @@ bool Tests::testDutyFinder( Entity::Player& player )
       return false;
   }
   OfflineParty::endDuty( player );
-  if( player.getPartyId() || matching.guestsActive || matching.matchRequested || original != OfflineRoster::write( matching.lineup ) )
+  if( player.getPartyId() || matching.guestsActive() || original != OfflineRoster::write( matching.lineup ) )
     return false;
   Logger::info( "Visitor matching, withdrawal, guest party, wipe and saved lineup restoration passed" );
+
+  // Check both native raid compositions. Each party has its own eight-member
+  // record, including the two additional groups with no real client.
+  for( const auto condition : { 92, 102 } )
+  {
+    DutyParty raid;
+    const unsigned tanks = condition == 92 ? 2 : 1;
+    if( !OfflineDuty::selectParty( player, condition, false, raid ).empty() ||
+        raid.guestRoles.size() != 23 || !OfflineParty::beginDuty( player, raid ) )
+      return false;
+    const auto groups = matching.allianceParties;
+    std::set< std::string > names;
+    for( auto id : { player.getPartyId(), groups[ 0 ], groups[ 1 ] } )
+    {
+      auto group = parties.getParty( id );
+      if( !group || group->PartyCount != 8 )
+        return false;
+      unsigned tankCount = 0, healerCount = 0;
+      for( const auto memberId : group->MemberId )
+      {
+        auto member = Common::Service< Manager::PlayerMgr >::ref().getPlayer( memberId );
+        if( !member || !names.insert( member->getName() ).second )
+          return false;
+        tankCount += member->getRole() == Common::Role::Tank;
+        healerCount += member->getRole() == Common::Role::Healer;
+      }
+      if( tankCount != tanks || healerCount != 2 )
+        return false;
+    }
+    if( matching.companions.size() != 23 )
+      return false;
+    std::array< Entity::PlayerPtr, 16 > allies{};
+    for( size_t i = 0; i < allies.size(); ++i )
+    {
+      allies[ i ] = matching.companions[ 7 + i ].pActor;
+      if( !allies[ i ] )
+        return false;
+    }
+    const auto territory = player.getTerritoryId();
+    for( auto& ally : allies )
+      ally->setTerritoryId( territory );
+    using namespace Network::Packets::WorldPackets::Server;
+    auto update = makeAllianceUpdate( player, allies );
+    if( !update || update->data().Group[ 0 ] != 0 || update->data().Group[ 1 ] != 1 ||
+        update->data().Group[ 2 ] != 2 )
+      return false;
+    for( size_t group = 0; group < 2; ++group )
+    {
+      for( size_t member = 0; member < 8; ++member )
+      {
+        const auto index = group * 8 + member;
+        const auto& slot = update->data().Member[ index ];
+        const auto& ally = allies[ index ];
+        if( !slot.Valid || slot.EntityId != ally->getId() ||
+            slot.ClassJob != static_cast< uint8_t >( ally->getClass() ) ||
+            slot.Hp != ally->getHp() || slot.HpMax != ally->getMaxHp() )
+          return false;
+      }
+    }
+    auto missing = allies;
+    missing[ 8 ] = nullptr;
+    auto partial = makeAllianceUpdate( player, missing );
+    if( !partial || partial->data().Member[ 8 ].Valid )
+      return false;
+    for( size_t i = 0; i < missing.size(); ++i )
+    {
+      if( i == 8 )
+        continue;
+      const auto& slot = partial->data().Member[ i ];
+      if( !slot.Valid || slot.EntityId != allies[ i ]->getId() ||
+          slot.ClassJob != static_cast< uint8_t >( allies[ i ]->getClass() ) ||
+          slot.Hp != allies[ i ]->getHp() )
+        return false;
+    }
+    auto pos = makeAlliancePos( player, allies );
+    if( !pos )
+      return false;
+    for( const auto& slot : pos->data().Member )
+      if( !slot.Valid )
+        return false;
+    allies[ 8 ]->setTerritoryId( territory + 1 );
+    auto hidden = makeAlliancePos( player, allies );
+    if( !hidden || hidden->data().Member[ 8 ].Valid || !hidden->data().Member[ 7 ].Valid ||
+        !hidden->data().Member[ 9 ].Valid )
+      return false;
+    allies[ 8 ]->setTerritoryId( territory );
+    OfflineParty::resetDuty( player );
+    if( names.size() != 24 || matching.companions.size() != 23 || matching.allianceParties != groups )
+      return false;
+    OfflineParty::endDuty( player );
+    if( player.getPartyId() || matching.companions.size() != 7 || matching.guestsActive() ||
+        parties.getParty( groups[ 0 ] ) || parties.getParty( groups[ 1 ] ) )
+      return false;
+  }
+  Logger::info( "Three eight-player parties, distinct raid guests, native role counts and cleanup passed" );
 
   // A repeat clear should advance a reaccepted quest without granting another first-clear bonus.
   progress.unlock( player, 2 );
@@ -538,7 +657,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
   auto& quest = player.getQuestByIndex( 0 );
   quest = Quest( 677, 2, 0 );
   finder.registerContentRequest( player, 164, 1 );
-  finder.update();
+  pop();
   finder.accept( player );
   finder.update();
   move();
@@ -581,9 +700,50 @@ bool Tests::testDutyFinder( Entity::Player& player )
   }
   persist( path + ".party", Common::OfflineRoster::write( team ) );
   OfflineParty::update( player, 1000 );
-  if( player.getPartyId() || !OfflineParty::handleCommand( player, "!vparty call" ) )
+  if( player.getPartyId() || !OfflineParty::handleCommand( player, "!vparty call 1" ) )
     return false;
-  OfflineParty::update( player, 1100 );
+  auto& mixedRoster = rosters.at( player.getCharacterId() );
+  const auto retained = mixedRoster.companions[ 0 ].pActor;
+  const auto fieldParty = player.getPartyId();
+  DutyParty partial;
+  if( !retained || !fieldParty || !OfflineDuty::selectParty( player, 4, true, partial ).empty() ||
+      partial.size() != 2 || !partial.guestRoles.empty() ||
+      !OfflineDuty::selectParty( player, 4, false, partial ).empty() || partial.slots != 1 ||
+      partial.size() != 4 || partial.tanks != 1 || partial.healers != 1 || partial.damage != 2 )
+    return false;
+  finder.registerContentRequest( player, 157, 0 );
+  pop();
+  if( !finder.isQueued( player ) || mixedRoster.guestsActive() || parties.getParty( fieldParty )->PartyCount != 2 )
+    return false;
+  finder.accept( player );
+  finder.update();
+  move();
+  auto mixedZone = mgr.getTerritoryByGuId( player.getTerritoryId() );
+  auto mixed = mixedZone ? mixedZone->getAsInstanceContent() : nullptr;
+  if( !mixed || mixed->getInstanceContentId() != 4 || !finishTransfer() )
+    return false;
+  OfflineParty::update( player, 1050 );
+  OfflineParty::update( player, 1600 );
+  if( !mixedRoster.guestsActive() || mixedRoster.isGuest( 0 ) || mixedRoster.companions[ 0 ].pActor != retained ||
+      !parties.getParty( fieldParty ) || parties.getParty( fieldParty )->PartyCount != 4 )
+    return false;
+  for( const auto& member : mixedRoster.companions )
+    if( member.pActor && ( !member.visible || member.pActor->getEffectiveLevel() != 18 ||
+                            !member.pActor->hasCondition( Common::PlayerCondition::BoundByDuty ) ) )
+      return false;
+  OfflineParty::resetDuty( player );
+  mixed->onEventHandlerOrder( player, mixed->getDirectorId(), InstanceContent::AbortContent, 0, 0, 0 );
+  move();
+  if( !finishTransfer() || !mixed->isTerminationReady() || player.getTerritoryId() != pStart->getGuId() )
+    return false;
+  mgr.removeTerritoryInstance( mixed->getGuId() );
+  if( mixedRoster.guestsActive() || mixedRoster.companions[ 0 ].pActor != retained || player.getPartyId() != fieldParty ||
+      parties.getParty( fieldParty )->PartyCount != 2 || retained->hasCondition( Common::PlayerCondition::BoundByDuty ) )
+    return false;
+  Logger::info( "Partial party filled two roles, kept original companion and respected undersized selection" );
+  if( !OfflineParty::handleCommand( player, "!vparty call" ) )
+    return false;
+  OfflineParty::update( player, 1700 );
   auto pParty = parties.getParty( player.getPartyId() );
   DutyParty party;
   if( !pParty || pParty->PartyCount != 8 || !OfflineDuty::selectParty( player, 4, false, party ).empty() ||
@@ -598,7 +758,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
   Logger::info( "Duty eligibility, undersized registration, withdrawal and preferred party composition passed" );
 
   finder.registerContentRequest( player, 202, 0 );
-  finder.update();
+  pop();
   OfflineParty::handleCommand( player, "!vparty dismiss 5" );
   finder.accept( player );
   finder.update();
@@ -606,7 +766,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   OfflineParty::handleCommand( player, "!vparty call 5" );
   finder.registerContentsRequest( player, { 0, 161, 157 } );
-  finder.update();
+  pop();
   if( !finder.isQueued( player ) || player.hasCondition( Common::PlayerCondition::WaitingForDutyFinder ) ||
       player.hasCondition( Common::PlayerCondition::WaitingForDuty ) )
     return false;
@@ -852,7 +1012,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
   player.setLevel( 44 );
   progress.unlock( player, 20003 );
   finder.registerContentRequest( player, 208, 0 );
-  finder.update();
+  pop();
   finder.accept( player );
   finder.update();
   move();
@@ -887,7 +1047,7 @@ bool Tests::testDutyFinder( Entity::Player& player )
   Logger::info( "Garuda normal entrance objects and abort return passed" );
 
   finder.registerContentRequest( player, 202, 0 );
-  finder.update();
+  pop();
   finder.accept( player );
   finder.update();
   const auto ids = mgr.getInstanceContentIdList( 20001 );

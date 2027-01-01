@@ -18,6 +18,7 @@
 #include <Util/UtilMath.h>
 #include <Util/Util.h>
 #include <xiv_offline/OfflineParty.h>
+#include "Encounter/RaidPhases.h"
 
 #include <algorithm>
 #include <fstream>
@@ -111,13 +112,18 @@ namespace Sapphire::World
           if( !wave.device.empty() )
             object( wave.device );
           for( const auto& name : wave.switches )
-            object( name )->setHidden( false );
+            object( name )->setHidden( m_instance.getInstanceContentId() == 30020 ||
+                                      m_instance.getInstanceContentId() == 20033 || m_instance.getInstanceContentId() == 20034 );
         }
         m_instance.registerEncounterDefinition( definition, m_instance.getAsInstanceContent() );
       }
       for( const auto& key : step.objects )
       {
-        if( !bindings.insert( key ).second )
+        // The same two Dragonkillers are reloaded for the corona.
+        const bool repeat = m_instance.getInstanceContentId() == 20034 &&
+                            ( key == "Dragonkiller" || key == "Dragonkiller_1" ) &&
+                            std::count( step.objects.begin(), step.objects.end(), key ) == 1;
+        if( !bindings.insert( key ).second && !repeat )
           throw std::invalid_argument( name + " duplicate object " + key );
         // Enemy drops are created by the instance at the carrier's death position.
         if( !data.value( "dropped", false ) )
@@ -399,11 +405,24 @@ namespace Sapphire::World
     }
     // An encounter can end on a different floor from the next fight.
     // Individual passages such as the disposal chute remain repeatable.
-    if( step.destination && !step.encounters.empty() )
+    const bool bismarck = m_instance.getInstanceContentId() == 20034;
+    if( !step.encounters.empty() && m_instance.getInstanceContentId() == 30020 && step.encounters.front() == "FiveHeadedDragon" )
+      Encounter::RaidPhases::assignPlatforms( m_instance, false );
+    else if( !step.encounters.empty() && m_instance.getInstanceContentId() == 30038 && step.encounters.front() == "Headstone" )
+      Encounter::RaidPhases::assignPlatforms( m_instance, true );
+    else if( step.destination && ( !step.encounters.empty() || bismarck ) )
       for( const auto& [ id, player ] : m_instance.getPlayers() )
         if( m_instance.isPlayerBound( id ) && player->isAlive() )
-          Common::Service< Manager::WarpMgr >::ref().requestWarp( *player, Common::WARP_TYPE_NORMAL_POS,
-                                                                  *step.destination, player->getRot() );
+        {
+          if( bismarck )
+          {
+            player->setPos( *step.destination, false, true );
+            OfflineParty::rideLift( *player, *step.destination );
+          }
+          else
+            Common::Service< Manager::WarpMgr >::ref().requestWarp( *player, Common::WARP_TYPE_NORMAL_POS,
+                                                                    *step.destination, player->getRot() );
+        }
     m_bossIntroTriggered = false;
     m_bossIntroSent.clear();
     if( m_instance.getInstanceContentId() == 16 && !step.encounters.empty() )
@@ -435,6 +454,16 @@ namespace Sapphire::World
             pFlow->setState( 12 );
         }
       }
+    }
+    if( m_instance.getInstanceContentId() == 20034 && !m_terminalDeadlines.empty() &&
+        m_instance.getState() == InstanceContentState::DutyInProgress &&
+        tickCount >= m_terminalDeadlines.begin()->second )
+    {
+      // A lone harpoon cannot pull Bismarck to the island. Reload both.
+      for( const auto& key : m_used )
+        m_instance.getEObjByName( key )->setHidden( false );
+      m_used.clear();
+      m_terminalDeadlines.clear();
     }
     updateLoot( tickCount );
     updateLifts( tickCount );
@@ -883,6 +912,13 @@ namespace Sapphire::World
         m_castrum.pumpAt[ name == "Unstablepaneling_1" ? 1 : 0 ] = m_castrum.clock + 1500;
       }
     }
+    if( m_instance.getInstanceContentId() == 20034 )
+    {
+      if( m_used.empty() )
+        m_terminalDeadlines[ name ] = Common::Util::getTimeMs() + 15000;
+      else
+        m_terminalDeadlines.clear();
+    }
     m_used.insert( name );
     if( m_instance.getInstanceContentId() == 30 && ( name == "Asylumcell" || name == "Asylumcell_1" ) )
       m_instance.setVar( 3, static_cast< uint8_t >( m_used.size() ) );
@@ -891,7 +927,7 @@ namespace Sapphire::World
       object.setHidden( true );
     if( m_used.size() == step.objects.size() )
     {
-      if( step.destination )
+      if( step.destination && m_instance.getInstanceContentId() != 20034 )
         move( *step.destination );
       finishStep();
     }

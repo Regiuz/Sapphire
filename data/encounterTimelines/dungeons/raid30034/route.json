@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {
+      "encounter": "FaustTwins",
+      "sequence": 1
+    },
+    {
+      "encounter": "Hummelfaust",
+      "sequence": 2,
+      "destination": [
+        0,
+        -10,
+        -174
+      ],
+      "checkpoint": [
+        0,
+        -10,
+        -174
+      ]
+    },
+    {
+      "encounter": "Ratfinx",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

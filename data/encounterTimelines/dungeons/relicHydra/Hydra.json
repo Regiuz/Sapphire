@@ -83,5 +83,60 @@
       "subactors": []
     }
   ],
-  "actions": []
+  "actions": [
+    {
+      "nameId": 2161,
+      "actionId": 1278,
+      "initialDelayMs": 7300,
+      "cooldownMs": 21500,
+      "range": 9,
+      "fallbackPotency": 180,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2161,
+      "actionId": 683,
+      "initialDelayMs": 20000,
+      "cooldownMs": 25000,
+      "range": 10,
+      "fallbackPotency": 130,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2161,
+      "actionId": 689,
+      "initialDelayMs": 9900,
+      "cooldownMs": 42000,
+      "range": 20,
+      "fallbackPotency": 150,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2161,
+      "actionId": 687,
+      "initialDelayMs": 27000,
+      "cooldownMs": 29000,
+      "range": 31,
+      "fallbackPotency": 140,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2161,
+      "actionId": 1279,
+      "initialDelayMs": 47000,
+      "cooldownMs": 14000,
+      "range": 6,
+      "fallbackPotency": 140,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2161,
+      "actionId": 1280,
+      "initialDelayMs": 32500,
+      "cooldownMs": 60000,
+      "range": 50,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    }
+  ]
 }

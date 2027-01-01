@@ -1,0 +1,124 @@
+{
+  "version": 31,
+  "key": "Golem",
+  "name": "Golem",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      49.52,
+      2.88,
+      -250.52
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Golem1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4313799,
+      "hp": 9000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Golem2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true,
+        "position": [
+          43.52,
+          2.88,
+          -249.52
+        ]
+      },
+      "layoutId": 4330159,
+      "hp": 4300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 1464,
+      "baseId": 1997,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "actionId": 1445,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1281,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1461,
+      "baseId": 1998,
+      "actionId": 1446,
+      "range": 12,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1281,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1464,
+      "baseId": 1997,
+      "actionId": 939,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 685
+    }
+  ]
+}

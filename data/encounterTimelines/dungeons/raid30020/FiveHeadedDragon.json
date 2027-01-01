@@ -1,0 +1,252 @@
+{
+  "version": 31,
+  "key": "FiveHeadedDragon",
+  "name": "Five Headed Dragon",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      200.0,
+      82.0,
+      179.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "FiveHeadedDragon1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015115,
+      "hp": 395000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "FiveHeadedDragon2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015116,
+      "hp": 7500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "FiveHeadedDragon3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015117,
+      "hp": 10700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "FiveHeadedDragon4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015118,
+      "hp": 12600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "FiveHeadedDragon5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015119,
+      "hp": 12600,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1607,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3229,
+      "baseId": 3582,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3230,
+      "baseId": 3583,
+      "autoAttackId": 7,
+      "autoAttackPotency": 373,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3282,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1836,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3294,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 370,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3287,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1540,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3284,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 1716,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3285,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 1220,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3227,
+      "baseId": 3580,
+      "actionId": 3286,
+      "range": 70,
+      "initialDelayMs": 23500,
+      "cooldownMs": 28500,
+      "fallbackPotency": 1854,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3229,
+      "baseId": 3582,
+      "actionId": 3290,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1519
+    },
+    {
+      "nameId": 3230,
+      "baseId": 3583,
+      "actionId": 3291,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 391,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81015116,
+        81015117
+      ],
+      "source": 81015115,
+      "hpMax": 80
+    },
+    {
+      "actors": [
+        81015118,
+        81015119
+      ],
+      "source": 81015115,
+      "hpMax": 48
+    }
+  ]
+}

@@ -13,6 +13,8 @@
 
 namespace Sapphire::World
 {
+  inline constexpr size_t maxDutyCompanions = 3 * 8 - 1;
+
   namespace Action
   {
     class Action;
@@ -69,13 +71,13 @@ namespace Sapphire::World
     };
 
     CompanionReactions m_departures;
-    std::array< Agent, Common::OfflineRoster::suggestions.size() > m_agents{};
+    std::vector< Agent > m_agents;
     std::shared_ptr< Common::Navi::NaviProvider > m_pNaviProvider;
     // Share the territory mesh, but never let Detour resolve a companion collision by moving a BNpc.
     std::unique_ptr< dtCrowd > m_pCrowd;
     std::vector< Obstacle > m_obstacles;
     std::vector< std::weak_ptr< Action::Action > > m_hazards;
-    std::array< uint64_t, Common::OfflineRoster::suggestions.size() > m_actorIds{};
+    std::array< uint64_t, maxDutyCompanions > m_actorIds{};
     std::vector< Region > m_regions;
     bool hasHazards() const { return !m_hazards.empty() || !m_regions.empty(); }
     bool unsafe( const Position& position, size_t slot ) const;
@@ -98,7 +100,7 @@ namespace Sapphire::World
                      float targetDistance, Position& result ) const;
 
   public:
-    explicit CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider );
+    explicit CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider, bool alliance = false );
     CompanionNavigation( const CompanionNavigation& ) = delete;
     CompanionNavigation& operator=( const CompanionNavigation& ) = delete;
 

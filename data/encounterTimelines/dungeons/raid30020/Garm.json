@@ -1,0 +1,205 @@
+{
+  "version": 31,
+  "key": "Garm",
+  "name": "Garm",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -77.0,
+      16.0,
+      383.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Garm1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015101,
+      "hp": 43300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Garm2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015102,
+      "hp": 43300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Garm3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015103,
+      "hp": 43300,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Garm4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015104,
+      "hp": 22900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Garm5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015105,
+      "hp": 22900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3243,
+      "baseId": 3484,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1309,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3244,
+      "baseId": 3485,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1902,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3243,
+      "baseId": 3484,
+      "actionId": 3343,
+      "range": 6,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 887,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3243,
+      "baseId": 3484,
+      "actionId": 3344,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1014,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3243,
+      "baseId": 3484,
+      "actionId": 3340,
+      "range": 6,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2907,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3244,
+      "baseId": 3485,
+      "actionId": 3346,
+      "range": 9,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2666,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3244,
+      "baseId": 3485,
+      "actionId": 3345,
+      "range": 6,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1826,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81015104,
+        81015105
+      ]
+    }
+  ]
+}

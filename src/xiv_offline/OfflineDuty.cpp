@@ -29,8 +29,10 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
   const auto& condition = pCondition->data();
   auto pType = exd.getRow< Excel::ContentMemberType >( condition.ContentMemberType );
   const bool soloAlliance = condition.InstanceContentId == 50001;
+  const bool raid = condition.InstanceContentId >= 30000 && condition.InstanceContentId < 40000 &&
+                    pType && pType->data().PartyCount == 3 && pType->data().PartyMemberCount == 8;
   if( !pType || !pType->data().PartyMemberCount || pType->data().PartyMemberCount > 8 ||
-      ( pType->data().PartyCount != 1 && !soloAlliance ) )
+      ( pType->data().PartyCount != 1 && !raid && !soloAlliance ) )
     return "This duty requires more than one party.";
 
   const auto& type = pType->data();
@@ -103,6 +105,7 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
         continue;
 
       ++called;
+      party.calledSlots |= 1u << i;
       if( !pMember->isAlive() || pMember->isInCombat() || player.getLevel() < condition.LevelMin ||
           ( !undersized && pMember->getItemLevel() < condition.ItemLevel ) )
         continue;
@@ -113,27 +116,54 @@ std::string OfflineDuty::selectParty( Entity::Player& player, uint32_t condition
       return "Only companions can join an offline duty.";
   }
 
-  // Solo opt-in. Registration and revalidation only pick identities. No actors
-  // are created and no party is joined until the player accepts the invitation.
-  if( !undersized && !freeRole && !player.getPartyId() && it != rosters.end() && it->second.matchRequested &&
-      type.PartyMemberCount > 1 && type.TankCount + type.HealerCount + type.AttackerCount + type.RangeCount == type.PartyMemberCount )
+  if( undersized )
+    return {};
+
+  // Build a repeatable reservation for queue validation. Choose actual adventurers
+  // only on entry so withdrawing never changes the field party or visitor history.
+  party.level = condition.LevelMin;
+  const unsigned capacity = type.PartyMemberCount;
+  const unsigned tanks = freeRole ? capacity / 4 : type.TankCount;
+  const unsigned healers = freeRole ? capacity / 4 : type.HealerCount;
+  if( !freeRole && tanks + healers + type.AttackerCount + type.RangeCount != capacity )
+    return "Invalid duty role requirements.";
+
+  if( party.size() == capacity && !raid )
+    return {};
+
+  const size_t fieldSlots = OfflineRoster::suggestions.size();
+  party.guestRoles.resize( fieldSlots + ( raid ? 2 * capacity : 0 ) );
+  // Prefer empty slots. An incompatible called member can be held in reserve
+  // even when all seven field slots are occupied.
+  for( bool reserved : { false, true } )
   {
-    auto& roster = it->second;
-    if( !matchGuests( player, roster.guests, type.TankCount - party.tanks, type.HealerCount - party.healers,
-                      type.AttackerCount + type.RangeCount - party.damage, condition.LevelMin ) )
-      return "No eligible adventurers are available for this duty.";
-    party.tanks = type.TankCount;
-    party.healers = type.HealerCount;
-    party.damage = type.AttackerCount + type.RangeCount;
-    party.slots = ( 1u << ( type.PartyMemberCount - 1 ) ) - 1;
+    for( size_t i = 0; i < fieldSlots && party.size() < capacity; ++i )
+    {
+      const auto bit = 1u << i;
+      if( ( party.slots & bit ) || ( ( party.calledSlots & bit ) != 0 ) != reserved )
+        continue;
+      if( party.tanks < tanks )
+      {
+        party.guestRoles[ i ] = OfflineRoster::Tank;
+        ++party.tanks;
+      }
+      else if( party.healers < healers )
+      {
+        party.guestRoles[ i ] = OfflineRoster::Healer;
+        ++party.healers;
+      }
+      else
+      {
+        party.guestRoles[ i ] = OfflineRoster::Damage;
+        ++party.damage;
+      }
+    }
   }
-  if( !undersized && party.size() != type.PartyMemberCount )
+  for( size_t i = fieldSlots; i < party.guestRoles.size(); ++i )
   {
-    if( freeRole )
-      return "Call enough eligible companions to fill this duty.";
-    return "Duty needs " + std::to_string( type.TankCount ) + " tank, " + std::to_string( type.HealerCount ) +
-           " healer and " + std::to_string( type.AttackerCount + type.RangeCount ) + " DPS at level " +
-           std::to_string( condition.LevelMin ) + " or above. Check called companions or select Undersized Party.";
+    const auto index = ( i - fieldSlots ) % capacity;
+    party.guestRoles[ i ] = index < tanks ? OfflineRoster::Tank :
+                            index < tanks + healers ? OfflineRoster::Healer : OfflineRoster::Damage;
   }
   return {};
 }

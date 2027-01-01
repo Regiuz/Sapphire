@@ -1,0 +1,67 @@
+{
+  "steps": [
+    {
+      "objects": [
+        "unknown_0"
+      ],
+      "destination": [
+        -12,
+        -37.51,
+        62
+      ],
+      "checkpoint": [
+        -12,
+        -37.51,
+        62
+      ],
+      "sequence": 1
+    },
+    {
+      "encounter": "FirstDescent",
+      "sequence": 2,
+      "destination": [
+        -8,
+        -113.32,
+        26
+      ],
+      "checkpoint": [
+        -8,
+        -113.32,
+        26
+      ]
+    },
+    {
+      "encounter": "UpperGolem",
+      "sequence": 3,
+      "destination": [
+        -8,
+        -301,
+        -11
+      ],
+      "checkpoint": [
+        -8,
+        -301,
+        -11
+      ]
+    },
+    {
+      "encounter": "LowerGolem",
+      "sequence": 4,
+      "destination": [
+        -25,
+        -423,
+        42
+      ],
+      "checkpoint": [
+        -25,
+        -423,
+        42
+      ]
+    },
+    {
+      "encounter": "FinalDescent",
+      "sequence": 5
+    }
+  ],
+  "treasure": []
+}

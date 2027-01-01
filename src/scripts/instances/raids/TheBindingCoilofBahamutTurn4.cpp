@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000630, 4294847, 4294852, 5, { -12.531030f, 0.000001f, 12.592170f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000630, 4294847, 4294852, 5, { -12.531030f, 0.000001f, 12.592170f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -12.531030, 2.000000, 9.592170 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -12.521227, 2.000000, 15.592170 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -52,9 +53,10 @@ public:
     pEObj = instance.addEObj( "unknown_5", 2001155, 4974721, 4331416, 4, { 16.776859f, 0.058137f, -16.643490f }, 1.000000f, 0.000000f, 0 ); 
 
     pEObj = instance.addEObj( "sgvf_w_lvd_b0055", 2000615, 4374568, 4374570, 4, { -15.534740f, 0.058137f, -15.601170f }, 1.000000f, 0.000000f, 0 ); 
-    // States -> vf_dext01_of (id: 19) vf_dext01_on (id: 20) 
+    // States -> vf_dext01_of (id: 19) vf_dext01_on (id: 20)
 
-
+    instance.addEObj( "Exit", 2000139, 0, 87030005, 4, { 0.00f, 0.00f, -10.00f }, 1.f, 0.f, 0 );
+    instance.getDungeon().load( "raid30005" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -64,7 +66,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

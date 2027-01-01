@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {
+      "encounter": "Mogglesguard",
+      "sequence": 1
+    },
+    {
+      "encounter": "GoodKingMoggleMog",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

@@ -1,0 +1,196 @@
+{
+  "version": 31,
+  "key": "Sawtooth",
+  "name": "Sawtooth",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -7.0,
+      -192.0,
+      130.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Sawtooth1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81050805,
+      "hp": 458000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Sawtooth2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81050806,
+      "hp": 472000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Sawtooth3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050807,
+      "hp": 32500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Sawtooth4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81050808,
+      "hp": 32500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4624,
+      "baseId": 5103,
+      "autoAttackId": 7,
+      "autoAttackPotency": 563,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 4623,
+      "baseId": 5105,
+      "autoAttackId": 7,
+      "autoAttackPotency": 520,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 4625,
+      "baseId": 5106,
+      "autoAttackId": 7,
+      "autoAttackPotency": 316,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4624,
+      "baseId": 5103,
+      "actionId": 5205,
+      "range": 12,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 185
+    },
+    {
+      "nameId": 4624,
+      "baseId": 5103,
+      "actionId": 5472,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 199,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4623,
+      "baseId": 5105,
+      "actionId": 5212,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 856,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4623,
+      "baseId": 5105,
+      "actionId": 5211,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 464,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4625,
+      "baseId": 5106,
+      "actionId": 5244,
+      "range": 10,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 379,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81050807,
+        81050808
+      ],
+      "source": 81050805,
+      "hpMax": 55
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "version": 31,
+  "key": "Onslaughter",
+  "name": "Onslaughter",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      10.5,
+      -4.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Onslaughter1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053201,
+      "hp": 317750,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Onslaughter2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81053202,
+      "hp": 26660,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Onslaughter3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81053203,
+      "hp": 26660,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 3776,
+      "baseId": 5415,
+      "autoAttackId": null
+    },
+    {
+      "nameId": 3777,
+      "baseId": 5416,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "actionId": 5673,
+      "range": 70,
+      "initialDelayMs": 2000,
+      "cooldownMs": 12000,
+      "fallbackPotency": 577,
+      "once": true,
+      "hpMax": 100
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "actionId": 5674,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 2924,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "actionId": 5685,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 353,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "actionId": 5676,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2191
+    },
+    {
+      "nameId": 4707,
+      "baseId": 5413,
+      "actionId": 5678,
+      "range": 70,
+      "initialDelayMs": 19500,
+      "cooldownMs": 25200,
+      "fallbackPotency": 2471,
+      "targetSelf": true,
+      "hpMax": 65
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81053202,
+        81053203
+      ],
+      "source": 81053201,
+      "hpMax": 62,
+      "holdSource": true,
+      "protectors": [
+        81053202,
+        81053203
+      ]
+    }
+  ]
+}

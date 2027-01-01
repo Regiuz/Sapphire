@@ -20,6 +20,9 @@ namespace Sapphire::World::Encounter
       uint32_t actor; // zero applies to the whole party
     };
 
+    // Two seconds of movement plus a steering tick. With the rows 1.5 s
+    // apart, later rows remain available until the first has exploded.
+    static constexpr uint64_t burstAvoidanceMs = 2200;
     static bool supports( uint32_t territory, const std::string& key );
     HardTrial( Encounter& encounter, uint32_t territory, uint64_t time );
     void update( uint64_t time );
@@ -29,9 +32,12 @@ namespace Sapphire::World::Encounter
     const std::vector< Guidance >& guidance() const { return hints; }
     unsigned count( uint32_t action ) const;
     bool finished( uint32_t action ) const { return completed.count( action ) != 0; }
+    bool garudaHealer( uint32_t layout ) const;
+    bool garudaPriority( uint32_t layout ) const;
     bool guardWaveDue( size_t wave ) const;
     bool summonKing();
     uint16_t mementoPotency( uint16_t base ) const;
+    Enemy boulderFor( const Entity::Chara& actor ) const;
     bool frozen( const Entity::Chara& actor ) const;
     uint16_t aerialBlastPotency( uint16_t base ) const;
 
@@ -57,6 +63,9 @@ namespace Sapphire::World::Encounter
     Action::ActionPtr transition;
     void updateTransition();
     void record( uint32_t action );
+    void playTimeline( uint32_t id ) const;
+    void battleTalk( uint32_t row ) const;
+    void announce( uint32_t row ) const;
     void notice( const std::string& text ) const;
     void hit( const Player& player, uint32_t amount ) const;
     void status( const Entity::CharaPtr& target, uint16_t id, uint32_t durationMs, bool lock = false );
@@ -77,10 +86,12 @@ namespace Sapphire::World::Encounter
     {
       uint32_t action{}, flags{};
       uint64_t since{};
-      bool ready{};
+      bool arrived{}, ready{}, landing{};
+      uint32_t returnMs{};
       Point from{}, to{};
       Action::ActionPtr cast;
     } motion;
+    void beginMotion( uint32_t action );
     void updateMotion();
     void endMotion();
     void vanish( const Enemy& actor );
@@ -96,9 +107,13 @@ namespace Sapphire::World::Encounter
       };
       std::vector< Double > doubles;
       Action::ActionPtr cyclone;
-      float heading{};
-      uint64_t dashAt{};
-      unsigned lanes{}, nextLane{}, plume{};
+      float heading{}, gap{};
+      uint64_t dashAt{}, eruptionAt{}, safeUntil{};
+      unsigned lanes{}, plume{}, waves{};
+      bool nailsShown{}, warned{}, landed{};
+      uint64_t afterHellfire{};
+      Action::ActionPtr eruption;
+      std::vector< Player > targets;
     } fire;
     struct Earth;
     std::shared_ptr< Lightning > lightning;
@@ -111,7 +126,6 @@ namespace Sapphire::World::Encounter
     void clearRamuh();
     void garuda();
     void clearGaruda();
-    void strikePillar( Point pos, float range );
     void clearGuards();
     void clearIce();
     void shiva();
@@ -120,7 +134,13 @@ namespace Sapphire::World::Encounter
     bool deckMoving() const;
     void clearDeck();
     void leviathan();
+    unsigned followUps{};
+    uint32_t followAction{};
+    uint64_t followAt{};
+    void ravana();
     void titan();
+    void titanRotation();
+    void titanBombs();
     void ifrit();
   };
 }

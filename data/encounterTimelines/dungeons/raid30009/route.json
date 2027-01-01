@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "encounter": "SurveillanceModule",
+      "sequence": 1,
+      "destination": [
+        -3,
+        -507,
+        86
+      ],
+      "checkpoint": [
+        -3,
+        -507,
+        86
+      ]
+    },
+    {
+      "encounter": "Avatar",
+      "sequence": 2
+    }
+  ],
+  "treasure": []
+}

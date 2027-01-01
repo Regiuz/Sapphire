@@ -11,8 +11,9 @@
 using namespace Sapphire;
 using namespace Sapphire::World;
 
-CompanionNavigation::CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider )
-    : m_pNaviProvider( std::move( pProvider ) ), m_pCrowd( std::make_unique< dtCrowd >() )
+CompanionNavigation::CompanionNavigation( std::shared_ptr< Common::Navi::NaviProvider > pProvider, bool alliance )
+    : m_agents( alliance ? maxDutyCompanions : Common::OfflineRoster::suggestions.size() ),
+      m_pNaviProvider( std::move( pProvider ) ), m_pCrowd( std::make_unique< dtCrowd >() )
 {
   m_ready = m_pNaviProvider && m_pNaviProvider->hasNaviMesh() &&
             m_pNaviProvider->initCrowd( *m_pCrowd, static_cast< int >( m_agents.size() ), companionRadius ) &&
@@ -78,8 +79,8 @@ bool CompanionNavigation::blocked( const Position& from, const Position& to ) co
 
 void CompanionNavigation::advance( float seconds )
 {
-  std::array< Position, Common::OfflineRoster::suggestions.size() > previous{};
-  std::array< bool, Common::OfflineRoster::suggestions.size() > wasAirborne{};
+  std::array< Position, maxDutyCompanions > previous{};
+  std::array< bool, maxDutyCompanions > wasAirborne{};
   for( size_t i = 0; i < m_agents.size(); ++i )
   {
     if( m_agents[ i ].id >= 0 )

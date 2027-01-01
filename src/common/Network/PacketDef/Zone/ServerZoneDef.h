@@ -2333,6 +2333,32 @@ struct FFXIVIpcEorzeaTimeOffset : FFXIVIpcBasePacket< TimeOffset >
     ZoneProtoDownMemberPos Member[8];
   };
 
+  struct ZoneProtoDownAllianceMember
+  {
+    char Name[32];
+    uint32_t EntityId;
+    uint8_t Valid;
+    uint8_t ClassJob;
+    uint8_t Lv;
+    uint8_t Flags;
+    uint32_t Hp;
+    uint32_t HpMax;
+    uint8_t Sex;
+    uint8_t __padding1[3];
+  };
+
+  struct FFXIVIpcUpdateAlliance : FFXIVIpcBasePacket< UpdateAlliance >
+  {
+    ZoneProtoDownAllianceMember Member[16];
+    uint8_t Group[3];
+    uint8_t __padding1;
+  };
+
+  struct FFXIVIpcAlliancePos : FFXIVIpcBasePacket< AlliancePos >
+  {
+    ZoneProtoDownMemberPos Member[16];
+  };
+
   struct FFXIVIpcGrandCompany : FFXIVIpcBasePacket< GrandCompany >
   {
     uint8_t ActiveCompanyId;

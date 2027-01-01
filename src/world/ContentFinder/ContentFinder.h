@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 #include <ForwardsZone.h>
+#include "xiv_offline/OfflineDuty.h"
 
 namespace Sapphire::World
 {
@@ -87,8 +88,9 @@ namespace Sapphire::World
     uint32_t m_registerId;
     uint32_t m_contentFinderId;
 
+    uint64_t m_registrationTime{};
     uint64_t m_contentPopTime{};
-    uint8_t m_companionSlots{};
+    DutyParty m_offlineParty;
     uint16_t m_territoryType{};
     uint32_t m_origin{};
     uint32_t m_instanceContentId{};

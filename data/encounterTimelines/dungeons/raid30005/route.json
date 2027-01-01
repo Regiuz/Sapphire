@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "encounter": "ClockworkBugs",
+      "sequence": 1
+    },
+    {
+      "encounter": "KnightsAndSoldiers",
+      "sequence": 2
+    },
+    {
+      "encounter": "Dreadnaught",
+      "sequence": 3
+    }
+  ],
+  "treasure": []
+}

@@ -1,0 +1,120 @@
+{
+  "version": 31,
+  "key": "KnightsAndSoldiers",
+  "name": "Knights And Soldiers",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      5,
+      0,
+      0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KnightsAndSoldiers1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true,
+        "position": [
+          5.0,
+          0.0,
+          0.0
+        ]
+      },
+      "layoutId": 4294974,
+      "hp": 8100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "KnightsAndSoldiers2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true,
+        "position": [
+          -5.0,
+          0.0,
+          0.0
+        ]
+      },
+      "layoutId": 4294976,
+      "hp": 8100,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 1475,
+      "baseId": 2017,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 1477,
+      "baseId": 2018,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 1475,
+      "baseId": 2017,
+      "actionId": 1231,
+      "range": 5,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 739,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1477,
+      "baseId": 2018,
+      "actionId": 1233,
+      "range": 5,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 518,
+      "targetSelf": true
+    }
+  ]
+}

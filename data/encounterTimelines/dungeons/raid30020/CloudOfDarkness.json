@@ -1,0 +1,213 @@
+{
+  "version": 31,
+  "key": "CloudOfDarkness",
+  "name": "Cloud Of Darkness",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -300.0,
+      280.0,
+      -400.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "CloudOfDarkness1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81015131,
+      "hp": 448000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "CloudOfDarkness2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015132,
+      "hp": 17500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "CloudOfDarkness3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015133,
+      "hp": 17500,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "CloudOfDarkness4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015134,
+      "hp": 19200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "CloudOfDarkness5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81015135,
+      "hp": 19200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3240,
+      "baseId": 3322,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1524,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 3241,
+      "baseId": 3587,
+      "autoAttackId": null
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3240,
+      "baseId": 3322,
+      "actionId": 3300,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1391,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3240,
+      "baseId": 3322,
+      "actionId": 3305,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1459,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3240,
+      "baseId": 3322,
+      "actionId": 3297,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2202,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3240,
+      "baseId": 3322,
+      "actionId": 3299,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 899,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3241,
+      "baseId": 3587,
+      "actionId": 3302,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2490,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81015132,
+        81015133
+      ],
+      "source": 81015131,
+      "hpMax": 65
+    },
+    {
+      "actors": [
+        81015134,
+        81015135
+      ],
+      "source": 81015131,
+      "hpMax": 30
+    }
+  ]
+}

@@ -109,7 +109,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
           m_data.MainTarget = m_data.OwnerId;
       }
       m_data.ChannelingTarget = bnpc.getChannelingTarget();
-      m_data.Channeling = m_data.ChannelingTarget != Common::INVALID_GAME_OBJECT_ID ? 1 : 0;
+      m_data.Channeling = m_data.ChannelingTarget != Common::INVALID_GAME_OBJECT_ID ? bnpc.getChannelingEffect() : 0;
       m_data.Flag = bnpc.getDisplayFlags();
       // All 42 field quest Creates in the 3.3 captures enter with both
       // battle display bits set, even before the first swing.
@@ -121,10 +121,6 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       //m_data.u24 = 256;
       const auto magitekMount = pSubActor ? 0 : magitekMountId( bnpc );
       m_data.Mode = static_cast< uint8_t >( bnpc.getStatus() );
-      // Living magitek riders spawn in the same mounted mode a player uses.
-      // Death and other statuses keep their own Mode.
-      if( magitekMount && bnpc.isAlive() && bnpc.getStatus() == Common::ActorStatus::Idle )
-        m_data.Mode = static_cast< uint8_t >( Common::ActorStatus::Mounted );
       m_data.ObjKind = bnpc.getObjKind();
       m_data.ObjType = 5;
       // The 3.3 Create packet uses byte 0x27f for the part slot on a
@@ -146,9 +142,13 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         m_data.State[ 0 ] = states[ 2 ];
         m_data.State[ 1 ] = states[ 3 ];
       }
-      if( territory == 208 && bnpc.getLayoutId() >= World::HowlingEye::FirstMonolith &&
-          bnpc.getLayoutId() < World::HowlingEye::FirstMonolith + World::HowlingEye::Pillars )
+      const auto layout = bnpc.getLayoutId();
+      if( territory == 208 && layout >= World::HowlingEye::FirstMonolith &&
+          layout < World::HowlingEye::FirstMonolith + World::HowlingEye::Pillars )
         m_data.State[ 2 ] = World::HowlingEye::modelState( bnpc.getHp() );
+      else if( territory == 294 && layout >= World::HowlingEye::FirstHardMonolith &&
+               layout < World::HowlingEye::FirstHardMonolith + World::HowlingEye::Pillars )
+        m_data.State[ 2 ] = World::HowlingEye::modelState( bnpc.getHp(), World::HowlingEye::HardMonolithHp );
       // ref to bnpcbase.battalion, 0 is friendly npc rest are ???
       m_data.Battalion = bnpc.getEnemyType();
 
@@ -161,6 +161,10 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         m_data.Mount.Id = 42; // Sleipnir in the 3.3 Mount sheet.
       if( magitekMount )
         m_data.Mount.Id = magitekMount;
+      // Living mounted actors spawn in the same mounted mode a player uses.
+      // Death and other statuses keep their own Mode.
+      if( m_data.Mount.Id && bnpc.isAlive() && bnpc.getStatus() == Common::ActorStatus::Idle )
+        m_data.Mode = static_cast< uint8_t >( Common::ActorStatus::Mounted );
 
       // todo: map out flags
       if( bnpc.hasFlag( Entity::BNpcFlag::Untargetable ) )

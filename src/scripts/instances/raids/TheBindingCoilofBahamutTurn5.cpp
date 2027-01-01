@@ -1,5 +1,6 @@
 #include <ScriptObject.h>
 #include <Territory/InstanceContent.h>
+#include <Territory/Dungeon.h>
 #include <Actor/EventObject.h>
 
 using namespace Sapphire;
@@ -14,7 +15,7 @@ public:
   {
     Entity::EventObjectPtr pEObj;
 
-    pEObj = instance.addEObj( "Entrance", 2000631, 4294944, 4294942, 5, { -26.751080f, 100.099998f, -128.204498f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Entrance", 2000631, 4294944, 4294942, 5, { -26.751080f, 100.099998f, -128.204498f }, 1.000000f, 0.000000f, 0 );
     // States -> vf_lock_on (id: 11) vf_lock_of (id: 12) 
     pEObj->addCollisionBox( { -26.751080, 102.099998, -131.204498 }, -0.000000, 1.300000, 4.000000, 0.250000 );
     pEObj->addCollisionBox( { -26.741278, 102.099998, -125.204498 }, -0.000000, 1.300000, 4.000000, 0.250000 );
@@ -35,13 +36,13 @@ public:
 
     pEObj = instance.addEObj( "unknown_4", 2001150, 0, 4330505, 4, { 14.631230f, 50.087898f, 1.687731f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "Allaganterminal", 2001163, 4328464, 4330643, 4, { 51.910549f, 48.460838f, 72.757553f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "Exit", 2001163, 4328464, 4330643, 4, { 51.910549f, 48.460838f, 72.757553f }, 1.000000f, 0.000000f, 0 );
 
     pEObj = instance.addEObj( "unknown_5", 2001168, 0, 4333456, 4, { 17.845060f, 50.181900f, -0.676077f }, 1.000000f, 0.000000f, 0 ); 
 
-    pEObj = instance.addEObj( "unknown_6", 2002664, 0, 4335293, 4, { -7.768790f, 50.005032f, -4.092178f }, 1.000000f, 0.000000f, 0 ); 
+    pEObj = instance.addEObj( "unknown_6", 2002664, 0, 4335293, 4, { -7.768790f, 50.005032f, -4.092178f }, 1.000000f, 0.000000f, 0 );
 
-
+    instance.getDungeon().load( "raid30006" );
   }
 
   void onUpdate( InstanceContent& instance, uint64_t tickCount ) override
@@ -51,7 +52,7 @@ public:
 
   void onTalk( InstanceContent& instance, Entity::Player& player, Entity::EventObject& eobj, uint32_t eventId ) override
   {
-
+    instance.getDungeon().interact( player, eobj );
   }
 
   void onTalk( InstanceContent& instance, Entity::Player& player, uint32_t eventId, uint64_t actorId ) override

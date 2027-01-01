@@ -1,0 +1,101 @@
+{
+  "version": 31,
+  "key": "Brawler",
+  "name": "Brawler",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      -20.0,
+      -183.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Brawler1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81053002,
+      "hp": 326120,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 4703,
+      "baseId": 5398,
+      "autoAttackId": 7,
+      "autoAttackPotency": 835,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 4703,
+      "baseId": 5398,
+      "actionId": 5635,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2111,
+      "targetSelf": true
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5398,
+      "actionId": 5632,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 3129
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5398,
+      "actionId": 5638,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2923,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 4703,
+      "baseId": 5398,
+      "actionId": 5636,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2255
+    }
+  ]
+}

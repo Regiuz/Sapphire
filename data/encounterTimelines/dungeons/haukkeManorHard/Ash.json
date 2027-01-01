@@ -180,6 +180,7 @@
       "nameId": 2341,
       "baseId": 2415,
       "autoAttackId": 1700,
+      "autoAttackPotency": 280,
       "intervalMs": 4000
     },
     {

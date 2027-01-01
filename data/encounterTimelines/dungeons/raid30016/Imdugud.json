@@ -1,0 +1,285 @@
+{
+  "version": 31,
+  "key": "Imdugud",
+  "name": "Imdugud",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      0.0,
+      -300.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "Imdugud1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81019304,
+      "hp": 217000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "Imdugud2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019305,
+      "hp": 14900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Imdugud3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019306,
+      "hp": 15800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "Imdugud4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019307,
+      "hp": 14900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "Imdugud5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019308,
+      "hp": 15800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "Imdugud6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019309,
+      "hp": 14900,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "Imdugud7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81019310,
+      "hp": 15800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3192,
+      "baseId": 3285,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1635,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3193,
+      "baseId": 3286,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1755,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3194,
+      "baseId": 3287,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1347,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3192,
+      "baseId": 3285,
+      "actionId": 2910,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 22000,
+      "fallbackPotency": 1611,
+      "targetSelf": true,
+      "hpMax": 85
+    },
+    {
+      "nameId": 3192,
+      "baseId": 3285,
+      "actionId": 2912,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1774,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 3192,
+      "baseId": 3285,
+      "actionId": 2919,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 3076
+    },
+    {
+      "nameId": 3192,
+      "baseId": 3285,
+      "actionId": 2901,
+      "range": 25,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 2433,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3193,
+      "baseId": 3286,
+      "actionId": 2918,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 461,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3194,
+      "baseId": 3287,
+      "actionId": 2916,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1944,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81019305,
+        81019306
+      ],
+      "source": 81019304,
+      "hpMax": 85,
+      "holdSource": true,
+      "protectors": [
+        81019305,
+        81019306
+      ]
+    },
+    {
+      "actors": [
+        81019307,
+        81019308,
+        81019309,
+        81019310
+      ],
+      "source": 81019304,
+      "hpMax": 55,
+      "holdSource": true,
+      "protectors": [
+        81019307,
+        81019308,
+        81019309,
+        81019310
+      ]
+    }
+  ]
+}

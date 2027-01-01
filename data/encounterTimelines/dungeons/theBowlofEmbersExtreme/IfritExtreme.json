@@ -130,7 +130,7 @@
   "actions": [
     {
       "nameId": 1185,
-      "actionId": 453,
+      "actionId": 1528,
       "range": 10,
       "initialDelayMs": 4000,
       "cooldownMs": 8200,
@@ -139,7 +139,7 @@
     },
     {
       "nameId": 1185,
-      "actionId": 454,
+      "actionId": 1531,
       "range": 16,
       "initialDelayMs": 10000,
       "cooldownMs": 13200,
@@ -148,7 +148,7 @@
     },
     {
       "nameId": 1185,
-      "actionId": 458,
+      "actionId": 1536,
       "range": 30,
       "initialDelayMs": 16000,
       "cooldownMs": 24600,

@@ -1,0 +1,182 @@
+{
+  "version": 31,
+  "key": "RamuhExtreme",
+  "name": "Ramuh Extreme",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      0.0,
+      75.08,
+      0.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "RamuhExtreme1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 4724037,
+      "hp": 89000,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "RamuhExtreme2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          10.0,
+          75.08,
+          0.0
+        ]
+      },
+      "layoutId": 4724038,
+      "hp": 10800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "RamuhExtreme3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -10.0,
+          75.08,
+          0.0
+        ]
+      },
+      "layoutId": 4725363,
+      "hp": 10800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 2832,
+      "baseId": 2990,
+      "autoAttackId": 7,
+      "autoAttackPotency": 110,
+      "intervalMs": 3000,
+      "range": 50
+    },
+    {
+      "nameId": 2833,
+      "baseId": 2992,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 2833,
+      "baseId": 2997,
+      "autoAttackId": 7,
+      "autoAttackPotency": 235,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 2832,
+      "baseId": 2990,
+      "actionId": 2284,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 1975
+    },
+    {
+      "nameId": 2832,
+      "baseId": 2990,
+      "actionId": 2285,
+      "range": 70,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 4474,
+      "targetSelf": true
+    },
+    {
+      "nameId": 2832,
+      "baseId": 2990,
+      "actionId": 2288,
+      "range": 70,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 2163,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 2833,
+      "baseId": 2992,
+      "actionId": 2292,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 270,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        4724038,
+        4725363
+      ],
+      "source": 4724037,
+      "hpMax": 65,
+      "holdSource": true,
+      "protectors": [
+        4724038,
+        4725363
+      ]
+    }
+  ]
+}

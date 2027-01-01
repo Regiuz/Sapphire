@@ -86,7 +86,12 @@ namespace Sapphire::Entity
     void cancelSubActors();
     const std::vector< SubActor >& getSubActors() const { return m_subActors; }
     void setEncounterHp( uint32_t hp ) { m_hp = m_maxHp = hp; }
-    void setChannelingTarget( uint32_t target ) { m_channelingTarget = target; }
+    void setChannelingTarget( uint32_t target, uint8_t effect = 1 )
+    {
+      m_channelingTarget = target;
+      m_channelingEffect = effect;
+    }
+    uint8_t getChannelingEffect() const { return m_channelingEffect; }
     uint32_t getChannelingTarget() const { return m_channelingTarget; }
     void setDisplayFlags( uint32_t flags ) { m_displayFlags = flags; }
     uint32_t getDisplayFlags() const { return m_displayFlags; }
@@ -274,6 +279,7 @@ namespace Sapphire::Entity
     uint64_t m_stunResistanceUntil{};
     uint8_t m_stunCount{};
     uint32_t m_channelingTarget{ Common::INVALID_GAME_OBJECT_ID };
+    uint8_t m_channelingEffect{ 1 };
     float m_combatRange{ 3.f };
     uint64_t m_weaponMain;
     uint64_t m_weaponSub;

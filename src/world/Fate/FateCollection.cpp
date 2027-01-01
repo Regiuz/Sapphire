@@ -100,6 +100,7 @@ namespace Sapphire::World
 
     // The client keeps the last three accessed entity IDs unavailable per player.
     auto& recent = participant.recent;
+    const auto evicted = recent.front();
     std::rotate( recent.begin(), recent.begin() + 1, recent.end() );
     recent.back() = actorId;
 
@@ -107,6 +108,15 @@ namespace Sapphire::World
     pPacket->data().fateId = config().id;
     pPacket->data().entityId = actorId;
     Manager::server().queueForPlayer( player.getCharacterId(), pPacket );
+
+    // Hide only this player's picked node; the shared world object remains.
+    player.freeObjSpawnIndexForActorId( actorId );
+    if( !evicted )
+      return;
+    auto node = objects.find( evicted );
+    if( node == objects.end() || !player.isInRangeSet( node->second ) )
+      return;
+    node->second->spawn( player.getAsPlayer() );
   }
 
   void Fate::openDialogue( Entity::Player& player, uint32_t actorId )

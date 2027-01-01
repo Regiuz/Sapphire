@@ -5,11 +5,15 @@
 
 namespace Sapphire::World::Action
 {
-  constexpr bool resistsCastControl( uint32_t action, uint32_t territory )
+  constexpr bool resistsCastControl( uint32_t action, uint32_t territory, uint32_t npcName = 0 )
   {
     // Normal Weight already has two independent ground casts in flight.
     // Interrupting a scripted Garuda return restarts its cast and delays the next phase.
+    // On Hard, a stun on Titan can skip the entire Rock Throw window.
+    // A stun between Bury and Burst can split a simultaneous row.
     return action == 650 || ( action == 644 && territory == 206 ) ||
+           ( territory == 292 && ( action == 1357 || action == 457 ) ) ||
+           ( territory == 293 && ( npcName == 1801 || npcName == 1803 || action == 1051 || action == 1052 ) ) ||
            ( territory == 208 && ( action == 660 || action == 661 || action == 662 || action == 667 ) );
   }
 
@@ -22,9 +26,16 @@ namespace Sapphire::World::Action
   // docs/capture-audit/npc-timing.csv with at least 30 distinct pairs.
   // Additional scheduled skills require >=10 pairs and p90 - p10 <= 250 ms.
   // For smaller ARR samples require >=6 pairs with <=100 ms spread.
-  constexpr uint32_t integrityDelayMs( bool battleNpc, uint32_t action )
+  constexpr uint32_t integrityDelayMs( bool battleNpc, uint32_t action, uint32_t territory = 0 )
   {
-    if( !battleNpc )
+    // Auto-attack, Sear and Cyclone also occur outside the Hard trial.
+    if( !battleNpc || ( territory != 292 && ( action == 451 || action == 452 || action == 457 ) ) )
+      return 300;
+    // Titan Hard impact timings are validated only for territory 293.
+    if( territory != 293 &&
+        ( action == 643 || action == 645 || action == 1051 || action == 1052 ||
+          action == 1360 || action == 1361 || action == 1362 || action == 1363 ||
+          action == 1364 || action == 1365 || action == 1366 ) )
       return 300;
     switch( action )
     {
@@ -53,6 +64,41 @@ namespace Sapphire::World::Action
       case 575: return 910;
       case 633: return 844;
       case 637: return 847;
+      // Ifrit and Garuda Hard. C011 impact markers in the 3.3 action
+      // timelines at 30 fps. Eruption and Plumes resolve on the child AoEs.
+      case 451: return 800; // frame 24
+      case 452: return 533; // frame 16
+      case 457: return 267; // frame 8
+      case 1352: return 800; // frame 24
+      case 1353: return 1333; // frame 40
+      case 1354: return 533; // frame 16
+      case 1357: return 2333; // frame 70
+      case 1358: return 667; // frame 20
+      case 1359: return 667; // frame 20
+      case 1379: return 1333; // frame 40
+      case 1380: return 767; // frame 23
+      case 1381: return 1100; // frame 33
+      case 1382: return 1067; // frame 32
+      case 1383: return 267; // frame 8
+      case 1384: return 800; // frame 24
+      case 1385: return 1233; // frame 37
+      case 1386: return 167; // frame 5
+      case 1387: return 167; // frame 5
+      case 1388: return 500; // frame 15
+      case 1389: return 500; // frame 15
+      case 1390: return 267; // frame 8
+      // Titan Hard 3.3 C011 impact markers, territory 293 only.
+      case 643: return 933; // frame 28
+      case 645: return 733; // frame 22
+      case 1051: return 533; // frame 16
+      case 1052: return 167; // frame 5
+      case 1360: return 1000; // frame 30
+      case 1361: return 733; // frame 22
+      case 1362: return 733; // frame 22
+      case 1363: return 167; // frame 5
+      case 1364: return 733; // frame 22
+      case 1365: return 267; // frame 8
+      case 1366: return 2133; // frame 64
       case 650: return 733; // Landslide impact, mon_sp007 frame 22.
       case 652: return 2133; // Earthen Fury impact, mon_sp009 frame 64.
       // Garuda normal 3.3 actions, impact frames at 30 fps.

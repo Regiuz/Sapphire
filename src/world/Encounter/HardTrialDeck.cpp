@@ -1,18 +1,40 @@
 #include "HardTrial.h"
 #include "Actor/Player.h"
+#include "Manager/ActionMgr.h"
 #include "xiv_offline/OfflineParty.h"
 #include <algorithm>
 #include <cmath>
 
 namespace Sapphire::World::Encounter
 {
+  namespace
+  {
+    // Wave 2 owns the first four spumes; wave 3 reuses the later layouts.
+    constexpr uint32_t spumeLayouts[] = {
+      4600453, 72001701, 72001702, 72001703,
+      72001704, 72001705, 72001706, 72001707
+    };
+    constexpr uint32_t spumeAction = 1871;
+    constexpr uint32_t spumeFirstMs = 5000;
+    constexpr uint32_t spumePeriodMs = 40000;
+    constexpr uint32_t spumeStaggerMs = 5500;
+  }
+
   struct HardTrial::Deck
   {
+    struct Spume
+    {
+      uint64_t nextAt{};
+      unsigned slot{};
+    };
     uint64_t slamAt{}, diveAt{}, tideAt{}, nextCycleAt{};
     float side{}, lane{};
     Point tide{};
     uint64_t crossingAt{};
     uint32_t heldFlags{};
+    std::map< uint32_t, Spume > spumes;
+    uint32_t spumeSlots{};
+    uint64_t spumeTick{};
   };
 
   bool HardTrial::deckMoving() const
@@ -51,6 +73,49 @@ namespace Sapphire::World::Encounter
       d.heldFlags |= flags & ~boss->getFlags();
       boss->setFlag( flags );
     };
+    const uint64_t spumeDelta = d.spumeTick ? now - d.spumeTick : 0;
+    d.spumeTick = now;
+    const bool deckLocked = !count( 1860 ) || deckMoving();
+    if( deckLocked )
+      for( auto& entry : d.spumes )
+        entry.second.nextAt += spumeDelta;
+    // Splash is native, self-targeted raidwide damage. Each live spume keeps
+    // its own clock; slot offsets avoid every add firing on the same tick.
+    for( const auto layout : spumeLayouts )
+    {
+      auto spume = fight.getBNpc( layout );
+      auto it = d.spumes.find( layout );
+      if( !spume || !spume->isAlive() )
+      {
+        if( it != d.spumes.end() )
+        {
+          d.spumeSlots &= ~( 1u << it->second.slot );
+          d.spumes.erase( it );
+        }
+        continue;
+      }
+      if( it == d.spumes.end() )
+      {
+        unsigned slot = 0;
+        while( slot < 8 && ( d.spumeSlots & ( 1u << slot ) ) )
+          ++slot;
+        if( slot >= 8 )
+          slot = static_cast< unsigned >( d.spumes.size() ) % 8;
+        d.spumeSlots |= 1u << slot;
+        it = d.spumes.emplace( layout, Deck::Spume{
+          now + spumeFirstMs + slot * spumeStaggerMs, slot } ).first;
+      }
+      if( deckLocked || now < it->second.nextAt || spume->getCurrentAction() )
+        continue;
+      if( Common::Service< Manager::ActionMgr >::ref().handleTargetedAction(
+            *spume, spumeAction, spume->getId(), 0, 324 ) )
+      {
+        record( spumeAction );
+        it->second.nextAt = now + spumePeriodMs;
+      }
+      else
+        it->second.nextAt = now + 200;
+    }
     if( boss->getInvincibilityType() == Common::InvincibilityIgnoreDamage )
     {
       // The converter phase supersedes any outstanding deck warnings.
@@ -83,7 +148,7 @@ namespace Sapphire::World::Encounter
       d.slamAt = now + 3800;
       notice( d.side > 0 ? "Body Slam from the east! Move west!" : "Body Slam from the west! Move east!" );
     }
-    if( firstSlamHit && !deckMoving() && due( 1859, 9000, 15600 ) )
+    if( firstSlamHit && !deckMoving() && due( 1859, 18500, 30000 ) )
     {
       const auto first = count( 1859 );
       for( unsigned i = 0; i < std::min< size_t >( 3, party.size() ); ++i )

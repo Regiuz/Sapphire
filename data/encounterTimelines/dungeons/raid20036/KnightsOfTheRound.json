@@ -1,0 +1,220 @@
+{
+  "version": 31,
+  "key": "KnightsOfTheRound",
+  "name": "Knights Of The Round",
+  "arena": {
+    "type": "cylinder",
+    "center": [
+      -5.0,
+      0.0,
+      0.0
+    ],
+    "radius": 36,
+    "height": 26
+  },
+  "completion": {
+    "type": "allRequiredDefeated"
+  },
+  "linkParticipants": true,
+  "lockout": {
+    "enabled": false,
+    "delayMs": 15000,
+    "entrances": [],
+    "exits": []
+  },
+  "bgm": {},
+  "lifecycle": {},
+  "eobjs": [],
+  "selectors": [],
+  "mechanics": {},
+  "actors": [
+    {
+      "id": 1,
+      "name": "KnightsOfTheRound1",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044802,
+      "hp": 54800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 2,
+      "name": "KnightsOfTheRound2",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "initial",
+        "reserveLayout": true
+      },
+      "layoutId": 81044803,
+      "hp": 54800,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "KnightsOfTheRound3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 81044804,
+      "hp": 43200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    }
+  ],
+  "combatProfiles": [
+    {
+      "nameId": 3634,
+      "baseId": 4213,
+      "autoAttackId": 7,
+      "autoAttackPotency": 489,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3635,
+      "baseId": 4214,
+      "autoAttackId": 7,
+      "autoAttackPotency": 489,
+      "intervalMs": 3000,
+      "range": 4
+    },
+    {
+      "nameId": 3633,
+      "baseId": 4212,
+      "autoAttackId": 7,
+      "autoAttackPotency": 1050,
+      "intervalMs": 3000,
+      "range": 4
+    }
+  ],
+  "actions": [
+    {
+      "nameId": 3634,
+      "baseId": 4213,
+      "actionId": 5270,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 627
+    },
+    {
+      "nameId": 3634,
+      "baseId": 4213,
+      "actionId": 5269,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 1053,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3634,
+      "baseId": 4213,
+      "actionId": 5268,
+      "range": 8,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1652,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3634,
+      "baseId": 4213,
+      "actionId": 5271,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 88
+    },
+    {
+      "nameId": 3635,
+      "baseId": 4214,
+      "actionId": 5270,
+      "range": 70,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 729
+    },
+    {
+      "nameId": 3635,
+      "baseId": 4214,
+      "actionId": 5269,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 792,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3635,
+      "baseId": 4214,
+      "actionId": 5268,
+      "range": 8,
+      "initialDelayMs": 11500,
+      "cooldownMs": 18600,
+      "fallbackPotency": 1445,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3635,
+      "baseId": 4214,
+      "actionId": 5271,
+      "range": 70,
+      "initialDelayMs": 15500,
+      "cooldownMs": 21900,
+      "fallbackPotency": 92
+    },
+    {
+      "nameId": 3633,
+      "baseId": 4212,
+      "actionId": 5264,
+      "range": 25,
+      "initialDelayMs": 3500,
+      "cooldownMs": 12000,
+      "fallbackPotency": 2064,
+      "targetSelf": true
+    },
+    {
+      "nameId": 3633,
+      "baseId": 4212,
+      "actionId": 5266,
+      "range": 25,
+      "initialDelayMs": 7500,
+      "cooldownMs": 15300,
+      "fallbackPotency": 2205,
+      "targetSelf": true
+    }
+  ],
+  "waves": [
+    {
+      "actors": [
+        81044804
+      ]
+    }
+  ]
+}

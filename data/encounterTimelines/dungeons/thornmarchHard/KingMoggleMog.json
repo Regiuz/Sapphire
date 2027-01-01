@@ -37,7 +37,8 @@
         "activation": "initial"
       },
       "layoutId": 4405798,
-      "hp": 25200,
+      "priorityTarget": true,
+      "hp": 72811,
       "flags": [
         "NoRoam"
       ],
@@ -55,15 +56,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001101,
-      "hp": 1400,
+      "hp": 24751,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 3,
@@ -74,15 +75,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001102,
-      "hp": 1400,
+      "hp": 31363,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 4,
@@ -93,15 +94,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001103,
-      "hp": 1400,
+      "hp": 20723,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 5,
@@ -112,15 +113,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001104,
-      "hp": 1400,
+      "hp": 20723,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 6,
@@ -131,15 +132,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001105,
-      "hp": 1400,
+      "hp": 20723,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 7,
@@ -150,15 +151,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001106,
-      "hp": 1400,
+      "hp": 20723,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     },
     {
       "id": 8,
@@ -169,15 +170,15 @@
         "activation": "timeline"
       },
       "layoutId": 72001107,
-      "hp": 1400,
+      "hp": 20723,
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": [],
-      "priorityTarget": true
+      "priorityTarget": false
     }
   ],
   "combatProfiles": [
@@ -194,28 +195,19 @@
     {
       "nameId": 725,
       "actionId": 1628,
-      "cooldownMs": 60000,
+      "cooldownMs": 70100,
       "range": 50,
       "fallbackPotency": 225,
-      "initialDelayMs": 800,
-      "targetSelf": true
-    },
-    {
-      "nameId": 725,
-      "actionId": 1629,
-      "cooldownMs": 11000,
-      "range": 20,
-      "fallbackPotency": 150,
-      "initialDelayMs": 5000,
+      "initialDelayMs": 1700,
       "targetSelf": true
     },
     {
       "nameId": 725,
       "actionId": 1631,
-      "cooldownMs": 23000,
+      "cooldownMs": 46000,
       "range": 100,
       "fallbackPotency": 180,
-      "initialDelayMs": 16000,
+      "initialDelayMs": 43000,
       "target": "randomPlayer",
       "party": {
         "response": "spread",
@@ -225,106 +217,80 @@
     {
       "nameId": 725,
       "actionId": 1632,
-      "cooldownMs": 21000,
+      "cooldownMs": 42000,
       "range": 100,
       "fallbackPotency": 140,
-      "initialDelayMs": 21000
+      "initialDelayMs": 94000
     },
     {
       "nameId": 718,
       "actionId": 1615,
-      "cooldownMs": 13000,
+      "cooldownMs": 24600,
       "range": 6,
       "fallbackPotency": 110,
-      "initialDelayMs": 4000,
+      "initialDelayMs": 42000,
       "targetSelf": true
-    },
-    {
-      "nameId": 719,
-      "actionId": 1614,
-      "cooldownMs": 12000,
-      "range": 20,
-      "fallbackPotency": 125,
-      "initialDelayMs": 5000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 720,
-      "actionId": 1620,
-      "cooldownMs": 16000,
-      "range": 100,
-      "fallbackPotency": 105,
-      "initialDelayMs": 8000
     },
     {
       "nameId": 721,
       "actionId": 1622,
-      "cooldownMs": 10000,
+      "cooldownMs": 29000,
       "range": 100,
       "fallbackPotency": 90,
-      "initialDelayMs": 3000,
+      "initialDelayMs": 76800,
       "target": "randomPlayer"
     },
     {
       "nameId": 722,
       "actionId": 1617,
-      "cooldownMs": 13000,
+      "cooldownMs": 24000,
       "range": 21,
       "fallbackPotency": 145,
-      "initialDelayMs": 9000,
+      "initialDelayMs": 26800,
       "targetSelf": true
     },
     {
       "nameId": 724,
       "actionId": 1625,
-      "cooldownMs": 9000,
+      "cooldownMs": 8800,
       "range": 5,
       "fallbackPotency": 115,
-      "initialDelayMs": 3000
+      "initialDelayMs": 20500
     },
     {
-      "nameId": 718,
+      "nameId": 719,
       "actionId": 1613,
-      "cooldownMs": 15000,
+      "cooldownMs": 16700,
       "range": 20,
       "fallbackPotency": 94,
-      "initialDelayMs": 2600,
+      "initialDelayMs": 24800,
       "targetSelf": true
     },
     {
       "nameId": 721,
       "actionId": 1621,
-      "cooldownMs": 8500,
+      "cooldownMs": 17500,
       "range": 40,
       "fallbackPotency": 90,
-      "initialDelayMs": 1200,
-      "target": "randomPlayer"
-    },
-    {
-      "nameId": 724,
-      "actionId": 1626,
-      "cooldownMs": 11500,
-      "range": 8,
-      "fallbackPotency": 93,
-      "initialDelayMs": 1900,
-      "targetSelf": true
-    },
-    {
-      "nameId": 722,
-      "actionId": 1618,
-      "cooldownMs": 14500,
-      "range": 40,
-      "fallbackPotency": 110,
-      "initialDelayMs": 5300,
+      "initialDelayMs": 26700,
       "target": "randomPlayer"
     },
     {
       "nameId": 725,
+      "actionId": 1626,
+      "cooldownMs": 21900,
+      "range": 8,
+      "fallbackPotency": 93,
+      "initialDelayMs": 15100,
+      "targetSelf": true
+    },
+    {
+      "nameId": 725,
       "actionId": 1627,
-      "cooldownMs": 16000,
+      "cooldownMs": 22100,
       "range": 20,
       "fallbackPotency": 115,
-      "initialDelayMs": 4700,
+      "initialDelayMs": 29000,
       "targetSelf": true
     }
   ],
@@ -340,18 +306,6 @@
         72001106,
         72001107
       ],
-      "protectors": [
-        72001101,
-        72001102,
-        72001103,
-        72001104,
-        72001105,
-        72001106,
-        72001107
-      ],
-      "holdSource": true,
-      "tetherProtectors": true,
-      "deadlineMs": 95000,
       "source": 4405798
     }
   ]

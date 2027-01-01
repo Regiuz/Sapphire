@@ -1322,6 +1322,71 @@ bool Sapphire::Common::Navi::NaviProvider::hasLineOfSight( const Common::Vector3
          std::abs( endHeight - endNearest[ 1 ] ) < 0.1f;
 }
 
+bool Sapphire::Common::Navi::NaviProvider::requestCombatApproach( int32_t agentId, const Common::Vector3& target,
+                                                                    float reach, uint32_t targetId )
+{
+  if( !isAgentNavigable( agentId ) || isFalling( agentId ) || reach <= 0.f )
+    return false;
+
+  const auto* agent = m_pCrowd->getAgent( agentId );
+  const auto start = agent->corridor.getFirstPoly();
+  const auto* filter = m_pCrowd->getFilter( agent->params.queryFilterType );
+  if( !m_naviMeshQuery->isValidPolyRef( start, filter ) )
+    return false;
+
+  // A low prop or a small disconnected patch may be the nearest polygon
+  // to the player. Keep the actual polygon reference through submission.
+  const float pos[]{ target.x, target.y, target.z };
+  const float extents[]{ 3.f, 1.5f, 3.f };
+  dtPolyRef polys[ 64 ];
+  int count = 0;
+  if( dtStatusFailed( m_naviMeshQuery->queryPolygons( pos, extents, filter, polys, &count, 64 ) ) )
+    return false;
+
+  struct Candidate
+  {
+    dtPolyRef ref;
+    float point[ 3 ];
+    float distanceSq;
+  };
+  Candidate candidates[ 64 ];
+  int size = 0;
+  for( int i = 0; i < count; ++i )
+  {
+    const dtMeshTile* tile = nullptr;
+    const dtPoly* poly = nullptr;
+    if( dtStatusFailed( m_naviMesh->getTileAndPolyByRef( polys[ i ], &tile, &poly ) ) ||
+        poly->getType() != DT_POLYTYPE_GROUND )
+      continue;
+    auto& candidate = candidates[ size ];
+    if( dtStatusFailed( m_naviMeshQuery->closestPointOnPoly( polys[ i ], pos, candidate.point, nullptr ) ) )
+      continue;
+    candidate.distanceSq = dtVdistSqr( candidate.point, pos );
+    if( candidate.distanceSq > reach * reach || dtVdist2DSqr( candidate.point, pos ) > 9.f ||
+        std::abs( candidate.point[ 1 ] - target.y ) > 1.5f )
+      continue;
+    candidate.ref = polys[ i ];
+    ++size;
+  }
+  std::sort( candidates, candidates + size,
+             []( const Candidate& a, const Candidate& b ) { return a.distanceSq < b.distanceSq; } );
+
+  dtPolyRef path[ MAX_POLYS ];
+  for( int i = 0; i < std::min( size, 8 ); ++i )
+  {
+    const auto& candidate = candidates[ i ];
+    const auto* point = candidate.point;
+    if( !visible( { point[ 0 ], point[ 1 ], point[ 2 ] }, target, targetId ) )
+      continue;
+    int length = 0;
+    const auto status = m_naviMeshQuery->findPath( start, candidate.ref, agent->npos, point, filter, path, &length, MAX_POLYS );
+    if( dtStatusSucceed( status ) && !dtStatusDetail( status, DT_PARTIAL_RESULT | DT_BUFFER_TOO_SMALL ) &&
+        length && path[ length - 1 ] == candidate.ref )
+      return m_pCrowd->requestMoveTarget( agentId, candidate.ref, point );
+  }
+  return false;
+}
+
 bool Sapphire::Common::Navi::NaviProvider::isPointReachable( const Common::Vector3& startPos, const Common::Vector3& endPos, bool passThroughObstacles )
 {
   if( !m_naviMeshQuery )
