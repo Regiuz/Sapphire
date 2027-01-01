@@ -151,6 +151,7 @@ namespace Sapphire::Network::ActorControl
     SetAetherCurrentAttunement = 0xA4,
     SetMountFlightPermission = 0xA5,
 
+    SetMasterpieceSupplyDutySeed = 0xA6,
     RemoveName = 0xA8,
 
     ScreenFadeOut = 0xAA,
