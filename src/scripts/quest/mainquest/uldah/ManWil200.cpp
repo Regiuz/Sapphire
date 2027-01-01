@@ -14,11 +14,13 @@ public:
     step( 1, Trigger::Talk, 1001353, { dialogue( 2, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
-    step( 2, Trigger::Talk, 1004433, { prompt( 4 ) } )
+    // Both initial ticket and boarding prompts cancel on No and return no values on Yes.
+    // The re-entry prompts (9 and 31) return the choice explicitly.
+    step( 2, Trigger::Talk, 1004433, { promptWithEmptySuccess( 4 ) } )
       .travel( 130, 4103351 )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
-    step( 3, Trigger::Talk, 2001667, { prompt( 7 ), dialogue( 8, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
+    step( 3, Trigger::Talk, 2001667, { promptWithEmptySuccess( 7 ), dialogue( 8, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
       .interact( 11 )
       .travel( 128, 4102790 )
       .give( Counter::BH, 1 )
@@ -31,11 +33,11 @@ public:
     step( 5, Trigger::Talk, 1001029, { prompt( 16 ), dialogue( 17 ), dialogue( 18, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
-    step( 6, Trigger::Talk, 1002695, { prompt( 24 ) } )
+    step( 6, Trigger::Talk, 1002695, { promptWithEmptySuccess( 24 ) } )
       .travel( 128, 4103402 )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
-    step( 7, Trigger::Talk, 2001670, { prompt( 29 ), dialogue( 30, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
+    step( 7, Trigger::Talk, 2001670, { promptWithEmptySuccess( 29 ), dialogue( 30, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
       .interact( 11 )
       .travel( 132, 4102803 )
       .give( Counter::BH, 1 )

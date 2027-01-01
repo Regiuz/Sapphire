@@ -8,7 +8,9 @@
 #include <Manager/EventMgr.h>
 #include <Manager/MapMgr.h>
 #include <Manager/QuestMgr.h>
+#include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
+#include <Manager/WarpMgr.h>
 #include <Quest/QuestRequirements.h>
 #include <Quest/TribalFate.h>
 #include <Quest/Ixal.h>
@@ -521,6 +523,76 @@ bool Tests::testRegionalQuests()
     auto info = cache.getPopRangeInfo( range );
     if( !info || info->m_territoryTypeId != zone )
       return failed( range, __LINE__ );
+  }
+
+  // The Ul'dahn Envoy returns no values on acceptance at both airship landings.
+  {
+    struct SceneCase
+    {
+      uint16_t seq;
+      uint32_t actor;
+      uint16_t scene;
+      uint16_t territory;
+      uint32_t landing;
+      uint32_t boardingActor;
+      uint16_t boardingScene;
+      uint16_t nextScene;
+    };
+    uint32_t syntheticId = 0x1000000b;
+    for( const SceneCase& c : { SceneCase{ 2, 1004433, 4, 130, 4103351, 2001667, 7, 8 },
+                                SceneCase{ 6, 1002695, 24, 128, 4103402, 2001670, 29, 30 } } )
+    {
+      auto subject = Entity::make_Player();
+      subject->setId( syntheticId++ );
+      subject->setTerritoryTypeId( c.territory );
+      auto zone = territories.getTerritoryByTypeId( c.territory );
+      if( !zone )
+        zone = territories.createTerritoryInstance( c.territory );
+      if( !zone )
+        return failed( 66064, __LINE__ );
+      subject->setTerritoryId( zone->getGuId() );
+      subject->setConnected( true );
+      auto& quest = subject->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( 66064 ), c.seq, 0 );
+      auto talk = [ & ]( uint32_t actor, uint16_t scene ) {
+        events.eventStart( *subject, actor, 66064, Event::EventHandler::Talk, 0, 0 );
+        scripts.getScript< ScriptAPI::QuestScript >( 66064 )->onTalk( quest, *subject, actor );
+        if( auto action = subject->getCurrentAction() )
+        {
+          action->execute();
+          subject->setCurrentAction( nullptr );
+        }
+        return subject->getEvent( 66064 ) && subject->getEvent( 66064 )->acceptsReturn( scene );
+      };
+      if( !talk( c.actor, c.scene ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.scene, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( quest.getSeq() != c.seq || !talk( c.actor, c.scene ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.scene, 0, 1, { 0 } );
+      if( quest.getSeq() != c.seq || !talk( c.actor, c.scene ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.scene, 0, 0, {} );
+      auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+      auto& warps = Common::Service< Manager::WarpMgr >::ref();
+      auto landed = [ & ] {
+        tasks.update( Common::Util::getTimeMs() );
+        tasks.update( Common::Util::getTimeMs() + 1100 );
+        return warps.acknowledgeWarp( *subject ) && warps.finishWarp( *subject ) &&
+               Common::Util::distance( subject->getPos(), cache.getPopRangeInfo( c.landing )->m_pos ) < 0.01f;
+      };
+      if( quest.getSeq() != c.seq + 1 || !landed() || !talk( c.actor, c.nextScene + 1 ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.nextScene + 1, 0, 1, { 1 } );
+      if( !landed() || quest.getSeq() != c.seq + 1 || !talk( c.boardingActor, c.boardingScene ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.boardingScene, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      if( quest.getSeq() != c.seq + 1 || !talk( c.boardingActor, c.boardingScene ) )
+        return failed( 66064, __LINE__ );
+      events.handleReturnEventScene( *subject, 66064, c.boardingScene, 0, 0, {} );
+      if( !subject->getEvent( 66064 ) || !subject->getEvent( 66064 )->acceptsReturn( c.nextScene ) )
+        return failed( 66064, __LINE__ );
+    }
   }
 
   auto pPlayer = Entity::make_Player();
