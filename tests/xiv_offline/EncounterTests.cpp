@@ -8164,6 +8164,16 @@ namespace Sapphire::World::Tests
                   if( !revived || revived == add || !revived->isAlive() ||
                       Common::Util::distance( revived->getPos(), pos ) > 0.1f || !dungeon.partyDestination() )
                     return failed( __LINE__ );
+                  // At the native east spawn the nearest plate is south.
+                  // The old goal stopped on it, leaving the Juror outside.
+                  const auto south = instance.getEObjByName( "JurorSouth" )->getPos();
+                  const auto goal = *dungeon.partyDestination();
+                  if( goal.x >= south.x || goal.z <= south.z )
+                    return failed( __LINE__ );
+                  revived->setPos( south, false );
+                  tick();
+                  if( !dungeon.partyDestination() || Common::Util::distance( *dungeon.partyDestination(), goal ) > 0.1f )
+                    return failed( __LINE__ );
                   revived->setPos( instance.getEObjByName( "JurorNorth" )->getPos(), false );
                 }
                 if( layout == 70000903 )

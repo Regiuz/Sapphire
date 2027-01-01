@@ -144,6 +144,19 @@ namespace Sapphire::World
       return std::abs( offset.y ) < 5.f && x * x + z * z <= radius * radius;
     }
 
+    // The tank has to cross the square. A head following it stops at
+    // melee reach, which can leave the entire hitbox outside the plate.
+    Common::Vector3 pullAcrossTile( const Entity::BNpc& head, const Common::Vector3& from, Common::Vector3 tile )
+    {
+      auto direction = tile - from;
+      direction.y = 0.f;
+      const float length = std::hypot( direction.x, direction.z );
+      if( length > 1.7f )
+        tile = tile + direction * ( ( head.getCombatRange() + head.getRadius() ) / length );
+      tile.y = from.y;
+      return tile;
+    }
+
     bool teratotaurEngaged( InstanceContent& area )
     {
       auto fight = area.getEncounter( "Teratotaur" );
@@ -781,19 +794,7 @@ namespace Sapphire::World
           panel->setHidden( aligned );
         if( auto target = head->hateListGetHighest(); target &&
             Common::Util::distance( target->getPos(), panel->getPos() ) < 25.f )
-        {
-          // A head stops at melee range. Pull past the plate along its
-          // approach, otherwise the tank can stand on it while the head misses.
-          auto goal = panel->getPos();
-          const auto& start = head->getSpawnPos();
-          auto approach = goal - start;
-          approach.y = 0.f;
-          const float length = std::hypot( approach.x, approach.z );
-          if( length > 1.7f )
-            goal = goal + approach * ( ( head->getCombatRange() + head->getRadius() ) / length );
-          goal.y = start.y;
-          m_partyDestination = goal;
-        }
+          m_partyDestination = pullAcrossTile( *head, head->getSpawnPos(), panel->getPos() );
         else if( m_partyDestination && onPanel( *m_partyDestination, panel->getPos(), 7.f ) )
           m_partyDestination.reset();
       }
@@ -805,6 +806,10 @@ namespace Sapphire::World
       auto boss = fight->getBNpc( 4003478 );
       const bool fighting = fight->getStatus() == Encounter::EncounterStatus::ACTIVE && boss && boss->isAlive();
       auto juror = fighting ? fight->getBNpc( 4003480 ) : nullptr;
+      // Pick a fresh approach after revival or when leaving the Pulse box.
+      // Keep that goal as the Juror moves so it can't flip at the tile center.
+      if( !juror || !juror->isAlive() || m_vergeWallAt )
+        m_partyDestination.reset();
       if( juror && !juror->isAlive() )
       {
         const auto pos = juror->getPos();
@@ -814,7 +819,7 @@ namespace Sapphire::World
         if( !sealed )
           juror = fight->spawnParticipant( 4003480, 0, 0, 0, &pos, 0.f, boss->hateListGetHighest() );
       }
-      m_partyDestination.reset();
+      const bool choosePanel = juror && juror->isAlive() && !m_partyDestination;
       float nearest = 0.f;
       for( auto name : JurorPanels )
       {
@@ -822,12 +827,12 @@ namespace Sapphire::World
         const bool active = juror && juror->isAlive();
         if( active == !!panel->getPermissionInvisibility() )
           panel->setHidden( !active );
-        if( active )
+        if( choosePanel )
         {
           const auto distance = Common::Util::distance( juror->getPos(), panel->getPos() );
           if( !m_partyDestination || distance < nearest )
           {
-            m_partyDestination = panel->getPos();
+            m_partyDestination = pullAcrossTile( *juror, juror->getPos(), panel->getPos() );
             nearest = distance;
           }
         }
