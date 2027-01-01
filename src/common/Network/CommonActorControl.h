@@ -338,6 +338,7 @@ namespace Sapphire::Network::ActorControl
 
     SetFestival = 0x386, // event 1, phase 1, event 2, phase 2
 
+    SetMvpPoint = 0x38A, // Total commendations.
     SetCycleTimes = 0x38B,
     SetPublicInstanceIndex = 0x38D,
     SetGsWeeklyLotOffsetTime = 0x390,
