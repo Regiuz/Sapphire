@@ -2365,6 +2365,49 @@ namespace Sapphire::World::Tests
       Logger::info( "Way Down in the Hole passed cookie trades, cancellation, reminder, ruins and Wystan turn before rescue dialogue" );
     }
     {
+      constexpr uint32_t id = 66543, guard = 3861082, lewin = 3883960;
+      auto player = Entity::make_Player();
+      player->setId( 0x1000000f );
+      player->setClassJob( Common::ClassJob::Gladiator );
+      player->setLevel( 50 );
+      player->setLookAt( Common::CharaLook::Tribe, 1 );
+      player->initInventory();
+      player->setLoadingComplete( true );
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), 255, 0 );
+      auto failed = [ & ]( int line ) {
+        Logger::error( "Primal Fear travel failed in territory {} at {}", player->getTerritoryTypeId(), line );
+        return false;
+      };
+      // The Seat of the First Bow is absent on first entry after a restart.
+      const auto range = Common::Service< InstanceObjectCache >::ref().getPopRangeInfo( 3884000 );
+      if( !range || range->m_territoryTypeId != 204 || !enter( *player, guard ) || player->getTerritoryTypeId() != 132 ||
+          !talk( *player, guard, id ) || !answer( *player, id, 3, 0 ) || player->getPrevTerritoryTypeId() == 132 ||
+          !talk( *player, guard, id ) )
+        return failed( __LINE__ );
+      events.handleReturnEventScene( *player, id, 3, Common::EVENT_SCENE_ERROR_USER_CANCEL, 1, { 1 } );
+      if( player->getPrevTerritoryTypeId() == 132 || !talk( *player, guard, id ) )
+        return failed( __LINE__ );
+      const bool cold = !territories.getTerritoryByTypeId( 204 );
+      player->setConnected( true );
+      events.handleReturnEventScene( *player, id, 3, Common::EVENT_SCENE_SUCCESS, 1, { 1 } );
+      auto seat = territories.getTerritoryByTypeId( 204 );
+      if( !seat || player->getEvent( id ) || quest.getSeq() != 255 )
+        return failed( __LINE__ );
+      auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+      tasks.update( Common::Util::getTimeMs() );
+      tasks.update( Common::Util::getTimeMs() + 1100 );
+      if( player->getTerritoryId() != seat->getGuId() || player->getTerritoryTypeId() != 204 ||
+          Common::Util::distance( player->getPos(), range->m_pos ) > 0.1f ||
+          !Common::Service< Manager::WarpMgr >::ref().finishWarp( *player ) )
+        return failed( __LINE__ );
+      player->setLoadingComplete( true );
+      if( !talk( *player, lewin, id ) || !answer( *player, id, 2, 1 ) || !player->isQuestCompleted( id ) )
+        return failed( __LINE__ );
+      seat->removeActor( player );
+      Logger::info( "Primal Fear guard decline, retry, private entry (cold={}) and Lewin reward passed", cold );
+    }
+    {
       constexpr uint32_t id = 65594, totonowa = 2540071, lostRabbit = 4103505;
       auto player = Entity::make_Player();
       player->setId( 0x1000000f );

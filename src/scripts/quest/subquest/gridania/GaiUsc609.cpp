@@ -64,7 +64,6 @@ private:
   static constexpr auto Item0Icon = 22614;
   static constexpr auto Item1Icon = 21452;
   static constexpr auto Poprange0 = 3884000;
-  static constexpr auto Territorytype0 = 204;
 
 public:
   GaiUsc609() : Sapphire::ScriptAPI::QuestScript( 66545 ){};
@@ -193,25 +192,6 @@ private:
     //eventMgr().sendEventNotice( player, getId(), 0, 2, quest.getUI8AH(), 4 );
   }
 
-  void travelToPoprange( Entity::Player& player, uint32_t poprangeId, bool sameTerritory )
-  {
-    auto& objectCache = Common::Service< Sapphire::InstanceObjectCache >::ref();
-
-    auto popRangeInfo = objectCache.getPopRangeInfo( poprangeId );
-
-    if( popRangeInfo )
-    {
-      if( sameTerritory )
-      {
-        warpMgr().requestWarp( player, Common::WarpType::WARP_TYPE_NORMAL, popRangeInfo->m_pos, popRangeInfo->m_rotation );
-      }
-      else
-      {
-        auto pTeri = teriMgr().getTerritoryByTypeId( popRangeInfo->m_territoryTypeId );
-        warpMgr().requestMoveTerritory( player, Common::WarpType::WARP_TYPE_NORMAL, pTeri->getGuId(), popRangeInfo->m_pos, popRangeInfo->m_rotation );
-      }
-    }
-  }
   //////////////////////////////////////////////////////////////////////
   // Available Scenes in this quest, not necessarly all are used
   //////////////////////////////////////////////////////////////////////
@@ -250,9 +230,9 @@ private:
 
   void Scene00002Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    if( result.errorCode == Common::EVENT_SCENE_SUCCESS && result.numOfResults > 0 && result.getResult( 0 ) == 1 )
     {
-      travelToPoprange( player, Poprange0, false );
+      warpMgr().requestPopRange( player, Common::WarpType::WARP_TYPE_NORMAL, Poprange0 );
     }
   }
 
