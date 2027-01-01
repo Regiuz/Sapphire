@@ -42,6 +42,60 @@ bool Tests::testRegionalQuests()
     return false;
   };
 
+  {
+    auto& maps = Common::Service< Manager::MapMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000066 );
+    player->setClassJob( Common::ClassJob::Lancer );
+    player->setLevel( 10 );
+
+    auto zone = territories.getTerritoryByTypeId( 131 );
+    if( !zone )
+      zone = territories.createTerritoryInstance( 131 );
+    if( !zone )
+      return failed( 131, __LINE__ );
+
+    player->setTerritoryTypeId( 131 );
+    player->setTerritoryId( zone->getGuId() );
+
+    auto hasMarker = []( const Manager::MapMgr::EventSet& set, uint32_t handler,
+                         uint32_t layout, uint32_t icon ) {
+      for( const auto& marker : set )
+        if( marker.handlerId == handler && marker.layoutId == layout && marker.iconId == icon )
+          return true;
+      return false;
+    };
+    auto hasHandler = []( const Manager::MapMgr::EventSet& set, uint32_t handler ) {
+      for( const auto& marker : set )
+        if( marker.handlerId == handler )
+          return true;
+      return false;
+    };
+
+    auto markers = maps.getMarkers( *player, Manager::MapMgr::Quest );
+    if( !hasMarker( markers, 65723, 3643124, 71151 ) ||
+        !hasMarker( markers, 65726, 3643126, 71151 ) )
+      return failed( 65723, __LINE__ );
+    if( hasHandler( markers, 66144 ) || hasHandler( markers, 66111 ) )
+      return failed( 66144, __LINE__ );
+
+    player->updateQuestsCompleted( 65797 );
+    markers = maps.getMarkers( *player, Manager::MapMgr::Quest );
+    if( !hasMarker( markers, 65723, 3643124, 71141 ) ||
+        !hasMarker( markers, 65726, 3643126, 71141 ) )
+      return failed( 65723, __LINE__ );
+    if( hasHandler( markers, 66144 ) || hasHandler( markers, 66111 ) )
+      return failed( 66144, __LINE__ );
+
+    player->updateQuestsCompleted( 65723 );
+    player->updateQuestsCompleted( 65726 );
+    markers = maps.getMarkers( *player, Manager::MapMgr::Quest );
+    if( hasHandler( markers, 65723 ) || hasHandler( markers, 65726 ) )
+      return failed( 65723, __LINE__ );
+    if( !hasHandler( markers, 66144 ) || !hasHandler( markers, 66111 ) )
+      return failed( 66144, __LINE__ );
+  }
+
   // These are the new routes, grouped by the last scene of their offer.
   // Reject each offer, then accept it using a preallocated journal slot.
   struct Offer

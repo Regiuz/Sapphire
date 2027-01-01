@@ -92,7 +92,10 @@ namespace Sapphire::World::Manager
 
     void insertQuest( Entity::Player& player, uint32_t questId, uint32_t layoutId, uint32_t baseId, EventSet& mapData );
 
-    bool isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest );
+    Event::EventHandler::QuestAvailability resolveQuestOffer( Entity::Player& player, uint32_t questId,
+        uint32_t baseId, Excel::Quest& quest, std::string* reason, bool forMap );
+    bool isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest,
+                         bool ignoreGearSetsHeader = false );
     bool isQuestAvailable( Entity::Player& player, Excel::Quest& quest, std::string* reason = nullptr );
     bool isTripleTriadAvailable( Entity::Player& player, uint32_t tripleTriadId );
 

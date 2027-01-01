@@ -373,7 +373,7 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
   if( !row )
     return;
   auto& quest = row->data();
-  const auto state = questOfferState( player, questId, baseId, quest );
+  const auto state = resolveQuestOffer( player, questId, baseId, quest, nullptr, true );
   if( state == Event::EventHandler::QuestAvailability::Invisible )
     return;
 
@@ -388,10 +388,22 @@ void MapMgr::insertQuest( Entity::Player& player, uint32_t questId, uint32_t lay
 EventHandler::QuestAvailability MapMgr::questOfferState( Entity::Player& player, uint32_t questId,
     uint32_t baseId, Excel::Quest& quest, std::string* reason )
 {
+  return resolveQuestOffer( player, questId, baseId, quest, reason, false );
+}
+
+EventHandler::QuestAvailability MapMgr::resolveQuestOffer( Entity::Player& player, uint32_t questId,
+    uint32_t baseId, Excel::Quest& quest, std::string* reason, bool forMap )
+{
   using State = Event::EventHandler::QuestAvailability;
+  // 3.3 draws feature icons locally, but hover text needs the map handler.
+  // Captured offers include HideOfferIcon rows such as the Goldsmith introduction.
+  const bool featureMarker = forMap && quest.IconType == 8;
+  const bool lockedIntro = featureMarker && quest.Header == static_cast< uint16_t >( Common::UnlockEntry::GearSets ) &&
+                           !player.hasReward( Common::UnlockEntry::GearSets );
   if( quest.Client != baseId ||
-      ( quest.HideOfferIcon && !QuestRequirements::isTribalQuest( questId, quest.BeastTribe ) && !Sapphire::World::Relic::isQuest( questId ) && !onProgressionRoute( questId ) ) ||
-      !isQuestVisible( player, questId, quest ) )
+      ( !featureMarker && quest.HideOfferIcon && !QuestRequirements::isTribalQuest( questId, quest.BeastTribe ) &&
+        !Sapphire::World::Relic::isQuest( questId ) && !onProgressionRoute( questId ) ) ||
+      !isQuestVisible( player, questId, quest, lockedIntro ) )
     return State::Invisible;
 
   auto& scripts = Common::Service< Scripting::ScriptMgr >::ref().getNativeScriptHandler();
@@ -400,6 +412,8 @@ EventHandler::QuestAvailability MapMgr::questOfferState( Entity::Player& player,
     return State::Invisible;
 
   const auto state = script->getQuestAvailability( player, questId );
+  if( lockedIntro && state != State::Invisible )
+    return State::Locked;
   if( state == State::Available && !isQuestAvailable( player, quest, reason ) )
     return State::Locked;
   return state;
@@ -465,7 +479,8 @@ bool MapMgr::isQuestAvailable( Entity::Player& player, Excel::Quest& quest, std:
   return QuestRequirements::meetsClassLevel( quest, player, reason );
 }
 
-bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest )
+bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Quest& quest,
+                             bool ignoreGearSetsHeader )
 {
   auto& exdData = Common::Service< Data::ExdData >::ref();
 
@@ -511,7 +526,8 @@ bool MapMgr::isQuestVisible( Entity::Player& player, uint32_t questId, Excel::Qu
   if( quest.GrandCompany && quest.GrandCompany != player.getGc() )
     return false;
 
-  if( quest.Header != 0 && !player.hasReward( static_cast< Common::UnlockEntry >( quest.Header ) ) )
+  if( quest.Header != 0 && !player.hasReward( static_cast< Common::UnlockEntry >( quest.Header ) ) &&
+      !( ignoreGearSetsHeader && quest.Header == static_cast< uint16_t >( Common::UnlockEntry::GearSets ) ) )
     return false;
 
   // Older saves can have the introductory conversation marked complete too early.
