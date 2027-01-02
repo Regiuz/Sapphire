@@ -128,7 +128,9 @@ private:
 
   void Scene00001Return( World::Quest& quest, Entity::Player& player, const Event::SceneResult& result )
   {
-    if( result.getResult( 0 ) == 1 )
+    // Skipping before Luciane's question returns success without a choice.
+    if( quest.getSeq() == Seq1 && result.errorCode == Common::EVENT_SCENE_SUCCESS &&
+        ( !result.numOfResults || result.getResult( 0 ) == 1 ) )
     {
       eventMgr().sendEventNotice( player, getId(), 0, 0, 0, 0 );
       quest.setSeq( Seq2 );

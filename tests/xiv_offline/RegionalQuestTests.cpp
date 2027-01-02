@@ -653,6 +653,102 @@ bool Tests::testRegionalQuests()
       return failed( range, __LINE__ );
   }
 
+  // Luciane returns no choice when skipped. A decline or cancellation must remain retryable.
+  {
+    constexpr uint32_t id = 65557, luciane = 1141211;
+    auto& dispatch = Common::Service< Scripting::ScriptMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000078 );
+    player->setClassJob( Common::ClassJob::Archer );
+    player->setTerritoryTypeId( 132 );
+    auto zone = territories.getTerritoryByTypeId( 132 );
+    if( !zone ) zone = territories.createTerritoryInstance( 132 );
+    if( !zone ) return failed( id, __LINE__ );
+    player->setTerritoryId( zone->getGuId() );
+    auto& quest = player->getQuestByIndex( 0 );
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    auto reply = [&]( uint8_t error, uint8_t count, uint32_t value, uint8_t expected ) {
+      events.eventStart( *player, luciane, id, Event::EventHandler::Talk, 0, 0 );
+      dispatch.onTalk( *player, luciane, id );
+      events.checkEvent( *player, id );
+      if( !player->getEvent( id ) || !player->getEvent( id )->acceptsReturn( 1 ) ) return false;
+      events.handleReturnEventScene( *player, id, 1, error, count, { value, 0 } );
+      return !player->getEvent( id ) && quest.getSeq() == expected;
+    };
+    if( !reply( Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, 0, 1 ) || !reply( 0, 1, 0, 1 ) ||
+        !reply( 0, 1, 1, 2 ) )
+      return failed( id, __LINE__ );
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    if( !reply( 0, 0, 0, 2 ) ) return failed( id, __LINE__ );
+    auto info = std::make_shared< Common::BNpcCacheEntry >();
+    info->BaseId = 1;
+    info->NameId = 37;
+    info->Level = 1;
+    Entity::BNpc target( 0x4ffffffe, info, *zone, 100, Common::Enemy );
+    dispatch.onBNpcKill( { *player, target } );
+    if( quest.getSeq() != 2 || quest.getUI8AL() != 1 || quest.getUI8BH() || quest.getUI8BL() )
+      return failed( id, __LINE__ );
+  }
+
+  // Arrivals are transit only. The officer outside the gate advances the Envoy quest.
+  {
+    constexpr uint32_t id = 66064;
+    struct Arrival
+    {
+      uint16_t zone, seq, scene;
+      uint32_t attendant, exit, officer;
+    };
+    auto& dispatch = Common::Service< Scripting::ScriptMgr >::ref();
+    auto& tasks = Common::Service< Manager::TaskMgr >::ref();
+    auto& warps = Common::Service< Manager::WarpMgr >::ref();
+    auto flushWarps = [&] {
+      tasks.update( Common::Util::getTimeMs() );
+      tasks.update( Common::Util::getTimeMs() + 1100 );
+    };
+    for( const auto& c : { Arrival{ 128, 4, 12, 4103760, 4103399, 4081264 },
+                           Arrival{ 132, 8, 37, 1141023, 4103382, 4081627 } } )
+    {
+      auto zone = territories.getTerritoryByTypeId( c.zone );
+      if( !zone ) zone = territories.createTerritoryInstance( c.zone );
+      auto exit = cache.getPopRangeInfo( c.exit );
+      if( !zone || !exit ) return failed( id, __LINE__ );
+      auto player = Entity::make_Player();
+      player->setId( 0x10000080 + c.seq );
+      player->setTerritoryTypeId( c.zone );
+      player->setTerritoryId( zone->getGuId() );
+      player->setConnected( true );
+      auto& quest = player->getQuestByIndex( 0 );
+      quest = Quest( static_cast< uint16_t >( id ), c.seq, 0 );
+      quest.setUI8BH( 1 );
+      quest.setUI8BL( 1 );
+      const auto before = quest;
+      auto talk = [&]( uint32_t layout, uint16_t scene ) {
+        events.eventStart( *player, layout, id, Event::EventHandler::Talk, 0, 0 );
+        dispatch.onTalk( *player, layout, id );
+        events.checkEvent( *player, id );
+        return player->getEvent( id ) && player->getEvent( id )->acceptsReturn( scene );
+      };
+      if( !talk( c.attendant, c.scene ) ) return failed( id, __LINE__ );
+      events.handleReturnEventScene( *player, id, c.scene, Common::EVENT_SCENE_ERROR_USER_CANCEL, 0, {} );
+      flushWarps();
+      if( quest != before || player->getEvent( id ) || warps.acknowledgeWarp( *player ) ||
+          !talk( c.attendant, c.scene ) ) return failed( id, __LINE__ );
+      events.handleReturnEventScene( *player, id, c.scene, 0, 0, {} );
+      flushWarps();
+      if( quest != before || !warps.acknowledgeWarp( *player ) || !warps.finishWarp( *player ) ||
+          Common::Util::distance( player->getPos(), exit->m_pos ) > 0.01f )
+        return failed( id, __LINE__ );
+      const uint16_t scene = c.seq == 4 ? 11 : 35;
+      if( !talk( c.officer, scene ) ) return failed( id, __LINE__ );
+      events.handleReturnEventScene( *player, id, scene, 0, 0, {} );
+      flushWarps();
+      if( quest.getSeq() != ( c.seq == 4 ? 5 : 255 ) || warps.acknowledgeWarp( *player ) )
+        return failed( id, __LINE__ );
+    }
+  }
+
+  Logger::info( "Luciane skip, refusal and hunt credit plus both Ul'dahn Envoy arrivals passed" );
+
   // The Ul'dahn Envoy returns no values on acceptance at both airship landings.
   {
     struct SceneCase

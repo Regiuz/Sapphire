@@ -26,8 +26,9 @@ public:
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
     step( 3, Trigger::Talk, 1004433, { prompt( 9 ) } ).travel( 130, 4103351, true );
+    // The attendant opens the gate. Only the officer beyond it advances the quest.
+    step( 4, Trigger::Talk, 1002703, { promptWithEmptySuccess( 12 ) } ).travel( 128, 4103399, true );
     step( 4, Trigger::Talk, 1002693, { dialogue( 11 ) } )
-      .travel( 128, 4103399 )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
     step( 5, Trigger::Talk, 1001029, { prompt( 16 ), dialogue( 17 ), dialogue( 18, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ) } )
@@ -43,8 +44,8 @@ public:
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
     step( 7, Trigger::Talk, 1002695, { prompt( 31 ) } ).travel( 128, 4103402, true );
+    step( 8, Trigger::Talk, 1000109, { promptWithEmptySuccess( 37 ) } ).travel( 132, 4103382, true );
     step( 8, Trigger::Talk, 1002830, { dialogue( 35 ) } )
-      .travel( 132, 4103382 )
       .give( Counter::BH, 1 )
       .give( Counter::BL, 1 );
     step( SeqFinish, Trigger::Talk, 1000460, { prompt( 42 ), dialogue( 43 ), dialogue( 44, FADE_OUT | CONDITION_CUTSCENE | HIDE_UI ), rewards( 45 ) } );
