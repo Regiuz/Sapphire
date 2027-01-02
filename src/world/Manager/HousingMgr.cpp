@@ -955,10 +955,37 @@ bool HousingMgr::isPlacedItemsInventory( Sapphire::Common::InventoryType type )
              m_internalPlacedItemContainers.end();
 }
 
-void HousingMgr::reqPlaceHousingItem( Entity::Player& player, uint16_t landId, uint16_t containerId, uint8_t slotId,
+bool HousingMgr::isOrdinaryFurnishing( uint32_t catalogId, bool outside )
+{
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  auto item = exd.getRow< Excel::Item >( catalogId );
+  constexpr uint8_t housing = 14;
+  if( !item || item->data().Category != housing )
+  {
+    return false;
+  }
+
+  const auto pattern = item->data().CategoryArg;
+  if( outside )
+  {
+    constexpr uint8_t retainer = 7;
+    auto yard = exd.getRow< Excel::HousingYardObject >( pattern );
+    return yard && yard->data().Item == catalogId && yard->data().UseType != retainer;
+  }
+
+  constexpr uint8_t employee = 3;
+  auto furniture = exd.getRow< Excel::HousingFurniture >( pattern );
+  return furniture && furniture->data().Item == catalogId && furniture->data().UseType != employee;
+}
+
+bool HousingMgr::reqPlaceHousingItem( Entity::Player& player, uint16_t landId, uint16_t containerId, int16_t slotId,
                                       Common::Vector3 pos, float rotation )
 {
-  depositItem( player, landId, containerId, slotId, &pos, rotation );
+  if( slotId < 0 || slotId > UINT8_MAX )
+  {
+    return false;
+  }
+  return depositItem( player, landId, containerId, static_cast< uint8_t >( slotId ), &pos, rotation );
 }
 
 void HousingMgr::reqPlaceItemInStore( Entity::Player& player, uint16_t landId, uint16_t containerId, uint8_t slotId )
@@ -966,14 +993,14 @@ void HousingMgr::reqPlaceItemInStore( Entity::Player& player, uint16_t landId, u
   depositItem( player, landId, containerId, slotId, nullptr, 0 );
 }
 
-void HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t bag, uint8_t slot,
+bool HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t bag, uint8_t slot,
                               const Common::Vector3* position, float rotation )
 {
   if( bag > Common::Bag3 || !player.isValidInventoryContainer( bag ) )
-    return;
+    return false;
   auto source = player.getItemAt( bag, slot );
   if( !source || source->getStackSize() != 1 )
-    return;
+    return false;
 
   auto& territories = Common::Service< TerritoryMgr >::ref();
   auto zone = territories.getTerritoryByGuId( player.getTerritoryId() );
@@ -981,7 +1008,7 @@ void HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t 
   auto interior = std::dynamic_pointer_cast< Territory::Housing::HousingInteriorTerritory >( zone );
   LandPtr land;
   if( exterior )
-    land = exterior->getLand( static_cast< uint8_t >( landId ) );
+    land = exterior->getLand( landId );
   else if( interior )
   {
     const auto ident = interior->getLandIdent();
@@ -991,17 +1018,27 @@ void HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t 
       land = ward->getLand( static_cast< uint8_t >( ident.landId ) );
   }
   if( !land || !hasPermission( player, *land, 0 ) )
-    return;
+    return false;
 
-  const auto ident = land->getLandIdent();
+  if( position && ( land->getSize() > Common::HOUSE_SIZE_L || !isOrdinaryFurnishing( source->getId(), !interior ) ) )
+  {
+    return false;
+  }
+
+  const auto ident = interior ? interior->getLandIdent() : land->getLandIdent();
   Inventory::InventoryContainerPair dest;
-  const auto& inside = position ? m_internalPlacedItemContainers : m_internalStoreroomContainers;
+  auto inside = position ? m_internalPlacedItemContainers : m_internalStoreroomContainers;
+  if( interior && position )
+  {
+    // Small, medium and large houses have two, three and four pages respectively.
+    inside.resize( 2 + land->getSize() );
+  }
   auto container = getFreeEstateInventorySlot( ident, dest, exterior ?
       Inventory::InventoryTypeList{ position ? Common::HousingExteriorPlacedItems : Common::HousingExteriorStoreroom } : inside );
   if( !container )
   {
     PlayerMgr::sendUrgent( player, "The estate inventory is full." );
-    return;
+    return false;
   }
 
   auto item = Inventory::make_HousingItem( source->getUId(), source->getId() );
@@ -1019,11 +1056,13 @@ void HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t 
     }
     return true;
   } ) )
-    return;
+    return false;
 
   Common::Service< InventoryMgr >::ref().sendInventoryContainer( player, container );
   if( !position )
-    return;
+  {
+    return true;
+  }
   if( exterior )
     exterior->spawnYardObject( ident.landId, dest.second, *item );
   else
@@ -1031,7 +1070,7 @@ void HousingMgr::depositItem( Entity::Player& player, uint16_t landId, uint16_t 
     const auto index = std::find( inside.begin(), inside.end(), dest.first ) - inside.begin();
     interior->spawnHousingObject( static_cast< uint8_t >( index ), dest.second, dest.first, item );
   }
-  Network::Util::Packet::sendActorControlSelf( player, player.getId(), 0x3f3 );
+  return true;
 }
 
 Common::Furniture HousingMgr::getYardObjectForItem( Inventory::HousingItemPtr item ) const

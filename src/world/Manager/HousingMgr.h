@@ -151,7 +151,7 @@ namespace Sapphire::World::Manager
     ContainerIdToContainerMap& getEstateInventory( Common::LandIdent ident );
 
 
-    void reqPlaceHousingItem( Entity::Player& player, uint16_t landId, uint16_t containerId, uint8_t slotId,
+    bool reqPlaceHousingItem( Entity::Player& player, uint16_t landId, uint16_t containerId, int16_t slotId,
                               Common::Vector3 pos, float rotation );
 
     void reqPlaceItemInStore( Entity::Player& player, uint16_t landId, uint16_t containerId, uint8_t slotId );
@@ -182,7 +182,8 @@ namespace Sapphire::World::Manager
   private:
 
     bool initHouseModels( Db::Transaction& tx, Entity::Player& player, Common::LandIdent ident, uint32_t presetCatalogId );
-    void depositItem( Entity::Player& player, uint16_t landId, uint16_t bag, uint8_t slot,
+    static bool isOrdinaryFurnishing( uint32_t catalogId, bool outside );
+    bool depositItem( Entity::Player& player, uint16_t landId, uint16_t bag, uint8_t slot,
                       const Common::Vector3* position, float rotation );
     bool withdrawItem( Entity::Player& player, Common::LandIdent ident, ItemContainerPtr source,
                        uint16_t slot, bool toStore, bool exterior );
