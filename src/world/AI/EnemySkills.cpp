@@ -55,6 +55,15 @@ namespace Sapphire::World::AI
              !actor.getBoundEncounterId() && actor.getEnemyType() && actor.getBNpcType() == Common::BNpcType::Enemy;
     }
 
+    bool giftedAscianSpawn( Entity::BNpc& actor )
+    {
+      const auto info = actor.getInstanceObjectInfo();
+      return actor.isQuestEnemy() && info && actor.getDirectorId() == 66728 &&
+             actor.getTerritoryTypeId() == 140 && actor.getLayoutId() >= 4502929 &&
+             actor.getLayoutId() <= 4502932 && !info->FateLayoutLabelId && !actor.getFateId() &&
+             !actor.getBoundEncounterId();
+    }
+
     Entity::BNpcPtr medicusCureTarget( Entity::BNpc& actor, Sapphire::Territory& zone, float range )
     {
       auto nav = zone.getNaviProvider();
@@ -347,7 +356,14 @@ namespace Sapphire::World::AI
   void EnemySkills::configureSpawn( Entity::BNpc& actor )
   {
     if( !ordinarySpawn( actor ) )
-      return;
+    {
+      if( !giftedAscianSpawn( actor ) )
+        return;
+      // The quest DLL links its own copy of the world library. Its actors
+      // need the same catalogue as actors constructed by the main server.
+      if( catalogue.empty() )
+        load();
+    }
     // Castrum Meridianum's ordinary 50th-level patrols use stronger base stats than the zone default.
     if( actor.getTerritoryTypeId() == 217 && actor.getLevel() == 50 && actor.getInstanceObjectInfo()->Nonpop == 0 )
     {
@@ -454,7 +470,7 @@ namespace Sapphire::World::AI
       m_lastBlock = reason;
       return false;
     };
-    if( !ordinarySpawn( actor ) )
+    if( !ordinarySpawn( actor ) && !giftedAscianSpawn( actor ) )
       return blocked( "special spawn" );
     if( !actor.isAlive() || !actor.isHostile( target ) || !actor.canResolveAction( target ) ||
         target.getBoundEncounterId() != actor.getBoundEncounterId() ||

@@ -69,6 +69,14 @@ namespace Sapphire::World::Tests
         !exact( 66086, 6, FADE_OUT | HIDE_HOTBAR | CONDITION_CUTSCENE | HIDE_UI, required | INVIS_ENPC ) ||
         !exact( 66086, 5, NONE, required ) || !exact( 66086, 7, NONE, HIDE_HOTBAR ) )
       return false;
+    // The Gifted creates Elidibus for scene 4. Scenes 3 and 30
+    // still need the generic presentation flags, and scene 2 is a conversation.
+    if( !exact( 66728, 4, HIDE_HOTBAR | CONDITION_CUTSCENE, required | INVIS_ENPC ) ||
+        !exact( 66728, 4, HIDE_HOTBAR | DISABLE_SKIP | LOCK_HUD,
+                required | INVIS_ENPC | DISABLE_SKIP | LOCK_HUD ) ||
+        !exact( 66728, 3, NONE, required ) || !exact( 66728, 30, NONE, required ) ||
+        !exact( 66728, 2, NONE, HIDE_HOTBAR ) )
+      return false;
     constexpr uint32_t instanceMask = 0x08502403;
     constexpr uint32_t questMask = 0x00402c02;
     constexpr uint32_t cityMask = 0x004bac05;

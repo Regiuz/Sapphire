@@ -1,6 +1,8 @@
 #include "TestSuites.h"
 
 #include <Actor/Player.h>
+#include <ContentFinder/TomestoneRewards.h>
+#include <Network/PacketWrappers/ItemChangePackets.h>
 #include <Action/AdditionalActions.h>
 #include <Action/ActionResultBuilder.h>
 #include <Action/ItemAction.h>
@@ -42,6 +44,118 @@ namespace Sapphire::World::Tests
 {
   namespace
   {
+    bool checkTomestones()
+    {
+      using namespace Network::Packets::WorldPackets::Server;
+      auto& exd = Service< Data::ExdData >::ref();
+      auto player = Entity::make_Player();
+      player->setId( 0x10000003 );
+      player->setClassJob( ClassJob::Lancer );
+      player->setLevel( 60 );
+      player->initInventory();
+      auto& progress = player->getDutyProgress();
+      const auto fail = [&]( int line ) {
+        Logger::error( "Tomestones failed at {} with Poetics {}, Eso {}, Lore {}", line,
+                       player->getCurrency( TomestonePoet ), player->getCurrency( TomestoneEso ),
+                       player->getCurrency( TomestoneLore ) );
+        return false;
+      };
+      // Exercise the real completion latch and first-clear flags without
+      // needing a client, a territory transfer or a spawned encounter.
+      struct TestDuty : InstanceContent
+      {
+        using InstanceContent::InstanceContent;
+        void enter( const Entity::PlayerPtr& p ) { m_playerMap.emplace( p->getId(), p ); }
+      };
+      const auto clear = [&]( uint32_t id, bool undersized = false ) {
+        const auto row = exd.getRow< Excel::InstanceContent >( id );
+        const auto territory = row->data().TerritoryType;
+        const auto zone = exd.getRow< Excel::TerritoryType >( territory );
+        const auto finder = exd.getRow< Excel::ContentFinderCondition >( zone->data().ContentFinderConditionId );
+        if( !finder || finder->data().InstanceContentId != id )
+          return false;
+        auto duty = std::make_shared< TestDuty >( row, finder, territory, 0, "test", "test", id );
+        duty->setSyncOptions( undersized, false );
+        duty->enter( player );
+        if( !duty->bindPlayer( player->getId() ) )
+          return false;
+        duty->sendDutyComplete(); // premature
+        duty->setState( InstanceContentState::DutyFinished );
+        duty->sendDutyComplete();
+        duty->sendDutyComplete(); // repeated result
+        return true;
+      };
+      if( !clear( 10 ) || player->getCurrency( TomestonePoet ) )
+        return fail( __LINE__ ); // locked
+      progress.unlock( *player, 10 );
+      player->setLevelSync( 50 );
+      if( !clear( 10 ) || player->getCurrency( TomestonePoet ) != 50 ||
+          !clear( 10 ) || player->getCurrency( TomestonePoet ) != 70 ||
+          !clear( 10, true ) || player->getCurrency( TomestonePoet ) != 70 )
+        return fail( __LINE__ );
+      player->setLevelSync( 0 );
+      progress.unlock( *player, 20004 );
+      if( !clear( 20004, true ) || player->getCurrency( TomestonePoet ) != 130 ||
+          !clear( 20004 ) || player->getCurrency( TomestonePoet ) != 142 )
+        return fail( __LINE__ );
+      progress.unlock( *player, 38 );
+      if( !clear( 38 ) || player->getCurrency( TomestoneEso ) != 190 || player->getCurrency( TomestoneLore ) != 10 ||
+          !clear( 38 ) || player->getCurrency( TomestoneEso ) != 340 || player->getCurrency( TomestoneLore ) != 20 )
+        return fail( __LINE__ );
+      const auto raid = Tomestones::rewards( exd.getRow< Excel::InstanceContent >( 30001 )->data().Reward, true, false );
+      if( raid.poetics != 150 || raid.esoterics || raid.lore )
+        return fail( __LINE__ );
+
+      const auto now = Common::Util::getTimeSeconds();
+      const auto period = Tomestones::week( now );
+      const uint64_t reset = ( period + 1ULL ) * 604800 - 40 * 3600;
+      if( Tomestones::week( reset - 1 ) != period || Tomestones::week( reset ) != period + 1 )
+        return fail( __LINE__ );
+      player->addCurrency( WolfMark, 55 );
+      player->addCurrency( TomestoneLaw, 23 ); // a pre-3.2 balance
+      player->addCurrency( Mgp, 80 );
+      Tomestones::award( *player, { 3000, 3000, 500 }, now );
+      if( player->getCurrency( TomestoneLore ) != 450 )
+        return fail( __LINE__ );
+      player->removeCurrency( TomestoneLore, 100 );
+      auto loaded = Entity::make_Player();
+      loaded->setClassJob( ClassJob::Lancer );
+      loaded->setLevel( 60 );
+      loaded->initInventory();
+      Tomestones::award( *loaded, { 0, 0, 20 }, reset - 1 );
+      if( loaded->getCurrency( TomestoneLore ) != 350 || loaded->getCurrency( TomestonePoet ) != 2000 ||
+          loaded->getCurrency( TomestoneEso ) != 2000 || loaded->getCurrency( WolfMark ) != 55 ||
+          loaded->getCurrency( TomestoneLaw ) != 23 || loaded->getCurrency( Mgp ) != 80 ||
+          loaded->getCurrency( Gil ) != 100 )
+        return fail( __LINE__ );
+      loaded->commitChange( [&]( Db::Transaction& ) {
+        Tomestones::award( *loaded, { 0, 0, 450 }, reset );
+        return false;
+      } );
+      if( loaded->getCurrency( TomestoneLore ) != 350 )
+        return fail( __LINE__ );
+      Tomestones::award( *loaded, { 0, 0, 450 }, reset );
+      if( loaded->getCurrency( TomestoneLore ) != 800 )
+        return fail( __LINE__ );
+
+      constexpr int slots[] = { 0, 1, 2, 3, -1, -1, 4, -1, 8, 9, 6, 5, 10, 7 };
+      for( uint16_t slot = 0; slot < std::size( slots ); ++slot )
+      {
+        if( currencyClientSlot( slot ) != slots[ slot ] )
+          return fail( __LINE__ );
+        if( auto item = loaded->getItemAt( Currency, slot ) )
+        {
+          ItemChangePackets packets( loaded->getId(), 1, Currency, slot, *item, true );
+          if( packets.contents->data().item.containerIndex != slots[ slot ] ||
+              packets.create->data().dstContainerIndex != slots[ slot ] ||
+              packets.update->data().srcContainerIndex != slots[ slot ] )
+            return fail( __LINE__ );
+        }
+      }
+      Logger::info( "Tomestone duty payouts, first clears, repeats, locks, undersized, caps, rollback, reload and client slots passed" );
+      return true;
+    }
+
     bool checkStackSplit( Entity::Player& player )
     {
       auto stack = player.addItem( 4552, 5 );
@@ -69,7 +183,9 @@ namespace Sapphire::World::Tests
       restored->initInventory();
       auto saved = restored->getItemAt( Bag0, 0 );
       auto count = db.queryOne( "SELECT COUNT(*) FROM charaglobalitem WHERE CharacterId = 0" );
+      const bool tomestones = checkTomestones();
       db.execute( "DELETE FROM charaitemcurrency WHERE CharacterId = 0" );
+      if( !tomestones ) return false;
       if( committed || !saved || saved->getStackSize() != 5 || restored->getItemAt( Bag0, 4 ) ||
           stack->getStackSize() != 5 || player.getItemAt( Bag0, 4 ) ||
           player.getCurrency( CurrencyType::Gil ) != 100 || restored->getCurrency( CurrencyType::Gil ) != 100 ||

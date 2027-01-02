@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 
+from auditExtremeTrials import audit_extremes
 from auditRaidRoutes import audit_routes
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -141,6 +142,7 @@ def audit_references():
 def audit():
     references = audit_references()
     audit_routes(DATA, ROUTES, references, REFERENCE_TERRITORIES)
+    audit_extremes(DATA)
     assert REFERENCE_TERRITORIES == {z for z, _ in ROUTES.values()} - set(DUTIES)
     header = (ROOT / 'src/world/Action/TrialRaidDamageData.h').read_text(encoding='utf-8')
     rows = [tuple(map(int, row.split(','))) for row in
@@ -206,16 +208,20 @@ def audit():
     # These Extreme mechanics use their authored timeline damage directly.
     # Check each actor, potency and phase count separately from historical remaps.
     expected_fallbacks = Counter({
+        (295, 211, 1185, 50, 0, 1359, 130): 1,
         (295, 211, 1185, 50, 0, 1677, 130): 1,
         (295, 211, 1185, 50, 0, 1532, 180): 2,
-        (296, 248, 1801, 50, 0, 1465, 60): 3,
+        (296, 248, 1801, 50, 0, 1465, 60): 1,
         (296, 248, 1801, 50, 0, 1466, 85): 1,
+        (296, 248, 1801, 50, 0, 1467, 160): 1,
         (296, 248, 1801, 50, 0, 1468, 160): 1,
         (296, 248, 1801, 50, 0, 1473, 250): 1,
         (297, 1568, 1646, 50, 0, 1382, 145): 1,
         (297, 1569, 1645, 50, 0, 1380, 135): 1,
         (297, 245, 1644, 50, 0, 1550, 110): 1,
         (297, 245, 1644, 50, 0, 1554, 230): 1,
+        (297, 245, 1644, 50, 0, 1671, 140): 1,
+        (297, 1536, 2091, 50, 0, 1555, 180): 1,
     })
     assert fallbacks == expected_fallbacks, (
         f'extra={fallbacks - expected_fallbacks}', f'missing={expected_fallbacks - fallbacks}')

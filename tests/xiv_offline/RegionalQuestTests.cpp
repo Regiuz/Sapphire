@@ -96,6 +96,80 @@ bool Tests::testRegionalQuests()
       return failed( 66144, __LINE__ );
   }
 
+  // Double Dealing uses different Sevrin scenes for talk, /doubt and the return.
+  {
+    constexpr uint32_t id = 66002, camp = 3929588, sevrin = 3929260;
+    auto area = territories.getTerritoryByTypeId( 134 );
+    if( !area ) area = territories.createTerritoryInstance( 134 );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( id );
+    if( !area || !route ) return failed( id, __LINE__ );
+    auto& dispatch = Common::Service< Scripting::ScriptMgr >::ref();
+    auto player = Entity::make_Player();
+    player->setId( 0x10000076 );
+    player->setTerritoryTypeId( 134 );
+    player->setTerritoryId( area->getGuId() );
+    player->setPos( { 187.f, 46.26f, 120.f }, false );
+    player->setHp( 100 );
+    auto& log = player->getQuestByIndex( 0 );
+    log = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    auto free = [&] { return !player->getEvent( id ) && !player->isOccupiedByEvent(); };
+    auto talk = [&]( uint32_t layout, int scene ) {
+      events.eventStart( *player, layout, id, Event::EventHandler::Talk, 0, 0 );
+      dispatch.onTalk( *player, layout, id );
+      events.checkEvent( *player, id );
+      if( scene < 0 ) return free();
+      if( !player->getEvent( id ) || !player->getEvent( id )->acceptsReturn( scene ) ) return false;
+      events.handleReturnEventScene( *player, id, scene, 0, 0, {} );
+      return free();
+    };
+    if( !talk( sevrin, 1 ) || !talk( sevrin, 1 ) || log.getSeq() != 1 ) return failed( id, __LINE__ );
+    events.eventStart( *player, sevrin, id, Event::EventHandler::Emote, 0, 12 );
+    dispatch.onEmote( *player, sevrin, id, 12 );
+    if( !player->getEvent( id ) || !player->getEvent( id )->acceptsReturn( 2 ) ) return failed( id, __LINE__ );
+    events.handleReturnEventScene( *player, id, 2, 0, 0, {} );
+    if( !free() || !talk( sevrin, 18 ) || log.getSeq() != 2 ) return failed( id, __LINE__ );
+
+    auto enter = [&] {
+      events.eventStart( *player, player->getId(), id, Event::EventHandler::WithinRange, 0, camp );
+      dispatch.onWithinRange( *player, id, camp, 187.f, 46.26f, 120.f );
+      events.checkEvent( *player, id );
+      return free();
+    };
+    auto goblin = [&]( uint32_t layout ) {
+      return area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, player->getId() );
+    };
+    auto kill = [&]( uint32_t layout ) {
+      auto mob = goblin( layout );
+      if( !mob || mob->getQuestTriggerId() != camp || !mob->hateListHasActor( player ) ) return false;
+      route->onBNpcKill( log, *mob, *player );
+      mob->hateListClear();
+      area->removeActor( mob );
+      return true;
+    };
+    if( !enter() ) return failed( id, __LINE__ );
+    auto first = goblin( 3931777 );
+    if( !first || !goblin( 3931779 ) || !enter() || goblin( 3931777 ) != first ||
+        !talk( 3929261, -1 ) || !kill( 3931777 ) || log.getUI8AL() ) return failed( id, __LINE__ );
+    dispatch.onOutsideRange( *player, id, camp, 0, 0, 0 );
+    if( goblin( 3931779 ) || log.getBitFlag16( 1 ) ) return failed( id, __LINE__ );
+    // Re-enter via a crew member without another range notification.
+    if( !talk( 3929262, -1 ) || !kill( 3931779 ) || !kill( 3931777 ) || !enter() ||
+        goblin( 3931777 ) || goblin( 3931779 ) || log.getSeq() != 2 || log.getUI8AL() )
+      return failed( id, __LINE__ );
+    if( !talk( 3929263, 14 ) || !talk( 3929263, -1 ) || log.getUI8AL() != 1 ||
+        !talk( 3929261, 8 ) || log.getUI8AL() != 2 || !talk( 3929262, 11 ) || log.getSeq() != 3 ||
+        !talk( sevrin, 24 ) || log.getSeq() != 4 || log.getUI8BH() != 1 ) return failed( id, __LINE__ );
+    events.eventStart( *player, 3929264, id, Event::EventHandler::Talk, 0, 0 );
+    dispatch.onTalk( *player, 3929264, id );
+    auto search = player->getCurrentAction();
+    if( !search ) return failed( id, __LINE__ );
+    search->execute();
+    player->setCurrentAction( nullptr );
+    if( !free() || log.getSeq() != 5 || log.getUI8BH() != 1 || log.getUI8BL() != 1 ||
+        goblin( 3931777 ) || goblin( 3931779 ) ) return failed( id, __LINE__ );
+    Logger::info( "Double Dealing dialogue, camp release, ambush retry, crew and search passed" );
+  }
+
   // These are the new routes, grouped by the last scene of their offer.
   // Reject each offer, then accept it using a preallocated journal slot.
   struct Offer

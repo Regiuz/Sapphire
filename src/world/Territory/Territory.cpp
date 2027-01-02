@@ -23,6 +23,7 @@
 #include "QuestBattle.h"
 #include "Quest/Regicide.h"
 #include "Manager/TerritoryMgr.h"
+#include "Manager/QuestMgr.h"
 #include "Navi/NaviProvider.h"
 
 #include "Session.h"
@@ -1296,6 +1297,10 @@ Entity::BNpcPtr Territory::createBNpcFromLayoutId( uint32_t layoutId, uint32_t h
   if( !pBNpc )
     return nullptr;
 
+  // Legacy quest circles create their enemies directly instead of using FieldQuest.
+  if( pBNpc->isQuestEnemy() && pBNpc->getQuestTriggerId() && ( pBNpc->getDirectorId() >> 16 ) == 1 )
+    Common::Service< World::Manager::QuestMgr >::ref().trackEnemy(
+      static_cast< uint16_t >( pBNpc->getDirectorId() ), pBNpc );
   pushActor( pBNpc );
   return pBNpc;
 }

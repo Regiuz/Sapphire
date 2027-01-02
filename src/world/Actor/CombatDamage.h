@@ -20,6 +20,11 @@ namespace Sapphire::Entity
     // Death distributes credit and clears the hate list inside takeDamage.
     // Register the attacker first, including on a lethal opening hit.
     target.onActionHostile( source, enmity );
+    const auto hp = target.getHp();
     target.takeDamage( damage, broadcastUpdate, source->getId(), periodic );
+    // A direct hit (including an auto-attack) breaks an existing Bind.
+    // Fluid Aura applies its own Bind after its damage resolves.
+    if( !periodic && target.isBattleNpc() && target.isAlive() && target.getHp() < hp && target.hasStatusEffect( 13 ) )
+      target.removeSingleStatusEffectById( 13 );
   }
 }

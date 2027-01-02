@@ -103,6 +103,33 @@ using namespace Sapphire::World::OfflinePartyDetail;
 using namespace Sapphire::World::Tests;
 namespace fs = std::filesystem;
 
+static bool checkSpawnClaim( Entity::BNpc& enemy, Entity::Player& viewer, uint8_t type, uint64_t id )
+{
+  using namespace Sapphire::Network::Packets;
+  std::vector< std::shared_ptr< FFXIVPacketBase > > packets;
+  sendNpcSpawn( enemy, viewer, [&]( auto packet ) { packets.push_back( packet ); } );
+  auto create = std::dynamic_pointer_cast< NpcSpawnPacket >( packets.front() );
+  if( !create || create->data().FirstAttackType != type || create->data().FirstAttackId != id ||
+      create->data().OwnerId != Common::INVALID_GAME_OBJECT_ID )
+    return false;
+  for( const auto& packet : packets )
+    if( packet->getSourceActor() != enemy.getId() || packet->getTargetActor() != viewer.getId() )
+      return false;
+  if( !type || !enemy.isAlive() )
+    return packets.size() == 1;
+  const bool inBattle = enemy.getState() == Entity::BNpcState::Combat;
+  if( packets.size() != ( inBattle ? 3 : 2 ) )
+    return false;
+  if( inBattle )
+  {
+    auto battle = std::dynamic_pointer_cast< ActorControlPacket >( packets[ 1 ] );
+    if( !battle || battle->data().category != Network::ActorControl::SetBattle || battle->data().param1 != 1 )
+      return false;
+  }
+  auto claim = std::dynamic_pointer_cast< ZoneChannelPacket< FFXIVIpcFirstAttack > >( packets.back() );
+  return claim && claim->data().Type == type && claim->data().Id == id;
+}
+
 static bool testMountPackets( uint32_t rider )
 {
   using namespace Sapphire::Network::Packets;
@@ -244,6 +271,7 @@ static bool loginAndCall( Entity::Player& owner, uint64_t tick )
 // Collected across three pulls. A fast clear can skip a late cast.
 static std::set< uint32_t > hardMechanics;
 static bool trialBoundaryCases = false;
+static bool missConverter = false;
 static bool testGeocrushGaol = false;
 static bool fullBombPattern = false;
 static bool extraCyclone = false, lateIcicles = false;
@@ -865,16 +893,19 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
     unsigned blastAt = 0, firstWind = 0, windCount = 0;
     std::set< uint32_t > lateFeathers;
     unsigned ringCount = 0, eruptionCount = 0, chargeCount = 0, sequenceStep = 0;
-    bool repeatedCharge = false;
+    bool repeatedCharge = false, secondLanding = false;
     std::array< unsigned, 4 > preBlastCounts{};
     bool sawSisters = false, sawSatin = false, sawEye = false, sawCover = false;
     bool sawJointShriek = false, sawEyePair = false;
     unsigned hellfireJump = 0, hellfireLanding = 0;
     unsigned hellfireAt = 0, leadChargeAt = 0, cleaves = 0, bursts = 0;
+    Entity::BNpc::FirstAttack cycloneClaim{};
     std::set< uint32_t > announcedLanes;
     std::set< uint32_t > crossedLanes;
-    unsigned deckHits = 0;
-    bool protectedDeck = false;
+    uint64_t splitAt = 0, firstTide = 0, converterAt = 0, waveAt = 0;
+    bool sawDrain = false, sawRecharge = false;
+    unsigned lastCharge = 100;
+    bool returned = false;
     unsigned earlyIce = 0;
     bool sawFreeze = false, lightningRelease = false;
     bool timedGuard = false, snapshotChecked = false, liberated = false, recaptured = false;
@@ -1326,7 +1357,38 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           if( auto guard = fight->getBNpc( layout ); guard && guard->isAlive() )
             ++survivingGuards;
       }
+      // Move the enmity leader while the real Ifrit is off the field. The
+      // return should follow this position, not the pre-charge position.
+      const bool returning = content == 20004 && leadChargeAt && ( !completedDashes || ( repeatedCharge && !secondLanding ) ) &&
+                             elapsed - leadChargeAt >= 10700 && boss->hasFlag( Entity::Invisible );
+      const auto landingPoint = fight->getArenaCenter() + Common::Vector3{ repeatedCharge ? -7.f : 7.f, 0.f, -6.f };
+      if( returning )
+      {
+        auto leader = boss->hateListGetHighest();
+        if( !leader || !leader->isAlive() ) return false;
+        leader->setPos( landingPoint, false );
+      }
       dungeon.update( now );
+      if( returning && !boss->hasFlag( Entity::Invisible ) )
+      {
+        if( !boss->hasFlag( Entity::Untargetable ) || elapsed - leadChargeAt < 10800 ||
+            Common::Util::distance( boss->getPos(), landingPoint ) > 0.1f || !cycloneClaim.type ||
+            !checkSpawnClaim( *boss, *owner, cycloneClaim.type, cycloneClaim.id ) )
+        {
+          Logger::error( "Cyclone landing at {}, {} with claim {} instead of {} after {} ms",
+                         boss->getPos().x, boss->getPos().z, boss->getFirstAttack().type, cycloneClaim.type, elapsed - leadChargeAt );
+          return false;
+        }
+        sawLanding = true;
+        secondLanding = repeatedCharge;
+        Logger::info( "Ifrit landed on the moving enmity leader at x={} with claim intact after {} ms",
+                      landingPoint.x, elapsed - leadChargeAt );
+      }
+      if( secondLanding && !boss->hasFlag( Entity::Untargetable ) && holdingIfrit )
+      {
+        holdingIfrit = false;
+        boss->setInvincibilityType( Common::InvincibilityNone );
+      }
       if( content == 20013 && boss->isAlive() )
       {
         if( area.getCurrentBGM() != 150 )
@@ -1689,10 +1751,6 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             {
               const auto sinceLead = elapsed - leadChargeAt;
               const bool locked = boss->hasFlag( Entity::Untargetable );
-              const auto offset = boss->getPos() - middle;
-              if( locked && !boss->hasFlag( Entity::Invisible ) && sinceLead >= 10800 &&
-                  std::hypot( offset.x, offset.z ) < 0.1f )
-                sawLanding = true;
               if( !locked )
               {
                 if( !sawLanding || sinceLead < 11900 || sinceLead > 12200 )
@@ -1742,7 +1800,8 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             if( ++sequenceStep == 6 )
             {
               repeatedCharge = true;
-              boss->setInvincibilityType( Common::InvincibilityNone );
+              leadChargeAt = elapsed;
+              cycloneClaim = boss->getFirstAttack();
             }
           }
         }
@@ -1909,7 +1968,10 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         if( pull.layout == 3292760 )
         {
           if( holdingIfrit && !leadChargeAt && boss->getCurrentAction() && boss->getCurrentAction()->getId() == 457 )
+          {
             leadChargeAt = elapsed;
+            cycloneClaim = boss->getFirstAttack();
+          }
           for( unsigned i = 1; i <= 2; ++i )
           {
             auto lane = boss->getSubActor( "Cyclone" + std::to_string( i ) );
@@ -2291,22 +2353,86 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             observed.insert( id );
         if( content == 20017 && boss->isAlive() )
         {
-          const auto hits = trial.count( 1860 ) + trial.count( 1861 ) + trial.count( 1877 );
-          const bool protectedNow = boss->getInvincibilityType() == Common::InvincibilityIgnoreDamage;
-          if( protectedDeck && protectedNow && hits != deckHits )
-          {
-            Logger::error( "Leviathan attacked during the protected phase at {} ms", elapsed );
-            return false;
-          }
-          protectedDeck = protectedNow;
-          deckHits = hits;
           auto tail = fight->getBNpc( 4600281 );
           if( !tail || tail->getHp() != boss->getHp() || tail->getMaxHp() != boss->getMaxHp() )
           {
             Logger::error( "Leviathan HP split head={} tail={}", boss->getHp(), tail ? tail->getHp() : 0u );
             return false;
           }
-          if( !linkedDamage && elapsed > 3500 && boss->getInvincibilityType() == Common::InvincibilityNone )
+          const unsigned charge = area.getDirectorVar( 0 );
+          if( charge > 100 || ( !trial.count( 1870 ) && charge != 100 ) ) return false;
+          if( charge < lastCharge && !converterAt ) sawDrain = true;
+          if( sawDrain && charge > lastCharge ) sawRecharge = true;
+          lastCharge = charge;
+          auto stateIs = [&]( uint32_t base, uint8_t expected ) {
+            auto object = area.getEObjByBaseId( base );
+            return object && object->getState() == expected;
+          };
+          const bool split = boss->hasStatusEffect( 478 );
+          if( !split && ( tail->hasStatusEffect( 477 ) || !tail->hasFlag( Entity::Invisible ) ||
+                          !tail->hasFlag( Entity::Untargetable ) || trial.count( 1877 ) ) )
+          {
+            Logger::error( "Whorleater tail or rotation active before split at {}", elapsed );
+            return false;
+          }
+          if( split && !splitAt )
+          {
+            if( !stateIs( 2003503, 9 ) ) return false;
+            splitAt = elapsed;
+            // Burst through all three add thresholds on the last seed.
+            // Neither the second pair nor the shield sequence may be skipped.
+            if( trialBoundaryCases && boss->getHpPercent() > 40 )
+              boss->takeDamage( boss->getHp() - boss->getMaxHp() * 2 / 5, false, owner->getId(), true );
+            if( !tail->hasStatusEffect( 477 ) || !trial.count( 1860 ) ||
+                boss->getPos().x >= 0 || tail->getPos().x <= 0 ||
+                boss->getPos().z != tail->getPos().z ) return false;
+          }
+          if( trial.count( 1877 ) && !firstTide ) firstTide = elapsed;
+          if( trial.count( 1859 ) && ( !firstTide || elapsed < firstTide + 11000 || trial.count( 1859 ) % 2 ) )
+            return false;
+          if( fight->getAvailableDevice() && !converterAt )
+          {
+            if( !trial.count( 1870 ) || trial.count( 1872 ) || trial.count( 1860 ) < 2 ) return false;
+            for( auto layout : { 4600387, 72001704, 72001705, 72001706, 4600453, 72001701, 72001702, 72001703 } )
+              if( !adds.count( layout ) || adds.at( layout )->isAlive() ) return false;
+            if( !sawDrain || !sawRecharge || charge < 30 || !stateIs( 2003498, 9 ) ) return false;
+            if( fight->activateDevice( "Elementalconverter", nullptr ) ) return false;
+            converterAt = elapsed;
+            if( missConverter )
+            {
+              // No AI or player input during the window. Advance the duty
+              // alone and confirm the pull is reset on unshielded impact.
+              for( int i = 0; i < 150 && owner->isAlive(); ++i )
+              {
+                clock.advance( 100 );
+                dungeon.update( Common::Util::getTimeMs() );
+              }
+              const bool reset = !owner->isAlive() && !fight->hardTrial() &&
+                                 !fight->getAvailableDevice() && area.getCurrentBGM() == 203;
+              if( area.getDirectorVar( 0 ) != 100 || !stateIs( 2003503, 3 ) ||
+                  !stateIs( 2003498, 6 ) || !stateIs( 2003497, 4 ) ) return false;
+              Logger::info( "Whorleater missed converter wipe and reset={}", reset );
+              return reset;
+            }
+          }
+          if( trial.count( 1872 ) && !waveAt )
+          {
+            if( !converterAt || elapsed <= converterAt || !trial.count( 1861 ) || !trial.count( 1873 ) )
+              return false;
+            if( charge > 70 || !stateIs( 2003497, 7 ) || !stateIs( 2003503, 20 ) ) return false;
+            waveAt = elapsed;
+          }
+          if( trial.count( 1872 ) > 1 || ( !waveAt && area.getCurrentBGM() != 203 ) ) return false;
+          if( trial.finished( 1872 ) && !returned )
+          {
+            if( !waveAt || elapsed < waveAt + 12000 || area.getCurrentBGM() != 204 ||
+                boss->hasFlag( Entity::Untargetable ) || tail->hasFlag( Entity::Untargetable ) ) return false;
+            returned = true;
+            if( !stateIs( 2003503, 4 ) || !stateIs( 2003497, 5 ) ) return false;
+            Logger::info( "Whorleater split={} tide={} switch={} wave={} return={} BGM 203 -> 204",
+                          splitAt, firstTide, converterAt, waveAt, elapsed );
+          }
+          if( !linkedDamage && split && !boss->hasFlag( Entity::Untargetable ) )
           {
             const auto hp = boss->getHp();
             tail->takeDamage( 1, false, owner->getId(), true );
@@ -3625,7 +3751,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         return false;
       }
       if( testGeocrushGaol && !gaolAtWarning ) return false;
-      if( trialBoundaryCases && ( ( pull.layout == 3292760 && ( !cancelledPlumes || !repeatedCharge || announcedLanes.size() != 2 ) ) ||
+      if( trialBoundaryCases && ( ( pull.layout == 3292760 && ( !cancelledPlumes || !secondLanding || announcedLanes.size() != 2 ) ) ||
           ( pull.layout == 4145873 && ( !interruptedBombs || !airborneGaol || !sawPrison || !sawDamageDown || !sawLateWeight || !sawBombRing ) ) ||
           ( pull.layout == 4405798 && !healedGuard ) || ( content == 20022 && !lightningRelease ) ) )
       {
@@ -3638,7 +3764,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
         Logger::error( "Missing interrupt or recovery for trial action {}", interruptTrialAction );
         return false;
       }
-      if( observed.empty() || fight->hardTrial() || ( content == 20017 && !linkedDamage ) ||
+      if( observed.empty() || fight->hardTrial() || ( content == 20017 && ( !linkedDamage || !returned ) ) ||
           owner->hasStatusEffect( 514 ) || owner->hasStatusEffect( 512 ) || owner->hasStatusEffect( 402 ) ||
           owner->hasStatusEffect( 487 ) || owner->hasStatusEffect( 516 ) || owner->hasStatusEffect( 604 ) || owner->hasStatusEffect( 605 ) )
         return false;
@@ -5040,9 +5166,11 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
     fullBombPattern = extraCyclone = lateIcicles = false;
     doubleMoved = diveMoved = songMoved = iceOrbit = false;
     const auto filter = std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" );
+    const bool whorleaterOnly = filter && std::string( filter ) == "20017";
     const bool thornmarchOnly = filter && std::string( filter ) == "20011";
     for( auto content : arrHardTrials )
     {
+      if( whorleaterOnly && content != 20017 ) continue;
       if( thornmarchOnly && content != 20011 ) continue;
       if( titanOnly && content != 20005 ) continue;
       if( pairOnly && content != 20004 && content != 20006 ) continue;
@@ -5063,6 +5191,19 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
           break;
         }
       }
+    }
+    if( passed && whorleaterOnly )
+    {
+      Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine()->seed( 20017 );
+      missConverter = true;
+      passed = testLightParty( 20017 );
+      missConverter = false;
+    }
+    if( whorleaterOnly )
+    {
+      partyFolder = original;
+      return passed && diveMoved && hardMechanics.count( 1856 ) && hardMechanics.count( 1859 ) &&
+             hardMechanics.count( 1860 ) && hardMechanics.count( 1861 ) && hardMechanics.count( 1877 );
     }
     if( thornmarchOnly )
     {
@@ -7105,7 +7246,7 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   pOwner->addInRangeActor( pHostile );
   pHostile->addInRangeActor( pOwner );
   pHostile->setOwner( pExtra );
-  if( pHostile->getFirstAttack().type != 1 || pHostile->getFirstAttack().id != pExtra->getId() )
+  if( !checkSpawnClaim( *pHostile, *pOwner, 1, pExtra->getId() ) )
     return false;
   pHostile->setOwner( nullptr );
 
@@ -7115,10 +7256,9 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   static_assert( offsetof( FFXIVIpcFirstAttack, Id ) == 0x08 );
   static_assert( offsetof( FFXIVIpcPlayerSpawn, FirstAttackType ) == 0x7F );
   static_assert( offsetof( FFXIVIpcPlayerSpawn, FirstAttackId ) == 0x80 );
-  // An ordinary tagged enemy retains its Create fields without a quest replay.
-  unsigned spawnMessages = 0;
-  sendNpcSpawn( *pHostile, *pOwner, [&]( auto ) { ++spawnMessages; } );
-  if( spawnMessages != 1 )
+  // A late viewer must see the original party claim, even when outside it.
+  if( !checkSpawnClaim( *pHostile, *pOwner, 2, pOwner->getPartyId() ) ||
+      !checkSpawnClaim( *pHostile, *pExtra, 2, pOwner->getPartyId() ) )
     return false;
   NpcSpawnPacket claimed( *pHostile, *pOwner );
   if( claimed.data().Flag != pHostile->getDisplayFlags() ||
@@ -7129,7 +7269,12 @@ bool OfflinePartyTest::run( const Common::Vector3& start )
   if( pHostile->getFirstAttack().type != 2 || pHostile->getFirstAttack().id != pOwner->getPartyId() )
     return false;
   pHostile->hateListRemove( pOwner );
-  if( pHostile->getFirstAttack().type || pHostile->getFirstAttack().id )
+  if( !checkSpawnClaim( *pHostile, *pOwner, 0, 0 ) )
+    return false;
+  auto fallenEnemy = std::make_shared< Entity::BNpc >( enemyId - 2, pInfo, *pZone, 100, Common::Enemy );
+  fallenEnemy->setOwner( pExtra );
+  fallenEnemy->setHp( 0 );
+  if( !checkSpawnClaim( *fallenEnemy, *pOwner, 1, pExtra->getId() ) )
     return false;
   // The actual offline party's tank hits first. Its enmity must not
   // replace the quest owner or change the party seen by the client.

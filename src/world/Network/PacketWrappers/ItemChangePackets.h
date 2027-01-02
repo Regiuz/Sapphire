@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UpdateInventorySlotPacket.h"
+#include "CurrencySlots.h"
 
 namespace Sapphire::Network::Packets::WorldPackets::Server
 {
@@ -16,7 +17,11 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     ItemChangePackets( uint32_t playerId, uint32_t sequence, uint16_t storage, uint16_t slot,
                        const Item& item, bool newSlot )
     {
-      contents = std::make_shared< UpdateInventorySlotPacket >( playerId, slot, storage, item, sequence );
+      uint16_t wireSlot = slot;
+      if( storage == Common::InventoryType::Currency )
+        wireSlot = static_cast< uint16_t >( currencyClientSlot( slot ) );
+
+      contents = std::make_shared< UpdateInventorySlotPacket >( playerId, wireSlot, storage, item, sequence );
       if( newSlot )
       {
         create = makeZonePacket< FFXIVIpcItemOperation >( playerId );
@@ -25,7 +30,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         op.operationType = Common::ITEM_OPERATION_TYPE_CREATEITEM;
         op.srcEntity = op.dstEntity = playerId;
         op.srcStorageId = op.dstStorageId = storage;
-        op.srcContainerIndex = op.dstContainerIndex = slot;
+        op.srcContainerIndex = op.dstContainerIndex = wireSlot;
         op.dstStack = item.getStackSize();
         op.dstCatalogId = item.getId();
       }
@@ -36,7 +41,7 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
       op.operationType = Common::ITEM_OPERATION_TYPE_UPDATEITEM;
       op.srcEntity = playerId;
       op.srcStorageId = storage;
-      op.srcContainerIndex = slot;
+      op.srcContainerIndex = wireSlot;
       op.srcStack = item.getStackSize();
       op.srcCatalogId = item.getId();
       op.dstEntity = Common::INVALID_GAME_OBJECT_ID;

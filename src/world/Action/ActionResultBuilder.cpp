@@ -316,6 +316,9 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
 
   // Leviathan Hard reflects ranged physical hits off the head and magic off
   // the tail. Build the return hit with the same reflected result as spikes.
+  // Veil (head) and Mantle (tail) are only granted once surfaced after the
+  // first slam, so an unmarked part reflects nothing.
+  constexpr uint16_t LeviathanMantle = 477, LeviathanVeil = 478;
   if( amount && ( hitType == Common::TypeDamageHp || hitType == Common::TypeCriticalDamageHp ) &&
       m_sourceChara->isPlayer() && damagingTarget->isBattleNpc() &&
       damagingTarget->getTerritoryTypeId() == 281 &&
@@ -325,7 +328,7 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
     const bool physical = attackType >= static_cast< int8_t >( Common::ActionType::Slashing ) &&
                           attackType <= static_cast< int8_t >( Common::ActionType::Blunt );
     bool reflect = false;
-    if( layoutId == 4600253 && physical )
+    if( layoutId == 4600253 && physical && damagingTarget->hasStatusEffect( LeviathanVeil ) )
     {
       // Shot inherits its range from the equipped weapon, so bow and gun
       // auto-attacks cannot be identified from SelectRange alone.
@@ -336,7 +339,7 @@ void ActionResultBuilder::damage( Entity::CharaPtr& effectTarget, Entity::CharaP
         reflect = job == Common::ClassJob::Archer || job == Common::ClassJob::Bard || job == Common::ClassJob::Machinist;
       }
     }
-    else if( layoutId == 4600281 )
+    else if( layoutId == 4600281 && damagingTarget->hasStatusEffect( LeviathanMantle ) )
       reflect = attackType == static_cast< int8_t >( Common::ActionType::Magical );
 
     if( reflect && !triggersSpikes( *m_sourceChara->getAsPlayer(), *damagingTarget, m_actionId,

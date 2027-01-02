@@ -281,10 +281,19 @@ void ActionResult::execute()
       break;
     case CalcResultType::TypeKnockBack:
     {
-      // The client moves its own actor from the effect packet and reports the
-      // resulting position. Server-controlled players need a matching move.
-      if( !m_source || !m_target->isPlayer() || !OfflineParty::isCompanion( m_target->getId() ) || !m_target->isAlive() )
+      // Clients report their own movement. Resolve server-controlled actors
+      // at impact, using the direction captured before the caster could move.
+      const auto mob = m_target->getAsBNpc();
+      if( !m_source || ( !mob && !( m_target->isPlayer() && OfflineParty::isCompanion( m_target->getId() ) ) ) )
         break;
+      if( mob )
+      {
+        const auto cast = mob->getCurrentAction();
+        if( !m_source->isPlayer() || mob->getRank() || mob->hasFlag( Entity::Immobile | Entity::PassiveObject ) ||
+            mob->hasStatusEffect( 187 ) || mob->getInvincibilityType() == InvincibilityIgnoreDamage ||
+            resistsCastControl( cast ? cast->getId() : 0, mob->getTerritoryTypeId(), mob->getBNpcNameId() ) )
+          break;
+      }
       auto& exd = Service< Data::ExdData >::ref();
       // The packed Knockback struct targets a different sheet revision.
       auto& sheet = exd.getExdData()->get_category( "Knockback" ).get_data( xiv::exd::Language::en );
@@ -299,10 +308,11 @@ void ActionResult::execute()
       }, it->second.front() ) - m_result.Arg0;
       if( distance > 0.f )
       {
-        auto pos = m_target->getPos();
-        pos.x += std::sin( m_knockbackAngle ) * distance;
-        pos.z += std::cos( m_knockbackAngle ) * distance;
-        OfflineParty::displace( *m_target->getAsPlayer(), pos, true );
+        const Vector3 direction{ std::sin( m_knockbackAngle ), 0.f, std::cos( m_knockbackAngle ) };
+        if( mob )
+          mob->knockback( mob->getPos() - direction, distance );
+        else
+          OfflineParty::displace( *m_target->getAsPlayer(), m_target->getPos() + direction * distance, true );
       }
       break;
     }
@@ -499,6 +509,14 @@ void ActionResult::execute()
       // cast or consume resistance, and two simultaneous hits share one stun.
       const bool control = m_result.Value == 2 || m_result.Value == 3 || m_result.Value == 7;
       auto enemy = m_target->getAsBNpc();
+      if( enemy && m_source->isPlayer() && ( m_result.Value == 13 || m_result.Value == 240 ) )
+      {
+        const auto cast = enemy->getCurrentAction();
+        if( enemy->getRank() || enemy->hasFlag( Entity::PassiveObject ) ||
+            enemy->getInvincibilityType() == InvincibilityIgnoreDamage ||
+            resistsCastControl( cast ? cast->getId() : 0, enemy->getTerritoryTypeId(), enemy->getBNpcNameId() ) )
+          break;
+      }
       if( control && enemy && ( m_source->isPlayer() ||
           ( m_source->isBattleNpc() && m_source->getAsBNpc()->getBuddyOwner() ) ) )
       {

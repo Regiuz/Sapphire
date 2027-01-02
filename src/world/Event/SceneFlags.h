@@ -102,8 +102,9 @@ namespace Sapphire::Event
     if( ( handler == 65792 && scene == 18 ) || ( handler == 65983 && scene == 21 ) )
       return requested | ( presentation & ~FADE_OUT );
 
-    // Papashan's turn-in creates its own Lilira, attendant and guards.
-    if( handler == 66086 && scene == 6 )
+    // Papashan's turn-in creates Lilira and her escort. The Gifted creates
+    // Elidibus for the two-shot outside the Waking Sands.
+    if( ( handler == 66086 && scene == 6 ) || ( handler == 66728 && scene == 4 ) )
       return requested | presentation | INVIS_ENPC;
 
     return requested | presentation;

@@ -6,6 +6,7 @@
 #include <Actor/Player.h>
 #include <ScriptObject.h>
 #include <Service.h>
+#include <Manager/QuestMgr.h>
 
 #include "Actor/BNpc.h"
 #include "Manager/TerritoryMgr.h"
@@ -115,6 +116,14 @@ public:
         break;
       }
     }
+  }
+
+  void onOutsideRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t range,
+                       float, float, float ) override
+  {
+    if( range == Eventrange0 && quest.getUI8AL() < 4 &&
+        Common::Service< World::Manager::QuestMgr >::ref().clearRangeEnemies( player.getId(), eventId, range ) )
+      quest.setUI8AL( 0 );
   }
 
   void onWithinRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t param1, float x, float y, float z ) override

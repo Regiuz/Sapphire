@@ -1,6 +1,8 @@
 #include "TestSuites.h"
 
 #include <Action/Action.h>
+#include <AI/EnemySkills.h>
+#include <Manager/QuestMgr.h>
 #include <Actor/BNpc.h>
 #include <Actor/Player.h>
 #include <Database/DatabaseDef.h>
@@ -456,6 +458,43 @@ static bool runPostArr()
     p->setLoadingComplete( true );
     return p;
   };
+  // Legacy range scripts construct the enemies directly from a scene return.
+  {
+    constexpr uint32_t questId = 66538, range = 4324033;
+    auto visitor = character( 0x10000a55 );
+    auto& quest = visitor->getQuestByIndex( 0 );
+    quest = World::Quest( static_cast< uint16_t >( questId ), 1, 0 );
+    auto marker = exd.getRow< Excel::Level >( range );
+    if( !marker )
+      return false;
+    auto zone = zones.findOrCreateTerritoryByTypeId( marker->data().TerritoryType );
+    if( !zone )
+      return false;
+    visitor->setTerritoryId( zone->getGuId() );
+    visitor->setTerritoryTypeId( zone->getTerritoryTypeId() );
+    const Common::Vector3 center{ marker->data().TransX, marker->data().TransY, marker->data().TransZ };
+    visitor->setPos( center, false );
+    zone->pushActor( visitor );
+    events.eventStart( *visitor, visitor->getId(), questId, Event::EventHandler::WithinRange, 0, range );
+    scripts.onWithinRange( *visitor, questId, range, center.x, center.y, center.z );
+    events.checkEvent( *visitor, questId );
+    events.handleReturnEventScene( *visitor, questId, 2, 0, 0, {} );
+    auto first = zone->getActiveBNpcByLayoutIdAndTriggerOwner( 4300144, visitor->getId() );
+    auto second = zone->getActiveBNpcByLayoutIdAndTriggerOwner( 4300145, visitor->getId() );
+    if( !first || !second || second->getQuestTriggerId() != range )
+      return false;
+    scripts.onBNpcKill( { *visitor, *first } );
+    zone->removeActor( first );
+    if( quest.getUI8AL() != 1 )
+      return false;
+    visitor->setPos( { center.x + 30.f, center.y, center.z }, false );
+    Common::Service< Manager::QuestMgr >::ref().updateEnemyRanges( *visitor );
+    if( quest.getUI8AL() || quest.getSeq() != 1 || zone->getActiveBNpcByEntityId( second->getId() ) )
+      return false;
+    zone->removeActor( visitor );
+    Logger::info( "Legacy range group removed after partial kill and leaving its circle" );
+  }
+
   auto player = character( 0x10000a50 );
   auto journal = character( 0x10000a53 );
   auto& p = *player;
@@ -912,6 +951,74 @@ static bool runPostArr()
           if( !mob->hateListHasActor( actor.getAsChara() ) )
             return fail( __LINE__ );
         }
+      }
+      if( id == 66728 && target == 4502921 )
+      {
+        auto& quests = Common::Service< Manager::QuestMgr >::ref();
+        const auto center = actor.getPos();
+        auto find = [&]( uint32_t layout ) {
+          return area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, actor.getId() );
+        };
+        auto& journalEntry = actor.getQuestByIndex( actor.getQuestIndex( id ) );
+        const auto before = journalEntry;
+        area->pushActor( actor.getAsPlayer() );
+        for( auto layout : step.enemies )
+        {
+          auto mob = find( layout );
+          if( !mob || mob->getQuestTriggerId() != target || mob->getStance() != Common::Stance::Active ||
+              mob->getTargetId() != actor.getId() || mob->getAutoAttackId() || mob->getCombatRange() != 18.f )
+          {
+            if( mob )
+              Logger::error( "Ascian {} trigger {} stance {} target {} attack {} range {}",
+                             layout, mob->getQuestTriggerId(), static_cast< uint32_t >( mob->getStance() ),
+                             mob->getTargetId(), mob->getAutoAttackId(), mob->getCombatRange() );
+            return fail( __LINE__ );
+          }
+          Network::Packets::WorldPackets::Server::NpcSpawnPacket packet( *mob, actor );
+          const auto gear = exd.getRow< Excel::NpcEquip >( layout <= 4502930 ? 754 : 484 );
+          if( !gear || !packet.data().MainWeapon || packet.data().MainWeapon != gear->data().WeaponModel ||
+              packet.data().MainTarget != actor.getId() || packet.data().OwnerId != actor.getId() )
+            return fail( __LINE__ );
+          AI::EnemySkills skills;
+          skills.begin( zone, mob->getBNpcNameId(), mob->getBNpcBaseId(), layout, mob->getLevel() );
+          const auto now = Common::Util::getTimeMs();
+          if( skills.ready( now, 100, 10.f ) )
+            return fail( __LINE__ );
+          if( !skills.update( *mob, actor, *area, now + 1100, Common::Util::distance( center, mob->getPos() ) ) ||
+              !mob->getCurrentAction() || mob->getCurrentAction()->getId() != ( layout <= 4502930 ? 970u : 966u ) )
+            return fail( __LINE__ );
+        }
+
+        auto killed = find( 4502929 );
+        killed->setCurrentAction( nullptr );
+        scripts.onBNpcKill( { actor, *killed } );
+        killed->hateListClear();
+        area->removeActor( killed );
+        auto survivor = find( 4502930 );
+        if( !journalEntry.getBitFlag16( 1 ) || quests.clearRangeEnemies( actor.getId() + 1, id, target ) ||
+            quests.clearRangeEnemies( actor.getId(), id, target - 1 ) )
+          return fail( __LINE__ );
+        actor.setPos( { center.x + 25.f, center.y, center.z }, false );
+        quests.updateEnemyRanges( actor );
+        if( find( 4502930 ) != survivor )
+          return fail( __LINE__ );
+        actor.setPos( { center.x + 26.f, center.y, center.z }, false );
+        quests.updateEnemyRanges( actor );
+        quests.updateEnemyRanges( actor );
+        if( journalEntry != before || survivor->getCurrentAction() || !survivor->getHateList().empty() )
+          return fail( __LINE__ );
+        for( auto layout : step.enemies )
+          if( find( layout ) )
+            return fail( __LINE__ );
+
+        actor.setPos( center, false );
+        events.eventStart( actor, actor.getId(), id, Handler::WithinRange, 0, target );
+        scripts.onWithinRange( actor, id, target, center.x, center.y, center.z );
+        events.checkEvent( actor, id );
+        if( !find( 4502929 ) || !find( 4502930 ) || find( 4502930 ) == survivor )
+          return fail( __LINE__ );
+        area->removeActor( actor.getAsPlayer() );
+        Logger::info( "The Gifted caster stance, spells, partial ambush exit and full retry passed" );
       }
       for( auto layout : step.enemies )
       {

@@ -1290,14 +1290,20 @@ void Action::Action::interrupt()
     m_interruptType = ActionInterruptType::RegularInterrupt;
   // These trial casts start their independent ground telegraphs at cast start.
   // An interruption must leave unrelated fields (bombs or icicles) alone.
-  if( !m_castOrigin && ( getId() == 457 || getId() == 1355 || getId() == 1356 || getId() == 1362 || getId() == 2276 || getId() == 2455 ) )
+  if( !m_castOrigin && ( getId() == 457 || getId() == 1355 || getId() == 1356 || getId() == 1362 || getId() == 2276 || getId() == 2455 ||
+                       getId() == 1676 || getId() == 1467 || getId() == 1469 || getId() == 6044 || getId() == 6046 ) )
   {
     if( auto npc = m_pSource->getAsBNpc() )
     {
       const auto zone = npc->getTerritoryTypeId();
       const uint32_t child = zone == 292 && getId() == 457 ? 457 :
                              zone == 292 && getId() == 1355 ? 1358 :
-                             zone == 292 && getId() == 1356 ? 1359 :
+                             ( zone == 292 || zone == 295 ) && getId() == 1356 ? 1359 :
+                             zone == 295 && getId() == 1676 ? 1677 :
+                             zone == 296 && getId() == 1467 ? 1468 :
+                             zone == 296 && getId() == 1469 ? 1470 :
+                             zone == 566 && getId() == 6044 ? 6045 :
+                             zone == 566 && getId() == 6046 ? 6047 :
                              zone == 293 && getId() == 1362 ? 1363 :
                              zone == 374 && getId() == 2276 ? 2277 :
                              zone == 377 && getId() == 2455 ? 2456 : 0;
@@ -2242,8 +2248,15 @@ void Action::Action::buildActionResults()
         if( surge )
           m_pSource->removeSingleStatusEffectById( LifeSurge );
       }
-      if( m_lutEntry.knockback && damage.first && pTarget->isPlayer() )
-        m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
+      if( m_lutEntry.knockback && damage.first )
+      {
+        const auto mob = pTarget->getAsBNpc();
+        const bool fluidAura = m_pSource->isPlayer() && getId() == 134 && mob && !mob->getRank() &&
+                               !mob->hasFlag( Entity::Immobile | Entity::PassiveObject ) && !mob->hasStatusEffect( 187 ) &&
+                               mob->getInvincibilityType() != Common::InvincibilityIgnoreDamage;
+        if( pTarget->isPlayer() || fluidAura )
+          m_actionResultBuilder->knockback( pTarget, m_lutEntry.knockback, 0.f );
+      }
       if( damage.first && ( ( getId() == 2888 && m_pSource->isPlayer() ) ||
           ( ( getId() == 638 || getId() == 793 ) && m_pSource->isBattleNpc() &&
             Entity::SummonedPet::identify( *m_pSource->getAsBNpc() ) ) ) )
@@ -3096,6 +3109,7 @@ void Action::Action::addDefaultActorFilters()
           ( ( getId() == 1358 || getId() == 1359 || getId() == 452 ) && m_pSource->getTerritoryTypeId() == 292 ) ||
           ( getId() == 1052 && m_pSource->getTerritoryTypeId() == 293 ) ||
           ( ( getId() == 1386 || getId() == 1387 ) && m_pSource->getTerritoryTypeId() == 294 ) ||
+          ( getId() == 1671 && m_pSource->getTerritoryTypeId() == 297 ) ||
           ( ( getId() == 2277 || getId() == 2278 ) && m_pSource->getTerritoryTypeId() == 374 ) ||
           ( ( getId() == 2456 || getId() == 2462 ) && m_pSource->getTerritoryTypeId() == 377 ) );
       const bool primal = m_pSource->getTerritoryTypeId() == 224 && ( getId() == 1410 || getId() == 1407 );
@@ -3111,7 +3125,7 @@ void Action::Action::addDefaultActorFilters()
       const auto zone = m_pSource->getTerritoryTypeId();
       const auto inner = getId() == 1280 && zone == 369 ? m_pSource->getRadius() :
                          getId() == 1105 || ( getId() == 1338 && zone == 368 ) ? 8.f :
-                         getId() == 664 || ( getId() == 1387 && zone == 294 ) ||
+                         getId() == 664 || ( getId() == 1387 && zone == 294 ) || ( getId() == 1671 && zone == 297 ) ||
                          ( primal && getId() == 1410 ) || ( ultimasBane && getId() == 1519 ) ? 12.f :
                          getId() == 1894 && m_pSource->getTerritoryTypeId() == 363 ? 5.f : 0.f;
       auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, radius, inner );
@@ -3122,7 +3136,11 @@ void Action::Action::addDefaultActorFilters()
     {
       // Cauterize starts at the edge of the arena. Its omen spans exactly
       // 48 yalms, independent of the dragon's hitbox.
-      const auto length = getId() == 1026 ? m_effectRange : m_effectRange + m_pSource->getRadius();
+      // Extreme Landslide and Hot Wing/Tail use independent origins.
+      // Extending the boxes by the parent's hitbox overshoots their omens.
+      const bool exactBox = ( m_pSource->getTerritoryTypeId() == 296 && ( getId() == 1467 || getId() == 1468 ) ) ||
+                            ( m_pSource->getTerritoryTypeId() == 566 && ( getId() == 6045 || getId() == 6047 ) );
+      const auto length = getId() == 1026 || exactBox ? m_effectRange : m_effectRange + m_pSource->getRadius();
       auto filter = std::make_shared< World::Util::ActorFilterBox >( origin, direction, m_effectWidth, length );
       addActorFilter( filter );
       break;

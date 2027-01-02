@@ -38,6 +38,8 @@ namespace Sapphire::World::Encounter
     uint64_t guardActionStart() const;
     bool guardWaveDue( size_t wave ) const;
     bool awaitingGuards() const;
+    bool converterReady() const;
+    bool deckWaveReady() const;
     bool summonKing();
     uint16_t mementoPotency( uint16_t base ) const;
     Enemy boulderFor( const Entity::Chara& actor ) const;

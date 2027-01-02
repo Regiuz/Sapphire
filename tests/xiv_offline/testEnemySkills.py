@@ -235,6 +235,10 @@ class EnemySkillTests(unittest.TestCase):
         actions = {int(i): a["name"] for path in (mapper.DATA / "actions").glob("*.json")
                    for i, a in mapper.read(path).items()}
         enabled, _ = mapper.validate(catalogue, groups, mapper.ambient(), actions)
+        self.assertEqual(sorted(groups[140, 695, 2480]), [(4502929, 50), (4502930, 50)])
+        self.assertEqual(sorted(groups[140, 697, 2481]), [(4502931, 50), (4502932, 50)])
+        self.assertEqual(enabled[140, 695, 2480], {969, 970})
+        self.assertEqual(enabled[140, 697, 2481], {966, 967})
         self.assertIn(718, enabled[138, 420, 348])
         self.assertEqual(enabled[138, 420, 349], {720, 474})
         self.assertEqual(enabled[152, 65, 763], {968, 313, 120})

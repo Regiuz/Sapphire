@@ -900,14 +900,15 @@ bool Player::loadInventory()
   auto currencyResRows = db.query(fmt::format("SELECT storageId, "
     "container_0, container_1, container_2, container_3, container_4, "
     "container_5, container_6, container_7, container_8, container_9, "
-    "container_10, container_11 "
+    "container_10, container_11, container_12, container_13 "
     "FROM charaitemcurrency " \
     "WHERE CharacterId = {0} " \
     "ORDER BY storageId ASC;", std::to_string(m_characterId)));
   for( auto currencyRes : currencyResRows )
   {
-    uint16_t storageId = currencyRes.get< uint16_t >( 1 );
-    for( uint32_t i = 1; i <= m_storageMap[ storageId ]->getMaxSize(); i++ )
+    if( currencyRes.get< uint16_t >( 1 ) != Currency )
+      continue;
+    for( uint32_t i = 1; i <= m_storageMap[ Currency ]->getMaxSize(); i++ )
     {
       uint32_t money = currencyRes.get< uint32_t >( i + 1 );
       auto slot = i - 1;

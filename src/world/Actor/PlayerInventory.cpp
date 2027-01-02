@@ -110,8 +110,8 @@ void Player::initInventory()
   // gear set
   setupContainer( GearSet0, SoulCrystal + 1, "charaitemgearset", true );
 
-  // gil contianer
-  setupContainer( Currency, 11, "charaiteminventory", true );
+  // Currency is persisted as balances by writeCurrencyItem, never as item UIDs.
+  setupContainer( Currency, Common::CurrencyType::TomestoneLore, "charaitemcurrency", true, false );
 
   setupContainer( Crystal, Inventory::CrystalSlotCount, "charaiteminventory", true );
 
@@ -405,6 +405,8 @@ namespace
 {
   void sendItemChange( Entity::Player& player, uint16_t storage, uint16_t slot, const Sapphire::Item& item, bool newSlot = false )
   {
+    if( storage == Currency && currencyClientSlot( slot ) < 0 )
+      return;
     ItemChangePackets packets( player.getId(), player.getNextInventorySequence(), storage, slot, item, newSlot );
     const auto recipient = player.getCharacterId();
     server().queueForPlayer( recipient, packets.contents );
@@ -674,7 +676,8 @@ void Player::addCurrency( CurrencyType type, uint32_t amount )
   commitChange( [&]( Db::Transaction& )
   {
     auto item = getItemAt( Currency, slot );
-    if( !item )
+    const bool newSlot = !item;
+    if( newSlot )
     {
       item = make_Item( 0, catalog );
       item->setStackSize( 0 );
@@ -686,7 +689,7 @@ void Player::addCurrency( CurrencyType type, uint32_t amount )
       return false;
     changeStack( item, balance + credit );
     writeCurrencyItem( type );
-    sendItemChange( *this, Currency, slot, *item );
+    afterCommit( [this, slot, item, newSlot] { sendItemChange( *this, Currency, slot, *item, newSlot ); } );
     return true;
   } );
 }
@@ -705,7 +708,7 @@ void Player::removeCurrency( Common::CurrencyType type, uint32_t amount )
     const auto balance = currItem->getStackSize();
     changeStack( currItem, balance - std::min( balance, amount ) );
     writeCurrencyItem( type );
-    sendItemChange( *this, Currency, slot, *currItem );
+    afterCommit( [this, slot, currItem] { sendItemChange( *this, Currency, slot, *currItem ); } );
     return true;
   } );
 }

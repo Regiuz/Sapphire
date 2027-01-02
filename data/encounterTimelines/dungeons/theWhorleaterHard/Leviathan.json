@@ -63,14 +63,17 @@
         "source": "definition",
         "activation": "initial",
         "position": [
-          -8,
+          14.59,
           0,
-          12
+          -13
         ]
       },
       "layoutId": 4600281,
       "hp": 283994,
       "flags": [
+        "Invisible",
+        "Untargetable",
+        "AutoAttackDisabled",
         "NoRoam",
         "Immobile",
         "NoDeaggro"
@@ -211,11 +214,9 @@
         "activation": "timeline"
       },
       "layoutId": 72001704,
-      "hp": 8945,
+      "hp": 6945,
       "flags": [
-        "NoRoam",
-        "Immobile",
-        "AutoAttackDisabled"
+        "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -232,11 +233,9 @@
         "activation": "timeline"
       },
       "layoutId": 72001705,
-      "hp": 8945,
+      "hp": 6945,
       "flags": [
-        "NoRoam",
-        "Immobile",
-        "AutoAttackDisabled"
+        "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -253,32 +252,9 @@
         "activation": "timeline"
       },
       "layoutId": 72001706,
-      "hp": 8945,
+      "hp": 6945,
       "flags": [
-        "NoRoam",
-        "Immobile",
-        "AutoAttackDisabled"
-      ],
-      "completionRole": "required",
-      "triggers": [],
-      "phases": [],
-      "subactors": [],
-      "priorityTarget": true
-    },
-    {
-      "id": 12,
-      "name": "Leviathan12",
-      "type": "bnpc",
-      "binding": {
-        "source": "definition",
-        "activation": "timeline"
-      },
-      "layoutId": 72001707,
-      "hp": 8945,
-      "flags": [
-        "NoRoam",
-        "Immobile",
-        "AutoAttackDisabled"
+        "NoRoam"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -289,88 +265,11 @@
   ],
   "combatProfiles": [
     {"nameId": 2550, "baseId": 2663, "autoAttackId": 1853, "autoAttackPotency": 305, "intervalMs": 5000, "range": 50},
-    {"nameId": 2551, "baseId": 2694, "autoAttackId": 872, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
-    {"nameId": 2553, "baseId": 2692, "autoAttackId": 871, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
+    {"nameId": 2551, "baseId": 2694, "autoAttackId": 1857, "autoAttackPotency": 88, "intervalMs": 5100, "range": 48},
+    {"nameId": 2553, "baseId": 2692, "autoAttackId": 870, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3},
     {"nameId": 2552, "baseId": 2691, "autoAttackId": 870, "autoAttackPotency": 224, "intervalMs": 3000, "range": 3}
   ],
   "actions": [
-    {
-      "nameId": 2550,
-      "actionId": 1872,
-      "cooldownMs": 60000,
-      "range": 60,
-      "fallbackPotency": 260,
-      "targetSelf": true,
-      "afterWave": 2,
-      "once": true
-    },
-    {
-      "nameId": 2550,
-      "actionId": 1872,
-      "cooldownMs": 60000,
-      "range": 60,
-      "fallbackPotency": 260,
-      "targetSelf": true,
-      "afterWave": 3,
-      "once": true
-    },
-    {
-      "nameId": 2550,
-      "actionId": 1855,
-      "cooldownMs": 33200,
-      "range": 10,
-      "fallbackPotency": 145,
-      "initialDelayMs": 9000,
-      "targetSelf": true
-    },
-    {
-      "nameId": 2550,
-      "actionId": 1873,
-      "cooldownMs": 17000,
-      "range": 100,
-      "fallbackPotency": 150,
-      "initialDelayMs": 9000,
-      "target": "randomPlayer",
-      "party": {
-        "response": "spread",
-        "radius": 8
-      }
-    },
-    {
-      "nameId": 2551,
-      "actionId": 1873,
-      "cooldownMs": 13000,
-      "range": 100,
-      "fallbackPotency": 115,
-      "initialDelayMs": 7000,
-      "target": "randomPlayer"
-    },
-    {
-      "nameId": 2551,
-      "actionId": 1856,
-      "cooldownMs": 30000,
-      "range": 10,
-      "fallbackPotency": 102,
-      "initialDelayMs": 2700,
-      "targetSelf": true
-    },
-    {
-      "nameId": 2551,
-      "actionId": 1857,
-      "cooldownMs": 5100,
-      "range": 48,
-      "fallbackPotency": 88,
-      "initialDelayMs": 2100
-    },
-    {
-      "nameId": 2550,
-      "actionId": 1868,
-      "cooldownMs": 23000,
-      "range": 60,
-      "fallbackPotency": 80,
-      "initialDelayMs": 13000,
-      "targetSelf": true
-    },
     {
       "nameId": 2553,
       "actionId": 1863,
@@ -379,15 +278,6 @@
       "fallbackPotency": 135,
       "initialDelayMs": 4500,
       "targetSelf": true
-    },
-    {
-      "nameId": 2552,
-      "actionId": 1875,
-      "cooldownMs": 10000,
-      "range": 6,
-      "fallbackPotency": 150,
-      "initialDelayMs": 5000,
-      "targetSelf": true
     }
   ],
   "waves": [
@@ -395,7 +285,15 @@
       "hpMax": 80,
       "actors": [
         4600387,
-        4600398
+        72001704
+      ],
+      "source": 4600253
+    },
+    {
+      "hpMax": 70,
+      "actors": [
+        72001705,
+        72001706
       ],
       "source": 4600253
     },
@@ -415,31 +313,16 @@
       ],
       "holdSource": true,
       "tetherProtectors": true,
-      "deadlineMs": 70000,
+      "deadlineMs": 78000,
       "switches": [
         "Elementalconverter"
       ],
       "source": 4600253
     },
     {
-      "hpMax": 26,
+      "hpMax": 25,
       "actors": [
-        72001704,
-        72001705,
-        72001706,
-        72001707
-      ],
-      "protectors": [
-        72001704,
-        72001705,
-        72001706,
-        72001707
-      ],
-      "holdSource": true,
-      "tetherProtectors": true,
-      "deadlineMs": 70000,
-      "switches": [
-        "Elementalconverter"
+        4600398
       ],
       "source": 4600253
     }

@@ -354,6 +354,24 @@ namespace Sapphire::World::Encounter
                      "Ambiguous party response for action" );
         }
         rules.push_back( rule );
+        // Unevenly spaced casts share one targeting and phase definition.
+        // Each offset is measured from eligibility, like initialDelayMs.
+        if( action.contains( "additionalDelaysMs" ) )
+        {
+          const auto& delays = action.at( "additionalDelaysMs" );
+          require( rule.initialDelayMs && rule.rotation.size() == 1 && !rule.afterAction &&
+                   !rule.afterConsume && !rule.takeoffAction && delays.is_array() && !delays.empty(),
+                   "Expected additional cast times for one scheduled action" );
+          const auto first = *rule.initialDelayMs;
+          for( const auto& delay : delays )
+          {
+            const auto offset = positive( delay );
+            require( offset > *rule.initialDelayMs && ( rule.once || offset - first < rule.cooldownMs ),
+                     "Cast offsets must increase within the cycle" );
+            rule.initialDelayMs = offset;
+            rules.push_back( rule );
+          }
+        }
       }
     }
 

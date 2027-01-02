@@ -12,6 +12,8 @@
 #include "Manager/StatusEffectMgr.h"
 #include "Actor/AreaObject.h"
 #include <Network/CommonActorControl.h>
+#include "Network/PacketWrappers/WarpPacket.h"
+#include "WorldServer.h"
 #include "Network/Util/PacketUtil.h"
 #include "StatusEffect/StatusEffect.h"
 #include "Action/Action.h"
@@ -48,6 +50,13 @@
 
 namespace Sapphire::World::Encounter
 {
+  static bool isExtremeTrial( uint32_t territory )
+  {
+    return territory == 295 || territory == 296 || territory == 297 || territory == 359 ||
+           territory == 364 || territory == 375 || territory == 378 || territory == 446 ||
+           territory == 447 || territory == 448 || territory == 524 || territory == 566;
+  }
+
   // Choose from the combatants, including player actors that do not occupy a territory cell.
   template< typename Predicate >
   static Entity::CharaPtr randomParticipant( Entity::BNpc& source, Predicate eligible )
@@ -412,7 +421,8 @@ namespace Sapphire::World::Encounter
     pBNpc->createSubActors( names );
     // Concurrent plumes, ice circles and meteors need independent cast IDs
     // so one player's warning cannot replace another's.
-    if( ( !names.empty() && HardTrial::supports( m_pTeri->getTerritoryTypeId(), m_definition.key ) ) ||
+    if( ( !names.empty() && ( isExtremeTrial( m_pTeri->getTerritoryTypeId() ) ||
+                              HardTrial::supports( m_pTeri->getTerritoryTypeId(), m_definition.key ) ) ) ||
         layoutId == 4323731 || layoutId == 4126284 || layoutId == 4270034 || layoutId == 5778003 || layoutId == 4039257 ||
         layoutId == 4505862 || layoutId == 4598120 || layoutId == 4598126 || layoutId == 4600223 || layoutId == 4620364 ||
         layoutId == 4685199 || layoutId == 4724952 || layoutId == 4297322 || layoutId == 4297360 || layoutId == 4305650 ||
@@ -867,6 +877,8 @@ namespace Sapphire::World::Encounter
     if( m_status == EncounterStatus::ACTIVE && m_nextWave > m_completedWaves )
     {
       const auto& phase = m_definition.waves[ m_nextWave - 1 ];
+      if( phase.source == 4600253 && ( !m_hardTrial || !m_hardTrial->converterReady() ) )
+        return nullptr;
       if( m_nextSwitch < phase.switches.size() )
       {
         for( auto layout : phase.protectors )
@@ -929,6 +941,10 @@ namespace Sapphire::World::Encounter
     if( m_nextWave > m_completedWaves )
     {
       const auto& phase = m_definition.waves[ m_nextWave - 1 ];
+      if( phase.source == 4600253 && ( !player || !player->isAlive() ||
+          player->getTerritoryId() != m_pTeri->getGuId() ||
+          Common::Util::distance( player->getPos(), pDevice->getPos() ) > 5.f ) )
+        return false;
       ++m_nextSwitch;
       RaidPhases::devices( m_pTeri->getAsInstanceContent(), phase, m_nextSwitch );
       return true;
@@ -1776,6 +1792,11 @@ namespace Sapphire::World::Encounter
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
       const bool blocked = !RaidPhases::restoreGuard( *this, previous, m_nextWave ) &&
                            std::any_of( blocking.begin(), blocking.end(), blocksWave );
+      // Pressing the converter arms a barrier. Keep the wave in progress
+      // until the actual Tidal Wave and the return to the deck.
+      if( previous.source == 4600253 && !previous.switches.empty() &&
+          m_hardTrial && !m_hardTrial->finished( 1872 ) )
+        return;
       // Nails are checked on Hellfire impact. Destroying the last one
       // early must neither skip the cast nor bring the deadline forward.
       if( previous.source == 3292760 && m_hardTrial && !m_hardTrial->finished( 1357 ) )
@@ -2002,6 +2023,8 @@ namespace Sapphire::World::Encounter
       splitInBlast( origin, wave.radius );
       return;
     }
+    if( wave.source == 4600253 && ( !m_hardTrial || !m_hardTrial->deckWaveReady() ) )
+      return;
     // The Eye's immunity is controlled by its position in the active light.
     const bool crystalVeil = wave.source == 70001301;
     if( !crystalVeil )
@@ -2111,7 +2134,11 @@ namespace Sapphire::World::Encounter
         pSource->setFlag( m_partFlags );
         m_actionStates.clear();
       }
-      if( !wave.protectors.empty() )
+      // The spumes drain the converter, not Leviathan's HP. He keeps
+      // attacking until he dives for the wave, even with live spumes.
+      if( wave.source == 4600253 && wave.holdSource )
+        pSource->setInvincibilityType( Common::InvincibilityStayAlive );
+      else if( !wave.protectors.empty() )
         pSource->setInvincibilityType( wave.source == 3292760 ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage );
       else if( wave.source == 4509150 )
         pSource->setInvincibilityType( Common::InvincibilityStayAlive );
@@ -2465,6 +2492,106 @@ namespace Sapphire::World::Encounter
 
   // Normal Titan casts 644 once. Two independent 973 circles snapshot different
   // party members at the same instant and resolve half a second after his cast.
+  // A single visible cast starts several independent omens. The log gives
+  // their counts and start times. Angles and offsets use arena geometry.
+  static bool castExtremePattern( const Encounter& fight, Entity::BNpc& boss, Entity::Chara& target,
+                                  uint32_t action, const EncounterAction& rule, const Common::Vector3& center,
+                                  bool afterHeart, Manager::ActionMgr& actions )
+  {
+    const auto potency = rule.fallbackPotency;
+    using Point = Common::Vector3;
+    constexpr float pi = 3.14159265f;
+    const auto direction = []( float angle ) { return Point{ std::sin( angle ), 0.f, std::cos( angle ) }; };
+    const auto pos = boss.getPos();
+    const auto heading = boss.getRot();
+    size_t index = 0;
+    auto field = [&]( const Point& origin, float angle, bool ground ) {
+      auto emitter = boss.getSubActor( "Field" + std::to_string( index++ ) );
+      if( !emitter || !emitter->actorId || emitter->pAction )
+        return false;
+      emitter->pos = origin;
+      emitter->rot = angle;
+      Common::Service< WorldServer >::ref().queueForPlayers( boss.getInRangePlayerIds(),
+        Network::Packets::WorldPackets::Server::makeWarp( emitter->actorId, Common::WARP_TYPE_NON, origin, angle ) );
+      return actions.handleSubActorAction( boss, *emitter, action, ground ? 0 : boss.getId(), origin, potency );
+    };
+    if( action == 1671 ) // Eye of the Storm stays centred even when Garuda moves.
+      return field( center, 0.f, false );
+
+    const uint32_t parent = action == 1359 ? 1356 : action == 1677 ? 1676 : action == 1470 ? 1469 :
+                            action == 1468 ? 1467 : action == 6045 ? 6044 : 6046;
+    if( !actions.handleTargetedAction( boss, parent, boss.getId(), 0, parent == 1467 ? potency : 0,
+                                       parent == 1467 ? nullptr : &encounterSignal ) )
+      return false;
+    auto place = [&]() {
+      if( action == 1468 )
+      {
+        // The middle Landslide comes from Titan. The flanks widen after the heart.
+        for( int side : { -1, 1 } )
+        {
+          if( !field( pos, heading + side * pi / 4.f, false ) )
+            return false;
+          if( afterHeart && !field( pos, heading + side * pi / 2.f, false ) )
+            return false;
+        }
+        return true;
+      }
+      if( action == 6045 )
+      {
+        // Hot Wing leaves the same sixteen-yalm strip that Hot Tail hits.
+        for( int side : { -1, 1 } )
+        {
+          const auto angle = heading + side * pi / 2.f;
+          if( !field( pos + direction( angle ) * 8.f, angle, false ) )
+            return false;
+        }
+        return true;
+      }
+      if( action == 6047 )
+        return field( pos - direction( heading ) * 31.f, heading, false );
+      if( action == 1359 )
+      {
+        // Twelve Radiant Plumes, with an opening on the outer ring.
+        const auto delta = pos - center;
+        const float gap = std::atan2( delta.x, delta.z );
+        for( unsigned i = 1; i <= 8; ++i )
+          if( !field( center + direction( gap + i * 2.f * pi / 9.f ) * 16.f, 0.f, true ) )
+            return false;
+        for( unsigned i = 0; i < 4; ++i )
+          if( !field( center + direction( gap + i * pi / 2.f ) * 6.f, 0.f, true ) )
+            return false;
+        return true;
+      }
+      // Eruption and Weight lock the location at cast start. Never fill
+      // missing player slots by stacking several impacts on one target.
+      if( !field( target.getPos(), 0.f, true ) )
+        return false;
+      if( action == 1470 )
+      {
+        std::set< uint32_t > selected{ target.getId() };
+        while( selected.size() < 5 )
+        {
+          auto next = randomParticipant( boss, [&]( const auto& player ) {
+            return !selected.count( player->getId() ) && !fight.isCaptive( *player ) &&
+                   fight.isPositionInside( player->getPos() ) &&
+                   Common::Util::distance( pos, player->getPos() ) <= rule.range + boss.getRadius() + player->getRadius();
+          } );
+          if( !next )
+            break;
+          selected.insert( next->getId() );
+          if( !field( next->getPos(), 0.f, true ) )
+            return false;
+        }
+      }
+      return true;
+    };
+    if( place() )
+      return true;
+    if( auto cast = boss.getCurrentAction() )
+      cast->interrupt();
+    return false;
+  }
+
   static bool castWeight( Entity::BNpc& titan, Entity::Chara& first, const EncounterAction& rule,
                           Manager::ActionMgr& actions )
   {
@@ -2720,6 +2847,8 @@ namespace Sapphire::World::Encounter
     // Warp only after iterating the players' visibility sets.
     std::vector< std::tuple< Entity::BNpcPtr, Entity::CharaPtr, uint32_t > > moves;
     // Resolve Tumult and the 3.2 s Water and Thunder intervals without rounding to half seconds.
+    const auto territory = m_pTeri->getTerritoryTypeId();
+    const bool extreme = isExtremeTrial( territory );
     const bool navel = m_definition.key == "Titan" && m_pTeri->getTerritoryTypeId() == 206;
     const bool howlingEye = m_definition.key == "Garuda" && m_pTeri->getTerritoryTypeId() == 208;
     const bool tamTara = m_pTeri->getTerritoryTypeId() == 164;
@@ -2746,7 +2875,7 @@ namespace Sapphire::World::Encounter
     const bool praetorium = m_pTeri->getTerritoryTypeId() == 224;
     // updateWaves can publish helpers on the pull tick, before start()
     // supplies their combat clock. Never arm a volley against time zero.
-    if( praetorium && ( m_status != EncounterStatus::ACTIVE || !m_startTime || time < m_startTime ) )
+    if( ( praetorium || extreme ) && ( m_status != EncounterStatus::ACTIVE || !m_startTime || time < m_startTime ) )
       return;
     const bool castrum = m_pTeri->getTerritoryTypeId() == 217;
     const bool palace = m_pTeri->getTerritoryTypeId() == 159;
@@ -2760,7 +2889,7 @@ namespace Sapphire::World::Encounter
     const bool hullbreaker = m_pTeri->getTerritoryTypeId() == 361;
     const bool lostCity = m_pTeri->getTerritoryTypeId() == 363;
     const bool halatali = m_pTeri->getTerritoryTypeId() == 360;
-    m_nextActionUpdate = time + ( snowcloak || vigilHard || deepcroftHard || hullbreaker || lostCity || halatali || manorHard || copperbellHard || pharos || amdapor || palace || navel || ( m_hardTrial && m_pTeri->getTerritoryTypeId() == 293 ) || howlingEye || tamTara || copperbellSprites || totoRak || haukke || brayflox || qarn || cuttersCry || stoneVigil || darkhold || castrum || praetorium ? 100 : 500 );
+    m_nextActionUpdate = time + ( extreme || snowcloak || vigilHard || deepcroftHard || hullbreaker || lostCity || halatali || manorHard || copperbellHard || pharos || amdapor || palace || navel || ( m_hardTrial && m_pTeri->getTerritoryTypeId() == 293 ) || howlingEye || tamTara || copperbellSprites || totoRak || haukke || brayflox || qarn || cuttersCry || stoneVigil || darkhold || castrum || praetorium ? 100 : 500 );
     std::set< uint32_t > processed;
     auto& actionMgr = Common::Service< World::Manager::ActionMgr >::ref();
     for( const auto& [ id, pPlayer ] : m_pTeri->getPlayers() )
@@ -2826,6 +2955,7 @@ namespace Sapphire::World::Encounter
         if( !engaged && !quest )
           continue;
 
+        bool timersOnly = false;
         for( size_t index = 0; index < rules->second.size(); ++index )
         {
           const auto& rule = rules->second[ index ];
@@ -2936,9 +3066,15 @@ namespace Sapphire::World::Encounter
           {
             if( randomChimera )
               state.index = pickChimera();
-            const auto clock = praetorium && owner && ( pEnemy->getLayoutId() == 4311177 ||
-                               pEnemy->getLayoutId() == 4323731 || pEnemy->getLayoutId() == 4334406 ) &&
-                               rule.hpMax == 100 ? m_startTime : time;
+            // The first target acquisition can lag the pull. Initial casts
+            // use combat start, while add and wave clocks begin on eligibility.
+            const bool opener = extreme && !rule.afterWave && rule.hpMax == 100 &&
+                std::any_of( m_definition.participants.begin(), m_definition.participants.end(), [&]( const auto& actor ) {
+                  return !actor.timelineOnly && actor.layoutId == pEnemy->getLayoutId();
+                } );
+            const bool helper = praetorium && owner && ( pEnemy->getLayoutId() == 4311177 ||
+                                pEnemy->getLayoutId() == 4323731 || pEnemy->getLayoutId() == 4334406 ) && rule.hpMax == 100;
+            const auto clock = opener || helper ? m_startTime : time;
             // The King and the seven guards share the reveal as their time
             // origin, even though the guards become targetable later.
             const auto origin = m_hardTrial && m_definition.key == "KingMoggleMog" ?
@@ -2970,7 +3106,7 @@ namespace Sapphire::World::Encounter
               break;
             }
           }
-          if( time < state.due )
+          if( timersOnly || time < state.due )
             continue;
           if( pharos && pEnemy->getBNpcBaseId() == 2292 )
           {
@@ -2996,7 +3132,7 @@ namespace Sapphire::World::Encounter
           };
           auto pTarget = rule.randomPlayer ? randomParticipant( owner ? *owner : *pEnemy, [&]( const auto& candidate ) {
             return inRange( candidate ) && !isCaptive( *candidate ) &&
-                   ( !cuttersCry || isPositionInside( candidate->getPos() ) ) &&
+                   ( !( cuttersCry || extreme ) || isPositionInside( candidate->getPos() ) ) &&
                    ( ( rule.rotation[ state.index ] != 650 && rule.rotation[ state.index ] != 1364 ) || candidate != pHighest ) &&
                    ( !lostCity || rule.rotation[ state.index ] != 1845 || candidate != pHighest ) &&
                    ( !rule.prisonLayout || ( candidate != pHighest && !candidate->hasStatusEffect( rule.captiveStatus ) ) );
@@ -3231,7 +3367,16 @@ namespace Sapphire::World::Encounter
             const bool geocrush = praetorium && pEnemy->getLayoutId() == 4311177 && actionId == 1407;
             if( geocrush )
               pEnemy->removeFlag( Entity::Invisible );
-            const bool castStarted = primal ? castPrimal() : weight ? castWeight( *pEnemy, *pTarget, rule, actionMgr ) :
+            const bool pattern = ( territory == 295 && ( actionId == 1359 || actionId == 1677 ) ) ||
+                                 ( territory == 296 && ( actionId == 1468 || actionId == 1470 ) ) ||
+                                 ( territory == 297 && actionId == 1671 ) ||
+                                 ( territory == 566 && ( actionId == 6045 || actionId == 6047 ) );
+            // Damage comes from the later hit, not the setup animation.
+            if( extreme && ( actionId == 2466 || actionId == 3763 || actionId == 5260 ) )
+              effects = &encounterSignal;
+            const bool castStarted = pattern ? castExtremePattern( *this, *pEnemy, *pTarget, actionId, rule,
+                                                                    m_position, m_completedWaves >= 1, actionMgr ) :
+                primal ? castPrimal() : weight ? castWeight( *pEnemy, *pTarget, rule, actionMgr ) :
                 actionMgr.handleTargetedAction( *pEnemy, actionId, targetId, 0, rule.fallbackPotency, effects );
             if( !castStarted )
             {
@@ -3484,7 +3629,7 @@ namespace Sapphire::World::Encounter
               constexpr unsigned intervals[] = { 20000, 15400, 39700, 38000 };
               state.due = time + intervals[ actionId - 1379 ];
             }
-            else if( ( ( lostCity && !m_definition.ambient ) || ( halatali && ( pEnemy->getBNpcBaseId() == 2757 || pEnemy->getBNpcBaseId() == 2761 ) ) ||
+            else if( ( extreme || ( lostCity && !m_definition.ambient ) || ( halatali && ( pEnemy->getBNpcBaseId() == 2757 || pEnemy->getBNpcBaseId() == 2761 ) ) ||
                        ( navel && rule.afterWave ) ) && recastMs < rule.cooldownMs )
             {
               // Keep fixed rotations on the pull clock. Do not replay missed cycles.
@@ -3506,7 +3651,11 @@ namespace Sapphire::World::Encounter
               auto prison = spawnParticipant( rule.prisonLayout, 0, 0, 0, &pos, 0.f, pHighest );
               restrain( pTarget, prison, rule.captiveStatus );
             }
-            break;
+            // Arm the remaining timers on this same tick even when the opener
+            // has zero delay. Only one action may start per actor per tick.
+            if( !extreme )
+              break;
+            timersOnly = true;
           }
         }
       }
@@ -5159,7 +5308,9 @@ namespace Sapphire::World::Encounter
             start();
           }
         }
-        if( pBoss->isAlive() && pBoss->getHpPercent() >= m_definition.retreatBelowPercent )
+        // A retreat threshold must never bypass the last wave's protectors.
+        if( pBoss->isAlive() && ( pBoss->getHpPercent() >= m_definition.retreatBelowPercent ||
+                                  m_completedWaves < m_nextWave ) )
           complete = false;
       }
       if( complete )
@@ -5708,8 +5859,11 @@ namespace Sapphire::World::Encounter
 
       for( const auto& [ id, pBNpc ] : m_bnpcs )
         pBNpc->cancelSubActors();
-      // Timed revival replaces even the surviving guards with their King-phase actors.
-      removeBNpcs( m_pTeri->getTerritoryTypeId() == 207 && m_definition.key == "Mogglesguard" );
+      // These routes replace the surviving actors when the next step starts.
+      const auto territory = m_pTeri->getTerritoryTypeId();
+      const bool changeForm = m_definition.retreatBelowPercent &&
+                              ( territory == 448 || territory == 524 || territory == 566 );
+      removeBNpcs( changeForm || ( territory == 207 && m_definition.key == "Mogglesguard" ) );
       removeEObjs();
     }
     else if( newStatus == EncounterStatus::IDLE )

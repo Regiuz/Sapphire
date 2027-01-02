@@ -7811,9 +7811,109 @@ namespace Sapphire::World::Tests
           thirdLane->setTerritoryTypeId( instance.getTerritoryTypeId() );
           thirdLane->setHp( 100 );
         }
+        // Damage on either end of the Whorleater must reach the same
+        // protected HP pool before another attack can resolve.
+        if( key == "LeviathanExtreme" )
+        {
+          auto head = pFight->getBNpc( 4633752 );
+          auto tail = pFight->getBNpc( 4633753 );
+          if( !head || !tail || head->getHp() != 342860 || tail->getHp() != head->getHp() )
+            return failed( __LINE__ );
+          tail->takeDamage( 101, false, pPlayer->getId(), true );
+          head->takeDamage( 37, false );
+          if( head->getHp() != 342722 || tail->getHp() != head->getHp() )
+            return failed( __LINE__ );
+        }
+        // A shared or missing cast ID makes one omen overwrite another.
+        if( key == "IfritExtreme" || key == "TitanExtreme" || key == "GarudaExtreme" ||
+            ( contentId == 20040 && ( key == "Nidhogg" || key == "FinalChorus" ) ) )
+        {
+          const auto boss = pFight->getBNpc( def.participants.front().layoutId );
+          std::set< uint32_t > ids;
+          if( !boss || boss->getSubActors().empty() )
+            return failed( __LINE__ );
+          for( const auto& field : boss->getSubActors() )
+          {
+            NpcSpawnPacket spawn( *boss, *pPlayer, &field );
+            const auto& packet = spawn.data();
+            if( !field.actorId || field.actorId == boss->getId() || !ids.insert( field.actorId ).second ||
+                spawn.getSourceActor() != field.actorId || packet.LayoutId || packet.NpcId != 570 ||
+                packet.ModelCharaId != 480 || packet.ParentId || packet.PermissionInvisibility || !( packet.Flag & 8 ) )
+              return failed( __LINE__ );
+          }
+        }
+        // Each pulse gets its own timer, even when it shares the action ID.
+        if( key == "TitanExtreme" )
+        {
+          std::vector< uint32_t > pulses;
+          for( const auto& rule : def.actions.at( 1801 ) )
+            if( rule.rotation.front() == 1465 )
+              pulses.push_back( rule.initialDelayMs.value_or( 0 ) );
+          if( pulses != std::vector< uint32_t >{ 27762, 29008, 30107, 31223 } )
+            return failed( __LINE__ );
+
+          // Validate actual telegraph start, including the independent ground
+          // actor. A player moving after the cast must leave the circle behind.
+          SimulationClock::Scope clock( now );
+          auto titan = pFight->getBNpc( 4256008 );
+          pPlayer->setPos( titan->getPos() + Common::Vector3{ 2.f, 0.f, 0.f }, false );
+          instance.pushActor( pPlayer );
+          pPlayer->addInRangeActor( titan );
+          titan->addInRangeActor( pPlayer );
+          pFight->onEnterRange( pPlayer );
+          titan->aggro( pPlayer );
+          titan->setState( Entity::BNpcState::Combat );
+          bool landslide = false, weight = false;
+          for( int i = 0; i < 175 && !weight; ++i )
+          {
+            clock.advance( 100 );
+            titan->Chara::update( Common::Util::getTimeMs() );
+            tick();
+            auto cast = titan->getCurrentAction();
+            if( !cast )
+              continue;
+            const auto elapsed = now - pFight->getStartTime();
+            if( cast->getId() == 1467 && !landslide )
+            {
+              Logger::info( "Landslide started after {} ms, cast {} ms", elapsed, cast->getCastTime() );
+              if( elapsed < 8414 || elapsed > 8714 || cast->getCastTime() != 2200 )
+                return failed( __LINE__ );
+              landslide = true;
+              cast->interrupt();
+              titan->setCurrentAction( nullptr );
+            }
+            if( cast->getId() == 1469 )
+            {
+              auto field = titan->getSubActor( "Field0" );
+              Logger::info( "Weight started after {} ms, ground cast {} ms", elapsed,
+                            field && field->pAction ? field->pAction->getCastTime() : 0 );
+              if( elapsed < 16653 || elapsed > 16953 || !field || !field->pAction ||
+                  field->pAction->getId() != 1470 || field->pAction->getCastTime() != 2500 )
+                return failed( __LINE__ );
+              pPlayer->setPos( pPlayer->getPos() + Common::Vector3{ 8.f, 0.f, 0.f }, false );
+              if( Common::Util::distance( field->pos, pPlayer->getPos() ) < 7.f )
+                return failed( __LINE__ );
+              cast->interrupt();
+              titan->setCurrentAction( nullptr );
+              titan->cancelSubActors();
+              weight = true;
+            }
+          }
+          if( !landslide || !weight )
+            return failed( __LINE__ );
+          Logger::info( "Extreme Landslide and Weight start times and ground snapshot passed" );
+        }
+        if( contentId == 20036 || contentId == 20038 || contentId == 20040 )
+          for( const auto& actor : def.participants )
+            if( actor.initialHp )
+            {
+              auto form = pFight->getBNpc( actor.layoutId );
+              if( !form || form->getHp() != actor.initialHp || form->getMaxHp() != actor.hp )
+                return failed( __LINE__ );
+            }
         // These phases used to be a single generic wave at 60%.
         if( key == "IfritExtreme" && ( def.waves.size() != 3 || def.waves[ 0 ].layouts.size() != 4 ||
-            def.waves[ 1 ].layouts.size() != 7 || def.waves[ 2 ].layouts.size() != 13 ) )
+            def.waves[ 1 ].layouts.size() != 8 || def.waves[ 2 ].layouts.size() != 13 ) )
           return failed( __LINE__ );
         if( key == "RamuhExtreme" && ( def.waves.size() != 1 || def.waves.front().layouts.size() != 6 ||
             def.waves.front().hpMax != 64 ) )
@@ -7889,7 +7989,8 @@ namespace Sapphire::World::Tests
               pPlayer->setPos( pBoss->getPos(), false );
             if( key == "Tioman" )
               instance.pushActor( pPlayer );
-            if( ( wave.source == 72003101 || wave.source == 72003304 ) && &wave == &def.waves.front() )
+            if( ( wave.source == 4600253 || wave.source == 72003101 || wave.source == 72003304 ) &&
+                &wave == &def.waves.front() )
             {
               pPlayer->setInvincibilityType( Common::InvincibilityIgnoreDamage );
               instance.pushActor( pPlayer );
@@ -7954,6 +8055,12 @@ namespace Sapphire::World::Tests
             {
               now += 2900; // Allow Gungnir's three-second warning to expire.
               tick();
+            }
+            if( wave.source == 4600253 && &wave == &def.waves.front() )
+            {
+              if( pFight->getBNpc( wave.layouts.front() ) ) return failed( __LINE__ );
+              for( int i = 0; i < 110 && !pFight->getBNpc( wave.layouts.front() ); ++i ) tick();
+              if( !pBoss->hasStatusEffect( 478 ) ) return failed( __LINE__ );
             }
             if( key == "Titan" && name == "navel" )
               for( int i = 0; i < 164; ++i )
@@ -8033,6 +8140,26 @@ namespace Sapphire::World::Tests
                   !pAlly->hasStatusEffect( wave.captiveStatus ) || pPlayer->hasStatusEffect( wave.captiveStatus ) ||
                   Common::Util::distance( pAlly->getPos(), pPrison->getPos() ) > 0.1f )
                 return failed( __LINE__ );
+            }
+            const auto shieldHp = pBoss->getHp();
+            if( key == "LeviathanExtreme" && wave.holdSource )
+            {
+              auto tail = pFight->getBNpc( 4633753 );
+              tail->takeDamage( shieldHp + 1, false );
+              if( pBoss->getHp() != shieldHp )
+                return failed( __LINE__ );
+            }
+            if( key == "Dragonsong" )
+            {
+              // Even below the retreat threshold, two living low-HP claws
+              // must still block the transition to the final dragon.
+              pBoss->setHp( pBoss->getMaxHp() / 2 );
+              for( auto layout : wave.protectors )
+                pFight->getBNpc( layout )->setHp( 1 );
+              tick();
+              if( pFight->getStatus() != EncounterStatus::ACTIVE )
+                return failed( __LINE__ );
+              pBoss->setHp( shieldHp );
             }
             for( auto layout : wave.protectors )
             {
@@ -8129,7 +8256,8 @@ namespace Sapphire::World::Tests
             if( wave.exposePart && !wave.protectors.empty() &&
                 ( !pBoss->hasFlag( Entity::Untargetable ) || pBoss->hasFlag( Entity::Immobile ) == titanHard ) )
               return failed( __LINE__ );
-            const auto protection = wave.source == 3292760 ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage;
+            const bool damageable = wave.source == 3292760 || wave.source == 4600253;
+            const auto protection = damageable ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage;
             if( ( !wave.protectors.empty() || !wave.device.empty() ) && pBoss->getInvincibilityType() != protection )
               return failed( __LINE__ );
           }
@@ -8377,7 +8505,7 @@ namespace Sapphire::World::Tests
             auto source = pFight->getBNpc( wave.source );
             const auto hp = source->getHp();
             source->takeDamage( hp + 1, false );
-            if( !hp || source->getHp() != ( wave.source == 3292760 ? 1u : hp ) )
+            if( !hp || source->getHp() != ( ( wave.source == 3292760 || wave.source == 4600253 ) ? 1u : hp ) )
               return failed( __LINE__ );
           }
           if( !wave.switches.empty() && ( contentId == 30020 || contentId == 20033 || contentId == 20034 ) )
@@ -8386,6 +8514,14 @@ namespace Sapphire::World::Tests
             if( pFight->activateDevice( wave.switches.back(), pPlayer.get() ) )
               return failed( __LINE__ );
             if( contentId == 30020 && ( pAlly->getPos().y < 120.f || pPlayer->getPos().y < 120.f ) )
+              return failed( __LINE__ );
+          }
+          if( wave.source == 4600253 && wave.holdSource )
+          {
+            if( pFight->getAvailableDevice() ) return failed( __LINE__ );
+            for( int i = 0; i < 650 && !pFight->getAvailableDevice(); ++i ) tick();
+            pPlayer->setPos( { 0.f, 0.f, -14.f }, false );
+            if( pFight->activateDevice( "Elementalconverter", pPlayer.get() ) )
               return failed( __LINE__ );
           }
           for( const auto& device : wave.switches )
@@ -8399,6 +8535,14 @@ namespace Sapphire::World::Tests
             use( device );
           }
           tick();
+          if( wave.source == 4600253 && wave.holdSource )
+          {
+            if( pFight->getAvailableDevice() || instance.getCurrentBGM() != 203 ) return failed( __LINE__ );
+            for( int i = 0; i < 310 && pFight->hardTrial() && !pFight->hardTrial()->finished( 1872 ); ++i ) tick();
+            if( !pFight->hardTrial() || !pFight->hardTrial()->finished( 1872 ) ||
+                instance.getCurrentBGM() != 204 ) return failed( __LINE__ );
+            pPlayer->setInvincibilityType( Common::InvincibilityNone );
+          }
           if( ( wave.source == 72003101 || wave.source == 72003304 ) && &wave == &def.waves.front() )
           {
             const bool ravana = wave.source == 72003101;
@@ -8625,6 +8769,33 @@ namespace Sapphire::World::Tests
             pFight->getStatus() != EncounterStatus::SUCCESS &&
             pFight->getBNpc( def.waves.back().source )->getInvincibilityType() != Common::InvincibilityNone )
           return failed( __LINE__ );
+        if( key == "LeviathanExtreme" )
+        {
+          auto head = pFight->getBNpc( 4633752 );
+          auto tail = pFight->getBNpc( 4633753 );
+          if( !head || !tail )
+            return failed( __LINE__ );
+          tail->takeDamage( head->getHp(), false );
+          tick();
+          if( head->isAlive() || pFight->getStatus() != EncounterStatus::SUCCESS || pFight->getBNpc( 4633753 ) )
+            return failed( __LINE__ );
+        }
+        if( def.retreatBelowPercent && ( contentId == 20036 || contentId == 20038 || contentId == 20040 ) )
+        {
+          auto boss = pFight->getBNpc( def.participants.front().layoutId );
+          if( !boss )
+            return failed( __LINE__ );
+          boss->aggro( pPlayer );
+          const auto threshold = boss->getMaxHp() * def.retreatBelowPercent / 100;
+          boss->setHp( threshold );
+          tick();
+          if( pFight->getStatus() == EncounterStatus::SUCCESS )
+            return failed( __LINE__ );
+          boss->takeDamage( 1, false );
+          tick();
+          if( pFight->getStatus() != EncounterStatus::SUCCESS || pFight->getBNpc( boss->getLayoutId() ) )
+            return failed( __LINE__ );
+        }
         if( contentId == 16 && key == "Nero" )
         {
           dungeon.update( now += 21000 );

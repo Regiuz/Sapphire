@@ -38,7 +38,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052402,
-      "hp": 49500,
+      "hp": 105600,
       "flags": [
         "NoRoam"
       ],
@@ -57,7 +57,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052403,
-      "hp": 14850,
+      "hp": 16480,
       "flags": [
         "NoRoam"
       ],
@@ -76,7 +76,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052404,
-      "hp": 14850,
+      "hp": 16480,
       "flags": [
         "NoRoam"
       ],
@@ -95,7 +95,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052405,
-      "hp": 49500,
+      "hp": 105600,
       "flags": [
         "NoRoam"
       ],
@@ -114,7 +114,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052406,
-      "hp": 14850,
+      "hp": 16480,
       "flags": [
         "NoRoam"
       ],
@@ -133,7 +133,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052407,
-      "hp": 14850,
+      "hp": 16480,
       "flags": [
         "NoRoam"
       ],
@@ -167,8 +167,8 @@
       "baseId": 5348,
       "actionId": 5514,
       "range": 25,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 30000,
+      "cooldownMs": 30000,
       "fallbackPotency": 2675,
       "targetSelf": true
     },
@@ -177,8 +177,8 @@
       "baseId": 5348,
       "actionId": 5512,
       "range": 70,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 8200,
+      "cooldownMs": 10200,
       "fallbackPotency": 2784
     },
     {
@@ -186,7 +186,7 @@
       "baseId": 5349,
       "actionId": 5515,
       "range": 25,
-      "initialDelayMs": 3500,
+      "initialDelayMs": 9000,
       "cooldownMs": 12000,
       "fallbackPotency": 535,
       "targetSelf": true
@@ -196,8 +196,8 @@
       "baseId": 5349,
       "actionId": 5513,
       "range": 70,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 8200,
+      "cooldownMs": 10200,
       "fallbackPotency": 708
     }
   ],

@@ -38,7 +38,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620982,
-      "hp": 64900,
+      "hp": 336915,
       "flags": [
         "NoRoam"
       ],
@@ -57,7 +57,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620975,
-      "hp": 9200,
+      "hp": 21918,
       "flags": [
         "NoRoam"
       ],
@@ -76,7 +76,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620976,
-      "hp": 7400,
+      "hp": 21918,
       "flags": [
         "NoRoam"
       ],
@@ -95,7 +95,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620977,
-      "hp": 7400,
+      "hp": 19501,
       "flags": [
         "NoRoam"
       ],
@@ -114,7 +114,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620978,
-      "hp": 7400,
+      "hp": 19501,
       "flags": [
         "NoRoam"
       ],
@@ -133,7 +133,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620979,
-      "hp": 7400,
+      "hp": 19501,
       "flags": [
         "NoRoam"
       ],
@@ -152,7 +152,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620980,
-      "hp": 7400,
+      "hp": 19501,
       "flags": [
         "NoRoam"
       ],
@@ -171,7 +171,7 @@
         "reserveLayout": true
       },
       "layoutId": 4620981,
-      "hp": 7400,
+      "hp": 19501,
       "flags": [
         "NoRoam"
       ],
@@ -253,27 +253,39 @@
       "baseId": 236,
       "actionId": 2067,
       "range": 8,
-      "initialDelayMs": 5300,
-      "cooldownMs": 24900,
+      "initialDelayMs": 5325,
+      "cooldownMs": 170000,
       "fallbackPotency": 599,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        26460,
+        62455,
+        78630,
+        125860,
+        150741
+      ]
     },
     {
       "nameId": 2752,
       "baseId": 236,
       "actionId": 2068,
       "range": 25,
-      "initialDelayMs": 11800,
-      "cooldownMs": 48550,
+      "initialDelayMs": 11165,
+      "cooldownMs": 170000,
       "fallbackPotency": 1069,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        32826,
+        87931,
+        152929
+      ]
     },
     {
       "nameId": 718,
       "baseId": 229,
       "actionId": 2054,
       "range": 6,
-      "initialDelayMs": 10000,
+      "initialDelayMs": 9512,
       "cooldownMs": 10100,
       "fallbackPotency": 1164,
       "targetSelf": true
@@ -283,8 +295,8 @@
       "baseId": 230,
       "actionId": 2052,
       "range": 6,
-      "initialDelayMs": 10100,
-      "cooldownMs": 12400,
+      "initialDelayMs": 9697,
+      "cooldownMs": 10100,
       "fallbackPotency": 1036,
       "targetSelf": true
     },
@@ -293,9 +305,14 @@
       "baseId": 232,
       "actionId": 2061,
       "range": 70,
-      "initialDelayMs": 13200,
-      "cooldownMs": 18650,
-      "fallbackPotency": 360
+      "initialDelayMs": 12810,
+      "cooldownMs": 18000,
+      "fallbackPotency": 360,
+      "additionalDelaysMs": [
+        13828,
+        14847,
+        15954
+      ]
     },
     {
       "nameId": 721,
@@ -313,15 +330,15 @@
       "baseId": 235,
       "actionId": 2065,
       "range": 70,
-      "initialDelayMs": 21500,
-      "cooldownMs": 40200,
+      "initialDelayMs": 21314,
+      "cooldownMs": 32000,
       "fallbackPotency": 395
     },
     {
       "nameId": 722,
       "actionId": 2055,
       "range": 70,
-      "initialDelayMs": 24500,
+      "initialDelayMs": 23171,
       "cooldownMs": 44800,
       "fallbackPotency": 160,
       "targetSelf": true,
@@ -331,7 +348,7 @@
       "nameId": 2752,
       "actionId": 2072,
       "range": 70,
-      "initialDelayMs": 2000,
+      "initialDelayMs": 7545,
       "cooldownMs": 60000,
       "fallbackPotency": 180,
       "target": "randomPlayer",
@@ -343,12 +360,12 @@
       "nameId": 2752,
       "actionId": 2121,
       "range": 70,
-      "initialDelayMs": 0,
+      "initialDelayMs": 39000,
       "cooldownMs": 60000,
       "fallbackPotency": 65535,
       "targetSelf": true,
       "once": true,
-      "afterWave": 3,
+      "afterWave": 2,
       "baseId": 236
     }
   ],

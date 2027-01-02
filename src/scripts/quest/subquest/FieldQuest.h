@@ -130,6 +130,7 @@ namespace Sapphire::ScriptAPI
         if( requiresItem )
           pEnemy->setInvincibilityType( weaken ? Common::InvincibilityStayAlive : Common::InvincibilityIgnoreDamage );
         Common::Service< World::Manager::QuestMgr >::ref().trackEnemy( getId(), pEnemy );
+        pEnemy->aggro( player.getAsPlayer() );
       }
       if( pEnemy && !pEnemy->hateListHasActor( player.getAsPlayer() ) )
         pEnemy->hateListAdd( player.getAsPlayer(), 1 );

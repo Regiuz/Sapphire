@@ -3,6 +3,7 @@
 #include <Util/UtilMath.h>
 #include <Exd/ExdData.h>
 #include <utility>
+#include <cmath>
 #include <Network/CommonActorControl.h>
 #include <Service.h>
 
@@ -514,13 +515,14 @@ void Chara::takeDamage( uint32_t damage, bool broadcastUpdate, uint32_t sourceId
   // Direct and periodic damage share one pool. Only the head resolves
   // phase protections and death, even if the last hit landed on the tail.
   Entity::BNpcPtr linkedTail;
-  if( damage && isBattleNpc() && getTerritoryTypeId() == 281 )
+  if( damage && isBattleNpc() && ( getTerritoryTypeId() == 281 || getTerritoryTypeId() == 359 ) )
   {
     auto area = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( getTerritoryId() );
     if( area )
     {
-      auto head = area->getActiveBNpcByLayoutId( 4600253 );
-      auto tail = area->getActiveBNpcByLayoutId( 4600281 );
+      const bool extreme = getTerritoryTypeId() == 359;
+      auto head = area->getActiveBNpcByLayoutId( extreme ? 4633752 : 4600253 );
+      auto tail = area->getActiveBNpcByLayoutId( extreme ? 4633753 : 4600281 );
       if( head && tail && head != tail && head->isAlive() && tail->isAlive() )
       {
         if( tail.get() == this )
@@ -1372,32 +1374,38 @@ void Chara::knockback( const Vector3& origin, float distance, bool ignoreNav )
   auto& teriMgr = Common::Service< Manager::TerritoryMgr >::ref();
   auto pTeri = teriMgr.getTerritoryByGuId( getTerritoryId() );
 
-  if( !ignoreNav )
-  {
-    auto pNav = pTeri->getNaviProvider();
-    auto path = pNav->findFollowPath( m_pos, kbPos );
+  if( !pTeri )
+    return;
 
-    Vector3 navPos{ origin };
-    float prevDistance{ 1000.f };
-    for( const auto& point : path )
+  auto nav = pTeri->getNaviProvider();
+  if( !ignoreNav && nav && nav->hasNaviMesh() )
+  {
+    // A push cannot follow a path around a corner. Shorten it to the last
+    // reachable point along the ray. An off-mesh start has no path to query.
+    const auto start = nav->findNearestPosition( m_pos.x, m_pos.y, m_pos.z );
+    if( Common::Util::distance( start, m_pos ) < 1.f )
     {
-      auto navDist = Common::Util::distance( kbPos, point );
-      if( navDist < prevDistance )
+      const auto delta = kbPos - m_pos;
+      kbPos = m_pos;
+      for( float remaining = distance; remaining > 0.f; remaining -= 0.5f )
       {
-        navPos = point;
-        prevDistance = navDist;
+        const auto point = m_pos + delta * ( remaining / distance );
+        const auto floor = nav->findNearestPosition( point.x, point.y, point.z );
+        if( std::hypot( floor.x - point.x, floor.z - point.z ) < 0.1f &&
+            std::abs( floor.y - point.y ) < 2.f && nav->hasLineOfSight( start, floor ) )
+        {
+          kbPos = floor;
+          break;
+        }
       }
     }
-    setPos( navPos );
-
-    // speed needs to be reset properly here
-    if( !isPlayer() )
-      setAgentId( pNav->updateAgentPosition( getAgentId(), getPos(), getRadius(), pNav->getAgentSpeed( getAgentId() ) ) );
+    if( auto npc = getAsBNpc(); npc && nav->isAgentActive( getAgentId() ) )
+    {
+      setAgentId( nav->updateAgentPosition( getAgentId(), kbPos, getRadius(), npc->getCurrentSpeed() ) );
+      npc->setNaviIsPathing( false );
+    }
   }
-  else
-  {
-    setPos( kbPos );
-  }
+  setPos( kbPos );
   pTeri->updateActorPosition( *this );
 
   auto pTransferPacket = makeZonePacket< FFXIVIpcTransfer >( getId() );

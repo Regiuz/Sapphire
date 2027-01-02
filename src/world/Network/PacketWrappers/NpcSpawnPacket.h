@@ -6,6 +6,8 @@
 #include <Common.h>
 #include "Actor/Player.h"
 #include "Actor/BNpc.h"
+#include "ActorControlPacket.h"
+#include <Network/CommonActorControl.h>
 #include "Quest/Regicide.h"
 #include "Territory/HowlingEye.h"
 #include <ForwardsCommon.h>
@@ -239,7 +241,8 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
         // doubles spawn as their own BNpcs and never enter this branch.
         const bool primalField = pSubActor->actorId &&
           ( territory == 292 || territory == 293 || territory == 294 ||
-            territory == 281 || territory == 374 || territory == 377 );
+            territory == 281 || territory == 374 || territory == 377 ||
+            territory == 295 || territory == 296 || territory == 297 || territory == 566 );
         if( primalField || ( territory == 155 && ( bnpc.getFateId() == 505 || bnpc.getFateId() == 506 ) &&
             bnpc.getBNpcNameId() == 655 && pSubActor->name.find( "Charybdis" ) == 0 ) )
         {
@@ -295,16 +298,21 @@ namespace Sapphire::Network::Packets::WorldPackets::Server
     return packet;
   }
 
-  // setQuestOwner runs before pushActor, when the enemy has no viewers.
-  // Replay the claim only to the viewer receiving this Create, including
-  // players returning to range after the initial ambush.
+  // A returning viewer missed the original combat and claim notifications.
+  // Replay to this viewer only, without turning proximity aggro into a claim.
   template< typename Send >
   void sendNpcSpawn( Entity::BNpc& npc, Entity::Player& viewer, Send send )
   {
     auto spawn = std::make_shared< NpcSpawnPacket >( npc, viewer );
     send( spawn );
-    if( npc.isAlive() && npc.isQuestEnemy() && spawn->data().FirstAttackType )
+    if( npc.isAlive() && spawn->data().FirstAttackType )
     {
+      if( npc.getState() == Entity::BNpcState::Combat && !npc.isQuestEnemy() )
+      {
+        auto battle = makeActorControl( npc.getId(), Network::ActorControl::SetBattle, 1 );
+        battle->setTargetActor( viewer.getId() );
+        send( battle );
+      }
       auto claim = makeClaimPacket( npc );
       claim->setTargetActor( viewer.getId() );
       send( claim );

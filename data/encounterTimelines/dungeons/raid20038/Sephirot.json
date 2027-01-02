@@ -13,7 +13,8 @@
     "height": 26
   },
   "completion": {
-    "type": "allRequiredDefeated"
+    "type": "retreatBelowPercent",
+    "percent": 64
   },
   "linkParticipants": true,
   "lockout": {
@@ -38,7 +39,7 @@
         "reserveLayout": true
       },
       "layoutId": 81052401,
-      "hp": 311850,
+      "hp": 3308800,
       "flags": [
         "NoRoam"
       ],
@@ -64,40 +65,90 @@
       "baseId": 5346,
       "actionId": 5478,
       "range": 14,
-      "initialDelayMs": 6900,
-      "cooldownMs": 36600,
+      "initialDelayMs": 6815,
+      "cooldownMs": 145000,
       "fallbackPotency": 2069,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        20586,
+        60309,
+        96423,
+        136250
+      ]
     },
     {
       "nameId": 4776,
       "baseId": 5346,
       "actionId": 5480,
       "range": 25,
-      "initialDelayMs": 11000,
-      "cooldownMs": 14400,
+      "initialDelayMs": 10875,
+      "cooldownMs": 104000,
       "fallbackPotency": 1308,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        17130,
+        29378,
+        48879,
+        52976,
+        70600,
+        85511
+      ]
     },
     {
       "nameId": 4776,
       "baseId": 5346,
       "actionId": 5485,
       "range": 70,
-      "initialDelayMs": 37900,
-      "cooldownMs": 72700,
+      "initialDelayMs": 37708,
+      "cooldownMs": 150000,
       "fallbackPotency": 2024,
-      "target": "randomPlayer"
+      "target": "randomPlayer",
+      "party": {
+        "response": "stack",
+        "radius": 6
+      },
+      "additionalDelaysMs": [
+        41000,
+        113200,
+        116800
+      ]
     },
     {
       "nameId": 4776,
       "baseId": 5346,
       "actionId": 5483,
       "range": 70,
-      "initialDelayMs": 80700,
-      "cooldownMs": 76500,
+      "initialDelayMs": 80380,
+      "cooldownMs": 75000,
       "fallbackPotency": 1370,
-      "target": "randomPlayer"
+      "target": "randomPlayer",
+      "party": {
+        "response": "spread",
+        "radius": 6
+      }
+    },
+    {
+      "nameId": 4776,
+      "actionId": 5479,
+      "range": 70,
+      "initialDelayMs": 54200,
+      "cooldownMs": 115000,
+      "fallbackPotency": 300,
+      "baseId": 5346,
+      "additionalDelaysMs": [
+        90300,
+        130100
+      ]
+    },
+    {
+      "nameId": 4776,
+      "actionId": 5481,
+      "range": 70,
+      "initialDelayMs": 74900,
+      "cooldownMs": 75000,
+      "fallbackPotency": 200,
+      "targetSelf": true,
+      "baseId": 5346
     }
   ]
 }

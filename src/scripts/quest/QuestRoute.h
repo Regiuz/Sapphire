@@ -398,6 +398,46 @@ namespace Sapphire::ScriptAPI
       dispatch( quest, player, Trigger::Range, range );
     }
 
+    void onOutsideRange( World::Quest& quest, Entity::Player& player, uint32_t eventId, uint32_t range,
+                         float x, float y, float z ) override
+    {
+      auto matches = [ & ]( const Objective& objective ) {
+        if( !available( quest, objective ) || objective.enemies.empty() )
+          return false;
+        return ( objective.trigger == Trigger::Range && objective.target == range ) ||
+               ( objective.guardRange && objective.guardRange == range );
+      };
+
+      std::vector< Objective* > objectives;
+      for( auto& objective : m_steps )
+        if( matches( objective ) )
+          objectives.push_back( &objective );
+      if( objectives.empty() )
+        return;
+
+      if( !Common::Service< World::Manager::QuestMgr >::ref().clearRangeEnemies(
+            player.getId(), getId(), range ) )
+        return;
+
+      for( auto* objective : objectives )
+      {
+        uint8_t cleared = 0;
+        for( size_t i = 0; i < objective->enemies.size(); ++i )
+        {
+          const auto bit = static_cast< uint8_t >( objective->firstEnemyBit + i );
+          if( !defeated( quest, bit ) )
+            continue;
+          markDefeated( quest, bit, false );
+          ++cleared;
+        }
+        if( cleared && ( objective->countEachDefeat || objective->guardRange ) )
+        {
+          const auto current = value( quest, objective->counter );
+          set( quest, objective->counter, current > cleared ? static_cast< uint8_t >( current - cleared ) : 0 );
+        }
+      }
+    }
+
     void onEnterTerritory( World::Quest& quest, Entity::Player& player, uint16_t param1, uint16_t param2 ) override
     {
       const auto previous = quest;
@@ -484,14 +524,14 @@ namespace Sapphire::ScriptAPI
       return bit <= 8 ? quest.getBitFlag16( bit ) : quest.getBitFlag8( bit - 8 );
     }
 
-    static void markDefeated( World::Quest& quest, uint8_t bit )
+    static void markDefeated( World::Quest& quest, uint8_t bit, bool value = true )
     {
       if( bit > 16 )
-        quest.setBitFlag24( bit - 16, true );
+        quest.setBitFlag24( bit - 16, value );
       else if( bit <= 8 )
-        quest.setBitFlag16( bit, true );
+        quest.setBitFlag16( bit, value );
       else
-        quest.setBitFlag8( bit - 8, true );
+        quest.setBitFlag8( bit - 8, value );
     }
 
     static bool available( World::Quest& quest, const Objective& objective )

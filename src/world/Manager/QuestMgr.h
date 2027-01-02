@@ -33,6 +33,8 @@ namespace Sapphire::World::Manager
     uint16_t getItemIcon( uint32_t itemId );
 
     void trackEnemy( uint16_t questId, const Entity::BNpcPtr& pEnemy );
+    void updateEnemyRanges( Entity::Player& player );
+    bool clearRangeEnemies( uint32_t owner, uint16_t questId, uint32_t range );
     void clearEnemies( uint32_t owner, uint16_t questId = 0 );
 
   private:

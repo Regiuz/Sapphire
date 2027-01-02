@@ -38,7 +38,7 @@
         "reserveLayout": true
       },
       "layoutId": 81044601,
-      "hp": 498000,
+      "hp": 1683520,
       "flags": [
         "NoRoam"
       ],
@@ -54,10 +54,15 @@
       "binding": {
         "source": "definition",
         "activation": "timeline",
-        "reserveLayout": true
+        "reserveLayout": true,
+        "position": [
+          -7,
+          0,
+          0
+        ]
       },
       "layoutId": 81044602,
-      "hp": 6500,
+      "hp": 5280,
       "flags": [
         "NoRoam"
       ],
@@ -76,7 +81,7 @@
         "reserveLayout": true
       },
       "layoutId": 81044603,
-      "hp": 6500,
+      "hp": 5280,
       "flags": [
         "NoRoam"
       ],
@@ -92,10 +97,15 @@
       "binding": {
         "source": "definition",
         "activation": "timeline",
-        "reserveLayout": true
+        "reserveLayout": true,
+        "position": [
+          0,
+          0,
+          6
+        ]
       },
       "layoutId": 81044604,
-      "hp": 13000,
+      "hp": 28960,
       "flags": [
         "NoRoam"
       ],
@@ -114,7 +124,7 @@
         "reserveLayout": true
       },
       "layoutId": 81044605,
-      "hp": 6500,
+      "hp": 5280,
       "flags": [
         "NoRoam"
       ],
@@ -133,7 +143,151 @@
         "reserveLayout": true
       },
       "layoutId": 81044606,
-      "hp": 6500,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "RavanaExtreme7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          0,
+          0,
+          -10
+        ]
+      },
+      "layoutId": 81044607,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 8,
+      "name": "RavanaExtreme8",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -8,
+          0,
+          -7
+        ]
+      },
+      "layoutId": 81044608,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 9,
+      "name": "RavanaExtreme9",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          8,
+          0,
+          7
+        ]
+      },
+      "layoutId": 81044609,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 10,
+      "name": "RavanaExtreme10",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          8,
+          0,
+          -7
+        ]
+      },
+      "layoutId": 81044610,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 11,
+      "name": "RavanaExtreme11",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -8,
+          0,
+          7
+        ]
+      },
+      "layoutId": 81044611,
+      "hp": 5280,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 12,
+      "name": "RavanaExtreme12",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "layoutId": 81044612,
+      "hp": 28960,
       "flags": [
         "NoRoam"
       ],
@@ -175,87 +329,112 @@
       "baseId": 3765,
       "actionId": 3743,
       "range": 7,
-      "initialDelayMs": 6900,
-      "cooldownMs": 32200,
+      "initialDelayMs": 6874,
+      "cooldownMs": 215000,
       "fallbackPotency": 3051,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        157872,
+        182456,
+        196939
+      ]
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3750,
       "range": 70,
-      "initialDelayMs": 16100,
-      "cooldownMs": 13000,
+      "initialDelayMs": 16511,
+      "cooldownMs": 220000,
       "fallbackPotency": 661,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        30167,
+        159250,
+        171453,
+        183633,
+        189856,
+        211803
+      ]
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3748,
       "range": 9,
-      "initialDelayMs": 22400,
-      "cooldownMs": 32500,
+      "initialDelayMs": 22966,
+      "cooldownMs": 215000,
       "fallbackPotency": 1547,
-      "targetSelf": true
+      "targetSelf": true,
+      "additionalDelaysMs": [
+        152209,
+        176586,
+        193131
+      ]
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3769,
       "range": 70,
-      "initialDelayMs": 29000,
+      "initialDelayMs": 37681,
       "cooldownMs": 73000,
       "fallbackPotency": 1917,
       "target": "randomPlayer",
-      "afterWave": 2
+      "afterWave": 3
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3770,
       "range": 25,
-      "initialDelayMs": 46000,
+      "initialDelayMs": 53800,
       "cooldownMs": 73000,
       "fallbackPotency": 1161,
       "targetSelf": true,
-      "afterWave": 2
+      "afterWave": 3,
+      "additionalDelaysMs": [
+        55900,
+        58100,
+        60300,
+        73800,
+        75800
+      ]
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3776,
       "range": 25,
-      "initialDelayMs": 78000,
-      "cooldownMs": 28500,
+      "initialDelayMs": 78678,
+      "cooldownMs": 60000,
       "fallbackPotency": 1642,
       "targetSelf": true,
       "once": true,
-      "untilWave": 2
+      "untilWave": 3
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3768,
       "range": 70,
-      "initialDelayMs": 22000,
+      "initialDelayMs": 26994,
       "cooldownMs": 73000,
       "fallbackPotency": 792,
       "targetSelf": true,
-      "afterWave": 2
+      "afterWave": 3
     },
     {
       "nameId": 3660,
       "baseId": 3765,
       "actionId": 3765,
       "range": 70,
-      "initialDelayMs": 0,
-      "cooldownMs": 35100,
+      "initialDelayMs": 7900,
+      "cooldownMs": 60000,
       "fallbackPotency": 1061,
       "targetSelf": true,
       "once": true,
-      "afterWave": 2
+      "afterWave": 3
     },
     {
       "nameId": 3662,
@@ -263,7 +442,7 @@
       "actionId": 5018,
       "range": 70,
       "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "cooldownMs": 3500,
       "fallbackPotency": 91
     },
     {
@@ -271,72 +450,110 @@
       "baseId": 3766,
       "actionId": 5017,
       "range": 70,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 3000,
+      "cooldownMs": 3000,
       "fallbackPotency": 173
     },
     {
       "nameId": 3660,
       "actionId": 3749,
       "range": 12,
-      "initialDelayMs": 24400,
-      "cooldownMs": 32500,
+      "initialDelayMs": 24966,
+      "cooldownMs": 215000,
       "fallbackPotency": 90,
       "targetSelf": true,
-      "baseId": 3765
+      "baseId": 3765,
+      "additionalDelaysMs": [
+        154209,
+        178586,
+        195131
+      ]
     },
     {
       "nameId": 3660,
       "actionId": 3772,
       "range": 70,
-      "initialDelayMs": 21700,
+      "initialDelayMs": 38336,
       "cooldownMs": 60000,
       "fallbackPotency": 165,
       "targetSelf": true,
       "once": true,
       "baseId": 3765,
-      "untilWave": 2
+      "untilWave": 3
     },
     {
       "nameId": 3660,
       "actionId": 3775,
       "range": 70,
-      "initialDelayMs": 68000,
+      "initialDelayMs": 68635,
       "cooldownMs": 60000,
       "fallbackPotency": 155,
       "targetSelf": true,
       "once": true,
       "baseId": 3765,
-      "untilWave": 2
+      "untilWave": 3
+    },
+    {
+      "nameId": 3660,
+      "actionId": 3763,
+      "range": 70,
+      "initialDelayMs": 0,
+      "cooldownMs": 60000,
+      "fallbackPotency": 1,
+      "targetSelf": true,
+      "once": true,
+      "baseId": 3765,
+      "afterWave": 3
     }
   ],
   "waves": [
     {
+      "source": 81044601,
+      "hpMax": 50,
       "actors": [
         81044602,
-        81044603
+        81044603,
+        81044605,
+        81044606
       ],
-      "source": 81044601,
-      "hpMax": 70,
       "holdSource": true,
       "protectors": [
         81044602,
-        81044603
+        81044603,
+        81044605,
+        81044606
       ]
     },
     {
+      "source": 81044601,
+      "hpMax": 46,
       "actors": [
         81044604,
-        81044605,
-        81044606
+        81044607,
+        81044608
       ],
-      "source": 81044601,
-      "hpMax": 62,
       "holdSource": true,
       "protectors": [
         81044604,
-        81044605,
-        81044606
+        81044607,
+        81044608
+      ]
+    },
+    {
+      "source": 81044601,
+      "hpMax": 42,
+      "actors": [
+        81044612,
+        81044609,
+        81044610,
+        81044611
+      ],
+      "holdSource": true,
+      "protectors": [
+        81044612,
+        81044609,
+        81044610,
+        81044611
       ]
     }
   ]

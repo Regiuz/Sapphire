@@ -419,6 +419,7 @@ void PlayerMgr::onUpdate( Entity::Player& player, uint64_t tickCount )
 
   BattleLeve::update( player, tickCount );
   Workshop::update( player, tickCount );
+  Common::Service< QuestMgr >::ref().updateEnemyRanges( player );
   OfflineParty::update( player, tickCount );
   player.battleBuddy().update( player, tickCount );
   player.summon().update( player, tickCount );

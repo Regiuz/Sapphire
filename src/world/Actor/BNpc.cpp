@@ -535,6 +535,7 @@ static bool usesEncounterVisibility( const BNpc& mob )
          ( mob.getTerritoryTypeId() == 348 && mob.getLayoutId() >= 4391947 && mob.getLayoutId() <= 4391950 ) ||
          ( mob.getTerritoryTypeId() == 207 && mob.getLayoutId() == 4405798 ) ||
          ( mob.getTerritoryTypeId() == 292 && mob.getLayoutId() == 3292760 ) ||
+         ( mob.getTerritoryTypeId() == 281 && ( mob.getLayoutId() == 4600253 || mob.getLayoutId() == 4600281 ) ) ||
          ( mob.getTerritoryTypeId() == 367 && mob.getLayoutId() == 4893332 ) ||
          ( mob.getTerritoryTypeId() == 167 && mob.getLayoutId() == 3995259 ) ||
          ( mob.getTerritoryTypeId() == 160 && mob.getLayoutId() == 4378135 ) ||
@@ -1591,6 +1592,18 @@ void BNpc::setOwner( const CharaPtr& pChara )
 
 void BNpc::setQuestOwner( Player& player )
 {
+  // Quest layouts can equip an otherwise unarmed base. The Gifted uses
+  // the same base outfit for both casters but different staves per layout.
+  if( m_pInfo && m_pInfo->EquipmentID && !m_weaponMain )
+  {
+    auto gear = Common::Service< Data::ExdData >::ref().getRow< Excel::NpcEquip >( m_pInfo->EquipmentID );
+    if( gear && gear->data().WeaponModel )
+    {
+      m_weaponMain = gear->data().WeaponModel;
+      m_weaponSub = gear->data().SubWeaponModel;
+      memcpy( m_modelEquip, reinterpret_cast< const char* >( gear->data().Equip ), sizeof( m_modelEquip ) );
+    }
+  }
   m_triggerOwnerId = player.getId();
   m_questOwner = player.getAsPlayer();
   // getFirstAttack already supplies the personal claim. Leave combat
@@ -1651,6 +1664,7 @@ void BNpc::resetFlags( uint32_t flags )
   if( ( changed & Invisible ) && hasFlag( Invisible ) &&
       ( ( getTerritoryTypeId() == 207 && getLayoutId() == 4405798 ) ||
         ( getTerritoryTypeId() == 292 && getLayoutId() == 3292760 ) ||
+        ( getTerritoryTypeId() == 281 && ( getLayoutId() == 4600253 || getLayoutId() == 4600281 ) ) ||
         ( getTerritoryTypeId() == 160 && getLayoutId() == 4378135 ) ||
         ( getTerritoryTypeId() == 348 && getLayoutId() >= 4391947 && getLayoutId() <= 4391950 ) ||
         ( getTerritoryTypeId() == 367 && getLayoutId() == 4893332 ) ||

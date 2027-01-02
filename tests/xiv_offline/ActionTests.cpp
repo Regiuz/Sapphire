@@ -28,6 +28,7 @@
 #include "Action/TrialRaidDamage.h"
 #include "Encounter/Encounter.h"
 #include "Manager/TerritoryMgr.h"
+#include "Territory/Territory.h"
 #include "AI/EnemySkills.h"
 #include "Task/ActionIntegrityTask.h"
 #include "Action/CommonAction.h"
@@ -41,6 +42,7 @@
 #include "StatusEffect/StatusEffect.h"
 #include "Action/Resurrection.h"
 #include "Actor/BNpc.h"
+#include "Actor/CombatDamage.h"
 #include "Actor/EventObject.h"
 #include "Actor/Player.h"
 #include "Manager/TaskMgr.h"
@@ -586,6 +588,79 @@ namespace
       player.setLevel( previous );
     }
     Logger::info( "Enhanced Raise combat gate, Shroud refresh and Surecast recast roll passed" );
+    // The party fixture starts beside an obstacle in Central Shroud. Pick
+    // a clear straight lane so the full distance is independent of heading.
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( enemy.getTerritoryId() );
+    auto nav = zone->getNaviProvider();
+    Common::Vector3 lane{};
+    for( int i = 0; i < 32; ++i )
+    {
+      const auto angle = i * 0.19634954f;
+      const Common::Vector3 dir{ std::sin( angle ), 0.f, std::cos( angle ) };
+      const auto from = player.getPos() + dir;
+      const auto to = from + dir * 15.f;
+      const auto floor = nav->findNearestPosition( to.x, to.y, to.z );
+      if( std::abs( floor.y - from.y ) < 2.f && nav->hasLineOfSight( from, to ) )
+      {
+        lane = dir;
+        break;
+      }
+    }
+    if( !lane.x && !lane.z ) return fail( __LINE__ );
+    enemy.setPos( player.getPos() + lane, false );
+    for( auto job : { ClassJob::Conjurer, ClassJob::Whitemage } )
+    {
+      player.setClassJob( job );
+      const auto previous = player.getLevel();
+      player.setLevel( 60 );
+      cap( 50 );
+      const auto flags = enemy.getFlags();
+      const auto start = enemy.getPos();
+      enemy.setFlag( Entity::Immobile );
+      if( !cast( 134, true ) || Common::Util::distance( start, enemy.getPos() ) > 0.01f ) return fail( __LINE__ );
+      enemy.removeSingleStatusEffectById( 13 );
+      enemy.removeFlag( Entity::Immobile );
+      const auto speed = enemy.getRunSpeed();
+      if( !cast( 119, true ) || enemy.getHp() >= enemy.getMaxHp() || duration( enemy, 240 ) != 20000 ||
+          speed <= 0.f || std::abs( enemy.getRunSpeed() - 0.6f * speed ) > 0.001f ) return fail( __LINE__ );
+      enemy.removeSingleStatusEffectById( 240 );
+      if( enemy.getRunSpeed() != speed ) return fail( __LINE__ );
+
+      enemy.resetHp();
+      TestAction push( source, 134, 0 );
+      push.setTargetId( enemy.getId() );
+      if( !push.init() || push.entry().knockback != 9 || enemy.hasFlag( Entity::Immobile ) ) return fail( __LINE__ );
+      push.buildActionResults();
+      if( Common::Util::distance( start, enemy.getPos() ) > 0.01f || enemy.hasStatusEffect( 13 ) ) return fail( __LINE__ );
+      impact();
+      const auto delta = enemy.getPos() - start;
+      if( std::hypot( delta.z - lane.z * 15.f, delta.x - lane.x * 15.f ) > 0.1f || enemy.getHp() >= enemy.getMaxHp() ||
+          duration( enemy, 13 ) != 6000 || !enemy.hasStatusEffectByFlag( Common::StatusEffectFlag::LockMovement ) )
+      {
+        Logger::error( "Fluid Aura moved ({}, {}, {}), Bind {} ms", delta.x, delta.y, delta.z, duration( enemy, 13 ) );
+        return fail( __LINE__ );
+      }
+      Entity::applyCombatDamage( enemy, source, 1, 1, false, true );
+      Entity::applyCombatDamage( enemy, source, 0, 1, false );
+      if( !enemy.hasStatusEffect( 13 ) ) return fail( __LINE__ );
+      if( job == ClassJob::Conjurer )
+      {
+        Entity::applyCombatDamage( enemy, source, 1, 1, false );
+        if( enemy.hasStatusEffect( 13 ) ) return fail( __LINE__ );
+      }
+      // A subsequent hit breaks Bind. Stone II does not inherit Stone's Heavy.
+      if( !cast( 127, true ) || enemy.hasStatusEffect( 13 ) || enemy.hasStatusEffect( 240 ) ) return fail( __LINE__ );
+      enemy.setPos( start, false );
+      const auto immunity = enemy.getInvincibilityType();
+      enemy.setInvincibilityType( Common::InvincibilityIgnoreDamage );
+      if( !cast( 134, true ) || !cast( 119, true ) || enemy.hasStatusEffect( 13 ) || enemy.hasStatusEffect( 240 ) ||
+          Common::Util::distance( start, enemy.getPos() ) > 0.01f ) return fail( __LINE__ );
+      enemy.setInvincibilityType( immunity );
+      enemy.resetFlags( flags );
+      player.setLevelSync( 0 );
+      player.setLevel( previous );
+    }
+    Logger::info( "CNJ and WHM Stone Heavy, Fluid Aura push, Bind, damage break and immunity passed" );
     player.setClassJob( original );
     player.setLevelSync( sync );
     player.calculateStats();
@@ -2078,6 +2153,9 @@ namespace
       Entity::CharaPtr part = std::make_shared< Entity::BNpc >( 0x4fffff03, info, *zone, 40200, Common::Enemy );
       Entity::CharaPtr source = Entity::make_Player();
       source->setId( 0x10000003 );
+      // The head carries Veil and the tail Mantle, granted only once surfaced
+      // after the first slam.
+      const uint16_t veil = layout == 4600253 ? 478 : 477;
       for( auto territory : { 281, 359 } )
       {
         part->setTerritoryTypeId( territory );
@@ -2089,22 +2167,38 @@ namespace
           source->getAsPlayer()->setLevel( 50 );
           const bool expected = territory == 281 && ( layout == 4600253 ?
                                 ( id == 97 || id == 8 || id == 24 ) : id == 141 );
-          Action::ActionResultBuilder hit( source, id, 1.f, 42, 17 );
-          hit.damage( source, part, 100, Common::TypeDamageHp );
-          auto packet = std::dynamic_pointer_cast< Network::Packets::WorldPackets::Server::EffectPacket1 >(
-            hit.createActionResultPacket( { part } ) );
-          source->invalidatePendingImpacts();
-          part->invalidatePendingImpacts();
-          if( !packet ) return false;
-          const auto& row = packet->data().CalcResult;
-          const auto& back = row.CalcResultCt[ 0 ];
-          if( ( back.Flag == static_cast< uint8_t >( Common::ActionResultFlag::Reflected ) ) != expected ||
-              ( expected && ( !back.Value || row.CalcResultCt[ 1 ].Type ) ) )
+          // 0 = no reflection, 1 = reflected with a single valued hit,
+          // 2 = reflected but malformed, -1 = no packet.
+          auto reflected = [&]() -> int
           {
-            Logger::error( "Whorl reflection territory={} layout={} id={} flag={} value={}",
-                           territory, layout, id, back.Flag, back.Value );
+            Action::ActionResultBuilder hit( source, id, 1.f, 42, 17 );
+            hit.damage( source, part, 100, Common::TypeDamageHp );
+            auto packet = std::dynamic_pointer_cast< Network::Packets::WorldPackets::Server::EffectPacket1 >(
+              hit.createActionResultPacket( { part } ) );
+            source->invalidatePendingImpacts();
+            part->invalidatePendingImpacts();
+            if( !packet ) return -1;
+            const auto& row = packet->data().CalcResult;
+            const auto& back = row.CalcResultCt[ 0 ];
+            if( back.Flag != static_cast< uint8_t >( Common::ActionResultFlag::Reflected ) )
+              return 0;
+            return back.Value && !row.CalcResultCt[ 1 ].Type ? 1 : 2;
+          };
+          const auto check = [&]( bool want, const char* state )
+          {
+            const auto got = reflected();
+            if( got == ( want ? 1 : 0 ) )
+              return true;
+            Logger::error( "Whorl reflection {} territory={} layout={} id={} status={} state={}",
+                           state, territory, layout, id, veil, got );
             return false;
-          }
+          };
+          if( !check( false, "before buff" ) ) return false;
+          part->addStatusEffectById( Sapphire::StatusEffect::make_StatusEffect(
+            veil, part, part, 30000, 3000 ) );
+          if( !part->hasStatusEffect( veil ) || !check( expected, "buffed" ) ) return false;
+          part->removeSingleStatusEffectById( veil );
+          if( part->hasStatusEffect( veil ) || !check( false, "after removal" ) ) return false;
         }
       }
     }

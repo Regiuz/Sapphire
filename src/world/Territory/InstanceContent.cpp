@@ -29,6 +29,7 @@
 #include "Dungeon.h"
 #include "Manager/PartyMgr.h"
 #include "ContentFinder/GuildhestRewards.h"
+#include "ContentFinder/TomestoneRewards.h"
 #include "xiv_offline/OfflineParty.h"
 #include "xiv_offline/OfflineMode.h"
 #include "xiv_offline/Palace.h"
@@ -1066,6 +1067,13 @@ void Sapphire::InstanceContent::sendDutyComplete()
     auto& progress = player->getDutyProgress();
     // Palace floor 1 is a standalone offline floor: no clear progress or rewards.
     const bool firstClear = !offlinePalaceFloorOne && progress.complete( *player, m_instanceContentId );
+    if( !offlinePalaceFloorOne && progress.isUnlocked( m_instanceContentId ) &&
+        !World::OfflineParty::isCompanion( id ) &&
+        ( !offlineShortExit || ( m_frontline.done && m_frontline.playerId == id ) ) )
+    {
+      const auto amounts = World::Tomestones::rewards( m_instanceConfiguration->data().Reward, firstClear, m_undersized );
+      World::Tomestones::award( *player, amounts, Common::Util::getTimeSeconds() );
+    }
     for( uint32_t index : { 0u, 1u } )
       Network::Util::Packet::sendActorControlSelf( *player, id, DirectorUpdate, getDirectorId(), DutyAvailability, index, 0 );
     // The seven commendation slots are content IDs. Offline allies have no eligible account.

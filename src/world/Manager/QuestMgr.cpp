@@ -15,6 +15,10 @@
 #include "xiv_offline/OfflineRules.h"
 
 #include "QuestMgr.h"
+#include <AI/EnemySkills.h>
+#include <Script/ScriptMgr.h>
+#include <Util/UtilMath.h>
+#include <set>
 #include "Quest/BattleLeve.h"
 
 #include "Actor/Player.h"
@@ -108,17 +112,66 @@ uint32_t Sapphire::World::QuestNotices::advance( uint16_t questId, uint8_t seque
 void QuestMgr::trackEnemy( uint16_t questId, const Entity::BNpcPtr& pEnemy )
 {
   if( pEnemy && pEnemy->getTriggerOwnerId() )
+  {
+    AI::EnemySkills::configureSpawn( *pEnemy );
     m_enemies.emplace( pEnemy->getTriggerOwnerId(), std::make_pair( questId, pEnemy ) );
+  }
+}
+
+void QuestMgr::updateEnemyRanges( Entity::Player& player )
+{
+  // Most quest circles send WithinRange on entry but no corresponding exit.
+  // Collect exits first: the script can remove the whole group from m_enemies.
+  std::set< std::pair< uint32_t, uint32_t > > exits;
+  auto [ it, end ] = m_enemies.equal_range( player.getId() );
+  const auto pos = player.getPos();
+  while( it != end )
+  {
+    auto enemy = it->second.second.lock();
+    if( !enemy || !enemy->isAlive() )
+    {
+      it = m_enemies.erase( it );
+      continue;
+    }
+    const auto quest = 0x10000u | it->second.first;
+    ++it;
+    const auto range = enemy->getQuestTriggerId();
+    if( !range || !enemy->isQuestEnemy() || enemy->getDirectorId() != quest )
+      continue;
+    auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Level >( range );
+    if( !row || row->data().eAssetType != 49 || row->data().EventHandler != quest )
+      continue;
+    // The marker is the entry radius, not an arena wall. Allow one spell's
+    // reach for melee pursuit (The Gifted spawns enemies 20y from a 6y ring).
+    const auto& marker = row->data();
+    const float radius = std::max( 25.f, marker.RangeOnMap );
+    if( player.getTerritoryId() != enemy->getTerritoryId() ||
+        Common::Util::distance2D( marker.TransX, marker.TransZ, pos.x, pos.z ) > radius )
+      exits.emplace( quest, range );
+  }
+
+  for( const auto& [ quest, range ] : exits )
+  {
+    Common::Service< Scripting::ScriptMgr >::ref().onOutsideRange( player, quest, range, pos.x, pos.y, pos.z );
+    // Custom field scripts without an exit handler still own personal enemies.
+    clearRangeEnemies( player.getId(), static_cast< uint16_t >( quest ), range );
+  }
 }
 
 void QuestMgr::clearEnemies( uint32_t owner, uint16_t questId )
+{
+  clearRangeEnemies( owner, questId, 0 );
+}
+
+bool QuestMgr::clearRangeEnemies( uint32_t owner, uint16_t questId, uint32_t range )
 {
   std::vector< Entity::BNpcPtr > enemies;
   auto [ it, end ] = m_enemies.equal_range( owner );
   while( it != end )
   {
     auto pEnemy = it->second.second.lock();
-    if( pEnemy && questId && it->second.first != questId )
+    if( pEnemy && ( ( questId && it->second.first != questId ) ||
+                    ( range && pEnemy->getQuestTriggerId() != range ) ) )
     {
       ++it;
       continue;
@@ -128,15 +181,19 @@ void QuestMgr::clearEnemies( uint32_t owner, uint16_t questId )
     it = m_enemies.erase( it );
   }
 
+  bool removed = false;
   for( auto& pEnemy : enemies )
   {
     auto pZone = Common::Service< TerritoryMgr >::ref().getTerritoryByGuId( pEnemy->getTerritoryId() );
     if( pZone && pZone->getActiveBNpcByEntityId( pEnemy->getId() ) == pEnemy )
     {
+      pEnemy->setCurrentAction( nullptr );
       pEnemy->hateListClear();
       pZone->removeActor( pEnemy );
+      removed = true;
     }
   }
+  return removed;
 }
 
 // Second Lives counts all six searches in AH. Only sites 1, 4 and 5 yield items.

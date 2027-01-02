@@ -2697,7 +2697,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 240,
+          "duration": 20000,
+          "statusRefreshPolicy": 1,
+          "flag": 32802,
+          "modifiers": []
+        }
+      ]
     }
   },
   "120": {
@@ -3014,6 +3022,7 @@
   "134": {
     "name": "Fluid Aura",
     "potency": 150,
+    "knockback": 9,
     "comboPotency": 0,
     "flankPotency": 0,
     "frontPotency": 0,
@@ -3025,7 +3034,15 @@
     "aggroModifier": 1.0,
     "statuses": {
       "caster": [],
-      "target": []
+      "target": [
+        {
+          "id": 13,
+          "duration": 6000,
+          "statusRefreshPolicy": 1,
+          "flag": 33058,
+          "modifiers": []
+        }
+      ]
     }
   },
   "135": {

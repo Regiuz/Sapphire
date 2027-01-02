@@ -8,6 +8,7 @@
 #include "Manager/LootTableMgr.h"
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/GamePacket.h>
+#include <Network/PacketWrappers/CurrencySlots.h>
 
 #include <Database/DatabaseDef.h>
 #include <Exd/ExdData.h>
@@ -31,14 +32,20 @@ void InventoryMgr::sendInventoryContainer( Entity::Player& player, ItemContainer
   auto pMap = container->getItemMap();
   uint32_t itemCount = 0;
 
+  const bool isCurrency = container->getId() == Common::InventoryType::Currency;
+
   for( auto & itM : pMap )
   {
     if( !itM.second )
       continue;
 
+    const int clientSlot = isCurrency ? currencyClientSlot( static_cast< uint16_t >( itM.first ) ) : -1;
+    if( isCurrency && clientSlot < 0 )
+      continue;
+
     itemCount++;
 
-    if( container->getId() == Common::InventoryType::Currency || container->getId() == Common::InventoryType::Crystal )
+    if( isCurrency || container->getId() == Common::InventoryType::Crystal )
     {
       auto currencyInfoPacket = makeZonePacket< FFXIVIpcGilItem >( player.getId() );
       currencyInfoPacket->data().contextId = sequence;
@@ -46,7 +53,7 @@ void InventoryMgr::sendInventoryContainer( Entity::Player& player, ItemContainer
       currencyInfoPacket->data().item.subquarity = 1;
       currencyInfoPacket->data().item.stack = itM.second->getStackSize();
       currencyInfoPacket->data().item.storageId = container->getId();
-      currencyInfoPacket->data().item.containerIndex = itM.first;
+      currencyInfoPacket->data().item.containerIndex = isCurrency ? static_cast< uint16_t >( clientSlot ) : itM.first;
 
       server.queueForPlayer( player.getCharacterId(), currencyInfoPacket );
     }

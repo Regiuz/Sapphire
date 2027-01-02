@@ -89,6 +89,9 @@ namespace
   {
     using namespace Sapphire::World::Tests;
 
+    if( std::getenv( "XIV_REGIONAL_QUEST_TEST_ONLY" ) )
+      return testRegionalQuests();
+
     if( std::getenv( "XIV_ULTIMA_BANE_TEST_ONLY" ) )
       return testEncounterInstances() && testParty( {} );
 

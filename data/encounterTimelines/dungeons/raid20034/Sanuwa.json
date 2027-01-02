@@ -38,7 +38,7 @@
         "reserveLayout": true
       },
       "layoutId": 81044704,
-      "hp": 92800,
+      "hp": 258720,
       "flags": [
         "NoRoam"
       ],
@@ -57,7 +57,7 @@
         "reserveLayout": true
       },
       "layoutId": 81044705,
-      "hp": 92800,
+      "hp": 258720,
       "flags": [
         "NoRoam"
       ],
@@ -91,7 +91,7 @@
       "baseId": 3828,
       "actionId": 4031,
       "range": 9,
-      "initialDelayMs": 8200,
+      "initialDelayMs": 16000,
       "cooldownMs": 10200,
       "fallbackPotency": 1321,
       "targetSelf": true
@@ -101,7 +101,7 @@
       "baseId": 3829,
       "actionId": 4033,
       "range": 9,
-      "initialDelayMs": 8200,
+      "initialDelayMs": 16000,
       "cooldownMs": 10200,
       "fallbackPotency": 1248,
       "targetSelf": true
@@ -110,7 +110,7 @@
       "nameId": 3654,
       "actionId": 4036,
       "range": 70,
-      "initialDelayMs": 11500,
+      "initialDelayMs": 7000,
       "cooldownMs": 8000,
       "fallbackPotency": 248,
       "targetSelf": true,
@@ -120,8 +120,8 @@
       "nameId": 3655,
       "actionId": 4035,
       "range": 70,
-      "initialDelayMs": 14500,
-      "cooldownMs": 20500,
+      "initialDelayMs": 9300,
+      "cooldownMs": 10000,
       "fallbackPotency": 1037,
       "target": "randomPlayer",
       "baseId": 3829

@@ -426,7 +426,24 @@ namespace Sapphire::World::Encounter
       // Two seconds between lanes, then an empty arena before the landing.
       if( fire.doubles.empty() && elapsed + 1100 >= m.returnMs )
       {
-        boss->warpTo( center );
+        auto land = center;
+        if( auto top = boss->hateListGetHighest(); top && top->isAlive() &&
+            top->getTerritoryId() == boss->getTerritoryId() &&
+            distance( top->getPos(), center ) <= 20.0f )
+          land = top->getPos();
+        else
+        {
+          uint32_t best{};
+          for( const auto& player : party )
+            if( auto hate = boss->hateListGetValue( player );
+                hate > best && distance( player->getPos(), center ) <= 20.0f )
+            {
+              best = hate;
+              land = player->getPos();
+            }
+        }
+        land.y = center.y;
+        boss->warpTo( land );
         boss->removeFlag( m.flags & Entity::Invisible );
         m.flags &= ~Entity::Invisible;
         playTimeline( 1397 );
