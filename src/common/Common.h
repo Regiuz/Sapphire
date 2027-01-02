@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 #include <string>
@@ -301,6 +302,12 @@ namespace Sapphire::Common
     WARP_TYPE_EMOTE = 0x12,
     WARP_TYPE_HOUSING_TELEPO = 0x13,
     WARP_TYPE_DEBUG = 0x14,
+  };
+
+  enum class WarpEffect : uint8_t
+  {
+    Hide = 1,
+    Teleport = 4
   };
 
   enum ObjKind : uint8_t
@@ -1970,6 +1977,9 @@ namespace Sapphire::Common
     uint16_t targetAetheryte;
     uint16_t cost;
     bool useAetheryteTicket{ false };
+    uint32_t origin{};
+    uint64_t partyId{};
+    std::array< uint32_t, 8 > guests{};
   };
 
   enum EventSceneError : uint8_t

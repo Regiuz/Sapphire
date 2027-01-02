@@ -1780,20 +1780,161 @@ void Player::teleportQuery( uint16_t aetheryteId, bool useAetheryteTicket )
   if( cost > 0 )
     cost = World::FcBonuses::reduce( cost, World::FcBonuses::value( *this, World::FcBonuses::Teleport ) );
 
-  bool insufficientGil = getCurrency( Common::CurrencyType::Gil ) < cost;
-  Network::Util::Packet::sendActorControlSelf( *this, getId(), OnExecuteTelepo, insufficientGil ? 2 : 0, aetheryteId );
-
-  if( !insufficientGil )
+  using Network::Util::Packet::sendActorControlSelf;
+  if( getCurrency( Common::CurrencyType::Gil ) < cost )
   {
-    m_teleportQuery.targetAetheryte = aetheryteId;
-    m_teleportQuery.cost = cost;
-    m_teleportQuery.useAetheryteTicket = useAetheryteTicket;
-  }
-  else
-  {
-    clearTeleportQuery();
+    sendActorControlSelf( *this, getId(), OnExecuteTelepo, static_cast< uint32_t >( TeleportResult::InsufficientGil ), aetheryteId );
+    return;
   }
 
+  withdrawTeleportInvitation();
+  auto& query = m_teleportQuery;
+  query.targetAetheryte = aetheryteId;
+  query.cost = cost;
+  query.useAetheryteTicket = useAetheryteTicket;
+  query.origin = getTerritoryId();
+  query.partyId = getPartyId();
+
+  // Two words hold one result byte per physical party slot, low byte first.
+  std::array< uint32_t, 2 > results{};
+  auto party = Common::Service< PartyMgr >::ref().getParty( query.partyId );
+  if( party && targetAetheryte->data().Telepo &&
+      !Common::Service< TerritoryMgr >::ref().isHousingTerritory( targetAetheryte->data().TerritoryType ) )
+  {
+    const auto members = PartyMgr::getPartyMembers( *party );
+    const auto visible = getInRangePlayerIds();
+    for( size_t slot = 0; slot < members.size() && slot < query.guests.size(); ++slot )
+    {
+      const auto& member = members[ slot ];
+      if( member.get() == this )
+      {
+        continue;
+      }
+
+      auto result = TeleportResult::Unavailable;
+      if( member->getPartyId() == query.partyId && member->getTerritoryId() == query.origin &&
+          visible.count( member->getCharacterId() ) )
+      {
+        result = member->teleportGuestStatus( aetheryteId );
+        if( result == TeleportResult::Accepted )
+        {
+          query.guests[ slot ] = member->getId();
+        }
+      }
+      results[ slot / 4 ] |= static_cast< uint32_t >( result ) << ( 8 * ( slot % 4 ) );
+    }
+  }
+
+  sendActorControlSelf( *this, getId(), OnExecuteTelepo, 0, aetheryteId, results[ 0 ], results[ 1 ] );
+}
+
+Player::TeleportResult Player::teleportGuestStatus( uint16_t destination ) const
+{
+  if( !isConnected() || !isLoadingComplete() || isInCombat() || World::OfflineParty::isCompanion( getId() ) )
+  {
+    return TeleportResult::Unavailable;
+  }
+  if( destination >= m_aetheryte.size() * 8 || !isAetheryteRegistered( static_cast< uint8_t >( destination ) ) ||
+      !hasReward( Common::UnlockEntry::Teleport ) )
+  {
+    return TeleportResult::NotAttuned;
+  }
+  if( !isAlive() )
+  {
+    return TeleportResult::Unconscious;
+  }
+  if( m_teleportQuery.targetAetheryte || m_teleportInvitation || hasCondition( PlayerCondition::BetweenAreas ) ||
+      Common::Service< WarpMgr >::ref().hasPendingWarp( *this ) )
+  {
+    return TeleportResult::AlreadyTeleporting;
+  }
+  return TeleportResult::Accepted;
+}
+
+void Player::inviteTeleportParty( const Common::PlayerTeleportQuery& query )
+{
+  if( !query.partyId || query.partyId != getPartyId() ||
+      std::none_of( query.guests.begin(), query.guests.end(), []( uint32_t id ) { return id != 0; } ) )
+  {
+    return;
+  }
+
+  auto party = Common::Service< PartyMgr >::ref().getParty( query.partyId );
+  if( !party )
+  {
+    return;
+  }
+
+  const auto members = PartyMgr::getPartyMembers( *party );
+  const auto sender = std::find_if( members.begin(), members.end(), [this]( const auto& member ) { return member.get() == this; } );
+  if( sender == members.end() || members.size() > query.guests.size() )
+  {
+    return;
+  }
+
+  // Resolve the sender slot again after the cast. Only invite the original guests.
+  const auto slot = static_cast< uint32_t >( sender - members.begin() );
+  const auto visible = getInRangePlayerIds();
+  for( const auto& member : members )
+  {
+    if( std::find( query.guests.begin(), query.guests.end(), member->getId() ) == query.guests.end() ||
+        member->getPartyId() != query.partyId || member->getTerritoryId() != query.origin ||
+        !visible.count( member->getCharacterId() ) ||
+        member->teleportGuestStatus( query.targetAetheryte ) != TeleportResult::Accepted )
+    {
+      continue;
+    }
+
+    member->m_teleportInvitation = TeleportInvitation{ query.targetAetheryte, getId(), query.origin, query.partyId };
+    Network::Util::Packet::sendActorControlSelf( *member, member->getId(), OnInvitationTelepo, 0, query.targetAetheryte, slot );
+  }
+}
+
+void Player::answerTeleportInvitation( uint32_t answer )
+{
+  enum Answer : uint32_t
+  {
+    Accept = 0,
+    Decline = 1
+  };
+
+  if( !m_teleportInvitation || ( answer != Accept && answer != Decline ) )
+  {
+    return;
+  }
+  const auto invitation = std::exchange( m_teleportInvitation, std::nullopt );
+  if( answer == Decline )
+  {
+    return;
+  }
+
+  auto sender = Common::Service< PlayerMgr >::ref().getPlayer( invitation->sender );
+  if( sender && sender->isConnected() && sender->getPartyId() == invitation->partyId &&
+      getPartyId() == invitation->partyId && getTerritoryId() == invitation->origin &&
+      teleportGuestStatus( invitation->destination ) == TeleportResult::Accepted &&
+      Common::Service< WarpMgr >::ref().requestPlayerTeleport( *this, invitation->destination, 1 ) )
+  {
+    return;
+  }
+
+  Network::Util::Packet::sendActorControlSelf( *this, getId(), OnInvitationTelepo,
+                                              static_cast< uint32_t >( TeleportResult::Unavailable ), invitation->destination );
+}
+
+void Player::withdrawTeleportInvitation( uint32_t leavingMember )
+{
+  if( !m_teleportInvitation ||
+      ( leavingMember && leavingMember != getId() && leavingMember != m_teleportInvitation->sender ) )
+  {
+    return;
+  }
+
+  const auto invitation = std::exchange( m_teleportInvitation, std::nullopt );
+  if( isConnected() )
+  {
+    Network::Util::Packet::sendActorControlSelf( *this, getId(), FinishTelepo,
+                                                static_cast< uint32_t >( TeleportResult::Unavailable ), invitation->destination );
+  }
 }
 
 Sapphire::Common::PlayerTeleportQuery Player::getTeleportQuery() const
@@ -1803,7 +1944,7 @@ Sapphire::Common::PlayerTeleportQuery Player::getTeleportQuery() const
 
 void Player::clearTeleportQuery()
 {
-  memset( &m_teleportQuery, 0x0, sizeof( Common::PlayerTeleportQuery ) );
+  m_teleportQuery = {};
 }
 
 uint8_t Player::getNextObjSpawnIndexForActorId( uint32_t actorId )

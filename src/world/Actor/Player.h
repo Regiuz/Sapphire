@@ -385,6 +385,9 @@ namespace Sapphire::Entity
     Common::PlayerTeleportQuery getTeleportQuery() const;
 
     void clearTeleportQuery();
+    void inviteTeleportParty( const Common::PlayerTeleportQuery& query );
+    void answerTeleportInvitation( uint32_t answer );
+    void withdrawTeleportInvitation( uint32_t leavingMember = 0 );
 
     void setDyeingInfo( uint32_t itemToDyeContainer, uint32_t itemToDyeSlot, uint32_t dyeBagContainer, uint32_t dyeBagSlot );
     void dyeItemFromDyeingInfo();
@@ -1086,7 +1089,27 @@ namespace Sapphire::Entity
     uint32_t m_emoteMode;
     PosePreferences m_posePreferences{};
 
+    enum class TeleportResult : uint8_t
+    {
+      Accepted = 0,
+      Unavailable = 1,
+      InsufficientGil = 2,
+      NotAttuned = 5,
+      Unconscious = 7,
+      AlreadyTeleporting = 8
+    };
+
+    struct TeleportInvitation
+    {
+      uint16_t destination;
+      uint32_t sender;
+      uint32_t origin;
+      uint64_t partyId;
+    };
+
+    TeleportResult teleportGuestStatus( uint16_t destination ) const;
     Common::PlayerTeleportQuery m_teleportQuery{};
+    std::optional< TeleportInvitation > m_teleportInvitation;
 
     struct PlayerDyeingInfo
     {

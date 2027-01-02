@@ -164,9 +164,11 @@ namespace Sapphire::Network::ActorControl
     TownTranslate = 0xCE,
 
     WarpStart = 0xCF,
-
-    InstanceSelectDlg = 0xD2,
-    ActorDespawnEffect = 0xD4,
+    WarpEventResult = 0xD0, // Exit result and landing index
+    FinishTelepo = 0xD1, // Teleport result, aetheryte and two party result words
+    OpenPublicInstance = 0xD2,
+    ClosePublicInstance = 0xD3,
+    ActorDespawnEffect = 0xD4, // Effect, destination territory and whether to continue following
 
     // Heading, horizontal distance x 10000, seconds x 10000, caster movement flag.
     ForcedMovement = 0xE1,

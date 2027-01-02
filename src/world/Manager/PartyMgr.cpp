@@ -209,6 +209,10 @@ void PartyMgr::onMemberDisconnect( const Notifications::PlayerLoggedOut& event )
   assert( party );
   auto members = getPartyMembers( *party );
   auto pLeader = getPartyLeader( *party );
+  for( const auto& member : members )
+  {
+    member->withdrawTeleportInvitation( disconnectingPlayer.getId() );
+  }
 
   bool anyMembersOnline = false;
 
@@ -338,7 +342,7 @@ PartyPtr PartyMgr::getParty( uint64_t partyId )
   return nullptr;
 }
 
-std::vector< Entity::PlayerPtr > PartyMgr::getPartyMembers( Party& party )
+std::vector< Entity::PlayerPtr > PartyMgr::getPartyMembers( const Party& party )
 {
   std::vector< Entity::PlayerPtr > members;
 
@@ -569,6 +573,10 @@ int8_t PartyMgr::getPartyLeaderIndex( const Party& party )
 void PartyMgr::removeMember( Party& party, const Entity::PlayerPtr& pMember )
 {
   auto& ccMgr = Common::Service< World::Manager::ChatChannelMgr >::ref();
+  for( const auto& member : getPartyMembers( party ) )
+  {
+    member->withdrawTeleportInvitation( pMember->getId() );
+  }
   pMember->setPartyId( 0 );
   ccMgr.removeFromChannel( party.ChatChannel, *pMember );
   party.MemberId.erase( std::remove( party.MemberId.begin(), party.MemberId.end(), pMember->getId() ),

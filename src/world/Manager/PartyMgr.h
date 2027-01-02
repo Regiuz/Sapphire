@@ -87,6 +87,7 @@ namespace Sapphire::World::Manager
 
     ///////////////////////////
     PartyPtr getParty( uint64_t partyId );
+    static std::vector< Entity::PlayerPtr > getPartyMembers( const Party& party );
 
   private:
     // arbitrary start range for party ids
@@ -104,8 +105,6 @@ namespace Sapphire::World::Manager
     static uint32_t sendPartyUpdate( Party& party, const Entity::Player* buddyOwner = nullptr );
 
     static void removeMember( Party& party, const Entity::PlayerPtr& pMember );
-
-    static std::vector< Entity::PlayerPtr > getPartyMembers( Party& party );
 
     static Entity::PlayerPtr getPartyLeader( Party& party );
 
