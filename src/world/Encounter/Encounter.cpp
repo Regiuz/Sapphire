@@ -5308,9 +5308,11 @@ namespace Sapphire::World::Encounter
             start();
           }
         }
-        // A retreat threshold must never bypass the last wave's protectors.
-        if( pBoss->isAlive() && ( pBoss->getHpPercent() >= m_definition.retreatBelowPercent ||
-                                  m_completedWaves < m_nextWave ) )
+        // Dragonsong must clear its protectors. At Hellbender the wave
+        // is Aiatar himself, who leaves alive below the retreat threshold.
+        const bool protectedWave = m_completedWaves < m_nextWave &&
+                                   !m_definition.waves[ m_nextWave - 1 ].protectors.empty();
+        if( pBoss->isAlive() && ( pBoss->getHpPercent() >= m_definition.retreatBelowPercent || protectedWave ) )
           complete = false;
       }
       if( complete )
