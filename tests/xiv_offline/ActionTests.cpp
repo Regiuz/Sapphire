@@ -2039,9 +2039,20 @@ namespace
         return false;
       for( const auto& [ key, rule ] : def.combatProfiles )
       {
+        const auto& [ nameId, baseId, layoutId ] = key;
+        // Both Thornmarch Hard phases intentionally configure no swings for these pairs.
+        if( trial.territory == 207 && nameId >= 720 && nameId <= 724 && baseId == 223 + ( nameId - 720 ) )
+        {
+          if( rule.autoAttackId || rule.autoAttackPotency || rule.range <= 0.f )
+          {
+            Logger::error( "Unexpected Thornmarch combat profile for base {}", baseId );
+            return false;
+          }
+          continue;
+        }
         auto info = std::make_shared< Common::BNpcCacheEntry >();
-        info->NameId = std::get< 0 >( key );
-        info->BaseId = std::get< 1 >( key );
+        info->NameId = nameId;
+        info->BaseId = baseId;
         info->Level = trial.territory == 432 ? 53 : 50;
         auto enemy = std::make_shared< Entity::BNpc >( 0x4fffff02, info, *zone, 10000, Common::Enemy );
         enemy->setTerritoryTypeId( trial.territory );
