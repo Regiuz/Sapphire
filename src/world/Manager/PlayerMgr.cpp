@@ -363,6 +363,7 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
   player.expChain() = {};
   Network::Util::Packet::sendBaseParams( player );
   Network::Util::Packet::sendActorControlSelf( player, player.getId(), SetItemLevel, player.getItemLevel() );
+  Network::Util::Packet::sendActorControlSelf( player, player.getId(), SetPatternInvalid, player.getInvalidPatterns() );
   if( player.isLogin() )
   {
     Network::Util::Packet::sendChangeClass( player );
@@ -832,26 +833,34 @@ void PlayerMgr::onExitInstance( Entity::Player& player )
 void PlayerMgr::onClassJobChanged( Entity::Player& player, Common::ClassJob classJob )
 {
   const auto previousClassJob = player.getClass();
-  if( previousClassJob != classJob )
+  if( previousClassJob == classJob )
   {
-    if( player.getCharacterId() && !OfflineParty::isCompanion( player.getId() ) &&
-        player.getLevelForClass( previousClassJob ) )
-      player.updateDbClass();
-    player.expChain() = {};
+    return;
   }
+  if( player.getCharacterId() && !OfflineParty::isCompanion( player.getId() ) &&
+      player.getLevelForClass( previousClassJob ) )
+  {
+    player.updateDbClass();
+  }
+  player.expChain() = {};
   player.setClassJob( classJob );
+  player.refreshEquipment( false );
   if( player.getHp() > player.getMaxHp() )
+  {
     player.setHp( player.getMaxHp() );
-
+  }
   if( player.getMp() > player.getMaxMp() )
+  {
     player.setMp( player.getMaxMp() );
+  }
 
-  player.setTp( 0 );
-
-  Network::Util::Packet::sendChangeClass( player );
-  Network::Util::Packet::sendStatusUpdate( player );
-  Network::Util::Packet::sendActorControl( player.getInRangePlayerIds( true ), player.getId(), ClassJobChange, 4 );
-  Network::Util::Packet::sendHudParam( player );
+  using namespace Network::Util::Packet;
+  sendBaseParams( player );
+  sendChangeClass( player );
+  sendActorControl( player.getInRangePlayerIds( true ), player.getId(), ClassJobChange, static_cast< uint8_t >( classJob ) );
+  sendEquip( player );
+  sendHudParam( player );
+  sendStatusUpdate( player );
 
   server().playerEvents().classJobUpdated.publish( { player, previousClassJob, classJob } );
 }
