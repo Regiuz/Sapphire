@@ -92,8 +92,8 @@
       "baseId": 2183,
       "actionId": 1447,
       "range": 70,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 2300,
+      "cooldownMs": 16000,
       "fallbackPotency": 2185,
       "targetSelf": true
     },
@@ -102,8 +102,8 @@
       "baseId": 2183,
       "actionId": 1448,
       "range": 70,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 7900,
+      "cooldownMs": 18100,
       "fallbackPotency": 2945,
       "targetSelf": true
     }

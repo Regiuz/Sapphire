@@ -91,6 +91,54 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "GarudaExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -7,
+          -2,
+          -6
+        ]
+      },
+      "layoutId": 4261651,
+      "hp": 1700,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "GarudaExtreme5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          7,
+          -2,
+          6
+        ]
+      },
+      "layoutId": 4261652,
+      "hp": 2200,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
     }
   ],
   "actions": [
@@ -98,8 +146,8 @@
       "nameId": 1644,
       "actionId": 1552,
       "range": 7,
-      "initialDelayMs": 4000,
-      "cooldownMs": 8200,
+      "initialDelayMs": 15800,
+      "cooldownMs": 30000,
       "fallbackPotency": 145,
       "targetSelf": true
     },
@@ -107,8 +155,8 @@
       "nameId": 1644,
       "actionId": 1382,
       "range": 10,
-      "initialDelayMs": 10000,
-      "cooldownMs": 13200,
+      "initialDelayMs": 5000,
+      "cooldownMs": 22400,
       "fallbackPotency": 165,
       "targetSelf": true
     },
@@ -116,29 +164,103 @@
       "nameId": 1644,
       "actionId": 1761,
       "range": 30,
-      "initialDelayMs": 16000,
-      "cooldownMs": 24600,
+      "initialDelayMs": 28500,
+      "cooldownMs": 59000,
       "fallbackPotency": 210,
       "targetSelf": true
     },
     {
       "nameId": 1644,
       "actionId": 1380,
-      "initialDelayMs": 3600,
-      "cooldownMs": 11000,
+      "initialDelayMs": 51200,
+      "cooldownMs": 23800,
       "range": 10,
       "fallbackPotency": 120,
       "targetSelf": true
+    },
+    {
+      "nameId": 1646,
+      "actionId": 1382,
+      "range": 10,
+      "initialDelayMs": 7500,
+      "cooldownMs": 22400,
+      "fallbackPotency": 145,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1645,
+      "actionId": 1380,
+      "range": 10,
+      "initialDelayMs": 3800,
+      "cooldownMs": 23800,
+      "fallbackPotency": 135,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1644,
+      "actionId": 1550,
+      "range": 70,
+      "initialDelayMs": 32600,
+      "cooldownMs": 33500,
+      "fallbackPotency": 110,
+      "target": "randomPlayer"
+    },
+    {
+      "nameId": 1644,
+      "actionId": 1554,
+      "range": 70,
+      "initialDelayMs": 0,
+      "cooldownMs": 60000,
+      "fallbackPotency": 230,
+      "targetSelf": true,
+      "once": true,
+      "afterWave": 1
     }
   ],
   "waves": [
     {
       "source": 4261650,
-      "hpMax": 60,
+      "hpMax": 85,
       "actors": [
         4261655,
         4261656
+      ],
+      "holdSource": true,
+      "protectors": [
+        4261655,
+        4261656
+      ],
+      "deadlineMs": 60000
+    },
+    {
+      "source": 4261650,
+      "hpMax": 65,
+      "actors": [
+        4261651,
+        4261652
+      ],
+      "holdSource": true,
+      "protectors": [
+        4261651,
+        4261652
       ]
+    },
+    {
+      "source": 4261650,
+      "hpMax": 45,
+      "actors": [
+        4261655,
+        4261656,
+        4261652
+      ],
+      "holdSource": true,
+      "protectors": [
+        4261655,
+        4261656,
+        4261652
+      ],
+      "reuseDefeated": true,
+      "deadlineMs": 75000
     }
   ]
 }

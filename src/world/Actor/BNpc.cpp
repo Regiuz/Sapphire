@@ -532,6 +532,8 @@ void BNpc::setModelPartState( uint8_t index, PartState state, uint32_t target )
 static bool usesEncounterVisibility( const BNpc& mob )
 {
   return mob.getBNpcNameId() == 1801 ||
+         ( mob.getTerritoryTypeId() == 348 && mob.getLayoutId() >= 4391947 && mob.getLayoutId() <= 4391950 ) ||
+         ( mob.getTerritoryTypeId() == 207 && mob.getLayoutId() == 4405798 ) ||
          ( mob.getTerritoryTypeId() == 292 && mob.getLayoutId() == 3292760 ) ||
          ( mob.getTerritoryTypeId() == 367 && mob.getLayoutId() == 4893332 ) ||
          ( mob.getTerritoryTypeId() == 167 && mob.getLayoutId() == 3995259 ) ||
@@ -1647,8 +1649,10 @@ void BNpc::resetFlags( uint32_t flags )
   m_flags = flags;
   // Remove the broken Adjudicator until it reforms after the crawler wave.
   if( ( changed & Invisible ) && hasFlag( Invisible ) &&
-      ( ( getTerritoryTypeId() == 292 && getLayoutId() == 3292760 ) ||
+      ( ( getTerritoryTypeId() == 207 && getLayoutId() == 4405798 ) ||
+        ( getTerritoryTypeId() == 292 && getLayoutId() == 3292760 ) ||
         ( getTerritoryTypeId() == 160 && getLayoutId() == 4378135 ) ||
+        ( getTerritoryTypeId() == 348 && getLayoutId() >= 4391947 && getLayoutId() <= 4391950 ) ||
         ( getTerritoryTypeId() == 367 && getLayoutId() == 4893332 ) ||
         ( getTerritoryTypeId() == 224 && ( getLayoutId() == 4311177 || getLayoutId() == 4311512 ) ) ) )
     for( const auto& viewer : m_inRangePlayers )

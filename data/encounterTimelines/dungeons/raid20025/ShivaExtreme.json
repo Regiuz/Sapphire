@@ -148,8 +148,8 @@
       "baseId": 3329,
       "actionId": 3041,
       "range": 12,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 19600,
+      "cooldownMs": 35800,
       "fallbackPotency": 4314,
       "targetSelf": true
     },
@@ -158,8 +158,8 @@
       "baseId": 3329,
       "actionId": 3049,
       "range": 8,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 54300,
+      "cooldownMs": 35800,
       "fallbackPotency": 4376,
       "targetSelf": true
     },
@@ -168,18 +168,19 @@
       "baseId": 3329,
       "actionId": 3046,
       "range": 25,
-      "initialDelayMs": 11500,
-      "cooldownMs": 18600,
+      "initialDelayMs": 18000,
+      "cooldownMs": 11650,
       "fallbackPotency": 1803,
-      "targetSelf": true
+      "targetSelf": true,
+      "afterWave": 1
     },
     {
       "nameId": 2994,
       "baseId": 3329,
       "actionId": 3042,
       "range": 70,
-      "initialDelayMs": 15500,
-      "cooldownMs": 21900,
+      "initialDelayMs": 27500,
+      "cooldownMs": 49100,
       "fallbackPotency": 2397,
       "target": "randomPlayer"
     },
@@ -188,43 +189,54 @@
       "baseId": 3329,
       "actionId": 3051,
       "range": 70,
-      "initialDelayMs": 19500,
-      "cooldownMs": 25200,
+      "initialDelayMs": 5500,
+      "cooldownMs": 36900,
       "fallbackPotency": 3248,
-      "targetSelf": true
+      "targetSelf": true,
+      "afterWave": 1
     },
     {
       "nameId": 2994,
       "baseId": 3329,
       "actionId": 3040,
       "range": 25,
-      "initialDelayMs": 23500,
-      "cooldownMs": 28500,
+      "initialDelayMs": 38000,
+      "cooldownMs": 73800,
       "fallbackPotency": 2239,
       "targetSelf": true,
-      "hpMax": 55
+      "afterWave": 1
     },
     {
       "nameId": 2994,
       "baseId": 3329,
       "actionId": 3048,
       "range": 70,
-      "initialDelayMs": 27500,
-      "cooldownMs": 31800,
+      "initialDelayMs": 61200,
+      "cooldownMs": 35800,
       "fallbackPotency": 223,
-      "targetSelf": true,
-      "hpMax": 55
+      "targetSelf": true
     },
     {
       "nameId": 2994,
       "baseId": 3329,
       "actionId": 2442,
       "range": 70,
-      "initialDelayMs": 2000,
+      "initialDelayMs": 0,
       "cooldownMs": 35100,
       "fallbackPotency": 1679,
       "once": true,
-      "hpMax": 60
+      "afterWave": 1
+    },
+    {
+      "nameId": 2994,
+      "actionId": 3039,
+      "range": 70,
+      "initialDelayMs": 31000,
+      "cooldownMs": 73800,
+      "fallbackPotency": 175,
+      "targetSelf": true,
+      "afterWave": 1,
+      "baseId": 3329
     }
   ],
   "waves": [
@@ -236,14 +248,15 @@
         81037805
       ],
       "source": 81037801,
-      "hpMax": 60,
+      "hpMax": 80,
       "holdSource": true,
       "protectors": [
         81037802,
         81037803,
         81037804,
         81037805
-      ]
+      ],
+      "deadlineMs": 60000
     }
   ]
 }

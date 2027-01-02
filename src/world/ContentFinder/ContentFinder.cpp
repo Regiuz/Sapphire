@@ -73,20 +73,20 @@ namespace
   }
 }
 
-void World::ContentFinder::registerContentRequest( Entity::Player& player, uint32_t territory, uint8_t flags )
+void World::ContentFinder::registerContentRequest( Entity::Player& player, uint32_t territory, uint8_t flags, bool minimumItemLevel )
 {
-  registerContentsRequest( player, { territory }, flags );
+  registerContentsRequest( player, { territory }, flags, minimumItemLevel );
 }
 
-void World::ContentFinder::registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags )
+void World::ContentFinder::registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags, bool minimumItemLevel )
 {
   if( isQueued( player ) )
     return;
 
-  queueForContent( player, territories, flags );
+  queueForContent( player, territories, flags, minimumItemLevel );
 }
 
-void World::ContentFinder::registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags )
+void World::ContentFinder::registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags, bool minimumItemLevel )
 {
   auto& exd = Service< Data::ExdData >::ref();
   std::vector< uint32_t > territories;
@@ -104,10 +104,10 @@ void World::ContentFinder::registerRandomContentRequest( Entity::Player& player,
       territories.push_back( pContent->data().TerritoryType );
   }
   std::shuffle( territories.begin(), territories.end(), std::mt19937{ std::random_device{}() } );
-  registerContentsRequest( player, territories, flags );
+  registerContentsRequest( player, territories, flags, minimumItemLevel );
 }
 
-void World::ContentFinder::queueForContent( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags )
+void World::ContentFinder::queueForContent( Entity::Player& player, const std::vector< uint32_t >& territories, uint8_t flags, bool minimumItemLevel )
 {
   auto& exd = Service< Data::ExdData >::ref();
   const bool undersized = ( flags & 1 ) != 0;
@@ -141,12 +141,13 @@ void World::ContentFinder::queueForContent( Entity::Player& player, const std::v
     }
 
     auto pMatch = offline || undersized ? std::make_shared< QueuedContent >( getNextRegisterId(), conditionId )
-                                        : getMatchingContentList( player, conditionId ).front();
+                                        : getMatchingContentList( player, conditionId, minimumItemLevel ).front();
     auto pQueued = std::make_shared< QueuedPlayer >( player, pMatch->getRegisterId() );
     pMatch->m_instanceContentId = condition.InstanceContentId;
     pMatch->m_territoryType = static_cast< uint16_t >( territory );
     pMatch->m_origin = player.getTerritoryId();
     pMatch->m_flags = undersized ? FindContentFlag::Undersized : 0;
+    pMatch->m_minimumItemLevel = minimumItemLevel;
     pMatch->queuePlayer( pQueued );
     if( offline )
     {
@@ -339,14 +340,14 @@ uint32_t World::ContentFinder::getNextRegisterId()
   return ++m_nextRegisterId;
 }
 
-World::ContentFinder::QueuedContentPtrList World::ContentFinder::getMatchingContentList( Entity::Player &player, uint32_t contentFinderId )
+World::ContentFinder::QueuedContentPtrList World::ContentFinder::getMatchingContentList( Entity::Player &player, uint32_t contentFinderId, bool minimumItemLevel )
 {
   QueuedContentPtrList outVec;
   for( auto& it : m_queuedContent )
   {
     auto& foundContent = it.second;
     uint32_t leftContentId = foundContent->m_contentFinderId;
-    if( leftContentId != contentFinderId )
+    if( leftContentId != contentFinderId || foundContent->m_minimumItemLevel != minimumItemLevel )
       continue;
 
     auto& exdData = Common::Service< Data::ExdData >::ref();
@@ -470,6 +471,7 @@ void World::ContentFinder::enterInstance( QueuedContent& content )
     cancel( content, "The duty could not be created." );
     return;
   }
+  pInstance->setSyncOptions( ( content.m_flags & FindContentFlag::Undersized ) != 0, content.m_minimumItemLevel );
   for( const auto& pQueued : content.m_players )
   {
     auto pPlayer = playerMgr().findPlayer( pQueued->getEntityId() );

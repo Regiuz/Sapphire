@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include <Actor/Player.h>
+#include "Participation.h"
 #include <Quest/Relic.h>
 #include <AI/Controller/Controller.h>
 #include <Territory/Territory.h>
@@ -300,7 +301,7 @@ namespace Sapphire::World
         const auto& pEntry = hate.second;
         if( !pEntry || !pEntry->m_hateAmount || !pEntry->m_pChara )
           continue;
-        auto pMember = pEntry->m_pChara->getAsPlayer();
+        auto pMember = fateContributor( pEntry->m_pChara );
         if( !pMember || pMember->getFateId() != config().id )
           continue;
         auto& threat = groupThreat[ groupKey( *pMember ) ];
@@ -322,7 +323,7 @@ namespace Sapphire::World
         continue;
       }
       const bool contributed = std::any_of( targets.begin(), targets.end(), [ & ]( const auto& pTarget ) {
-        auto pMember = pTarget->getAsPlayer();
+        auto pMember = fateContributor( pTarget );
         return pMember && pMember->getFateId() == config().id &&
                ( pMember == pPlayer || ( pPlayer->getPartyId() && pMember->getPartyId() == pPlayer->getPartyId() ) );
       } );

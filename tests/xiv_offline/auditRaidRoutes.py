@@ -63,13 +63,32 @@ def _audit_timeline(layouts, timeline, path):
         if binding['activation'] == 'timeline':
             actor_layouts.append(lid)
     assert len(seen) > len(actor_layouts), path
+    used = set()
+    prior_waves = []
     for wave in timeline.get('waves', []):
         if 'source' in wave:
             assert wave['source'] in seen - set(actor_layouts) and 0 < wave['hpMax'] <= 100, path
-        assert set(wave.get('protectors', [])) <= set(wave['actors']), path
+        wave_actors = wave.get('actors', [])
+        protectors = wave.get('protectors', [])
+        assert len(wave_actors) == len(set(wave_actors)), (path, wave_actors)
+        assert set(protectors) <= set(wave_actors), path
+        reuse = wave.get('reuseDefeated', False)
+        source = wave.get('source')
+        for lid in wave_actors:
+            assert lid in actor_layouts, (path, lid)
+            if lid in used:
+                repeat_protector = (
+                    reuse and wave.get('holdSource') and source
+                    and lid in protectors
+                    and any(prior.get('holdSource')
+                            and prior.get('source') == source
+                            and lid in prior.get('protectors', [])
+                            for prior in prior_waves))
+                assert repeat_protector, (path, lid)
+            used.add(lid)
+        prior_waves.append(wave)
+    assert used == set(actor_layouts), (path, actor_layouts, sorted(used))
     assert Counter((p['baseId'], p['nameId']) for p in timeline['combatProfiles']) == Counter(participating), path
-    spawned = [lid for wave in timeline.get('waves', []) for lid in wave.get('actors', [])]
-    assert Counter(spawned) == Counter(actor_layouts), (path, actor_layouts, spawned)
     for field in ('combatProfiles', 'actions'):
         for entry in timeline.get(field, []):
             key = (entry.get('baseId'), entry.get('nameId'))
@@ -95,6 +114,7 @@ def audit_routes(data, routes, references, reference_territories):
         layouts = _load_layouts(data, territory, prefix)
         assert layouts, route_path
         seen = set()
+        mixed_wave_actors = set()
         steps = route['steps']
         keys = [step['encounter'] for step in steps if 'encounter' in step]
         assert keys and len(keys) == len(set(keys)), route_path
@@ -123,6 +143,8 @@ def audit_routes(data, routes, references, reference_territories):
             seen.update(members)
             for wave in timeline.get('waves', []):
                 waves += 1
+                if any(lid < 81000000 for lid in wave['actors']):
+                    mixed_wave_actors.update(wave['actors'])
                 if wave.get('holdSource'):
                     assert wave.get('source') and wave.get('protectors'), timeline_path
                     holds += 1
@@ -137,10 +159,12 @@ def audit_routes(data, routes, references, reference_territories):
         created = {lid for lid in layouts if 81000000 <= lid < 82000000}
         if territory in reference_territories:
             assert created and created == seen, (route_path, created ^ seen)
-            assert not bindings.intersection(created), route_path
-            bindings.update(created)
         else:
-            assert not created, route_path
+            # Existing client layouts can need extra copies in a shared
+            # add wave (Leviathan's Spumes and Ramuh's Arbiters).
+            assert created <= mixed_wave_actors, (route_path, created - mixed_wave_actors)
+        assert not bindings.intersection(created), route_path
+        bindings.update(created)
     print(f'{len(bindings)} new actor bindings, {waves} waves, {holds} mandatory phases')
     print('Reference matches by era for the newly bound territories', dict(evidence))
     print(f'{len(routes)} raid routes, {encounters} encounters, {actors} actors, '

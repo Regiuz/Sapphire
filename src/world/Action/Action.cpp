@@ -1,4 +1,5 @@
 #include "Action.h"
+#include "ActionMovement.h"
 #include "Positionals.h"
 #include "Job/Traits.h"
 #include "Job/Arcanist.h"
@@ -239,6 +240,14 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
   if( praetorium && ( getId() == 1410 || getId() == 1407 ) )
     m_pos = { -772.f, -400.f, -600.f };
 
+  // Ultima's Bane centres Eye of the Storm and Geocrush at the arena origin.
+  const bool ultimasBane = m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 348;
+  if( ultimasBane && ( getId() == 1519 || getId() == 1520 ) )
+    m_pos = { 0.f, 0.f, 0.f };
+  // Keep the knockbacks pointing away from Ultima instead of the chosen target.
+  if( ultimasBane && ( getId() == 1511 || getId() == 1518 ) )
+    m_pos = m_pSource->getPos();
+
   m_lutEntry = {};
   // A roaming enemy and a scripted encounter can use different versions of the same skill.
   // Catalogue actions can share IDs with player jobs. Their effects replace the job script.
@@ -249,6 +258,31 @@ bool Action::Action::init( uint16_t fallbackPotency, const ActionEntry* enemySki
     m_lutEntry = ActionLut::getEntry( static_cast< uint16_t >( getId() ) );
   else
     m_lutEntry.aggroModifier = 1.f;
+
+  if( ultimasBane )
+  {
+    if( getId() == 1503 && m_lutEntry.statuses.target.empty() )
+    {
+      // Viscous Aetheroplasm stacks up to five and detonates on the fifth hit.
+      // Adding the debuff makes the LUT entry valid before fallback damage
+      // is filled in below. Keep the impact as well as the stack.
+      if( !m_lutEntry.potency )
+        m_lutEntry.potency = fallbackPotency ? fallbackPotency : 180;
+      auto& status = m_lutEntry.statuses.target.emplace_back();
+      status.id = 369;
+      status.duration = status.maxDuration = 60000;
+      status.statusRefreshPolicy = 1;
+      status.flag = static_cast< uint32_t >( StatusEffectFlag::DebuffCategory ) |
+                    static_cast< uint32_t >( StatusEffectFlag::RemoveOnDeath );
+      status.requiresHit = true;
+    }
+    // Vulcan Burst uses the same short knockback row as Ifrit Hard.
+    if( getId() == 1518 )
+      m_lutEntry.knockback = 2;
+    // Aetheric Boom pushes the party away from Ultima.
+    if( getId() == 1511 )
+      m_lutEntry.knockback = 1;
+  }
 
   if( m_pSource->isPlayer() )
   {
@@ -1502,14 +1536,11 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
   if( auto player = m_pSource->getAsPlayer() )
   {
-    auto item = player->getEquippedWeapon();
-    assert( item );
-
-    auto role = player->getRole();
+    const auto role = player->getRole();
     if( !physical && ( role == Common::Role::RangedMagical || role == Common::Role::Healer ) )
-      wepDmg = item->getMagicalDmg();
+      wepDmg = player->getMagicalWeaponDamage();
     else
-      wepDmg = item->getPhysicalDmg();
+      wepDmg = player->getPhysicalWeaponDamage();
   }
 
   const auto heal = Math::CalcStats::calcActionHealing( *m_pSource, potency, wepDmg, physical );
@@ -1518,11 +1549,76 @@ std::pair< uint32_t, Common::CalcResultType > Action::Action::calcHealing( uint3
 
 namespace
 {
-  // Use the ordinary same-zone position update for a player. Companions
-  // also need their navigation agent moved or it walks them back next tick.
+  // Send after the action starts. A warp here would snap to the endpoint
+  // before the client can play the dive, backstep or pull.
+  void movePlayer( Entity::Player& player, const Common::Vector3& landing, bool voluntary )
+  {
+    auto packet = World::Action::makeActionMovement( player.getId(), player.getPos(), landing, voluntary );
+    if( !packet )
+      return;
+    if( OfflineParty::isCompanion( player.getId() ) )
+    {
+      // ActorMove speed is one byte in tenths of a yalm per second. A
+      // voluntary dash must not interrupt the action that caused it.
+      OfflineParty::displace( player, landing, !voluntary, 250 );
+      return;
+    }
+    // As with knockback, a connected client reports its own motion, including
+    // terrain collisions. Pre-positioning it would make the first report
+    // move the server actor backwards. Simulations have no client to do this.
+    auto session = server().getSession( player.getCharacterId() );
+    if( session && session->getZoneConnection() )
+      server().queueForPlayer( player.getCharacterId(), packet );
+    else
+      player.updateMovementPosition( landing, false );
+  }
+
+  void moveTo( Entity::Player& player, Common::Vector3 dest )
+  {
+    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
+    if( !zone )
+      return;
+    const auto from = player.getPos();
+    auto nav = zone->getNaviProvider();
+    if( nav && nav->hasNaviMesh() )
+    {
+      const auto floor = nav->findNearestPosition( dest.x, dest.y, dest.z );
+      if( Common::Util::distance( floor, dest ) > 2.f || !nav->hasLineOfSight( from, floor ) )
+        return;
+      dest = floor;
+    }
+    else if( std::abs( dest.y - from.y ) > 2.f )
+      return;
+    movePlayer( player, dest, true );
+  }
+
+  void land( Entity::Player& player, const Entity::Chara* target, float backstep = 15.f )
+  {
+    const auto from = player.getPos();
+    auto dest = from;
+    if( target )
+    {
+      const auto delta = from - target->getPos();
+      const auto distance = std::hypot( delta.x, delta.z );
+      const auto stop = player.getRadius() + target->getRadius() + 0.3f;
+      if( distance <= stop )
+        return;
+      dest = target->getPos();
+      dest.x += delta.x * stop / distance;
+      dest.z += delta.z * stop / distance;
+    }
+    else
+    {
+      const auto facing = player.getForwardVector();
+      dest.x -= facing.x * backstep;
+      dest.z -= facing.z * backstep;
+    }
+    moveTo( player, dest );
+  }
+
   void drawIn( Entity::Chara& caster, Entity::Chara& victim )
   {
-    if( !caster.canResolveAction( victim ) || !caster.isHostile( victim ) )
+    if( !victim.isAlive() || !caster.canResolveAction( victim ) || !caster.isHostile( victim ) )
       return;
 
     const auto origin = caster.getPos();
@@ -1553,10 +1649,10 @@ namespace
     else if( std::abs( offset.y ) > 2.f )
       return;
 
-    if( victim.isPlayer() && OfflineParty::isCompanion( victim.getId() ) )
-      OfflineParty::displace( *victim.getAsPlayer(), landing );
+    if( auto player = victim.getAsPlayer() )
+      movePlayer( *player, landing, false );
     else
-      victim.setPos( landing, false, true );
+      victim.setPos( landing, false );
   }
 }
 
@@ -1745,9 +1841,9 @@ void Action::Action::buildActionResults()
     }
     if( getId() == 2262 )
     {
-      Dragoon::moveTo( *owner, m_pos );
       m_actionResultBuilder->setCastPosition( m_pos, owner->getRotUInt16() );
       m_actionResultBuilder->sendActionResults( { m_pSource } );
+      moveTo( *owner, m_pos );
       return;
     }
     if( getId() == 2270 )
@@ -1771,10 +1867,6 @@ void Action::Action::buildActionResults()
     {
       case 58: owner->setHaymakerUntil( 0 ); break;
       case 69: owner->removeStatusEffectById( { Monk::Opo, Monk::Raptor, Monk::Coeurl } ); break;
-      case 3640:
-      case 71:
-        if( m_pTarget && !m_hitActors.empty() ) Dragoon::land( *owner, m_pTarget.get() );
-        break;
       case 3544: case 3547:
         owner->removeSingleStatusEffectById( Monk::FifthChakra );
         break;
@@ -1787,14 +1879,11 @@ void Action::Action::buildActionResults()
                                                            0, {}, Monk::Buff );
           }
         break;
-      case 155:
-        if( m_pTarget && !m_hitActors.empty() )
-          Dragoon::land( *owner, m_pTarget.get() );
+      case 155: // Aetherial Manipulation
         m_actionResultBuilder->sendActionResults( m_hitActors );
+        if( m_pTarget && !m_hitActors.empty() )
+          land( *owner, m_pTarget.get() );
         return;
-      case 112:
-        if( !m_hitActors.empty() ) Dragoon::land( *owner, nullptr, 10.f );
-        break;
       case 145: owner->setAutoattack( false ); break;
       case 3615: case 2890: case 2871:
       case 162:
@@ -1916,6 +2005,7 @@ void Action::Action::buildActionResults()
   {
     Dragoon::retreat( *m_pSource->getAsPlayer() );
     m_actionResultBuilder->sendActionResults( m_hitActors );
+    land( *m_pSource->getAsPlayer(), nullptr );
     return;
   }
   const auto blastPotency = resolveMonoliths( *this );
@@ -2080,7 +2170,8 @@ void Action::Action::buildActionResults()
         hitPotency = potency * m_pSource->getHp() / std::max( 1u, m_pSource->getMaxHp() );
       if( m_pSource->isBattleNpc() && ( getId() == 651 || getId() == 1365 ||
           ( getId() == 1472 && m_pSource->getTerritoryTypeId() == 296 ) || getId() == 4999 ||
-          ( ( getId() == 1407 || getId() == 1192 ) && m_pSource->getTerritoryTypeId() == 224 ) ) ) // Geocrush, Freefire and Meteor Impact
+          ( ( getId() == 1407 || getId() == 1192 ) && m_pSource->getTerritoryTypeId() == 224 ) ||
+          ( getId() == 1520 && m_pSource->getTerritoryTypeId() == 348 ) ) ) // Geocrush, Freefire and Meteor Impact
       {
         const auto distance = Common::Util::distance( m_pos, pTarget->getPos() );
         hitPotency = static_cast< uint32_t >( potency * ( 1.f - std::min( distance / 30.f, 0.65f ) ) );
@@ -2208,7 +2299,33 @@ void Action::Action::buildActionResults()
   if( !m_enemySkill )
     scriptMgr.onAfterBuildEffect( *this );
 
+  // Dragonfire can hit several enemies. Anchor the animation and the
+  // single landing to the selected target, independent of area hit order.
+  if( m_pSource->isPlayer() && getId() == Dragoon::Dragonfire && m_pTarget )
+  {
+    m_actionResultBuilder->setMainTarget( m_pTarget->getId() );
+    m_actionResultBuilder->setCastPosition( m_pos, m_pSource->getRotUInt16() );
+  }
   m_actionResultBuilder->sendActionResults( m_hitActors );
+  if( auto player = m_pSource->getAsPlayer() )
+  {
+    switch( getId() )
+    {
+      case Dragoon::Spine:
+      case Dragoon::Dragonfire:
+        if( player->getClass() != Common::ClassJob::Dragoon )
+          break;
+        [[fallthrough]];
+      case 71: // Shoulder Tackle
+      case 3640: // Plunge
+        if( m_pTarget && std::find( m_hitActors.begin(), m_hitActors.end(), m_pTarget ) != m_hitActors.end() )
+          land( *player, m_pTarget.get() );
+        break;
+      case 112: // Repelling Shot
+        land( *player, nullptr, 10.f );
+        break;
+    }
+  }
   if( m_lutEntry.drawIn )
     for( const auto& hit : m_hitActors )
       if( auto victim = hit->getAsPlayer() )
@@ -2272,6 +2389,22 @@ void Action::Action::applyStatusEffect( Entity::CharaPtr& target, const StatusEn
                                                   status.modifiers, status.flag, false, status.groundAOE );
     else
       m_actionResultBuilder->applyStatusEffect( target, status.id, status.duration, stacks, status.modifiers, status.flag );
+    return;
+  }
+
+  if( status.id == 369 && getId() == 1503 && m_pSource->isBattleNpc() &&
+      m_pSource->getTerritoryTypeId() == 348 && target->isPlayer() && target->isAlive() )
+  {
+    // Viscous Aetheroplasm builds one stack per hit and refreshes its 60-second timer.
+    const auto stacks = std::min< uint8_t >( 5, pExisting ? pExisting->getParam() + 1 : 1 );
+    if( pExisting )
+      m_actionResultBuilder->replaceStatusEffect( pExisting, target, status.id, status.duration, stacks,
+                                                  status.modifiers, status.flag, false, status.groundAOE );
+    else
+      m_actionResultBuilder->applyStatusEffect( target, status.id, status.duration, stacks, status.modifiers, status.flag );
+    // The fifth stack is lethal; logs show action 1546 afterwards.
+    if( stacks == 5 )
+      m_actionResultBuilder->fixedDamage( target, target->getHp() );
     return;
   }
 
@@ -2966,16 +3099,20 @@ void Action::Action::addDefaultActorFilters()
           ( ( getId() == 2277 || getId() == 2278 ) && m_pSource->getTerritoryTypeId() == 374 ) ||
           ( ( getId() == 2456 || getId() == 2462 ) && m_pSource->getTerritoryTypeId() == 377 ) );
       const bool primal = m_pSource->getTerritoryTypeId() == 224 && ( getId() == 1410 || getId() == 1407 );
+      const bool ultimasBane = m_pSource->isBattleNpc() && m_pSource->getTerritoryTypeId() == 348 &&
+                               ( getId() == 1503 || getId() == 1505 || getId() == 1510 ||
+                                 getId() == 1519 || getId() == 1520 );
       // Ramuh's attack and Shock Strike splash around the tank.
       // The caster's hitbox only extends a caster-centred attack.
       const bool tankSplash = m_pSource->getTerritoryTypeId() == 374 && ( getId() == 2274 || getId() == 2446 );
-      const auto radius = m_actionData->data().SelectGround || trialField || primal || tankSplash ?
+      const auto radius = m_actionData->data().SelectGround || trialField || primal || ultimasBane || tankSplash ?
                           m_effectRange : m_effectRange + m_pSource->getRadius();
       // Dragon's Voice, Eye of the Storm and Ultimate Terror have a safe center.
       const auto zone = m_pSource->getTerritoryTypeId();
       const auto inner = getId() == 1280 && zone == 369 ? m_pSource->getRadius() :
                          getId() == 1105 || ( getId() == 1338 && zone == 368 ) ? 8.f :
-                         getId() == 664 || ( getId() == 1387 && zone == 294 ) || ( primal && getId() == 1410 ) ? 12.f :
+                         getId() == 664 || ( getId() == 1387 && zone == 294 ) ||
+                         ( primal && getId() == 1410 ) || ( ultimasBane && getId() == 1519 ) ? 12.f :
                          getId() == 1894 && m_pSource->getTerritoryTypeId() == 363 ? 5.f : 0.f;
       auto filter = std::make_shared< World::Util::ActorFilterInRange >( m_pos, radius, inner );
       addActorFilter( filter );

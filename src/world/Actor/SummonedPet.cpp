@@ -78,6 +78,18 @@ namespace
   {
     return kind == Pet::Garuda ? 21 : kind == Pet::Titan ? 26 : kind == Pet::Ifrit ? 31 : 0;
   }
+
+  // SetRecastTimer activates a zero-based group with times in centiseconds.
+  // Action rows specify one-based groups and durations in tenths of a second.
+  void sendRecast( Player& owner, uint8_t group, uint32_t duration, uint64_t remainingMs )
+  {
+    if( !group || isVirtual( owner ) )
+      return;
+    const uint32_t total = remainingMs ? duration * 10 : 0;
+    const auto remaining = std::min< uint64_t >( total, ( remainingMs + 9 ) / 10 );
+    Packet::sendActorControlSelf( owner, owner.getId(), Network::ActorControl::SetRecastTimer,
+                                  group - 1, total - static_cast< uint32_t >( remaining ), total );
+  }
 }
 
 SummonedPet::Kind SummonedPet::identify( const BNpc& actor )
@@ -169,7 +181,21 @@ void SummonedPet::spawn( Player& owner, Territory& zone )
                                   owner.getId(), m_kind, m_actor, 1 );
   }
   Packet::sendHudParam( *pet );
-  if( !turret() ) hotbar( owner );
+  if( !turret() && !isVirtual( owner ) )
+  {
+    hotbar( owner );
+    // Different pets share the same four client slots. Restore or clear
+    // each timer after a summon swap, level sync or mount transition.
+    const auto now = Common::Util::getTimeMs();
+    for( size_t key = 0; key < std::size( skills ); ++key )
+    {
+      if( skills[ key ].pet != m_kind )
+        continue;
+      if( auto row = Common::Service< Data::ExdData >::ref().getRow< Excel::Action >( skills[ key ].action ) )
+        sendRecast( owner, row->data().RecastGroup, row->data().RecastTime,
+                    m_recasts[ key ] > now ? m_recasts[ key ] - now : 0 );
+    }
+  }
   zone.pushActor( pet );
   pet->setDisplayFlags( 0 );
   Packet::sendActorControl( pet->getInRangePlayerIds(), m_actor, Network::ActorControl::PlaySpawnTimeline, 1, 142 );
@@ -535,6 +561,7 @@ bool SummonedPet::use( Player& owner, BNpc& pet, Chara& target, uint8_t key, uin
     return false;
   m_nextSkill = now + std::max< uint32_t >( 1000, data.CastTime * 100 );
   m_recasts[ key ] = now + data.RecastTime * 100;
+  sendRecast( owner, data.RecastGroup, data.RecastTime, m_recasts[ key ] - now );
   return true;
 }
 

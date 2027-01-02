@@ -11,6 +11,7 @@
 #include <Manager/ActionMgr.h>
 #include <Manager/QuestMgr.h>
 #include <Manager/ItemMgr.h>
+#include <Manager/PlayerMgr.h>
 #include <Manager/TaskMgr.h>
 #include <Manager/TerritoryMgr.h>
 #include <Network/GameConnection.h>
@@ -19,10 +20,12 @@
 #include <Network/PacketDef/Zone/ServerZoneDef.h>
 #include <Network/PacketWrappers/EffectPacket1.h>
 #include <Network/PacketWrappers/ModelEquipPacket.h>
+#include <Network/PacketWrappers/PlayerSetupPacket.h>
 #include <Network/PacketWrappers/GearSetPackets.h>
 #include <Network/PacketWrappers/UpdateInventorySlotPacket.h>
 #include <StatusEffect/StatusEffect.h>
 #include <Territory/Territory.h>
+#include <Territory/InstanceContent.h>
 #include <Service.h>
 #include <xiv_offline/Workshop.h>
 #include <Quest/Relic.h>
@@ -412,6 +415,173 @@ namespace Sapphire::World::Tests
       player.battleBuddy().handleCommand( player, Entity::BattleBuddy::Withdraw );
       player.resetRecastGroups();
       Logger::info( "Gysahl Greens consumed only for successful summons passed" );
+      return true;
+    }
+
+    bool checkDutySync()
+    {
+      auto& exd = Service< Data::ExdData >::ref();
+      using Limits = std::pair< uint8_t, uint16_t >;
+      for( const auto& [ id, expected ] : std::map< uint32_t, Limits >{
+             { 4, { 18, 0 } }, { 10, { 50, 110 } }, { 31, { 60, 150 } },
+             { 33, { 60, 210 } }, { 35, { 60, 210 } }, { 38, { 60, 180 } } } )
+      {
+        const auto row = exd.getRow< Excel::InstanceContent >( id );
+        if( !row ) return false;
+        const auto territory = row->data().TerritoryType;
+        const auto zone = exd.getRow< Excel::TerritoryType >( territory );
+        if( !zone ) return false;
+        const auto finder = exd.getRow< Excel::ContentFinderCondition >( zone->data().ContentFinderConditionId );
+        if( !finder || finder->data().InstanceContentId != id )
+        {
+          Logger::error( "Duty sync test has no finder row for {}", id );
+          return false;
+        }
+        auto duty = std::make_shared< Sapphire::InstanceContent >( row, finder, territory, 0, "sync", "sync", id );
+        if( duty->getSyncLimits() != expected ) return false;
+        if( id != 10 )
+        {
+          duty->setSyncOptions( true, false );
+          if( duty->getSyncLimits() != ( id == 4 ? Limits{} : expected ) ) return false;
+          continue;
+        }
+        const auto required = finder->data().ItemLevel;
+        if( !required || required >= expected.second ) return false;
+        duty->setSyncOptions( true, false );
+        if( duty->getSyncLimits() != Limits{} ) return false;
+        for( bool undersized : { false, true } )
+        {
+          duty->setSyncOptions( undersized, true );
+          if( duty->getSyncLimits() != Limits{ 50, required } ) return false;
+        }
+        duty->setSyncOptions( false, false );
+        if( duty->getSyncLimits() != expected ) return false;
+      }
+      Logger::info( "Duty sync caps, undersized, Minimum IL and combined options passed" );
+      return true;
+    }
+
+    bool checkGearSync( const Entity::PlayerPtr& player )
+    {
+      player->setId( 0x10000003 );
+      player->setClassJob( ClassJob::Gladiator );
+      player->setLevel( 60 );
+      auto sword = player->createItem( 10591 );
+      auto body = player->createItem( 10682 );
+      auto shield = player->createItem( 14401 );
+      if( !sword || !body || !shield )
+        return false;
+      sword->setHq( true );
+      body->setHq( true );
+      player->updateContainer( GearSet0, MainHand, sword );
+      player->updateContainer( GearSet0, Body, body );
+      player->updateContainer( GearSet0, OffHand, shield );
+      const auto originalLevel = player->calculateItemLevel();
+      const auto apply = [&]( uint8_t level, uint16_t cap = 0 ) {
+        player->setLevelSync( level, cap );
+        player->calculateStats();
+      };
+      const auto fail = [&]( int line ) {
+        Logger::error( "Gear sync line {} level {} cap {} WD {}/{} STR {} VIT {} DEF {} block {}",
+                       line, player->getEffectiveLevel(), player->getItemLevelSync(), player->getPhysicalWeaponDamage(),
+                       player->getMagicalWeaponDamage(), player->getBonusStat( BaseParam::Strength ),
+                       player->getBonusStat( BaseParam::Vitality ), player->getStatValue( BaseParam::Defense ),
+                       player->getStatValue( BaseParam::BlockRate ) );
+        return false;
+      };
+      auto& exd = Service< Data::ExdData >::ref();
+      apply( 0 );
+      if( player->getPhysicalWeaponDamage() != 60 || player->getMagicalWeaponDamage() != 43 ||
+          player->getBonusStat( BaseParam::Strength ) != 52 + 68 + 40 ||
+          player->getStatValue( BaseParam::Defense ) != 300 )
+        return fail( __LINE__ );
+      const auto originalHp = player->getMaxHp();
+      const auto originalMp = player->getMaxMp();
+      // A crit meld on an i150 piece survives a cap at or above i150.
+      for( const auto& [ id, row ] : exd.getRows< Excel::Materia >() )
+        if( id && row->data().Param == static_cast< uint8_t >( BaseParam::CriticalHit ) && row->data().ParamValue[ 0 ] > 0 )
+        {
+          body->materia.front().type = static_cast< uint16_t >( id );
+          body->materia.front().grade = 0;
+          break;
+        }
+      const auto meld = body->materia.front().type;
+      if( !meld ) return fail( __LINE__ );
+      const auto bonus = exd.getRow< Excel::Materia >( meld )->data().ParamValue[ 0 ];
+      for( auto cap : { 150, 180, 210 } )
+      {
+        apply( 60, cap );
+        const unsigned shieldStr = cap == 150 ? 21 : cap == 180 ? 24 : 31;
+        if( player->getEffectiveLevel() != 60 || player->getPhysicalWeaponDamage() != 60 ||
+            player->getBonusStat( BaseParam::Strength ) != 52 + 68 + shieldStr ||
+            player->getBonusStat( BaseParam::CriticalHit ) != bonus )
+          return fail( __LINE__ );
+      }
+      player->setTerritoryTypeId( 431 ); // Seal Rock, i150
+      apply( 60, 150 );
+      if( player->getBonusStat( BaseParam::CriticalHit ) ) return fail( __LINE__ );
+      player->setTerritoryTypeId( 416 ); // Great Gubal Library, same cap
+      apply( 60, 150 );
+      if( player->getBonusStat( BaseParam::CriticalHit ) != bonus ) return fail( __LINE__ );
+      apply( 50, 110 );
+      if( player->getEffectiveLevel() != 50 || player->getPhysicalWeaponDamage() != 51 ||
+          player->getMagicalWeaponDamage() != 38 || player->getBonusStat( BaseParam::Strength ) != 30 + 39 + 12 ||
+          player->getBonusStat( BaseParam::CriticalHit ) ||
+          player->getBonusStat( BaseParam::Vitality ) != 35 + 46 + 14 ||
+          player->getStatValue( BaseParam::Defense ) != 162 || player->getStatValue( BaseParam::MagicDefense ) != 162 ||
+          player->getStatValue( BaseParam::BlockRate ) != 205 || player->getStatValue( BaseParam::BlockStrength ) != 205 )
+        return fail( __LINE__ );
+      apply( 50 );
+      if( player->getPhysicalWeaponDamage() != 58 || player->getStatValue( BaseParam::Defense ) != 167 ||
+          player->getBonusStat( BaseParam::Strength ) != 41 + 50 + 16 )
+        return fail( __LINE__ );
+      apply( 18 );
+      if( player->getEffectiveLevel() != 18 || player->getPhysicalWeaponDamage() != 13 ||
+          player->getStatValue( BaseParam::Defense ) != 46 || player->getMaxHp() >= originalHp ||
+          player->getBonusStat( BaseParam::Strength ) != 2 + 3 + 1 )
+        return fail( __LINE__ );
+      apply( 0 );
+      if( player->getMaxHp() != originalHp || player->getMaxMp() != originalMp ||
+          player->getLevel() != 60 || player->calculateItemLevel() != originalLevel ||
+          player->getBonusStat( BaseParam::Strength ) != 160u || player->getBonusStat( BaseParam::CriticalHit ) != bonus ||
+          player->getItemAt( GearSet0, Body ) != body || !body->isHq() || body->materia.front().type != meld ||
+          sword->getPhysicalDmg() != 54 || sword->getItemLevel() != 150 )
+        return fail( __LINE__ );
+
+      // Pure item sync at level 60, including a weaker secondary stat.
+      auto armor = player->createItem( 14409 );
+      auto staff = player->createItem( 14396 );
+      if( !armor || !staff ) return false;
+      player->updateContainer( GearSet0, Body, armor );
+      player->updateContainer( GearSet0, MainHand, staff );
+      shield->setDurability( 0 );
+      player->setClassJob( ClassJob::Conjurer );
+      player->setLevel( 60 );
+      apply( 60, 210 );
+      if( player->getMagicalWeaponDamage() != 105 || player->getStatValue( BaseParam::BlockRate ) ||
+          player->getBonusStat( BaseParam::SkillSpeed ) != 78 || player->getBonusStat( BaseParam::Determination ) != 90 ||
+          player->getStatValue( BaseParam::Defense ) != 456 )
+        return fail( __LINE__ );
+      apply( 60, 180 );
+      if( player->getMagicalWeaponDamage() != 97 || player->getBonusStat( BaseParam::SkillSpeed ) != 69 )
+        return fail( __LINE__ );
+      player->updateContainer( GearSet0, Body, player->createItem( 14414 ) );
+      apply( 50, 110 );
+      if( player->getStatValue( BaseParam::Defense ) != 67 || player->getStatValue( BaseParam::MagicDefense ) != 115 )
+        return fail( __LINE__ );
+      apply( 50 );
+      if( player->getStatValue( BaseParam::Defense ) != 72 || player->getStatValue( BaseParam::MagicDefense ) != 119 )
+        return fail( __LINE__ );
+      apply( 50, 70 );
+      if( player->getStatValue( BaseParam::Defense ) != 57 || player->getStatValue( BaseParam::MagicDefense ) != 105 )
+        return fail( __LINE__ );
+      apply( 60, 142 );
+      if( player->getStatValue( BaseParam::Defense ) != 74 || player->getStatValue( BaseParam::MagicDefense ) != 161 )
+        return fail( __LINE__ );
+      staff->setDurability( 0 );
+      if( player->getMagicalWeaponDamage() != 0 || player->getPhysicalWeaponDamage() != 0 )
+        return fail( __LINE__ );
+      Logger::info( "Level, item, HQ, meld, shield, weapon, secondary caps and restoration passed" );
       return true;
     }
 
@@ -1364,13 +1534,65 @@ namespace Sapphire::World::Tests
                               "WHERE CharacterId = 0 AND storageId = 0" );
       return row && !row->get< uint64_t >( 1 ) && !row->get< uint64_t >( 2 ) && !row->get< uint64_t >( 3 );
     }
+
+    bool checkTomestoneHelp()
+    {
+      using namespace Network::Packets::WorldPackets::Server;
+
+      auto player = Entity::make_Player();
+      player->setClassJob( ClassJob::Lancer );
+      player->setLevel( 49 );
+      player->setClassJob( ClassJob::Carpenter );
+      player->setLevel( 60 );
+      player->getHowToArray()[ 17 ] = 0x41;
+      auto expected = player->getHowToArray();
+      if( Manager::PlayerMgr::unlockTomestoneHelp( *player ) || player->getHowToArray() != expected )
+        return false;
+
+      player->setClassJob( ClassJob::Rogue );
+      player->setLevel( 50 );
+      player->setClassJob( ClassJob::Carpenter );
+      expected[ 17 ] |= 0x02;
+      if( !Manager::PlayerMgr::unlockTomestoneHelp( *player ) ||
+          Manager::PlayerMgr::unlockTomestoneHelp( *player ) || player->getHowToArray() != expected )
+        return false;
+
+      const auto setup = makePlayerSetup( *player );
+      if( setup->data().HowTo[ 17 ] != expected[ 17 ] )
+        return false;
+
+      // A fresh character must not need to log out after earning level 50.
+      auto leveling = Entity::make_Player();
+      leveling->initInventory();
+      leveling->setLookAt( CharaLook::Race, 1 );
+      leveling->setLookAt( CharaLook::Tribe, 1 );
+      leveling->setId( 0x10000089 );
+      leveling->setClassJob( ClassJob::Lancer );
+      leveling->setLevel( 49 );
+      const auto growth = Service< Data::ExdData >::ref().getRow< Excel::ParamGrow >( 49 );
+      if( !growth || !growth->data().NextExp )
+        return false;
+      leveling->setCurrentExp( growth->data().NextExp - 1 );
+      Service< Manager::PlayerMgr >::ref().onGainExp( *leveling, 1 );
+      return leveling->getLevel() == 50 && ( leveling->getHowToArray()[ 17 ] & 0x02 );
+    }
   }// namespace
 
   bool testInventory()
   {
+    if( !checkTomestoneHelp() )
+    {
+      Logger::error( "Tomestone Battle tab HowTo unlock, repeat or setup flags failed" );
+      return false;
+    }
     if( !checkOfflineServices() )
     {
       Logger::error( "Offline wishlist or mail page failed" );
+      return false;
+    }
+    if( !checkDutySync() )
+    {
+      Logger::error( "Duty sync settings failed" );
       return false;
     }
     if( !checkAdditionalActions() )
@@ -1387,6 +1609,19 @@ namespace Sapphire::World::Tests
                             "(SELECT COUNT(*) FROM charaitemgearset WHERE CharacterId = 0) + "
                           "(SELECT COUNT(*) FROM charaiteminventory WHERE CharacterId = 0)" );
     if( pPlayer->getCharacterId() || !row || row->get< uint64_t >( 1 ) )
+      return false;
+
+    // Keep the real item and container paths, but roll this fixture back.
+    // The following stack-split test checks the exact global item count.
+    auto syncPlayer = Entity::make_Player();
+    syncPlayer->initInventory();
+    bool gearSyncPassed = false;
+    syncPlayer->commitChange( [&]( Db::Transaction& )
+    {
+      gearSyncPassed = checkGearSync( syncPlayer );
+      return false;
+    } );
+    if( !gearSyncPassed )
       return false;
 
     db.execute( "INSERT INTO charaiteminventory (CharacterId, storageId) "

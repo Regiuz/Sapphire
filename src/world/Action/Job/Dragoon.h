@@ -11,7 +11,6 @@
 #include <Territory/Territory.h>
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
-#include <xiv_offline/OfflineParty.h>
 
 namespace Sapphire::World::Action::Dragoon
 {
@@ -57,52 +56,6 @@ namespace Sapphire::World::Action::Dragoon
     return Common::Util::distance( floor, dest ) <= 2.f && nav->hasLineOfSight( player.getPos(), floor );
   }
 
-  inline void moveTo( Entity::Player& player, Common::Vector3 dest )
-  {
-    auto zone = Common::Service< Manager::TerritoryMgr >::ref().getTerritoryByGuId( player.getTerritoryId() );
-    if( !zone )
-      return;
-    const auto from = player.getPos();
-    auto nav = zone->getNaviProvider();
-    if( nav && nav->hasNaviMesh() )
-    {
-      const auto floor = nav->findNearestPosition( dest.x, dest.y, dest.z );
-      if( Common::Util::distance( floor, dest ) > 2.f || !nav->hasLineOfSight( from, floor ) )
-        return;
-      dest = floor;
-    }
-    else if( std::abs( dest.y - from.y ) > 2.f )
-      return;
-    if( OfflineParty::isCompanion( player.getId() ) )
-      OfflineParty::displace( player, dest );
-    else
-      player.setPos( dest, false, true );
-  }
-
-  inline void land( Entity::Player& player, const Entity::Chara* target, float backstep = 15.f )
-  {
-    const auto from = player.getPos();
-    auto dest = from;
-    if( target )
-    {
-      const auto delta = from - target->getPos();
-      const auto distance = std::hypot( delta.x, delta.z );
-      const auto stop = player.getRadius() + target->getRadius() + 0.3f;
-      if( distance <= stop )
-        return;
-      dest = target->getPos();
-      dest.x += delta.x * stop / distance;
-      dest.z += delta.z * stop / distance;
-    }
-    else
-    {
-      const auto facing = player.getForwardVector();
-      dest.x -= facing.x * backstep;
-      dest.z -= facing.z * backstep;
-    }
-    moveTo( player, dest );
-  }
-
   inline void retreat( Entity::Player& player )
   {
     player.removeStatusEffectById( { 13, 14 } );
@@ -110,7 +63,6 @@ namespace Sapphire::World::Action::Dragoon
     for( const auto& enemy : player.getHateList() )
       if( auto npc = enemy ? enemy->getAsBNpc() : nullptr )
         npc->hateListUpdate( self, -static_cast< int32_t >( npc->hateListGetValue( self ) / 2 ) );
-    land( player, nullptr );
   }
 
   // Called once after targeting, outside the per-victim damage loop.
@@ -131,9 +83,6 @@ namespace Sapphire::World::Action::Dragoon
         player.removeSingleStatusEffectById( Surge );
       }
     }
-    if( id == Spine || id == Dragonfire )
-      if( auto victim = action.getTargetChara() )
-        land( player, victim.get() );
     if( id == Blood || action.isWeaponskill() )
       player.removeStatusEffectById( { FangReady, WheelReady } );
     if( !time )

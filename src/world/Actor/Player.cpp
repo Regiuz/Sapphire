@@ -1,5 +1,6 @@
 #include <Common.h>
 #include "FreeCompany/FcBonuses.h"
+#include "Inventory/GearSync.h"
 #include <Util/Util.h>
 #include <Util/UtilMath.h>
 #include <Logging/Logger.h>
@@ -512,9 +513,19 @@ void Player::calculateStats()
   setStatValue( BaseParam::WaterResistance, classInfo->data().Element[5] );
 
   auto pOffHand = getItemAt( Common::GearSet0, Common::GearSetSlot::OffHand );
-  auto pShield = pOffHand ? exdData.getRow< Excel::Item >( pOffHand->getId() ) : nullptr;
-  setStatValue( BaseParam::BlockRate, pShield ? pShield->data().ShieldBlockRate : 0 );
-  setStatValue( BaseParam::BlockStrength, pShield ? pShield->data().ShieldRate : 0 );
+  auto pShield = pOffHand && pOffHand->getDurability() ? exdData.getRow< Excel::Item >( pOffHand->getId() ) : nullptr;
+  if( pShield )
+  {
+    const World::GearSync::Piece piece( *pOffHand, getLevel(), getLevelSync(), getItemLevelSync() );
+    // The HQ bonus fields in the 3.3 sheet follow ShieldRate, ShieldBlockRate.
+    setStatValue( BaseParam::BlockRate, piece.value( BaseParam::BlockStrength, pShield->data().ShieldBlockRate ) );
+    setStatValue( BaseParam::BlockStrength, piece.value( BaseParam::BlockRate, pShield->data().ShieldRate ) );
+  }
+  else
+  {
+    setStatValue( BaseParam::BlockRate, 0 );
+    setStatValue( BaseParam::BlockStrength, 0 );
+  }
 
   World::Action::ItemAction::applyBonuses( *this );
 
@@ -556,12 +567,20 @@ void Player::calculateStats()
 
 float Player::getPhysicalWeaponDamage()
 {
-  return getEquippedWeapon()->getPhysicalDmg();
+  const auto weapon = getEquippedWeapon();
+  if( !weapon || !weapon->getDurability() )
+    return 0.f;
+  const World::GearSync::Piece piece( *weapon, getLevel(), getLevelSync(), getItemLevelSync() );
+  return static_cast< float >( piece.value( Common::BaseParam::PhysicalDamage, weapon->getPhysicalDmg() ) );
 }
 
 float Player::getMagicalWeaponDamage()
 {
-  return getEquippedWeapon()->getMagicalDmg();
+  const auto weapon = getEquippedWeapon();
+  if( !weapon || !weapon->getDurability() )
+    return 0.f;
+  const World::GearSync::Piece piece( *weapon, getLevel(), getLevelSync(), getItemLevelSync() );
+  return static_cast< float >( piece.value( Common::BaseParam::MagicDamage, weapon->getMagicalDmg() ) );
 }
 
 void Player::setAutoattack( bool mode )
@@ -848,9 +867,10 @@ uint8_t Player::getLevel() const
   return static_cast< uint8_t >( m_classArray[ classJobIndex ] );
 }
 
-void Player::setLevelSync( uint8_t level )
+void Player::setLevelSync( uint8_t level, uint16_t itemLevel )
 {
   m_levelSync = level;
+  m_itemLevelSync = itemLevel;
   if( hasStatusEffect( 304 ) || hasStatusEffect( 807 ) || hasStatusEffect( 808 ) )
     World::Action::Arcanist::sync( *this );
 }
@@ -2291,11 +2311,16 @@ void Entity::Player::setPos( const Common::Vector3& pos, bool broadcastUpdate, b
   setPos( pos.x, pos.y, pos.z, broadcastUpdate, sendPacketToSelf );
 }
 
+void Entity::Player::updateMovementPosition( const Common::Vector3& pos, bool broadcastUpdate )
+{
+  if( hasStatusEffect( 848 ) && ( pos.x != getPos().x || pos.y != getPos().y || pos.z != getPos().z ) )
+    removeSingleStatusEffectById( 848 );
+  Chara::setPos( pos, broadcastUpdate );
+}
+
 void Entity::Player::setPos( float x, float y, float z, bool broadcastUpdate, bool sendPacketToSelf )
 {
-  if( hasStatusEffect( 848 ) && ( x != getPos().x || y != getPos().y || z != getPos().z ) )
-    removeSingleStatusEffectById( 848 );
-  Chara::setPos( x, y, z, broadcastUpdate );
+  updateMovementPosition( { x, y, z }, broadcastUpdate );
 
   auto observers = getInRangePlayerIds();
   if( !observers.empty() )

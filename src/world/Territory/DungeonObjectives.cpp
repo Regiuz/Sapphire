@@ -4406,7 +4406,7 @@ namespace Sapphire::World
   {
     constexpr uint32_t OrbLayout = 4391951;
     constexpr uint64_t NoticeMs = 3000, TravelMs = 14000;
-    constexpr float StartRadius = 16.f, ContactRadius = 1.5f, ShareRadius = 5.f;
+    constexpr float StartRadius = 16.f, ContactRadius = 1.5f, ShareRadius = 8.f; // 1512 EffectRange
     constexpr uint32_t ShareDamage = 3600;
     auto fight = m_instance.getEncounter( "UltimaWeapon" );
     auto boss = fight ? fight->getBNpc( 4391946 ) : nullptr;
@@ -4425,12 +4425,20 @@ namespace Sapphire::World
     {
       if( state.phase != Ultima::Phase::Orbs && state.phase != Ultima::Phase::Approach )
         ultimaAirships( state.wave, 17, nullptr );
+      if( state.bossId )
+      {
+        clearUltimaMark();
+        for( const auto& member : dungeonParty( m_instance ) )
+          if( auto player = member->getAsPlayer() )
+            player->removeSingleStatusEffectById( 369 );
+      }
       cleanup();
       state = {};
       if( !active )
         return;
       state.bossId = boss->getId();
     }
+    updateUltimaRotation( now, boss );
     if( state.done )
       return;
     auto pairMs = [ & ]( unsigned wave, unsigned pair ) -> uint64_t {
@@ -4489,6 +4497,8 @@ namespace Sapphire::World
         orb->setPos( state.pos[ i ], false );
         state.orbs[ i ] = orb;
       }
+      for( unsigned i = 0; i < count; i += 2 )
+        state.orbs[ i ]->setChannelingTarget( state.orbs[ i + 1 ]->getId() );
       for( unsigned i = 0; i < count; ++i )
         if( state.orbs[ i ] )
         {
@@ -4511,6 +4521,16 @@ namespace Sapphire::World
       if( state.phase == Ultima::Phase::Falling )
       {
         ultimaAirships( state.wave, 26, boss );
+        if( state.wave == 2 )
+        {
+          // 2016 fight 17, relative to the second Freefire at 161.7s.
+          state.purgeAt = now + 2000; // 3.5s cast, impact at +5.5s.
+          state.rayAt = now + 33100; // 2.2s telegraph before the 197.0s hit.
+          state.frontalAt = now + 11900;
+          state.lasersAt = now + 14100;
+          state.ventAt = now + 18300;
+          state.bombAt = now + 53000; // Eight-second pursuit before the 222.7s impact.
+        }
         state.phase = Ultima::Phase::Impact;
         state.nextAt = now + 2000;
         return;
@@ -4530,18 +4550,35 @@ namespace Sapphire::World
     }
     if( !state.started )
     {
-      if( state.wave == 1 && boss->getHpPercent() > 30 )
+      // Boom is a real four-second cast before each set of linked mines.
+      // Wait for the previous ship to leave even if DPS skips an HP gate.
+      const unsigned gates[]{ 50, 35, 15 };
+      if( 100ULL * boss->getHp() > boss->getMaxHp() * gates[ state.wave - 1 ] )
         return;
+      if( !state.boomAt )
+      {
+        if( !boss->getCurrentAction() &&
+            Common::Service< Manager::ActionMgr >::ref().handleTargetedAction( *boss, 1511, boss->getId(), 0, 60 ) )
+          state.boomAt = now + 4000;
+        return;
+      }
+      if( auto current = boss->getCurrentAction(); current && current->getId() == 1511 )
+      {
+        if( current->isInterrupted() )
+          state.boomAt = 0;
+        return;
+      }
+      if( now < state.boomAt )
+      {
+        // A cancelled cast must be retried before any mines are armed.
+        state.boomAt = 0;
+        return;
+      }
       if( !spawnWave( fight->getArenaCenter() ) )
         return;
+      state.boomAt = 0;
       state.started = true;
       state.moveAt = now + NoticeMs;
-      if( state.wave > 1 )
-      {
-        Action::ActionResultBuilder boom( boss, 1511, 0.f, m_instance.getNextActionResultId(), 0 );
-        boom.setMainTarget( boss->getId() );
-        boom.sendActionResults( { boss } );
-      }
       for( const auto& [ id, player ] : m_instance.getPlayers() )
         if( player && player->isAlive() && player->getTerritoryId() == m_instance.getGuId() &&
             fight->isPositionInside( player->getPos() ) )
@@ -4601,6 +4638,7 @@ namespace Sapphire::World
         continue;
       const unsigned first = pair * 2, second = first + 1;
       Entity::PlayerPtr hitPlayer;
+      unsigned contact = first;
       Common::Vector3 blast{};
       float best = 0.f;
       for( unsigned i : { first, second } )
@@ -4617,6 +4655,7 @@ namespace Sapphire::World
           if( !hitPlayer || dist < best || ( dist == best && player->getId() < hitPlayer->getId() ) )
           {
             hitPlayer = player;
+            contact = i;
             blast = point;
             best = dist;
           }
@@ -4624,10 +4663,7 @@ namespace Sapphire::World
       }
       if( hitPlayer )
       {
-        removeOrb( first );
-        removeOrb( second );
-        state.consumed[ pair ] = true;
-        std::vector< Entity::PlayerPtr > targets;
+        std::vector< Entity::CharaPtr > targets;
         for( const auto& player : living() )
           if( inRadius( blast, player->getPos(), ShareRadius ) )
             targets.push_back( player );
@@ -4635,15 +4671,33 @@ namespace Sapphire::World
         {
           const uint32_t share = std::max< uint32_t >( 1, ( ShareDamage + static_cast< uint32_t >( targets.size() ) - 1 ) /
                                                           static_cast< uint32_t >( targets.size() ) );
-          for( const auto& target : targets )
-            target->takeDamage( share, true, boss->getId(), true );
+          // Keep the boss as damage owner while the client plays the
+          // explosion from the touched mine before the pair disappears.
+          Action::ActionResultBuilder burst( boss, 1512, 0.f, m_instance.getNextActionResultId(), 0 );
+          burst.setCastActorId( state.orbs[ contact ]->getId() );
+          burst.setCastPosition( blast, 0 );
+          burst.setMainTarget( hitPlayer->getId() );
+          for( auto& target : targets )
+            burst.fixedDamage( target, share );
+          burst.sendActionResults( targets );
         }
+        removeOrb( first );
+        removeOrb( second );
+        state.consumed[ pair ] = true;
         continue;
       }
       if( pairProgress[ pair ] >= 1.f )
       {
+        Action::ActionResultBuilder fusion( boss, 1513, 0.f, m_instance.getNextActionResultId(), 0 );
+        fusion.setCastPosition( next[ first ], 0 );
+        fusion.setMainTarget( boss->getId() );
+        std::vector< Entity::CharaPtr > targets;
         for( const auto& player : living() )
-          player->takeDamage( player->getHp(), true, boss->getId(), true );
+        {
+          targets.push_back( player );
+          fusion.fixedDamage( targets.back(), player->getMaxHp() );
+        }
+        fusion.sendActionResults( targets );
         cleanup();
         state.done = true;
         return;
@@ -4661,11 +4715,24 @@ namespace Sapphire::World
       if( state.wave >= 3 )
       {
         cleanup();
+        // Last recorded intercept 244.2s, next Tank Purge hits at 250.1s.
+        // Leave the group time to disperse before resuming the laser cycle.
+        state.purgeAt = now + 2400;
+        state.rayAt = std::max< uint64_t >( state.rayAt, now + 7500 );
+        state.frontalAt = std::max< uint64_t >( state.frontalAt, now + 14000 );
+        state.lasersAt = std::max< uint64_t >( state.lasersAt, now + 16200 );
+        state.ventAt = std::max< uint64_t >( state.ventAt, now + 20400 );
         state.done = true;
         return;
       }
       cleanup();
       state.phase = Ultima::Phase::Approach;
+      // The first volley hits before Freefire. These are supporting enemies,
+      // so a bit left alive cannot prevent victory after Ultima dies.
+      const unsigned begin = state.wave == 1 ? 0 : 5;
+      const unsigned end = state.wave == 1 ? 5 : 11;
+      for( unsigned i = begin; i < end; ++i )
+        fight->spawnParticipant( i ? 72001300 + i : 4391952, 0, 0, 0, nullptr, 0.f, boss->hateListGetHighest() );
       state.nextAt = now + 4000;
       state.moveAt = 0;
       return;

@@ -31,19 +31,23 @@ public:
             result.numOfResults > result.results.size() || player.hasCondition( Common::PlayerCondition::BetweenAreas ) )
           return;
 
-        // The housing selection is an Aethernet row index, not an Aetheryte ID.
-        uint32_t index = 0;
+        uint32_t rowId = 0;
         if( result.numOfResults == 1 )
-          index = result.getResult( 0 );
+          rowId = result.getResult( 0 );
         else if( result.numOfResults == 2 && ( result.getResult( 0 ) == 1 || result.getResult( 0 ) == 4 ) )
-          index = result.getResult( 1 );
-        if( !index || index > UINT16_MAX )
+          rowId = result.getResult( 1 );
+
+        // The 3.3 menu returns the full Aethernet key (e.g. 0x001E0007).
+        // Qualify legacy short indices without accepting keys from other sheets.
+        if( rowId <= UINT16_MAX )
+          rowId += getId();
+        if( rowId == getId() || ( rowId & 0xFFFF0000u ) != getId() )
           return;
 
         auto zone = teriMgr().getTerritoryByGuId( ward );
         if( !zone || zone->getTerritoryTypeId() != district )
           return;
-        auto destination = exdData().getRow< Excel::Aethernet >( getId() + index );
+        auto destination = exdData().getRow< Excel::Aethernet >( rowId );
         if( !destination )
           return;
         auto landing = instanceObjectCache().getPopRangeInfo( destination->data().PopRange );

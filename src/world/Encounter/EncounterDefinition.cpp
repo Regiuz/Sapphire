@@ -629,8 +629,16 @@ namespace Sapphire::World::Encounter
                               def.waves.back().source == wave.source && def.waves.back().layouts.size() == 1 &&
                               def.waves.back().layouts.front() == id && def.waves.back().protectors.empty() &&
                               def.waves.back().device.empty() && !def.waves.back().consumeAction;
+          // Only mandatory protectors are guaranteed to be dead before
+          // their layout can be recycled in another shield round.
+          const bool repeatProtector = reuse && wave.holdSource &&
+            std::find( wave.protectors.begin(), wave.protectors.end(), id ) != wave.protectors.end() &&
+            std::any_of( def.waves.begin(), def.waves.end(), [ & ]( const auto& prior ) {
+              return prior.holdSource && prior.source == wave.source &&
+                     std::find( prior.protectors.begin(), prior.protectors.end(), id ) != prior.protectors.end();
+            } );
           require( unique.insert( id ).second && ( pending.count( id ) || optional || ( cleared && initial.count( id ) ) ) &&
-                   ( used.insert( id ).second || cleared || repeat || !wave.device.empty() || ( tether && tetherLayouts.count( id ) ) ),
+                   ( used.insert( id ).second || cleared || repeat || repeatProtector || !wave.device.empty() || ( tether && tetherLayouts.count( id ) ) ),
                    "Invalid wave participant" );
           if( tether )
             tetherLayouts.insert( id );

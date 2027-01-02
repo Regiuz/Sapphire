@@ -390,6 +390,20 @@ static void recoverHuntCounters( Sapphire::World::Quest& quest )
       quest.setSeq( handler == 65582 ? 255 : 5 );
     }
   }
+  else if( handler == 66011 && ( seq == 1 || seq == 2 || seq == 255 ) ) // Cry Me a Liver
+  {
+    // Older saves recorded one liver even after all three kills. During
+    // the hunt AL counts kills. The next dialogue reuses AL as a counter.
+    if( seq == 1 && quest.getUI8AL() < 3 )
+      quest.setUI8BH( quest.getUI8AL() );
+    else
+    {
+      quest.setUI8AL( 0 );
+      quest.setUI8BH( 3 );
+      if( seq == 1 )
+        quest.setSeq( 2 );
+    }
+  }
   else if( handler == 66539 && seq == 1 ) // Dressed for Conquest
   {
     quest.setUI8BL( std::min< uint8_t >( quest.getUI8BL(), 3 ) );

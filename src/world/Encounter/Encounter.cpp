@@ -344,6 +344,17 @@ namespace Sapphire::World::Encounter
     pBNpc->setInvincibilityType( static_cast< Common::InvincibilityType >( invincibility ) );
     if( hp )
       pBNpc->setEncounterHp( hp );
+    // Split Caduceus before publishing the new body. The territory may
+    // defer registering the copy until the next update. Preserve damage
+    // across the threshold, with a minimum of one HP per living body.
+    if( layoutId == 4329906 && m_pTeri->getTerritoryTypeId() == 241 )
+      if( auto original = getBNpc( 4294161 ) )
+      {
+        const auto remaining = original->getHp();
+        pBNpc->setHp( std::max< uint32_t >( 1, remaining / 2 ) );
+        original->setHp( remaining - remaining / 2 );
+        original->sendStatusEffectUpdate();
+      }
     // Healing objectives must already be wounded in the first spawn packet.
     if( create && defined && it->initialHp )
       pBNpc->setHp( it->initialHp );
@@ -361,6 +372,9 @@ namespace Sapphire::World::Encounter
     pBNpc->setFateId( m_definition.fate.id );
     if( m_definition.instanceOwned && m_pDirector )
       pBNpc->setDirectorId( m_pDirector->getDirectorId() );
+    // Hide the King before the territory publishes his first spawn packet.
+    if( m_pTeri->getTerritoryTypeId() == 207 && m_definition.key == "KingMoggleMog" )
+      HardTrial::stageMoogle( pBNpc, getArenaCenter() );
     // Publish the guard's link before the third Needles cast.
     if( m_pTeri->getTerritoryTypeId() == 367 && layoutId == 70002614 )
       if( auto source = getBNpc( 4893336 ) )
@@ -402,7 +416,7 @@ namespace Sapphire::World::Encounter
         layoutId == 4323731 || layoutId == 4126284 || layoutId == 4270034 || layoutId == 5778003 || layoutId == 4039257 ||
         layoutId == 4505862 || layoutId == 4598120 || layoutId == 4598126 || layoutId == 4600223 || layoutId == 4620364 ||
         layoutId == 4685199 || layoutId == 4724952 || layoutId == 4297322 || layoutId == 4297360 || layoutId == 4305650 ||
-        layoutId == 4331588 || layoutId == 4334406 )
+        layoutId == 4331588 || layoutId == 4334406 || layoutId == 4391946 )
       for( const auto& name : names )
         pBNpc->getSubActor( name )->actorId = m_pTeri->getNextActorId();
     addBNpc( pBNpc, isLocked() );
@@ -1760,7 +1774,8 @@ namespace Sapphire::World::Encounter
         return;
       // Only the tethering adds shield the source. Other adds can outlive that phase.
       const auto& blocking = previous.protectors.empty() ? previous.layouts : previous.protectors;
-      const bool blocked = std::any_of( blocking.begin(), blocking.end(), blocksWave );
+      const bool blocked = !RaidPhases::restoreGuard( *this, previous, m_nextWave ) &&
+                           std::any_of( blocking.begin(), blocking.end(), blocksWave );
       // Nails are checked on Hellfire impact. Destroying the last one
       // early must neither skip the cast nor bring the deadline forward.
       if( previous.source == 3292760 && m_hardTrial && !m_hardTrial->finished( 1357 ) )
@@ -2924,7 +2939,11 @@ namespace Sapphire::World::Encounter
             const auto clock = praetorium && owner && ( pEnemy->getLayoutId() == 4311177 ||
                                pEnemy->getLayoutId() == 4323731 || pEnemy->getLayoutId() == 4334406 ) &&
                                rule.hpMax == 100 ? m_startTime : time;
-            state.due = clock + rule.initialDelayMs.value_or( rule.once ? 0u : rule.cooldownMs / 2 );
+            // The King and the seven guards share the reveal as their time
+            // origin, even though the guards become targetable later.
+            const auto origin = m_hardTrial && m_definition.key == "KingMoggleMog" ?
+                                m_hardTrial->guardActionStart() : clock;
+            state.due = origin + rule.initialDelayMs.value_or( rule.once ? 0u : rule.cooldownMs / 2 );
             // Flying Frenzy is armed when egg deaths bring Brood Rage to 16.
             if( pharos && rule.rotation.front() == 1489 )
               state.due = UINT64_MAX;

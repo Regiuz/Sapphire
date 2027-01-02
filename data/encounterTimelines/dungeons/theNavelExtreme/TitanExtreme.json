@@ -91,6 +91,29 @@
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "TitanExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4256180,
+      "hp": 12000,
+      "flags": [
+        "NoRoam",
+        "Immobile",
+        "AutoAttackDisabled"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "baseId": 1509,
+      "nameId": 1804
     }
   ],
   "actions": [
@@ -98,16 +121,17 @@
       "nameId": 1801,
       "actionId": 1470,
       "range": 40,
-      "initialDelayMs": 4000,
-      "cooldownMs": 8200,
-      "fallbackPotency": 180
+      "initialDelayMs": 16600,
+      "cooldownMs": 33900,
+      "fallbackPotency": 180,
+      "target": "randomPlayer"
     },
     {
       "nameId": 1801,
       "actionId": 1464,
       "range": 16,
-      "initialDelayMs": 10000,
-      "cooldownMs": 13200,
+      "initialDelayMs": 22700,
+      "cooldownMs": 32550,
       "fallbackPotency": 225,
       "targetSelf": true
     },
@@ -115,16 +139,86 @@
       "nameId": 1801,
       "actionId": 1472,
       "range": 100,
-      "initialDelayMs": 16000,
-      "cooldownMs": 24600,
+      "initialDelayMs": 36800,
+      "cooldownMs": 126500,
       "fallbackPotency": 155,
       "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1465,
+      "range": 70,
+      "initialDelayMs": 27800,
+      "cooldownMs": 49100,
+      "fallbackPotency": 60,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1465,
+      "range": 70,
+      "initialDelayMs": 29000,
+      "cooldownMs": 49100,
+      "fallbackPotency": 60,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1465,
+      "range": 70,
+      "initialDelayMs": 30200,
+      "cooldownMs": 49100,
+      "fallbackPotency": 60,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1466,
+      "range": 70,
+      "initialDelayMs": 62900,
+      "cooldownMs": 75400,
+      "fallbackPotency": 85,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1468,
+      "range": 70,
+      "initialDelayMs": 47000,
+      "cooldownMs": 22800,
+      "fallbackPotency": 160,
+      "targetSelf": true
+    },
+    {
+      "nameId": 1801,
+      "actionId": 1473,
+      "range": 70,
+      "initialDelayMs": 0,
+      "cooldownMs": 60000,
+      "fallbackPotency": 250,
+      "targetSelf": true,
+      "once": true,
+      "afterWave": 1
     }
   ],
   "waves": [
     {
       "source": 4256008,
-      "hpMax": 60,
+      "hpMax": 55,
+      "actors": [
+        4256180
+      ],
+      "holdSource": true,
+      "protectors": [
+        4256180
+      ],
+      "spawnAtSource": true,
+      "exposePart": true,
+      "deadlineMs": 60000
+    },
+    {
+      "source": 4256008,
+      "hpMax": 50,
       "actors": [
         4378652,
         4378653

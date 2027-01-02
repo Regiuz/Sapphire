@@ -217,6 +217,9 @@ namespace Sapphire::World::Encounter
                        static_cast< uint32_t >( Common::StatusEffectFlag::LockActions );
     const auto locks = flags | static_cast< uint32_t >( Common::StatusEffectFlag::LockControl );
     effect->setFlag( ( effect->getFlag() & ~locks ) | ( lock ? flags : 0u ) );
+    // March buffs the role attacks too. Only the two tank guards swing.
+    if( zone == 207 && id == 403 )
+      effect->setModifier( Common::ParamModifier::DamageDealtPercent, 20 );
     if( id == 62 ) // Granite Gaol's cleansable Damage Down
     {
       effect->setFlag( effect->getFlag() | static_cast< uint32_t >( Common::StatusEffectFlag::CanDispel ) |

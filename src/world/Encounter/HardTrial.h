@@ -34,6 +34,8 @@ namespace Sapphire::World::Encounter
     bool finished( uint32_t action ) const { return completed.count( action ) != 0; }
     bool garudaHealer( uint32_t layout ) const;
     bool garudaPriority( uint32_t layout ) const;
+    static void stageMoogle( const Enemy& npc, const Point& center );
+    uint64_t guardActionStart() const;
     bool guardWaveDue( size_t wave ) const;
     bool awaitingGuards() const;
     bool summonKing();

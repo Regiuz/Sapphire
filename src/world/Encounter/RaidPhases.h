@@ -30,6 +30,43 @@ namespace Sapphire::World::Encounter::RaidPhases
   constexpr uint32_t Quickthinx = 81052203;
   constexpr uint32_t QuickthinxSavage = 81053103;
 
+  constexpr uint32_t MoggleMogExtreme = 4620982;
+
+  // The first fallen guard ends each of the two healing rounds. The next
+  // wave reuses living guards and replaces the dead ones. Spreading damage
+  // before the first kill makes the King spend more of his own health.
+  inline bool restoreGuard( Encounter& fight, const EncounterWave& wave, size_t round )
+  {
+    if( wave.source != MoggleMogExtreme || round > 2 )
+      return false;
+    auto king = fight.getBNpc( wave.source );
+    if( !king || !king->isAlive() )
+      return false;
+    uint64_t missing = 0;
+    bool fallen = false;
+    for( auto layout : wave.protectors )
+    {
+      auto guard = fight.getBNpc( layout );
+      if( !guard || !guard->getMaxHp() )
+        return false;
+      fallen |= !guard->isAlive();
+      missing += guard->getMaxHp() - guard->getHp();
+    }
+    if( !fallen )
+      return false;
+    for( auto layout : wave.protectors )
+      if( auto guard = fight.getBNpc( layout ); guard->isAlive() )
+      {
+        guard->setHp( guard->getMaxHp() );
+        guard->sendStatusEffectUpdate();
+      }
+    // Budget up to 40% per heal, preserving a final burn at low HP.
+    const auto cost = std::min< uint64_t >( missing, king->getMaxHp() * 2 / 5 );
+    king->setHp( cost >= king->getHp() ? 1u : king->getHp() - static_cast< uint32_t >( cost ) );
+    king->sendStatusEffectUpdate();
+    return true;
+  }
+
   inline bool jail( const EncounterWave& wave )
   {
     return ( wave.source == Quickthinx || wave.source == QuickthinxSavage ) && wave.captiveStatus;

@@ -24,7 +24,7 @@ namespace Sapphire::World
     static void endDuty( Entity::Player& owner );
     static void resetDuty( Entity::Player& owner );
     static void logout( Entity::Player& owner );
-    static void displace( Entity::Player& player, const Common::Vector3& destination, bool knockback = false );
+    static void displace( Entity::Player& player, const Common::Vector3& destination, bool knockback = false, uint8_t slideSpeed = 0 );
     static void fall( Entity::Player& player, uint64_t now, float distance );
     static void carryLift( Entity::Player& owner, const Common::Vector3& center );
     static void endLift( Entity::Player& owner );

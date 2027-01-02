@@ -16,6 +16,8 @@
 #include <Service.h>
 #include <Util/Util.h>
 #include "Action/Action.h"
+#include "Action/ActionMovement.h"
+#include <limits>
 #include "Action/AdditionalActions.h"
 #include "Action/Job/Astrologian.h"
 #include "Action/ActionResult.h"
@@ -85,6 +87,32 @@ namespace
       }
     }
     return false;
+  }
+
+  bool testActionMovementPackets()
+  {
+    using Action::makeActionMovement;
+    const Common::Vector3 origin{ 1.f, 2.f, 3.f };
+    constexpr uint32_t actor = 0x10000001;
+    auto dash = makeActionMovement( actor, origin, { 13.f, 3.f, 3.f }, true );
+    auto pull = makeActionMovement( actor, origin, { 1.f, 2.f, 11.f }, false );
+    auto back = makeActionMovement( actor, origin, { 1.f, 2.f, -12.f }, true );
+    auto shortStep = makeActionMovement( actor, origin, { 0.9f, 2.f, 3.f }, true );
+    auto longPull = makeActionMovement( actor, origin, { 1.f, 2.f, 43.f }, false );
+    if( !dash || !pull || !back || !shortStep || !longPull )
+      return false;
+
+    const auto& d = dash->data();
+    const auto& p = pull->data();
+    const auto& b = back->data();
+    // Decode the actual 3.3 wire units, independent of the encoder.
+    return d.category == 0xE1 && d.param1 == 49152 && d.param2 == 120000 && d.param3 == 3000 && d.param4 == 1 &&
+           p.category == 0xE1 && p.param1 == 32768 && p.param2 == 80000 && p.param3 == 3200 && !p.param4 &&
+           b.param1 == 0 && b.param2 == 150000 && b.param3 == 3750 &&
+           shortStep->data().param1 == 16384 && shortStep->data().param3 == 1200 && longPull->data().param3 == 6000 &&
+           !makeActionMovement( actor, origin, origin, true ) &&
+           !makeActionMovement( actor, origin, { 1.f, 5.f, 3.f }, true ) &&
+           !makeActionMovement( actor, origin, { 1.f, 2.f, std::numeric_limits< float >::infinity() }, false );
   }
 
   bool testHealingPackets()
@@ -2577,6 +2605,12 @@ bool Tests::testActionRules( Entity::Player& player, Entity::BNpc& target )
     target.resetHp();
     player.setLastComboActionId( previousCombo );
   }
+  if( !testActionMovementPackets() )
+  {
+    Logger::error( "Forced action movement heading, distance or duration mismatch" );
+    return false;
+  }
+  Logger::info( "Dash, backstep and pull movement packets passed" );
   if( !testHealingPackets() )
   {
     Logger::error( "Direct healing or drain packet mismatch" );

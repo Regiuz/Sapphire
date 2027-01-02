@@ -10,6 +10,7 @@
 #include <Action/Action.h>
 #include <Actor/EventObject.h>
 #include <Actor/Player.h>
+#include <Fate/Participation.h>
 #include <Event/EventDefs.h>
 #include <Exd/ExdData.h>
 #include <Manager/EventMgr.h>
@@ -587,7 +588,7 @@ namespace Sapphire::World::Manager
           continue;
         for( const auto& pTarget : pNpc->getHateList() )
         {
-          auto pMember = pTarget->getAsPlayer();
+          auto pMember = fateContributor( pTarget );
           if( pMember && ( pMember->getId() == player.getId() ||
                            ( player.getPartyId() && OfflineParty::isCompanion( pMember->getId() ) && pMember->getPartyId() == player.getPartyId() ) ) )
             pNpc->hateListRemove( pTarget );
@@ -738,12 +739,14 @@ namespace Sapphire::World::Manager
         {
           sendActorControl( *pPlayer, id, SetFateState, fate.config().id, static_cast< uint8_t >( fate.status ) );
         }
+
+        // Leaving the circle ends level sync, but earned credit lasts until
+        // the player leaves this territory (clearPlayer removes the context).
+        if( success )
+          fate.reward( *pPlayer, fate.participants.at( id ).credit );
       }
-      if( pPlayer->getFateId() != fate.config().id )
-        continue;
-      if( success && fate.isInitialized( id ) && fate.inRange( *pPlayer ) )
-        fate.reward( *pPlayer, fate.participants.at( id ).credit );
-      setParticipation( *pPlayer, 0, 0 );
+      if( pPlayer->getFateId() == fate.config().id )
+        setParticipation( *pPlayer, 0, 0 );
     }
     if( !retainEncounter )
     {

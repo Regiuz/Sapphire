@@ -1,5 +1,6 @@
 #include "Network/PacketWrappers/ZoneInventoryPackets.h"
 #include "FreeCompany/FcBonuses.h"
+#include "Inventory/GearSync.h"
 #include "xiv_offline/Spiritbond.h"
 #include "xiv_offline/Cactpot.h"
 #include "xiv_offline/JumboCactpot.h"
@@ -1769,18 +1770,30 @@ void Player::calculateBonusStats()
 {
   m_bonusStats.fill( 0 );
 
-  auto gearSetMap = m_storageMap[ GearSet0 ]->getItemMap();
-
-  auto it = gearSetMap.begin();
-
-  while( it != gearSetMap.end() )
+  auto& exd = Common::Service< Data::ExdData >::ref();
+  // Patch 2.5 restored melds on unaffected PvE pieces only. In PvP
+  // an item-level restriction suppresses melds across the whole set.
+  bool pvpSync = false;
+  if( getItemLevelSync() && getTerritoryTypeId() )
   {
-    auto pItem = it->second;
+    auto zone = exd.getRow< Excel::TerritoryType >( getTerritoryTypeId() );
+    if( zone && zone->data().ContentFinderConditionId )
+      if( auto finder = exd.getRow< Excel::ContentFinderCondition >( zone->data().ContentFinderConditionId ) )
+      {
+        const auto id = finder->data().InstanceContentId;
+        pvpSync = id >= 40000 && id < 60000;
+      }
+  }
+  const auto level = getLevel();
+  for( const auto& [ slot, item ] : m_storageMap[ GearSet0 ]->getItemMap() )
+  {
+    if( !item || !item->getDurability() || item->getCategory() == Common::ItemUICategory::SoulCrystal )
+      continue;
 
-    if( pItem && pItem->getDurability() && pItem->getCategory() != Common::ItemUICategory::SoulCrystal )
+    const GearSync::Piece piece( *item, level, getLevelSync(), getItemLevelSync() );
+    if( !pvpSync && !piece.reduced() )
     {
-      auto& exd = Common::Service< Data::ExdData >::ref();
-      for( const auto& meld : pItem->materia )
+      for( const auto& meld : item->materia )
       {
         if( !meld.type )
           continue;
@@ -1789,21 +1802,17 @@ void Player::calculateBonusStats()
             pMateria->data().Param < m_bonusStats.size() )
           m_bonusStats[ pMateria->data().Param ] += pMateria->data().ParamValue[ meld.grade ];
       }
-
-      auto baseParams = pItem->getBaseParams();
-      for( auto i = 0; i < 6; ++i )
-      {
-        auto itemBaseParam = baseParams[ i ].baseParam;
-        auto itemBaseVal = baseParams[ i ].value;
-        if( itemBaseParam != static_cast< uint8_t >( Common::BaseParam::None ) && itemBaseParam < m_bonusStats.size() )
-          m_bonusStats[ itemBaseParam ] += itemBaseVal;
-      }
-
-      m_bonusStats[ static_cast< uint8_t >( Common::BaseParam::Defense ) ] += pItem->getDefense();
-      m_bonusStats[ static_cast< uint8_t >( Common::BaseParam::MagicDefense ) ] += pItem->getDefenseMag();
     }
 
-    it++;
+    const auto* params = item->getBaseParams();
+    for( size_t i = 0; i < 6; ++i )
+    {
+      const auto id = params[ i ].baseParam;
+      if( id && id < m_bonusStats.size() )
+        m_bonusStats[ id ] += piece.value( static_cast< Common::BaseParam >( id ), params[ i ].value );
+    }
+    m_bonusStats[ static_cast< uint8_t >( BaseParam::Defense ) ] += piece.value( BaseParam::Defense, item->getDefense() );
+    m_bonusStats[ static_cast< uint8_t >( BaseParam::MagicDefense ) ] += piece.value( BaseParam::MagicDefense, item->getDefenseMag() );
   }
 }
 

@@ -13,6 +13,7 @@
 #include "xiv_offline/OfflineRules.h"
 #include "xiv_offline/MonsterRewards.h"
 #include <Service.h>
+#include <tuple>
 
 #include <Exd/ExdData.h>
 #include <Util/Util.h>
@@ -317,19 +318,22 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
   }
   auto& teri = *pZone;
   auto instance = teri.getAsInstanceContent();
-  uint8_t levelSync = instance ? instance->getInstanceConfiguration()->data().LevelMax : 0;
+  uint8_t levelSync = 0;
+  uint16_t itemLevelSync = 0;
+  if( instance )
+    std::tie( levelSync, itemLevelSync ) = instance->getSyncLimits();
   if( auto pBattle = teri.getAsQuestBattle() )
   {
     const auto cap = pBattle->getQuestBattleDetails()->data().SyncLevel;
     if( cap && player.getLevel() > cap )
       levelSync = static_cast< uint8_t >( cap );
   }
-  bool updateLevelSync = levelSync || player.getLevelSync();
-  if( levelSync != player.getLevelSync() )
-  {
-    player.setLevelSync( levelSync );
+  const bool updateLevelSync = levelSync || player.getLevelSync() || itemLevelSync || player.getItemLevelSync();
+  if( levelSync != player.getLevelSync() || itemLevelSync != player.getItemLevelSync() )
+    player.setLevelSync( levelSync, itemLevelSync );
+  // Equal item caps can have different materia rules in two territories.
+  if( updateLevelSync )
     player.calculateStats();
-  }
 
   Network::Util::Packet::sendLogin( player );
 
@@ -349,7 +353,10 @@ void PlayerMgr::sendZoneInSetup( Sapphire::Entity::Player& player )
   Network::Util::Packet::sendHuntingLog( player );
 
   if( player.isLogin() )
+  {
+    unlockTomestoneHelp( player );
     Network::Util::Packet::sendPlayerSetup( player );
+  }
 
   Network::Util::Packet::sendRecastGroups( player );
   player.resetEnemyLetters();
@@ -848,6 +855,30 @@ void PlayerMgr::onClassJobChanged( Entity::Player& player, Common::ClassJob clas
   server().playerEvents().classJobUpdated.publish( { player, previousClassJob, classJob } );
 }
 
+bool PlayerMgr::unlockTomestoneHelp( Entity::Player& player )
+{
+  if( !Common::isOfflineSession() )
+    return false;
+
+  // The 3.3 Currency window uses the Allagan Tomestones Active Help entry
+  // to enable Battle even before the player has earned any tomestones.
+  constexpr uint32_t howToId = 137;
+  if( player.getHowToArray()[ howToId / 8 ] & ( 1u << ( howToId % 8 ) ) )
+    return false;
+
+  // A returning character may be logged out on a different class.
+  for( uint8_t id = 1; id <= static_cast< uint8_t >( Common::ClassJob::Astrologian ); ++id )
+  {
+    const auto job = static_cast< Common::ClassJob >( id );
+    if( combatJob( job ) && player.getLevelForClass( job ) >= 50 )
+    {
+      player.updateHowtosSeen( howToId );
+      return true;
+    }
+  }
+  return false;
+}
+
 void PlayerMgr::onLevelChanged( Entity::Player& player, uint8_t level )
 {
   const auto classJob = player.getClass();
@@ -864,4 +895,7 @@ void PlayerMgr::onLevelChanged( Entity::Player& player, uint8_t level )
 
   server().playerEvents().jobLevelChanged.publish( { player, classJob, previousLevel, level } );
   Common::Service< World::Manager::MapMgr >::ref().updateQuests( player );
+
+  if( previousLevel < 50 && level >= 50 && unlockTomestoneHelp( player ) )
+    Network::Util::Packet::sendPlayerSetup( player );
 }

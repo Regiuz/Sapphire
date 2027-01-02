@@ -498,6 +498,19 @@ namespace Sapphire::World
       for( const auto& key : m_steps[ m_step ].encounters )
       {
         auto pEncounter = m_instance.getEncounter( key );
+        // A wipe reinitializes this encounter without rerunning beginStep.
+        // The King is hidden during summoning, so approaching the circle
+        // must be sufficient to restart it without a targetable enemy.
+        if( m_instance.getInstanceContentId() == 20011 && key == "KingMoggleMog" &&
+            pEncounter->getStatus() == Encounter::EncounterStatus::IDLE )
+          if( auto king = pEncounter->getBNpc( 4405798 ); king && !king->hateListGetHighest() )
+            for( const auto& [ id, player ] : m_instance.getPlayers() )
+              if( player && player->isAlive() && m_instance.isPlayerBound( id ) &&
+                  Common::Util::distance( player->getPos(), king->getPos() ) <= 12.f )
+              {
+                king->aggro( player );
+                break;
+              }
         updateObjectives( key, tickCount );
         if( m_steps[ m_step ].encounters.size() == 1 )
           updateBossIntro( key );

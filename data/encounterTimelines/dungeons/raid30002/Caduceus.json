@@ -61,10 +61,31 @@
       "flags": [
         "NoRoam"
       ],
-      "completionRole": "required",
+      "completionRole": "supporting",
       "triggers": [],
       "phases": [],
       "subactors": []
+    },
+    {
+      "id": 3,
+      "name": "Caduceus3",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true
+      },
+      "layoutId": 4329906,
+      "hp": 38000,
+      "flags": [
+        "NoRoam"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": [],
+      "baseId": 2007,
+      "nameId": 1466
     }
   ],
   "combatProfiles": [
@@ -91,8 +112,8 @@
       "baseId": 2007,
       "actionId": 1208,
       "range": 8,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 5300,
+      "cooldownMs": 16500,
       "fallbackPotency": 3215,
       "targetSelf": true
     },
@@ -101,8 +122,8 @@
       "baseId": 2007,
       "actionId": 1210,
       "range": 70,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 17300,
+      "cooldownMs": 18000,
       "fallbackPotency": 498,
       "target": "randomPlayer"
     },
@@ -123,7 +144,15 @@
         4294168
       ],
       "source": 4294161,
-      "hpMax": 65
+      "hpMax": 85
+    },
+    {
+      "source": 4294161,
+      "hpMax": 68,
+      "actors": [
+        4329906
+      ],
+      "spawnAtSource": true
     }
   ]
 }

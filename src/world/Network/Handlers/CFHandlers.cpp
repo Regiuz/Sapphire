@@ -52,7 +52,7 @@ void Sapphire::Network::GameConnection::findContent( const Packets::FFXIVARR_PAC
 {
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcFindContent >( inPacket );
   auto& contentFinder = Common::Service< World::ContentFinder >::ref();
-  contentFinder.registerContentRequest( player, packet.data().territoryType, packet.data().flags );
+  contentFinder.registerContentRequest( player, packet.data().territoryType, packet.data().flags, packet.data().minimumItemLevel != 0 );
 }
 
 void Sapphire::Network::GameConnection::find5Contents( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
@@ -64,14 +64,14 @@ void Sapphire::Network::GameConnection::find5Contents( const Packets::FFXIVARR_P
     if( type )
       territories.push_back( type );
   }
-  Common::Service< World::ContentFinder >::ref().registerContentsRequest( player, territories, packet.data().flags );
+  Common::Service< World::ContentFinder >::ref().registerContentsRequest( player, territories, packet.data().flags, packet.data().minimumItemLevel != 0 );
 }
 
 void Sapphire::Network::GameConnection::findContentAsRandom( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )
 {
   auto& contentFinder = Common::Service< World::ContentFinder >::ref();
   const auto packet = ZoneChannelPacket< Client::FFXIVIpcFindContentAsRandom >( inPacket );
-  contentFinder.registerRandomContentRequest( player, packet.data().randomContentType, packet.data().flags );
+  contentFinder.registerRandomContentRequest( player, packet.data().randomContentType, packet.data().flags, packet.data().minimumItemLevel != 0 );
 }
 
 void Sapphire::Network::GameConnection::cancelFindContent( const Packets::FFXIVARR_PACKET_RAW& inPacket, Entity::Player& player )

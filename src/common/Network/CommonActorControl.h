@@ -168,6 +168,9 @@ namespace Sapphire::Network::ActorControl
     InstanceSelectDlg = 0xD2,
     ActorDespawnEffect = 0xD4,
 
+    // Heading, horizontal distance x 10000, seconds x 10000, caster movement flag.
+    ForcedMovement = 0xE1,
+
     LogExperienceGain = 0xFB,
     LogCompanionRankUp = 0xFC,
     UpdateBuddyStatus = 0xFD,

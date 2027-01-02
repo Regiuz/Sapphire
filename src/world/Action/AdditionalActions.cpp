@@ -1,6 +1,7 @@
 #include "AdditionalActions.h"
 
 #include "Actor/Player.h"
+#include "xiv_offline/OfflineParty.h"
 #include <Exd/ExdData.h>
 #include <Service.h>
 #include <algorithm>
@@ -73,7 +74,10 @@ namespace Sapphire::World::Action::AdditionalActions
       return false;
 
     const auto& job = pJob->data();
-    const auto count = slotCount( job, player.getLevel() );
+    // Companion slots are rebuilt on every sync. A real player's hidden
+    // slots stay saved and are filtered by canUse until the cap lifts.
+    const auto count = slotCount( job, OfflineParty::isCompanion( player.getId() ) ?
+                                       player.getEffectiveLevel() : player.getLevel() );
     auto& actions = player.getBorrowAction();
     if( mode == 1 )
     {

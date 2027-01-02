@@ -107,6 +107,7 @@ namespace Sapphire::World
     uint8_t m_dpsAccepted{};
 
     uint8_t m_flags{};
+    bool m_minimumItemLevel{};
 
     QueuedContentState m_state;
 
@@ -128,11 +129,11 @@ namespace Sapphire::World
 
     void update();
 
-    void registerContentRequest( Entity::Player& player, uint32_t contentId, uint8_t flags );
-    void registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0 );
-    void registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags );
+    void registerContentRequest( Entity::Player& player, uint32_t contentId, uint8_t flags, bool minimumItemLevel = false );
+    void registerContentsRequest( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0, bool minimumItemLevel = false );
+    void registerRandomContentRequest( Entity::Player& player, uint32_t randomContentTypeId, uint8_t flags, bool minimumItemLevel = false );
 
-    QueuedContentPtrList getMatchingContentList( Sapphire::Entity::Player &player, uint32_t contentId );
+    QueuedContentPtrList getMatchingContentList( Sapphire::Entity::Player &player, uint32_t contentId, bool minimumItemLevel = false );
 
     void accept( Entity::Player& player );
     void withdraw( Entity::Player& player );
@@ -149,7 +150,7 @@ namespace Sapphire::World
     std::unordered_map< uint32_t, std::shared_ptr< QueuedContent > > m_queuedContent;
     std::unordered_map< uint32_t, std::shared_ptr< QueuedPlayer > > m_queuedPlayer;
 
-    void queueForContent( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0 );
+    void queueForContent( Entity::Player& player, const std::vector< uint32_t >& contentIds, uint8_t flags = 0, bool minimumItemLevel = false );
     void cancel( QueuedContent& content, const std::string& reason );
     void removePlayer( uint32_t entityId );
     bool validateMatch( const QueuedContent& content );

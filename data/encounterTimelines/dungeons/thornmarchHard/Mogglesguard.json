@@ -161,13 +161,52 @@
     }
   ],
   "combatProfiles": [
-    {"nameId": 718, "baseId": 221, "autoAttackId": 870, "autoAttackPotency": 155, "intervalMs": 3000, "range": 3},
-    {"nameId": 719, "baseId": 222, "autoAttackId": 870, "autoAttackPotency": 155, "intervalMs": 3000, "range": 3},
-    {"nameId": 720, "baseId": 223, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 721, "baseId": 224, "autoAttackId": 873, "autoAttackPotency": 103, "intervalMs": 3000, "range": 25},
-    {"nameId": 722, "baseId": 225, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 723, "baseId": 226, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 724, "baseId": 227, "autoAttackId": 871, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3}
+    {
+      "nameId": 718,
+      "baseId": 221,
+      "autoAttackId": 870,
+      "autoAttackPotency": 155,
+      "intervalMs": 3000,
+      "range": 3
+    },
+    {
+      "nameId": 719,
+      "baseId": 222,
+      "autoAttackId": 870,
+      "autoAttackPotency": 155,
+      "intervalMs": 3000,
+      "range": 3
+    },
+    {
+      "nameId": 720,
+      "baseId": 223,
+      "autoAttackId": null,
+      "range": 18
+    },
+    {
+      "nameId": 721,
+      "baseId": 224,
+      "autoAttackId": null,
+      "range": 25
+    },
+    {
+      "nameId": 722,
+      "baseId": 225,
+      "autoAttackId": null,
+      "range": 16
+    },
+    {
+      "nameId": 723,
+      "baseId": 226,
+      "autoAttackId": null,
+      "range": 8
+    },
+    {
+      "nameId": 724,
+      "baseId": 227,
+      "autoAttackId": null,
+      "range": 3
+    }
   ],
   "actions": [
     {
@@ -211,15 +250,15 @@
       "cooldownMs": 8400,
       "range": 5,
       "fallbackPotency": 115,
-      "initialDelayMs": 3100
+      "initialDelayMs": 6000
     },
     {
       "nameId": 719,
       "actionId": 1613,
-      "cooldownMs": 15000,
+      "cooldownMs": 16700,
       "range": 20,
       "fallbackPotency": 94,
-      "initialDelayMs": 2600,
+      "initialDelayMs": 12200,
       "targetSelf": true
     },
     {

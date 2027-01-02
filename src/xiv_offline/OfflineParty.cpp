@@ -583,6 +583,7 @@ namespace Sapphire::World::OfflinePartyDetail
     std::vector< Region > regions;
     std::vector< Encounter::EncounterPtr > encounters;
     std::vector< std::weak_ptr< Action::Action > > hazards;
+    bool interceptingMines = false;
     Encounter::EncounterPtr pDeviceEncounter;
     World::Dungeon* lampRoom{ nullptr };
     Entity::EventObjectPtr pDevice;
@@ -772,6 +773,72 @@ namespace Sapphire::World::OfflinePartyDetail
       };
       if( auto dungeon = pInstance->getActiveDungeon() )
       {
+        if( pInstance->getInstanceContentId() == 20013 )
+        {
+          // Share the short tether first. The last diamond needs four
+          // simultaneous intercepts, so divide the party between its sides.
+          const auto wave = dungeon->ultimaWave();
+          const auto& orbs = dungeon->ultimaOrbs();
+          interceptingMines = std::any_of( orbs.begin(), orbs.end(), []( const auto& orb ) { return !!orb; } );
+          const bool spareHealers = wave == 3 && interceptingMines &&
+            std::count_if( state.companions.begin(), state.companions.end(), []( const auto& member ) {
+              return member.visible && member.pActor && member.pActor->isAlive() &&
+                     member.pActor->getRole() != Common::Role::Healer;
+            } ) >= 4;
+          unsigned slot = 0;
+          bool northHealer = false;
+          auto ultima = pInstance->getActiveBNpcByLayoutId( 4391946 );
+          for( const auto& member : state.companions )
+          {
+            const auto& actor = member.pActor;
+            if( !actor || !member.visible || !actor->isAlive() )
+              continue;
+            const bool holding = ultima && ultima->hateListGetHighest() == actor;
+            if( dungeon->ultimaShipsIncoming( Common::Util::getTimeMs() ) )
+            {
+              // Keep a healer within casting range of the north tank. On
+              // the second crash, face Diffractive Laser away from center.
+              Common::Vector3 safe{};
+              if( wave == 1 )
+              {
+                const bool cover = !northHealer && actor->getRole() == Common::Role::Healer;
+                northHealer |= cover;
+                safe = { cover ? 5.f : 0.f, 0.f, holding ? -17.f : cover ? -14.f : 17.f };
+              }
+              else if( holding )
+              {
+                const auto& pos = actor->getPos();
+                safe = { pos.x < 0.f ? -8.f : 8.f, 0.f, pos.z < 0.f ? -8.f : 8.f };
+              }
+              regions.push_back( { Region::Rule::StayInside, safe, 3.5f, 0, {}, actor->getId() } );
+            }
+            else if( wave == 3 || !holding )
+            {
+              // Keep healers casting through the diamond when four
+              // other runners are available. Each runner owns one side
+              // instead of crossing the next mine immediately after a hit.
+              if( spareHealers && actor->getRole() == Common::Role::Healer )
+              {
+                // Both halves of the diamond fit in a party heal from
+                // the middle. Do not follow a runner out to the edge.
+                regions.push_back( { Region::Rule::StayInside, { 0.f, 0.f, 0.f }, 3.f, 0, {}, actor->getId() } );
+                continue;
+              }
+              const unsigned start = wave == 3 ? slot++ % 4 : 0;
+              if( wave == 3 && !orbs[ 2 * start + 1 ] &&
+                  Common::Util::getTimeMs() < dungeon->ultimaMoveAt() + 2000 )
+                continue;
+              for( unsigned j = 0; j < 4; ++j )
+              {
+                const auto& orb = orbs[ 2 * ( ( start + j ) % 4 ) + 1 ];
+                if( !orb )
+                  continue;
+                regions.push_back( { Region::Rule::StayInside, orb->getPos(), 1.1f, 0, {}, actor->getId() } );
+                break;
+              }
+            }
+          }
+        }
         if( pInstance->getInstanceContentId() == 5 )
           for( const auto& member : state.companions )
             if( member.pActor )
@@ -920,6 +987,19 @@ namespace Sapphire::World::OfflinePartyDetail
         if( pAction->getId() == 2099 || pAction->getId() == 2127 )
           return;
       }
+      if( source.getTerritoryTypeId() == 348 )
+      {
+        // A missed tether is fatal. Cross a ray if necessary to catch it.
+        if( interceptingMines )
+          return;
+        if( pAction->getId() == 1511 || pAction->getId() == 1514 )
+          return; // Raid-wide effects leave no dodge lane.
+        if( pAction->getId() == 1520 )
+        {
+          regions.push_back( { Region::Rule::StayOutside, source.getPos(), 10.f } );
+          return;
+        }
+      }
       // Only the center is safe during Cadenza. Lunge still uses its line telegraph.
       if( source.getTerritoryTypeId() == 160 && pAction->getId() == 1487 )
       {
@@ -1041,6 +1121,10 @@ namespace Sapphire::World::OfflinePartyDetail
         if( assigned.count( enemy->getId() ) || !enemy->getCanSwapTarget() )
           continue;
         auto top = enemy->hateListGetHighest();
+        if( enemy->getTerritoryTypeId() == 348 && enemy->getLayoutId() == 4391946 &&
+            top && top != tank.pActor && !tank.pActor->hasStatusEffect( 369 ) )
+          if( auto stacks = top->getStatusEffectById( 369 ); stacks && stacks->getParam() >= 3 )
+            return enemy;
         if( top == tank.pActor )
         {
           uint32_t runnerUp = 0;
@@ -1491,7 +1575,7 @@ void OfflineParty::rideLift( Entity::Player& owner, const Common::Vector3& desti
   }
 }
 
-void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination, bool knockback )
+void OfflineParty::displace( Entity::Player& player, const Common::Vector3& destination, bool knockback, uint8_t slideSpeed )
 {
   for( auto& [ id, state ] : rosters )
   {
@@ -1517,12 +1601,12 @@ void OfflineParty::displace( Entity::Player& player, const Common::Vector3& dest
         companion.cancelCast();
       // A new displacement (for example a draw-in) supersedes a prior slide.
       companion.knockbackUntil = 0;
-      player.Chara::setPos( landing, false );
-      if( knockback )
+      player.updateMovementPosition( landing, false );
+      if( knockback || slideSpeed )
       {
         // The companion has no client to report its slide. Send the endpoint
         // to the owner, preserving facing, and let the move finish before AI.
-        constexpr uint8_t speed = 250; // ActorMove uses tenths of a yalm per second.
+        const uint8_t speed = slideSpeed ? slideSpeed : 250; // Tenths of a yalm per second.
         companion.knockbackUntil = Common::Util::getTimeMs() +
           static_cast< uint64_t >( Common::Util::distance( from, landing ) * 10000.f / speed );
         getWorldServer().queueForPlayer( id, std::make_shared< MoveActorPacket >(
@@ -1717,7 +1801,7 @@ void OfflineParty::equipCrossClass( Entity::Player& member )
     auto donor = getExdData().getRow< Excel::ClassJob >( action->data().UseClassJob );
     if( !donor || donor->data().WorkIndex < 0 || donor->data().WorkIndex >= member.m_classArray.size() )
       continue;
-    member.m_classArray[ donor->data().WorkIndex ] = level;
+    member.m_classArray[ donor->data().WorkIndex ] = member.getLevel();
     // The player validator enforces category, rewards, duplicate and slot limits.
     if( Action::AdditionalActions::update( member, 0, slot, id ) )
       ++slot;
@@ -1736,7 +1820,10 @@ void OfflineParty::syncLevels( Entity::Player& owner )
   const auto level = owner.getEffectiveLevel();
   if( !level )
     return;
+  state.gearLevel = owner.getLevel();
   state.syncedLevel = level;
+  state.levelSync = owner.getLevelSync();
+  state.itemLevelSync = owner.getItemLevelSync();
   bool changed = false;
   for( auto& companion : state.companions )
   {
@@ -1745,8 +1832,10 @@ void OfflineParty::syncLevels( Entity::Player& owner )
       continue;
 
     pMember->setFateId( owner.getFateId() );
-    const auto previous = pMember->getLevel();
-    if( previous == level )
+    const auto previous = pMember->getEffectiveLevel();
+    const bool newGearLevel = pMember->getLevel() != owner.getLevel();
+    if( !newGearLevel && pMember->getLevelSync() == state.levelSync &&
+        pMember->getItemLevelSync() == state.itemLevelSync )
       continue;
 
     if( level < previous )
@@ -1760,7 +1849,8 @@ void OfflineParty::syncLevels( Entity::Player& owner )
     if( pMember->summon().kind() )
       pMember->summon().dismiss( *pMember );
     const auto previousSlots = pMember->getBorrowAction();
-    pMember->setLevel( level );
+    pMember->setLevel( owner.getLevel() );
+    pMember->setLevelSync( state.levelSync, state.itemLevelSync );
     equipCrossClass( *pMember );
     const auto lost = [&]( uint32_t action ) {
       return std::find( previousSlots.begin(), previousSlots.end(), action ) != previousSlots.end() &&
@@ -1772,8 +1862,12 @@ void OfflineParty::syncLevels( Entity::Player& owner )
       pMember->removeSingleStatusEffectById( 167 );
     if( level < previous )
       CompanionCombat::syncStances( *pMember );
-    // Re-equip in place so a level change keeps the party slot, hate and cooldowns.
-    refreshStats( *pMember, companion.gear, false );
+    // A duty cap changes the contribution of the current gear. Only a
+    // change in actual level calls for choosing a new outfit.
+    if( newGearLevel )
+      refreshStats( *pMember, companion.gear, false );
+    else
+      pMember->calculateStats();
     if( companion.visible && pMember->getTerritoryId() == owner.getTerritoryId() )
     {
       getWorldServer().queueForPlayer( owner.getCharacterId(), std::make_shared< ModelEquipPacket >( *pMember ) );
@@ -1905,17 +1999,18 @@ void OfflineParty::configureMember( Entity::Player& owner, std::size_t slotIndex
   else
     setAppearance( *pMember, member.name, member.race, slotIndex );
 
-  pMember->setLevel( owner.getEffectiveLevel() );
-  equipCrossClass( *pMember );
-  refreshStats( *pMember, companion.gear );
-  pMember->m_tp = 1000;
-  pMember->setConnected( true );
-  pMember->setLoadingComplete( true );
   if( state.travel != TravelMode::StayOutside )
   {
     pMember->setTerritoryId( owner.getTerritoryId() );
     pMember->setTerritoryTypeId( owner.getTerritoryTypeId() );
   }
+  pMember->setLevel( owner.getLevel() );
+  pMember->setLevelSync( owner.getLevelSync(), owner.getItemLevelSync() );
+  equipCrossClass( *pMember );
+  refreshStats( *pMember, companion.gear );
+  pMember->m_tp = 1000;
+  pMember->setConnected( true );
+  pMember->setLoadingComplete( true );
 }
 
 bool OfflineParty::dismissByName( Entity::Player& owner, const std::string& name )
@@ -2384,6 +2479,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   state.nextUpdate = tickCount + CompanionReactions::updateInterval;
+  // The roster reports the active level. Equipment eligibility is
+  // tracked separately so a duty does not replace the chosen outfit.
   if( state.ownerLevel != owner.getEffectiveLevel() && owner.getEffectiveLevel() )
   {
     state.ownerLevel = owner.getEffectiveLevel();
@@ -2443,7 +2540,8 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     return;
 
   // Direct level changes, including GM commands, can bypass player events.
-  if( state.syncedLevel != owner.getEffectiveLevel() )
+  if( state.gearLevel != owner.getLevel() || state.syncedLevel != owner.getEffectiveLevel() ||
+      state.levelSync != owner.getLevelSync() || state.itemLevelSync != owner.getItemLevelSync() )
     syncLevels( owner );
 
   if( state.navigationPending )
@@ -2532,6 +2630,15 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
   Entity::BNpcPtr pAssist;
   Entity::BNpcPtr pObjective;
   const auto prefer = [&]( const Entity::BNpcPtr& pCandidate, const Entity::BNpcPtr& pCurrent ) {
+    // Clear the perimeter in order. Crossing the arena for a distant Bit
+    // breaks healer range and sends the party through other cannon lines.
+    if( pCurrent && owner.getTerritoryTypeId() == 348 && pCandidate->getBNpcBaseId() == 2325 &&
+        pCurrent->getBNpcBaseId() == 2325 )
+    {
+      const auto a = Common::Util::distance( owner.getPos(), pCandidate->getPos() );
+      const auto b = Common::Util::distance( owner.getPos(), pCurrent->getPos() );
+      return a == b ? pCandidate->getLayoutId() < pCurrent->getLayoutId() : a < b;
+    }
     if( pCurrent && owner.getTerritoryTypeId() == 207 )
     {
       // Interrupt Flare first, then remove healing and March before
@@ -2578,7 +2685,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
                                                      pMob->getLayoutId() == 4030329 || pMob->getLayoutId() == 4030332 );
     const bool qarnHead = owner.getTerritoryTypeId() == 163 &&
                           ( pMob->getBNpcBaseId() == 1758 || pMob->getBNpcBaseId() == 1761 );
-    if( !onTilePath && !onFruitPath && !qarnHead && !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
+    if( !plan.interceptingMines && !onTilePath && !onFruitPath && !qarnHead && !pMob->hasFlag( Entity::Untargetable ) && pMob->getInvincibilityType() != Common::InvincibilityIgnoreDamage )
       obstacles.push_back( { pMob->getPos(), pMob->getRadius() } );
     if( !waiting && !riding && isCombatActor( state, owner, *pMob ) && owner.canInteractWithFate( *pMob ) )
     {
@@ -2600,7 +2707,9 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
         // Razor Plumes fly a scripted route and cannot be peeled off a
         // pillar with enmity. Keep the tank on Garuda while DPS intercept.
         const auto layout = pMob->getLayoutId();
+        // Magitek Bits aim at random players regardless of enmity.
         if( layout != 4246290 && layout != 4246291 &&
+            !( owner.getTerritoryTypeId() == 348 && pMob->getBNpcBaseId() == 2325 ) &&
             !( owner.getTerritoryTypeId() == 373 && pMob->getBNpcBaseId() == 3056 ) &&
             Common::Util::distance( owner.getPos(), pMob->getPos() ) < 25.f + pMob->getRadius() )
           tankTargets.enemies.push_back( pMob );
@@ -2804,6 +2913,17 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const bool tank = fighting && OfflineRoster::effectiveRole( member ) == OfflineRoster::Tank;
     auto assigned = tank ? tankTargets.choose( state, plan, companion, pSelected ) : nullptr;
     auto pEnemy = assigned ? assigned : pObjective ? pObjective : pSelected;
+    // Come at Me Kupo forces the closest three players to face the
+    // caster. Do not immediately overwrite that target with the DPS order.
+    if( owner.getTerritoryTypeId() == 207 && pMember->hasStatusEffect( 402 ) )
+      for( const auto& npc : owner.m_inRangeBNpc )
+        if( npc && npc->getId() == pMember->getTargetId() && npc->isAlive() &&
+            !npc->hasFlag( Entity::Untargetable ) &&
+            ( npc->getBNpcNameId() == 718 || npc->getBNpcNameId() == 725 ) )
+        {
+          pEnemy = npc;
+          break;
+        }
     // The Whorl reflects arrows off the head and spells off the tail.
     if( owner.getTerritoryTypeId() == 281 && pEnemy && !tank &&
         ( pEnemy->getLayoutId() == 4600253 || pEnemy->getLayoutId() == 4600281 ) )
@@ -2890,7 +3010,7 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
           companion.buffPendingUntil = tickCount + 500;
         if( dynamic_cast< GuardAction* >( pCast.get() ) )
         {
-          companion.shield = pMember->getStatValue( Common::BaseParam::Vitality ) / 2 + pMember->getLevel();
+          companion.shield = pMember->getStatValue( Common::BaseParam::Vitality ) / 2 + pMember->getEffectiveLevel();
           companion.shieldUntil = tickCount + 5000;
           companion.nextGuard = tickCount + 10000;
         }
@@ -3017,7 +3137,24 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const bool attacking = !buff.action && !pFallen && assistingAttack;
     if( attacking && recovering && !evading )
       tankTargets.assigned.insert( pEnemy->getId() );
-    const bool reacting = attacking && tickCount < companion.attackAt;
+    // Hold the King at the edge while DPS finish the guards. Pushing
+    // him through 65% with four living guards forces a lethal Memento.
+    // Keep moving and recovering enmity, and allow player-directed damage.
+    bool holdDamage = false;
+    if( attacking && tank && !recovering && owner.getTerritoryTypeId() == 207 &&
+        pEnemy->getLayoutId() == 4405798 && getHpPercent( *pEnemy ) <= 70 &&
+        uint64_t( pEnemy->getHp() ) * 100 > uint64_t( pEnemy->getMaxHp() ) * 65 )
+      for( const auto& fight : plan.encounters )
+        if( fight && fight->getBNpc( 4405798 ) == pEnemy )
+        {
+          unsigned alive = 0;
+          for( auto layout = 72001101u; layout <= 72001107u; ++layout )
+            if( auto guard = fight->getBNpc( layout ); guard && guard->isAlive() )
+              ++alive;
+          holdDamage = alive >= 4;
+          break;
+        }
+    const bool reacting = attacking && ( holdDamage || tickCount < companion.attackAt );
     pMember->setAutoattack( automatic && !evading && !reacting );
     const bool healing = action == OfflineRoster::HealParty || action == OfflineRoster::Heal;
     const bool support = buff.action || pFallen || healing || action == OfflineRoster::Guard;
@@ -3107,8 +3244,11 @@ void OfflineParty::update( Entity::Player& owner, uint64_t tickCount )
     const bool spawning = !companion.visible;
     if( spawning )
     {
+      const bool changedZone = pMember->getTerritoryTypeId() != owner.getTerritoryTypeId();
       pMember->setTerritoryId( owner.getTerritoryId() );
       pMember->setTerritoryTypeId( owner.getTerritoryTypeId() );
+      if( changedZone && pMember->getItemLevelSync() )
+        pMember->calculateStats();
       pMember->Chara::setPos( dest, false );
       pMember->setRot( owner.getRot() );
       auto pSpawn = std::make_shared< PlayerSpawnPacket >( *pMember, owner );

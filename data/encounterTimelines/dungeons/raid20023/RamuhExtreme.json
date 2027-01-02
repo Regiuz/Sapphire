@@ -57,7 +57,7 @@
         "activation": "timeline",
         "reserveLayout": true,
         "position": [
-          10.0,
+          16.0,
           75.08,
           0.0
         ]
@@ -65,7 +65,8 @@
       "layoutId": 4724038,
       "hp": 10800,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Immobile"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -81,15 +82,116 @@
         "activation": "timeline",
         "reserveLayout": true,
         "position": [
-          -10.0,
+          8.0,
           75.08,
-          0.0
+          13.86
         ]
       },
       "layoutId": 4725363,
       "hp": 10800,
       "flags": [
-        "NoRoam"
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 4,
+      "name": "RamuhExtreme4",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -8.0,
+          75.08,
+          13.86
+        ]
+      },
+      "layoutId": 81037501,
+      "hp": 10800,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 5,
+      "name": "RamuhExtreme5",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -8.0,
+          75.08,
+          -13.86
+        ]
+      },
+      "layoutId": 81037502,
+      "hp": 10800,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 6,
+      "name": "RamuhExtreme6",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          -16.0,
+          75.08,
+          0.0
+        ]
+      },
+      "layoutId": 81037503,
+      "hp": 10800,
+      "flags": [
+        "NoRoam",
+        "Immobile"
+      ],
+      "completionRole": "required",
+      "triggers": [],
+      "phases": [],
+      "subactors": []
+    },
+    {
+      "id": 7,
+      "name": "RamuhExtreme7",
+      "type": "bnpc",
+      "binding": {
+        "source": "definition",
+        "activation": "timeline",
+        "reserveLayout": true,
+        "position": [
+          8.0,
+          75.08,
+          -13.86
+        ]
+      },
+      "layoutId": 81037504,
+      "hp": 10800,
+      "flags": [
+        "NoRoam",
+        "Immobile"
       ],
       "completionRole": "required",
       "triggers": [],
@@ -129,8 +231,8 @@
       "baseId": 2990,
       "actionId": 2284,
       "range": 70,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 26900,
+      "cooldownMs": 11400,
       "fallbackPotency": 1975
     },
     {
@@ -138,8 +240,8 @@
       "baseId": 2990,
       "actionId": 2285,
       "range": 70,
-      "initialDelayMs": 7500,
-      "cooldownMs": 15300,
+      "initialDelayMs": 31800,
+      "cooldownMs": 34000,
       "fallbackPotency": 4474,
       "targetSelf": true
     },
@@ -149,34 +251,77 @@
       "actionId": 2288,
       "range": 70,
       "initialDelayMs": 11500,
-      "cooldownMs": 18600,
+      "cooldownMs": 24000,
       "fallbackPotency": 2163,
-      "target": "randomPlayer"
+      "target": "randomPlayer",
+      "untilWave": 1
     },
     {
       "nameId": 2833,
       "baseId": 2992,
       "actionId": 2292,
       "range": 25,
-      "initialDelayMs": 3500,
-      "cooldownMs": 12000,
+      "initialDelayMs": 4000,
+      "cooldownMs": 10500,
       "fallbackPotency": 270,
       "targetSelf": true
+    },
+    {
+      "nameId": 2832,
+      "baseId": 2990,
+      "actionId": 2288,
+      "range": 70,
+      "initialDelayMs": 6200,
+      "cooldownMs": 16000,
+      "fallbackPotency": 2163,
+      "target": "randomPlayer",
+      "afterWave": 1
+    },
+    {
+      "nameId": 2833,
+      "actionId": 2370,
+      "range": 70,
+      "initialDelayMs": 3000,
+      "cooldownMs": 11600,
+      "fallbackPotency": 130,
+      "targetSelf": true,
+      "baseId": 2997
+    },
+    {
+      "nameId": 2832,
+      "actionId": 2289,
+      "range": 70,
+      "initialDelayMs": 0,
+      "cooldownMs": 60000,
+      "fallbackPotency": 245,
+      "targetSelf": true,
+      "once": true,
+      "afterWave": 1,
+      "baseId": 2990
     }
   ],
   "waves": [
     {
+      "source": 4724037,
+      "hpMax": 64,
       "actors": [
         4724038,
-        4725363
+        81037501,
+        81037502,
+        4725363,
+        81037503,
+        81037504
       ],
-      "source": 4724037,
-      "hpMax": 65,
       "holdSource": true,
       "protectors": [
         4724038,
-        4725363
-      ]
+        81037501,
+        81037502,
+        4725363,
+        81037503,
+        81037504
+      ],
+      "deadlineMs": 75000
     }
   ]
 }

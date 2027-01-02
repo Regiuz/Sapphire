@@ -218,6 +218,9 @@ namespace Sapphire
     /*! return bitmask for current state of instance e.g. is vote active or single player instance */
     uint32_t getOptionFlags();
 
+    void setSyncOptions( bool undersized, bool minimumItemLevel );
+    std::pair< uint8_t, uint16_t > getSyncLimits() const;
+
     void terminate( uint8_t reason );
 
     bool isTerminationReady() const;
@@ -272,6 +275,8 @@ namespace Sapphire
 
     bool m_voteState;
     bool m_instanceTerminate;
+    bool m_undersized{};
+    bool m_minimumItemLevel{};
 
     Entity::EventObjectPtr m_pEntranceEObj;
 

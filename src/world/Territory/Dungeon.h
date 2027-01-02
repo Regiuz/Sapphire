@@ -72,6 +72,11 @@ namespace Sapphire::World
     uint64_t ultimaMoveAt() const { return m_ultima.moveAt; }
     unsigned ultimaWave() const { return m_ultima.wave; }
     bool ultimaDone() const { return m_ultima.done; }
+    // Leave time to clear the Bits before converging for Freefire.
+    bool ultimaShipsIncoming( uint64_t now ) const
+    {
+      return m_ultima.phase == Ultima::Phase::Falling && now + 5200 >= m_ultima.nextAt;
+    }
 
   private:
     struct Praetorium
@@ -305,8 +310,18 @@ namespace Sapphire::World
       Entity::AreaObjectPtr ring;
     } m_card;
     void updateUltima( uint64_t now );
+    void updateUltimaRotation( uint64_t now, const Entity::BNpcPtr& boss );
+    void clearUltimaMark();
     struct Ultima
     {
+      enum class Stage { Garuda, Titan, Ifrit, Magitek } stage{ Stage::Garuda };
+      uint64_t stageAt{}, viscousAt{}, lasersAt{}, purgeAt{}, rayAt{}, ventAt{}, frontalAt{}, bombAt{};
+      uint64_t markAt{}, lastMove{}, boomAt{};
+      std::weak_ptr< Entity::Chara > marked;
+      std::array< std::weak_ptr< Entity::Chara >, 2 > eruptions;
+      unsigned step{};
+      float dashAngle{};
+      std::array< uint64_t, 4 > hideAt{};
       uint32_t bossId{ 0 };
       bool started{ false }, done{ false };
       uint64_t moveAt{ 0 };

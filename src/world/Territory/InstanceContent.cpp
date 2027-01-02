@@ -238,6 +238,33 @@ Sapphire::InstanceContent::~InstanceContent()
 
 }
 
+void Sapphire::InstanceContent::setSyncOptions( bool undersized, bool minimumItemLevel )
+{
+  m_undersized = undersized;
+  m_minimumItemLevel = minimumItemLevel;
+}
+
+std::pair< uint8_t, uint16_t > Sapphire::InstanceContent::getSyncLimits() const
+{
+  const auto& duty = getInstanceConfiguration()->data();
+  // In 3.3 only ARR dungeons, trials and Coil allow the sync exemption.
+  // Minimum IL explicitly re-enables sync even for an undersized party.
+  const bool coil = ( m_instanceContentId >= 30002 && m_instanceContentId <= 30010 ) ||
+                    ( m_instanceContentId >= 30012 && m_instanceContentId <= 30019 );
+  const bool arr = duty.LevelMax && duty.LevelMax <= 50 &&
+                   ( m_instanceContentId < 10000 || ( m_instanceContentId >= 20000 && m_instanceContentId < 30000 ) );
+  if( m_undersized && !m_minimumItemLevel && ( arr || coil ) )
+    return {};
+  auto cap = duty.ItemLevelMax;
+  if( m_minimumItemLevel && m_contentFinderCondition )
+  {
+    const auto minimum = m_contentFinderCondition->data().ItemLevel;
+    if( minimum && ( !cap || minimum < cap ) )
+      cap = minimum;
+  }
+  return { duty.LevelMax, cap };
+}
+
 uint32_t Sapphire::InstanceContent::getInstanceContentId() const
 {
   return m_instanceContentId;

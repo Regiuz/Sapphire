@@ -11,20 +11,61 @@
 
 namespace Sapphire::World::Encounter
 {
+  namespace
+  {
+    // 3.3 Thornmarch Hard keeps the intro/Mogglesguard track while the guards
+    // gather and only plays the King's theme once he is actually shown.
+    constexpr uint16_t guardBgm = 178;
+    constexpr uint16_t kingBgm = 179;
+    constexpr uint32_t hiddenKing = Entity::Invisible | Entity::Untargetable;
+    constexpr uint32_t holdKing = Entity::Immobile | Entity::AutoAttackDisabled;
+    constexpr uint32_t holdGuard = holdKing | Entity::TurningDisabled | Entity::Untargetable;
+  }
+
   struct HardTrial::Guard
   {
     Enemy healer, patient, tank;
     uint64_t arrival{}, releaseGuards{}, nextMark{}, nextShot{};
-    uint32_t kingFlags{}, shots{};
-    bool rain{};
-    std::map< uint32_t, uint32_t > formation;
+    uint32_t shots{}, meteors{}, nextThrust{};
+    uint64_t secondPair{};
+    std::vector< Player > meteorTargets;
+    bool rain{}, revealed{}, released{};
     std::vector< Player > marks;
-    Player provoked;
-    uint64_t buffUntil{}, releaseAt{};
-    uint32_t previousTarget{};
+    std::vector< std::pair< Player, uint32_t > > provoked;
+    uint64_t releaseAt{};
+    void releaseTargets( HardTrial& owner )
+    {
+      for( const auto& [ player, previous ] : provoked )
+      {
+        if( tank && player->getTargetId() == tank->getId() )
+          player->setTargetId( previous );
+        owner.remove( player, 402 );
+      }
+      provoked.clear();
+      tank.reset();
+    }
     Action::ActionPtr cure, march;
-    std::vector< std::pair< Enemy, uint16_t > > boosted;
   };
+
+  void HardTrial::stageMoogle( const Enemy& npc, const Point& center )
+  {
+    const auto layout = npc->getLayoutId();
+    if( layout == 4405798 )
+      npc->setFlag( hiddenKing | holdKing );
+    else if( layout >= 72001101 && layout <= 72001107 )
+    {
+      const auto angle = ( layout - 72001101u ) * ( 6.2831853f / 7.f );
+      npc->setFlag( holdGuard );
+      npc->setPos( center + Point{ 5.f * std::sin( angle ), 0, 5.f * std::cos( angle ) }, false );
+      npc->setRot( std::atan2( -std::sin( angle ), -std::cos( angle ) ) );
+    }
+  }
+
+  uint64_t HardTrial::guardActionStart() const
+  {
+    // FF Logs 3.3, guard segment end to King segment start, 24.86-26.79s.
+    return start + 25000;
+  }
 
   bool HardTrial::guardWaveDue( size_t wave ) const
   {
@@ -96,7 +137,10 @@ namespace Sapphire::World::Encounter
     if( action == 1628 )
       return !count( 1628 ) || ( count( 1628 ) == 1 && now >= guard->releaseGuards &&
         uint64_t( boss->getHp() ) * 100 <= uint64_t( boss->getMaxHp() ) * 65 );
-    if( now < guard->releaseGuards ) return false;
+    // The King opens with Memento. Nothing else may start before that cast,
+    // even if the formation is already released.
+    if( !count( 1628 ) ) return false;
+    if( !guard->released ) return false;
     // The King learns the corresponding attack only when that guard falls.
     const auto layout = action == 1631 ? 72001105u : action == 1632 ? 72001103u : action == 1629 ? 72001102u : 0u;
     if( !layout ) return true;
@@ -108,13 +152,10 @@ namespace Sapphire::World::Encounter
   {
     auto& g = *guard;
     for( const auto& target : g.marks ) guardMarker( target, false );
-    if( g.kingFlags ) boss->removeFlag( g.kingFlags );
-    for( const auto& [ layout, flags ] : g.formation )
-      if( auto npc = fight.getBNpc( layout ) ) npc->removeFlag( flags );
-    if( g.provoked && g.provoked->getTargetId() == g.tank->getId() )
-      g.provoked->setTargetId( g.previousTarget );
-    for( auto& [ npc, original ] : g.boosted )
-      npc->setCombatProfile( npc->getAutoAttackId(), npc->getCombatRange(), 3000, original );
+    if( g.revealed && fight.getStatus() != EncounterStatus::SUCCESS )
+      if( auto content = fight.m_pTeri->getAsInstanceContent(); content && content->getCurrentBGM() != guardBgm )
+        content->setCurrentBGM( guardBgm );
+    g.releaseTargets( *this );
   }
 
   void HardTrial::moogles()
@@ -125,48 +166,37 @@ namespace Sapphire::World::Encounter
     const bool king = fight.m_definition.key == "KingMoggleMog";
     if( king && !g.arrival )
     {
-      // The revived guards gather before the King appears, then stay in
-      // formation until after the opening Memento (reference 11:57-12:32).
-      g.arrival = now + 18500;
+      g.arrival = guardActionStart();
       g.releaseGuards = g.arrival + 8200;
-      g.kingFlags = ( Entity::Immobile | Entity::Invisible | Entity::Untargetable |
-                      Entity::AutoAttackDisabled ) & ~boss->getFlags();
-      boss->setFlag( g.kingFlags );
+      timers[ 1630 ] = g.arrival + 46600;
       timers[ 1619 ] = g.arrival + 21000;
       timers[ 1623 ] = g.arrival + 23000;
       timers[ 1616 ] = g.arrival + 30500;
       notice( "The Mogglesguard gather to summon their king!" );
     }
-    if( king && g.kingFlags && now >= g.arrival )
+    if( king && g.arrival && !g.revealed && now >= g.arrival )
     {
-      boss->removeFlag( g.kingFlags );
-      g.kingFlags = 0;
+      g.revealed = true;
+      boss->removeFlag( hiddenKing );
+      if( auto content = fight.m_pTeri->getAsInstanceContent(); content && content->getCurrentBGM() != kingBgm )
+        content->setCurrentBGM( kingBgm );
     }
-    Enemy healer, bard, tank, archer, injured;
+    if( king && !g.released && now >= g.releaseGuards && count( 1628 ) && !boss->getCurrentAction() )
+    {
+      boss->removeFlag( holdKing );
+      g.released = true;
+      for( uint32_t layout = 72001101; layout <= 72001107; ++layout )
+        if( auto npc = fight.getBNpc( layout ) )
+          npc->removeFlag( holdGuard );
+    }
+    if( king && !g.released )
+      return;
+    Enemy healer, bard, tank, archer, rogue, injured;
     std::vector< Enemy > guards;
     for( auto layout : { 4405787, 4405789, 4405791, 4405792, 4405794, 4405795, 4405797,
                          72001101, 72001102, 72001103, 72001104, 72001105, 72001106, 72001107 } )
       if( auto npc = fight.getBNpc( layout ); npc && npc->isAlive() )
       {
-        if( king && now < g.releaseGuards )
-        {
-          if( !g.formation.count( layout ) )
-          {
-            const auto angle = ( layout - 72001101u ) * ( 6.2831853f / 7.f );
-            const auto flags = ( Entity::Immobile | Entity::TurningDisabled | Entity::AutoAttackDisabled |
-                                 Entity::Untargetable ) & ~npc->getFlags();
-            g.formation[ layout ] = flags;
-            npc->setFlag( flags );
-            travel( npc, fight.getArenaCenter() + Point{ 5.f * std::sin( angle ), 0, 5.f * std::cos( angle ) },
-                    std::atan2( -std::sin( angle ), -std::cos( angle ) ), now );
-          }
-          continue;
-        }
-        if( auto it = g.formation.find( layout ); it != g.formation.end() )
-        {
-          npc->removeFlag( it->second );
-          g.formation.erase( it );
-        }
         guards.push_back( npc );
         switch( npc->getBNpcNameId() )
         {
@@ -174,12 +204,73 @@ namespace Sapphire::World::Encounter
           case 720: healer = npc; break;
           case 721: archer = npc; break;
           case 723: bard = npc; break;
+          case 724: rogue = npc; break;
         }
         if( npc->getHpPercent() < ( injured ? injured->getHpPercent() : 96u ) )
           injured = npc;
       }
 
-    if( king && now < g.releaseGuards ) return;
+    // Tailturner runs to a new victim between thrusts. Use normal
+    // pursuit and melee range instead of hitting a remote random player.
+    if( rogue && !party.empty() && g.nextThrust <= count( 1625 ) )
+    {
+      const auto& victim = party[ Common::Service< Common::Random::RNGMgr >::ref()
+                                  .getRandGenerator< size_t >( 0, party.size() - 1 ).next() ];
+      const auto lead = rogue->hateListGetHighestValue() - rogue->hateListGetValue( victim );
+      rogue->hateListAdd( victim, static_cast< int32_t >( std::min( lead, static_cast< uint32_t >( INT32_MAX - 1 ) ) ) + 1 );
+      g.nextThrust = count( 1625 ) + 1;
+    }
+
+    // Pom Meteor has two concurrent warnings, then another pair about
+    // 3.1 seconds later (3.3 pulls 26 and 28). The regular action owns
+    // the first warning. Each extra location has an independent emitter.
+    if( king && boss->isAlive() )
+    {
+      if( count( 1631 ) > g.meteors && !g.secondPair )
+      {
+        const auto first = boss->getCurrentAction();
+        if( first && first->getId() == 1631 )
+        {
+          // Both August pulls have four different targets. Keep the two
+          // later players, but snapshot their positions at the next cast.
+          g.meteorTargets = party;
+          auto& targets = g.meteorTargets;
+          auto primary = std::find_if( targets.begin(), targets.end(), [&]( const auto& player ){
+            return player->getId() == first->getTargetId();
+          } );
+          if( primary == targets.end() )
+            primary = std::min_element( targets.begin(), targets.end(), [&]( const auto& a, const auto& b ){
+              return distance( first->getPos(), a->getPos() ) < distance( first->getPos(), b->getPos() );
+            } );
+          if( primary != targets.end() )
+            targets.erase( primary );
+          std::shuffle( targets.begin(), targets.end(), *Common::Service< Common::Random::RNGMgr >::ref().getRNGEngine() );
+          if( !targets.empty() )
+          {
+            circle( 1631, targets.back()->getPos(), 180 );
+            targets.pop_back();
+          }
+          g.secondPair = now + 3000;
+        }
+        g.meteors = count( 1631 );
+      }
+      if( g.secondPair && now >= g.secondPair )
+      {
+        size_t fired = 0;
+        for( const auto& player : g.meteorTargets )
+        {
+          if( std::find( party.begin(), party.end(), player ) == party.end() )
+            continue;
+          if( circle( 1631, player->getPos(), 180 ) )
+            ++fired;
+          if( fired == 2 )
+            break;
+        }
+        g.meteorTargets.clear();
+        g.secondPair = 0;
+        g.meteors = count( 1631 );
+      }
+    }
 
     // 3.3 pulls 24/26/28 show a warning, four shots on one player,
     // then a separate four-target rain after the third volley.
@@ -260,6 +351,12 @@ namespace Sapphire::World::Encounter
           timers[ 1619 ] = now + 400;
       }
     }
+    // A reinforcement's first timer starts from its arrival. The healer
+    // and bard should not spend overdue cooldowns on their first frame.
+    if( !king && healer )
+      timers.try_emplace( 1619, now + 10000 );
+    if( !king && bard )
+      timers.try_emplace( 1623, now + 3500 );
     if( injured && !g.cure && healer && !healer->getCurrentAction() &&
         due( 1619, 21000, 16600 ) )
     {
@@ -271,13 +368,6 @@ namespace Sapphire::World::Encounter
       }
       else
         timers[ 1619 ] = now + 200;
-    }
-    if( g.buffUntil && now >= g.buffUntil )
-    {
-      for( auto& [ npc, original ] : g.boosted )
-        npc->setCombatProfile( npc->getAutoAttackId(), npc->getCombatRange(), 3000, original );
-      g.boosted.clear();
-      g.buffUntil = 0;
     }
     // March buffs once, and only when the original cast has finished undisturbed.
     if( g.march )
@@ -292,51 +382,47 @@ namespace Sapphire::World::Encounter
           timers[ 1623 ] = now + 2000;
         else
         {
-          for( auto& [ npc, original ] : g.boosted )
-            npc->setCombatProfile( npc->getAutoAttackId(), npc->getCombatRange(), 3000, original );
-          g.boosted.clear();
-          for( auto& npc : guards )
-          {
-            if( distance( bard->getPos(), npc->getPos() ) > 10.f ) continue;
-            const auto potency = npc->getAutoAttackPotency();
-            g.boosted.emplace_back( npc, potency );
-            npc->setCombatProfile( npc->getAutoAttackId(), npc->getCombatRange(), 3000, potency * 6 / 5 );
-            status( npc, 403, 8000 );
-          }
+          for( const auto& npc : guards )
+            if( distance( bard->getPos(), npc->getPos() ) <= 10.f )
+              status( npc, 403, 8000 );
           record( 1623 );
-          g.buffUntil = now + 8000;
         }
       }
     }
     if( !g.march && castDue( bard, 1623, 23000, 41500 ) )
       g.march = bard->getCurrentAction();
 
-    if( g.provoked && ( !tank || !g.provoked->isAlive() || now >= g.releaseAt ) )
+    if( !g.provoked.empty() && ( !g.tank->isAlive() || now >= g.releaseAt ) )
+      g.releaseTargets( *this );
+
+    // When Whiskerwall falls, the King inherits Come at Me Kupo (1630).
+    // Both versions pull the closest three players' attention.
+    auto caster = tank ? tank : king ? boss : nullptr;
+    const auto provoke = tank ? 1616u : 1630u;
+    if( caster && caster->isAlive() && !caster->getCurrentAction() && g.provoked.empty() && !party.empty() &&
+        due( provoke, 30500, 26000 ) )
     {
-      if( g.provoked->getTargetId() == g.tank->getId() )
-        g.provoked->setTargetId( g.previousTarget );
-      remove( g.provoked, 402 );
-      g.provoked.reset();
-    }
-    if( tank && !tank->getCurrentAction() && !party.empty() )
-    {
-      const auto selected = party[ count( 1616 ) % party.size() ];
-      if( selected && due( 1616, 30500, 26000 ) )
+      auto targets = party;
+      std::stable_sort( targets.begin(), targets.end(), [&]( const auto& a, const auto& b ){
+        return distance( caster->getPos(), a->getPos() ) < distance( caster->getPos(), b->getPos() );
+      } );
+      if( signal( caster, provoke, targets.front() ) )
       {
-        if( signal( tank, 1616, selected ) )
+        g.tank = caster;
+        g.releaseAt = now + 3000;
+        for( size_t i = 0; i < std::min< size_t >( 3, targets.size() ); ++i )
         {
-          g.tank = tank;
-          g.provoked = selected;
-          g.previousTarget = g.provoked->getTargetId();
-          g.releaseAt = now + 3000;
-          status( g.provoked, 402, 3000 );
-          record( 1616 );
+          const auto& target = targets[ i ];
+          g.provoked.emplace_back( target, target->getTargetId() );
+          status( target, 402, 3000, true );
         }
-        else
-          timers[ 1616 ] = now + 200;
+        record( provoke );
       }
+      else
+        timers[ provoke ] = now + 200;
     }
-    if( g.provoked )
-      g.provoked->setTargetId( g.tank->getId() );
+    for( const auto& entry : g.provoked )
+      if( entry.first->isAlive() )
+        entry.first->setTargetId( g.tank->getId() );
   }
 }

@@ -91,7 +91,10 @@ namespace Sapphire::World::OfflinePartyDetail
     bool raiseOffered = false;
     bool loaded = false;
     uint8_t ownerLevel = 0;
+    uint8_t gearLevel = 0;
     uint8_t syncedLevel = 0;
+    uint8_t levelSync = 0;
+    uint16_t itemLevelSync = 0;
     bool inDuty = false;
     uint32_t dutySlots = 0;
     uint8_t reservedSlots = 0;

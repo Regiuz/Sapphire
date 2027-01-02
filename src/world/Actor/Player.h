@@ -241,7 +241,9 @@ namespace Sapphire::Entity
     /*! returns the level of the currently active class / job */
     uint8_t getLevel() const override;
 
-    void setLevelSync( uint8_t level );
+    void setLevelSync( uint8_t level, uint16_t itemLevel = 0 );
+
+    uint16_t getItemLevelSync() const { return m_itemLevelSync; }
 
     /*! returns the level of the provided class / job */
     uint8_t getLevelForClass( Common::ClassJob classJobId ) const;
@@ -909,6 +911,8 @@ namespace Sapphire::Entity
 
     const Common::CharaLandData& getCharaLandData( Common::LandFlagsSlot slot ) const;
 
+    // Update simulation state without sending a warp over a movement animation.
+    void updateMovementPosition( const Common::Vector3& pos, bool broadcastUpdate = true );
     void setPos( const Common::Vector3& pos, bool broadcastUpdate = true, bool sendPacketToSelf = false ) override;
 
     void setPos( float x, float y, float z, bool broadcastUpdate = true, bool sendPacketToSelf = false ) override;
@@ -1026,6 +1030,7 @@ namespace Sapphire::Entity
     uint8_t m_openingSequence{0};
 
     uint16_t m_itemLevel{0};
+    uint16_t m_itemLevelSync{};
     std::map< uint32_t, Event::EventHandlerPtr > m_eventHandlerMap;
 
     static constexpr uint8_t LetterCount = 26;

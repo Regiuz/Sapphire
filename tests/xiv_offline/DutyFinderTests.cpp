@@ -293,11 +293,17 @@ namespace
     if( !speak( 7 ) || player->hasQuest( goblet ) || !player->isQuestCompleted( goblet ) )
       return fail( __LINE__ );
 
-    auto choose = [&]( const std::vector< uint32_t >& result, uint8_t error, bool stale = false ) {
+    auto choose = [&]( const std::vector< uint32_t >& result, uint8_t error, bool stale = false, bool subdivision = false ) {
       const auto district = player->getTerritoryTypeId();
-      const uint32_t shard = district == 339 ? 0x001E0001 : district == 340 ? 0x001E0006 : 0x001E000B;
-      const uint32_t actor = district == 339 ? 4573391 : district == 340 ? 4573433 : 4573498;
-      if( !talk( actor, shard, 0 ) )
+      // First shard in each main division and subdivision, in district order.
+      struct Shard { uint32_t row, actor; };
+      constexpr Shard main[] = { { 1, 4573391 }, { 6, 4573433 }, { 11, 4573498 } };
+      constexpr Shard sub[] = { { 22, 5347563 }, { 36, 5364261 }, { 29, 5362856 } };
+      if( district < 339 || district > 341 )
+        return false;
+      const auto source = ( subdivision ? sub : main )[ district - 339 ];
+      const auto shard = 0x001E0000u | source.row;
+      if( !talk( source.actor, shard, 0 ) )
         return false;
       if( stale )
         player->setTerritoryId( player->getTerritoryId() + 1 );
@@ -325,15 +331,20 @@ namespace
       5362858, 5362859, 5362861, 5362863, 5362865, 5362867, 5362869,
       5364262, 5364264, 5364266, 5364268, 5364270, 5364272, 5364274
     };
-    for( uint32_t index = 1; index <= std::size( landings ); ++index )
-    {
+    const auto sheetKey = []( uint32_t row ) { return 0x001E0000u | row; };
+    // Row 12 is local to the Goblet, row 7 belongs to the Lavender Beds.
+    if( !enter( 341 ) || !reject( { 0x001F000Cu } ) || !reject( { sheetKey( 0 ) } ) ||
+        !reject( { sheetKey( 7 ) } ) || !reject( { sheetKey( 12 ) }, 0, true ) )
+      return fail( __LINE__ );
+    const auto travel = [&]( uint32_t index, const std::vector< uint32_t >& result ) {
       auto landing = objects.getPopRangeInfo( landings[ index - 1 ] );
       if( !landing || !enter( landing->m_territoryTypeId ) )
         return fail( __LINE__ );
       const auto ward = player->getTerritoryId();
       const auto pos = player->getPos();
       player->setLoadingComplete( true );
-      if( !( index % 2 ? choose( { index }, 0 ) : choose( { 1, index }, 0 ) ) )
+      // Travel between halves so the source is never the selected destination.
+      if( !choose( result, 0, false, index <= 21 ) )
         return fail( __LINE__ );
       move();
       if( warps.acknowledgeWarp( *player ) || Common::Util::distance( player->getPos(), pos ) > 0.01f )
@@ -343,7 +354,18 @@ namespace
           player->getTerritoryId() != ward || player->getTerritoryTypeId() != landing->m_territoryTypeId ||
           Common::Util::distance( player->getPos(), landing->m_pos ) > 0.01f || wallet->getStackSize() != 999 )
         return fail( __LINE__ );
-    }
+      return true;
+    };
+    // Reproduce #72 from the Lavender Beds main division to its subdivision.
+    if( !travel( 36, { sheetKey( 36 ) } ) )
+      return fail( __LINE__ );
+    // Scene 0 returns one full Aethernet sheet key, including the handler type.
+    for( uint32_t index = 1; index <= std::size( landings ); ++index )
+      if( !travel( index, { sheetKey( index ) } ) )
+        return fail( __LINE__ );
+    // Legacy short and two-field selection returns still resolve the same landings.
+    if( !travel( 7, { 7 } ) || !travel( 2, { 1, 2 } ) || !travel( 12, { 4, 12 } ) )
+      return fail( __LINE__ );
     Logger::info( "Goblet recruit scenes, 42 housing landings, ward retention, free travel and cancellation passed" );
     return true;
   }
@@ -668,6 +690,12 @@ bool Tests::testDutyFinder( Entity::Player& player )
     return false;
   if( !finishTransfer() )
     return false;
+  if( player.getLevelSync() || player.getItemLevelSync() || player.getEffectiveLevel() != player.getLevel() ||
+      pSolo->getSyncLimits() != std::pair< uint8_t, uint16_t >{} )
+  {
+    Logger::error( "Undersized duty still synced after zone entry" );
+    return false;
+  }
   pSolo->setExpireValue( 123 );
   pSolo->setState( InstanceContentState::DutyFinished );
   pSolo->updateState( Common::Util::getTimeMs() );
@@ -722,6 +750,11 @@ bool Tests::testDutyFinder( Entity::Player& player )
   auto mixed = mixedZone ? mixedZone->getAsInstanceContent() : nullptr;
   if( !mixed || mixed->getInstanceContentId() != 4 || !finishTransfer() )
     return false;
+  if( player.getLevelSync() != 18 || player.getEffectiveLevel() != 18 || player.getItemLevelSync() )
+  {
+    Logger::error( "Normal Sastasha entry failed to sync to 18, got {} at level {}", player.getLevelSync(), player.getLevel() );
+    return false;
+  }
   OfflineParty::update( player, 1050 );
   OfflineParty::update( player, 1600 );
   if( !mixedRoster.guestsActive() || mixedRoster.isGuest( 0 ) || mixedRoster.companions[ 0 ].pActor != retained ||
@@ -740,6 +773,9 @@ bool Tests::testDutyFinder( Entity::Player& player )
   if( mixedRoster.guestsActive() || mixedRoster.companions[ 0 ].pActor != retained || player.getPartyId() != fieldParty ||
       parties.getParty( fieldParty )->PartyCount != 2 || retained->hasCondition( Common::PlayerCondition::BoundByDuty ) )
     return false;
+  if( player.getLevelSync() || player.getItemLevelSync() || player.getEffectiveLevel() != player.getLevel() )
+    return false;
+  Logger::info( "Duty Finder undersized entry, normal sync and exit restoration passed" );
   Logger::info( "Partial party filled two roles, kept original companion and respected undersized selection" );
   if( !OfflineParty::handleCommand( player, "!vparty call" ) )
     return false;

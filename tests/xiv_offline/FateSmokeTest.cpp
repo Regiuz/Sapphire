@@ -1626,6 +1626,16 @@ namespace Sapphire::World::Manager
     }
     finisher->interrupt();
 
+    auto carbuncle = [ & ]( const Entity::PlayerPtr& owner ) {
+      auto info = std::make_shared< Common::BNpcCacheEntry >();
+      info->BaseId = 1012;
+      info->NameId = 1401;
+      info->Level = owner->getEffectiveLevel();
+      auto pet = std::make_shared< Entity::BNpc >( territory.getNextActorId(), info, territory, 100, Common::Friendly );
+      pet->setBuddyOwner( owner );
+      return pet;
+    };
+
     // Two distinct 64-bit parties share their low bits. Only the first has two contributors.
     auto ally = addChallenger( 0x10000128, centre );
     challenger->setPartyId( 0x100000001ULL );
@@ -1635,7 +1645,8 @@ namespace Sapphire::World::Manager
     for( const auto& member : { challenger, ally, leftChallenger, rightChallenger } )
       centralSite.participants[ member->getId() ].initialized = true;
     odin->hateListAdd( challenger, 55 );
-    odin->hateListAdd( ally, 45 );
+    odin->hateListAdd( ally, 1 );
+    odin->hateListAdd( carbuncle( ally ), 44 );
     odin->hateListAdd( leftChallenger, 25 );
     odin->hateListAdd( rightChallenger, 24 );
     centralSite.onDeath( *odin, now + 10000 );
@@ -1844,8 +1855,12 @@ namespace Sapphire::World::Manager
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 1 );
     if( pPlayer->getFateId() != 123 || pPlayer->getEffectiveLevel() != boss.config().syncLevel )
       return false;
+    auto syncedPet = carbuncle( pPlayer );
+    sprite->hateListAdd( syncedPet, 5 );
+    if( !sprite->hateListHasActor( syncedPet ) ) return false;
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 0 );
-    if( pPlayer->getFateId() || pPlayer->getLevelSync() )
+    if( pPlayer->getFateId() || pPlayer->getLevelSync() || sprite->hateListHasActor( syncedPet ) ||
+        syncedPet->canResolveAction( *sprite ) )
       return false;
     pMgr->handleCommand( *pPlayer, PacketCommand::FATE_LEVEL_SYNC, 123, 1 );
     auto pBoss = boss.pEncounter->getBNpc( boss.config().trackHpLayout );
@@ -1972,7 +1987,10 @@ namespace Sapphire::World::Manager
       {
         if( pEnemy->getFateId() == id && pEnemy->getBNpcType() == Common::BNpcType::Enemy )
         {
-          pEnemy->hateListAdd( pPlayer, 1 );
+          if( id == 601 )
+            pEnemy->hateListAdd( carbuncle( pPlayer ), 1 );
+          else
+            pEnemy->hateListAdd( pPlayer, 1 );
           pMgr->onDeath( *pEnemy );
           break;
         }
@@ -2045,14 +2063,29 @@ namespace Sapphire::World::Manager
       fate.definition.fate.gil = 0;
       fate.definition.fate.seals = 0;
       pMgr->m_nextUpdate = 0;
+      // The collection grace period gives contributors time to move on.
+      if( id == 601 )
+      {
+        auto outside = fate.definition.position;
+        outside.x += fate.definition.position2.x + 10.f;
+        pPlayer->setPos( outside, false );
+      }
       pMgr->update( deadline - 500 );
+      if( id == 601 && pPlayer->getFateId() == id ) return false;
       if( fate.finished || pPlayer->getCurrentExp() != oldExp )
       {
         Logger::error( "Collection FATE {} smoke test failed at line {}", id, __LINE__ );
         return false;
       }
+      // A late payout must not end participation in a different FATE.
+      if( id == 601 ) pPlayer->setFateId( 127 );
       pMgr->update( deadline );
       pMgr->update( deadline + 500 );
+      if( id == 601 )
+      {
+        if( pPlayer->getFateId() != 127 ) return false;
+        pPlayer->setFateId( 0 );
+      }
       if( !fate.finished || pPlayer->getCurrentExp() != oldExp + fate.config().exp / 2 || fate.pEncounter ||
           !fate.participants.empty() || !fate.objects.empty() || territory.getEObj( pNode->getId() ) )
       {
@@ -2087,7 +2120,9 @@ namespace Sapphire::World::Manager
       if( it == enemies.end() )
         return false;
       auto pHog = it->second;
-      pHog->hateListAdd( pPlayer, 1 );
+      // A pet alone and a pet alongside its owner each count as one kill.
+      if( kills < 2 ) pHog->hateListAdd( carbuncle( pPlayer ), 20 );
+      if( kills ) pHog->hateListAdd( pPlayer, 1 );
       pMgr->onDeath( *pHog );
       // A repeated death notification must not fire a second outcome for this spawn.
       pMgr->onDeath( *pHog );
@@ -2107,12 +2142,24 @@ namespace Sapphire::World::Manager
     }
     const auto hogGil = hogs.definition.fate.gil;
     const auto hogSeals = hogs.definition.fate.seals;
-    hogs.definition.fate.gil = 0;
-    hogs.definition.fate.seals = 0;
+    // Check actual balances on the synthetic player. The launcher fixture
+    // uses 50% FATE experience, 125% gil and 150% seals.
+    const auto previousGil = pPlayer->getCurrency( Common::CurrencyType::Gil );
+    const auto previousSeals = pPlayer->getCurrency( Common::CurrencyType::StormSeal );
+    pPlayer->setGrandCompany( 1 );
+    hogs.definition.fate.gil = 100;
+    hogs.definition.fate.seals = 100;
     pPlayer->setCurrentExp( 0 );
     pMgr->update( now + 96000 );
-    if( hogs.status != Common::FateStatus::Completed || pPlayer->getCurrentExp() != hogs.config().exp / 2 || pPlayer->getFateId() )
+    pMgr->update( now + 96500 );
+    if( hogs.status != Common::FateStatus::Completed || pPlayer->getCurrentExp() != hogs.config().exp / 2 ||
+        pPlayer->getFateId() || pPlayer->getCurrency( Common::CurrencyType::Gil ) != previousGil + 125 ||
+        pPlayer->getCurrency( Common::CurrencyType::StormSeal ) != previousSeals + 150 )
+    {
+      Logger::error( "A Mother Scorned EXP, gil or company seal payout failed" );
       return false;
+    }
+    pPlayer->setGrandCompany( 0 );
     hogs.definition.fate.gil = hogGil;
     hogs.definition.fate.seals = hogSeals;
     pMgr->remove( hogs );
@@ -2219,7 +2266,8 @@ namespace Sapphire::World::Manager
     }
     for( uint32_t elapsed = 250; elapsed <= 12500; elapsed += 250 )
       pMgr->update( start + elapsed );
-    if( clever.progress != 25 || anoles().size() != 3 )
+    // Seeing shared progress without contributing earns no personal credit.
+    if( clever.progress != 25 || anoles().size() != 3 || clever.participants.at( pPlayer->getId() ).credit )
       return false;
 
     // A transfer can happen with both an active context and a pending initialization.

@@ -64,6 +64,8 @@ namespace Sapphire::World::Manager
 
     void onLevelChanged( Sapphire::Entity::Player& player, uint8_t level );
 
+    static bool unlockTomestoneHelp( Entity::Player& player );
+
   //////////// Helpers
 
     static void sendServerNotice( Sapphire::Entity::Player& player, const std::string& message );

@@ -1294,6 +1294,125 @@ bool Tests::testRegionalQuests()
     pPlayer->setPos( previous, false );
   }
 
+  // Cry Me a Liver shows the liver count during the hunt and requires all
+  // three in the trade, including after the intervening conversation.
+  {
+    constexpr uint32_t id = 66011;
+    auto area = territories.getTerritoryByTypeId( 135 );
+    if( !area )
+      area = territories.createTerritoryInstance( 135 );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( id );
+    if( !area || !route )
+      return failed( id, __LINE__ );
+    pPlayer->setTerritoryTypeId( 135 );
+    pPlayer->setTerritoryId( area->getGuId() );
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    uint8_t count = 0;
+    for( auto layout : { 3761096, 3761099, 3761102 } )
+    {
+      auto toad = area->createBNpcFromLayoutIdNoPush( layout, 0, Common::BNpcType::Enemy );
+      if( !toad )
+        return failed( id, __LINE__ );
+      route->onBNpcKill( quest, *toad, *pPlayer );
+      ++count;
+      if( quest.getUI8BH() != count || quest.getSeq() != ( count == 3 ? 2 : 1 ) )
+        return failed( id, __LINE__ );
+    }
+    if( !speak( id, 1002605, 1, 0 ) || quest.getSeq() != 255 || quest.getUI8BH() != 3 ||
+        !speak( id, 1002571, 2, 0 ) || quest.getSeq() != 255 || quest.getUI8BH() != 3 )
+      return failed( id, __LINE__ );
+    auto& mgr = Common::Service< Manager::QuestMgr >::ref();
+    for( uint8_t seq : { 1, 2, 255 } )
+    {
+      quest = Quest( static_cast< uint16_t >( id ), seq, 0 );
+      quest.setUI8AL( 2 );
+      quest.setUI8BH( 1 );
+      mgr.sendQuestsInfo( *pPlayer );
+      if( quest.getSeq() != seq || quest.getUI8BH() != ( seq == 1 ? 2 : 3 ) ||
+          quest.getUI8AL() != ( seq == 1 ? 2 : 0 ) )
+        return failed( id, __LINE__ );
+    }
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    quest.setUI8AL( 3 );
+    mgr.sendQuestsInfo( *pPlayer );
+    if( quest.getSeq() != 2 || quest.getUI8BH() != 3 || !speak( id, 1002605, 1, 0 ) ||
+        !speak( id, 1002571, 2, 1 ) || !pPlayer->getEvent( id ) || !pPlayer->getEvent( id )->acceptsReturn( 3 ) )
+      return failed( id, __LINE__ );
+    const auto choice = exd.getRow< Excel::Quest >( id )->data().Reward.OptionalItem[ 0 ];
+    events.handleReturnEventScene( *pPlayer, id, 3, 0, 2, { 1, choice } );
+    if( !pPlayer->isQuestCompleted( static_cast< uint16_t >( id ) ) )
+      return failed( id, __LINE__ );
+    Logger::info( "Cry Me a Liver kill counts, old saves, trade cancellation and completion passed" );
+  }
+
+  // Check real 3.3 object positions, including unguarded sites and both
+  // kill orders at the double plume. Old saves used different defeat bits.
+  struct Site
+  {
+    uint32_t level;
+    std::vector< uint32_t > enemies;
+  };
+  auto checkSites = [&]( uint32_t id, uint16_t territory, std::initializer_list< Site > order, bool legacy ) {
+    auto area = territories.getTerritoryByTypeId( territory );
+    if( !area )
+      area = territories.createTerritoryInstance( territory );
+    auto route = scripts.getScript< ScriptAPI::QuestScript >( id );
+    if( !area || !route )
+      return failed( id, __LINE__ );
+    pPlayer->setTerritoryTypeId( territory );
+    pPlayer->setTerritoryId( area->getGuId() );
+    pPlayer->setHp( 100 );
+    quest = Quest( static_cast< uint16_t >( id ), 1, 0 );
+    if( id == 66021 )
+      quest.setUI8CH( 3 );
+    if( legacy )
+      for( uint8_t bit : { 1, 2, 3 } )
+        quest.setBitFlag16( bit, true );
+    uint8_t count = 0;
+    for( const auto& site : order )
+    {
+      auto marker = exd.getRow< Excel::Level >( site.level );
+      if( !marker || marker->data().TerritoryType != territory )
+        return failed( id, __LINE__ );
+      const auto& row = marker->data();
+      const Common::Vector3 position{ row.TransX, row.TransY, row.TransZ };
+      pPlayer->setPos( position, false );
+      if( id == 66021 )
+        route->onEventItem( quest, *pPlayer, row.BaseId );
+      else
+      {
+        events.eventStart( *pPlayer, row.BaseId, id, Event::EventHandler::Talk, 0, 0 );
+        route->onTalk( quest, *pPlayer, row.BaseId );
+        auto action = pPlayer->getCurrentAction();
+        if( !action )
+          return failed( id, __LINE__ );
+        action->execute();
+        pPlayer->setCurrentAction( nullptr );
+        events.checkEvent( *pPlayer, id );
+      }
+      for( auto layout : site.enemies )
+      {
+        auto enemy = area->getActiveBNpcByLayoutIdAndTriggerOwner( layout, pPlayer->getId() );
+        if( !enemy || enemy->getQuestTriggerId() != row.BaseId || quest.getUI8AH() != count ||
+            Common::Util::distance( enemy->getPos(), position ) > 5.f )
+          return failed( id, __LINE__ );
+        route->onBNpcKill( quest, *enemy, *pPlayer );
+        route->onBNpcKill( quest, *enemy, *pPlayer );
+        enemy->hateListClear();
+        area->removeActor( enemy );
+      }
+      if( ++count < 3 && ( quest.getSeq() != 1 || quest.getUI8AH() != count ) )
+        return failed( id, __LINE__ );
+    }
+    return quest.getSeq() == 255 && quest.getUI8BH() == 3;
+  };
+  if( !checkSites( 66021, 135, { { 4031977, {} }, { 4031978, { 4031980 } }, { 4031979, { 4031981, 4031982 } } }, false ) ||
+      !checkSites( 66021, 135, { { 4031979, { 4031982, 4031981 } }, { 4031978, { 4031980 } }, { 4031977, {} } }, true ) ||
+      !checkSites( 66008, 134, { { 3929968, { 3930119 } }, { 3930022, { 3930282 } }, { 3930027, { 3930287 } } }, false ) ||
+      !checkSites( 66008, 134, { { 3929978, {} }, { 3930035, {} }, { 3930027, { 3930287 } } }, true ) )
+    return false;
+  Logger::info( "Fire and Brimstone and The Time Is Ripe passed all eight sites and alternate orders" );
+
   // Out of House and Home spawns one coblyn, then two more in either kill order.
   {
     constexpr uint32_t id = 65843;

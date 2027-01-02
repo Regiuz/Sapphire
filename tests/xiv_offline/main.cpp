@@ -89,6 +89,9 @@ namespace
   {
     using namespace Sapphire::World::Tests;
 
+    if( std::getenv( "XIV_ULTIMA_BANE_TEST_ONLY" ) )
+      return testEncounterInstances() && testParty( {} );
+
     if( std::getenv( "XIV_TITAN_HARD_TEST_ONLY" ) || std::getenv( "XIV_PRIMAL_PAIR_TEST_ONLY" ) || std::getenv( "XIV_ARR_HARD_TRIAL_TEST_ONLY" ) || std::getenv( "XIV_AMDAPOR_TEST_ONLY" ) ||
         std::getenv( "XIV_TAM_TARA_HARD_TEST_ONLY" ) )
       return testParty( {} );
@@ -99,7 +102,8 @@ namespace
     if( std::getenv( "XIV_DUNGEON_SEAL_TEST_ONLY" ) )
       return testEncounterInstances();
 
-    if( std::getenv( "XIV_RAID_ROUTE_TEST_ONLY" ) || std::getenv( "XIV_PRIMAL_ROUTE_TEST_ONLY" ) )
+    if( std::getenv( "XIV_RAID_ROUTE_TEST_ONLY" ) || std::getenv( "XIV_PRIMAL_ROUTE_TEST_ONLY" ) ||
+        std::getenv( "XIV_EXTREME_TEST_ONLY" ) )
       return testEncounterInstances();
 
     if( std::getenv( "XIV_ARR_LATE_TEST_ONLY" ) )
@@ -130,7 +134,8 @@ namespace
     if( std::getenv( "XIV_POST_ARR_ONLY" ) )
       return testPostArr();
 
-    if( std::getenv( "XIV_FC_TEST_ONLY" ) || std::getenv( "XIV_ACTION_TEST_ONLY" ) )
+    if( std::getenv( "XIV_FC_TEST_ONLY" ) || std::getenv( "XIV_ACTION_TEST_ONLY" ) ||
+        std::getenv( "XIV_LEVEL_SYNC_TEST_ONLY" ) )
     {
       Logger::info( "Running focused party checks" );
       Common::Vector3 start{};

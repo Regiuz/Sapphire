@@ -35,6 +35,7 @@
 #include "BNpc.h"
 #include "GameObject.h"
 #include "Player.h"
+#include <Fate/Participation.h>
 #include "Manager/TerritoryMgr.h"
 #include "Manager/MgrUtil.h"
 #include "Manager/PlayerMgr.h"
@@ -1323,9 +1324,16 @@ bool Chara::isFacingTarget( const Chara& other, float threshold )
 
 bool Chara::canInteractWithFate( const Chara& target ) const
 {
-  if( ( isBattleNpc() && getFateId() ) || ( target.isBattleNpc() && target.getFateId() ) )
-    return getFateId() == target.getFateId();
-  return true;
+  if( !( isBattleNpc() && getFateId() ) && !( target.isBattleNpc() && target.getFateId() ) )
+    return true;
+
+  // A summon follows its owner, including when fighting ordinary enemies
+  // inside the circle. Only actual event NPCs restrict interaction.
+  if( auto owner = fateBuddyOwner( *this ) )
+    return owner->canInteractWithFate( target );
+  if( auto owner = fateBuddyOwner( target ) )
+    return canInteractWithFate( *owner );
+  return getFateId() == target.getFateId();
 }
 
 bool Sapphire::Entity::Chara::isHostile( Chara& chara )

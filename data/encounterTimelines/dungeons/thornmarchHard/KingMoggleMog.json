@@ -45,7 +45,17 @@
       "completionRole": "required",
       "triggers": [],
       "phases": [],
-      "subactors": []
+      "subactors": [
+        {
+          "name": "Field0"
+        },
+        {
+          "name": "Field1"
+        },
+        {
+          "name": "Field2"
+        }
+      ]
     },
     {
       "id": 2,
@@ -182,14 +192,60 @@
     }
   ],
   "combatProfiles": [
-    {"nameId": 725, "baseId": 228, "autoAttackId": 872, "autoAttackPotency": 272, "intervalMs": 3000, "range": 3},
-    {"nameId": 718, "baseId": 221, "autoAttackId": 870, "autoAttackPotency": 155, "intervalMs": 3000, "range": 3},
-    {"nameId": 719, "baseId": 222, "autoAttackId": 870, "autoAttackPotency": 155, "intervalMs": 3000, "range": 3},
-    {"nameId": 720, "baseId": 223, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 721, "baseId": 224, "autoAttackId": 873, "autoAttackPotency": 103, "intervalMs": 3000, "range": 25},
-    {"nameId": 722, "baseId": 225, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 723, "baseId": 226, "autoAttackId": 872, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3},
-    {"nameId": 724, "baseId": 227, "autoAttackId": 871, "autoAttackPotency": 103, "intervalMs": 3000, "range": 3}
+    {
+      "nameId": 725,
+      "baseId": 228,
+      "autoAttackId": 872,
+      "autoAttackPotency": 272,
+      "intervalMs": 3000,
+      "range": 3
+    },
+    {
+      "nameId": 718,
+      "baseId": 221,
+      "autoAttackId": 870,
+      "autoAttackPotency": 155,
+      "intervalMs": 3000,
+      "range": 3
+    },
+    {
+      "nameId": 719,
+      "baseId": 222,
+      "autoAttackId": 870,
+      "autoAttackPotency": 155,
+      "intervalMs": 3000,
+      "range": 3
+    },
+    {
+      "nameId": 720,
+      "baseId": 223,
+      "autoAttackId": null,
+      "range": 18
+    },
+    {
+      "nameId": 721,
+      "baseId": 224,
+      "autoAttackId": null,
+      "range": 25
+    },
+    {
+      "nameId": 722,
+      "baseId": 225,
+      "autoAttackId": null,
+      "range": 16
+    },
+    {
+      "nameId": 723,
+      "baseId": 226,
+      "autoAttackId": null,
+      "range": 8
+    },
+    {
+      "nameId": 724,
+      "baseId": 227,
+      "autoAttackId": null,
+      "range": 3
+    }
   ],
   "actions": [
     {
@@ -198,7 +254,7 @@
       "cooldownMs": 5000,
       "range": 50,
       "fallbackPotency": 225,
-      "initialDelayMs": 1700,
+      "initialDelayMs": 1000,
       "targetSelf": true
     },
     {
