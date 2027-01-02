@@ -51,6 +51,14 @@ def _audit_timeline(layouts, timeline, path):
         seen.add(lid)
         binding = actor['binding']
         assert binding['reserveLayout'] and binding['activation'] in ('initial', 'timeline')
+        base_id, name_id = base['baseId'], base['nameId']
+        has_base, has_name = 'baseId' in actor, 'nameId' in actor
+        assert has_base == has_name, (path, lid)
+        if has_base:
+            assert binding['activation'] == 'timeline', (path, lid)
+            assert all(isinstance(actor[k], int) and not isinstance(actor[k], bool)
+                       and actor[k] > 0 for k in ('baseId', 'nameId')), (path, lid)
+            base_id, name_id = actor['baseId'], actor['nameId']
         pos = binding.get('position', base['position'])
         # The client stores the stomach and the Black Hole below the main
         # platform. The server tests the cylinder horizontally and vertically.
@@ -59,7 +67,7 @@ def _audit_timeline(layouts, timeline, path):
         assert math.hypot(dx, dz) < arena['radius'], (path, lid, pos)
         assert abs(pos[1] - arena['center'][1]) < arena['height'], (path, lid, pos)
         assert _finite(base.get('level')) and base['level'] > 0, (path, lid, base.get('level'))
-        participating.add((base['baseId'], base['nameId']))
+        participating.add((base_id, name_id))
         if binding['activation'] == 'timeline':
             actor_layouts.append(lid)
     assert len(seen) > len(actor_layouts), path

@@ -1,4 +1,5 @@
 """Check trial/raid potency data against the 3.3 layouts and timeline actions."""
+from collections import Counter
 import csv
 import json
 from pathlib import Path
@@ -174,6 +175,7 @@ def audit():
                       'curePotency', 'restoreMPPercentage', 'restoreTP', 'drawIn', 'cleanse', 'interruptCast')
             assert not any(lut.get(k) for k in fields) and not any(lut.get('statuses', {}).values()), row
     active = set()
+    fallbacks = Counter()
     route_dirs = {f'raid{cid}' for cid in ROUTES}
     for f in (DATA / 'encounterTimelines').glob('**/*.json'):
         if f.parent.name != 'trials' and f.parent.parent.name != 'dungeons':
@@ -190,11 +192,33 @@ def audit():
         assert members & covered, f
         for rule in t.get('actions', []):
             for i in rule.get('rotation') or [rule.get('actionId', 0)]:
-                amount = actions.get(i, {}).get('potency') or rule.get('fallbackPotency', 0)
+                action_potency = actions.get(i, {}).get('potency') or 0
+                fallback = rule.get('fallbackPotency', 0)
+                amount = action_potency or fallback
                 if i in reserved or not i or not 1 < amount < 9000:
                     continue
                 possible = [k for k in members if k[2] == rule['nameId'] and k[1] == rule.get('baseId', k[1])]
-                assert any(k + (i, amount) in keys for k in possible), (f, i, amount, possible)
+                if any(k + (i, amount) in keys for k in possible):
+                    continue
+                assert i in actions and not action_potency and fallback and possible, (f, i, amount, possible)
+                for k in possible:
+                    fallbacks[k + (i, amount)] += 1
+    # These Extreme mechanics use their authored timeline damage directly.
+    # Check each actor, potency and phase count separately from historical remaps.
+    expected_fallbacks = Counter({
+        (295, 211, 1185, 50, 0, 1677, 130): 1,
+        (295, 211, 1185, 50, 0, 1532, 180): 2,
+        (296, 248, 1801, 50, 0, 1465, 60): 3,
+        (296, 248, 1801, 50, 0, 1466, 85): 1,
+        (296, 248, 1801, 50, 0, 1468, 160): 1,
+        (296, 248, 1801, 50, 0, 1473, 250): 1,
+        (297, 1568, 1646, 50, 0, 1382, 145): 1,
+        (297, 1569, 1645, 50, 0, 1380, 135): 1,
+        (297, 245, 1644, 50, 0, 1550, 110): 1,
+        (297, 245, 1644, 50, 0, 1554, 230): 1,
+    })
+    assert fallbacks == expected_fallbacks, (
+        f'extra={fallbacks - expected_fallbacks}', f'missing={expected_fallbacks - fallbacks}')
     assert (374, 2987, 2832, 50, 0, 2278, 95) in keys
     assert len(active) == 23 and active.isdisjoint(z for z, _ in ROUTES.values())
     print(f'{len(active)} original trial territories, {len(DUTIES)} profiled territories, '
