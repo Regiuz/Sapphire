@@ -395,7 +395,14 @@ bool SummonedPet::command( Player& owner, uint32_t key, uint64_t target, const C
   auto zone = zoneOf( owner );
   auto nav = zone->getNaviProvider();
   if( key == Away )
-    return dismiss( owner ), true;
+  {
+    if( !isVirtual( owner ) )
+    {
+      Packet::sendActorControlSelf( owner, owner.getId(), Network::ActorControl::LogPetWithdrawal, pet->getBNpcNameId() );
+    }
+    dismiss( owner );
+    return true;
+  }
   if( key == Place )
   {
     if( !point || !nav || pet->getAgentId() == -1 || !std::isfinite( point->x ) || !std::isfinite( point->y ) || !std::isfinite( point->z ) ||
@@ -460,6 +467,10 @@ bool SummonedPet::command( Player& owner, uint32_t key, uint64_t target, const C
   }
   m_nextUpdate = 0;
   hotbar( owner );
+  if( !isVirtual( owner ) )
+  {
+    Packet::sendActorControlSelf( owner, owner.getId(), Network::ActorControl::LogPetCommand, pet->getBNpcNameId(), key );
+  }
   return true;
 }
 
