@@ -145,6 +145,7 @@ namespace Sapphire::Network::ActorControl
     CreateVfxOnGameObjects = 0x94,
 
     SetFateProgress = 0x9B,
+    SetDeliveryLevel = 0x9E,
 
     SetBGM = 0xA1,
 
