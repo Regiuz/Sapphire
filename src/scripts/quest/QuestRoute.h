@@ -715,7 +715,6 @@ namespace Sapphire::ScriptAPI
 
       if( objective.battle )
       {
-        eventMgr().eventFinish( player, getId(), 0 );
         teriMgr().createAndJoinQuestBattle( player, getId(), objective.battle );
         return;
       }
