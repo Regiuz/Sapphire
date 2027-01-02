@@ -341,7 +341,8 @@ bool Player::loadAchievements()
 bool Player::loadClassData()
 {
   auto& db = Common::Service< Db::DbWorkerPool< Db::ZoneDbConnection > >::ref();
-  // ClassIdx, Exp, Lvl, BorrowAction, PhysicalBonus
+  constexpr uint16_t firstCraftIndex = 7; // Carpenter through Culinarian occupy work indices 7 through 14.
+  m_desynthesisSkills.fill( 0 );
   auto rows = db.query( Db::CHARA_CLASS_SEL, m_characterId );
 
   for( auto res : rows )
@@ -361,6 +362,11 @@ bool Player::loadClassData()
 
     m_classArray[ index ] = lvl;
     m_expArray[ index ] = exp;
+    if( index >= firstCraftIndex && index < firstCraftIndex + m_desynthesisSkills.size() )
+    {
+      m_desynthesisSkills[ index - firstCraftIndex ] = res.get< uint16_t >( "DesynthesisSkill" );
+    }
+
     auto& actions = m_borrowActions[ index ];
     actions.fill( 0 );
     if( borrowAction.size() != 0 )

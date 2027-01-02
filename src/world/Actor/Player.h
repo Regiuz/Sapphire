@@ -66,6 +66,7 @@ namespace Sapphire::Entity
     using ExpList = std::array< uint32_t, Common::ARRSIZE_CLASSJOB >;
     using BorrowAction = std::array< uint32_t, Common::ARRSIZE_BORROWACTION >;
     using PhysicalBonus = std::array< uint8_t, 6 >;
+    using DesynthesisSkills = std::array< uint16_t, 8 >;
     using PosePreferences = std::array< uint8_t, 5 >;
 
     struct AchievementData {
@@ -1012,6 +1013,7 @@ namespace Sapphire::Entity
     OrchestrionList m_orchestrion{};
     ClassList m_classArray{};
     ExpList m_expArray{};
+    DesynthesisSkills m_desynthesisSkills{};
     std::array< uint32_t, 5 > getFcStatBonusSnapshot() const;
     std::array< uint32_t, 5 > m_fcStatBonuses{};
     uint64_t m_fcBonusCheckedAt{};
