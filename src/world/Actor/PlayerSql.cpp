@@ -107,7 +107,7 @@ bool Player::loadFromDb( uint64_t characterId, bool forLogin )
 
   m_equippedMannequin = res->get< uint8_t >( "EquippedMannequin" );
 
-  m_configFlags = res->get< uint8_t >( "EquipDisplayFlags" );
+  m_configFlags = res->get< uint16_t >( "EquipDisplayFlags" );
 
   m_pose = res->get< uint8_t >( "Pose" );
 
