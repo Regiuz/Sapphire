@@ -20,6 +20,9 @@ namespace Sapphire::World::Encounter
     constexpr uint32_t submerged = Entity::Invisible | Entity::Untargetable | Entity::AutoAttackDisabled;
     constexpr float east = 1.5707963f;
     constexpr unsigned barrierCost = 30;
+    // In the 3.3 Hard duty the live object renders the dome on 4/5
+    // and clears it on 6/7, opposite the labels in the shared group.
+    constexpr uint8_t barrierRaise = 5, barrierLowered = 6, barrierLower = 7;
 
     void playDeckState( const InstanceContentPtr& instance, uint32_t base, uint8_t state )
     {
@@ -108,7 +111,7 @@ namespace Sapphire::World::Encounter
       deck->energyLevel = -1;
       deck->syncCharge( *instance );
       playDeckState( instance, 2003498, 6 ); // switch down
-      playDeckState( instance, 2003497, 4 ); // barrier off
+      playDeckState( instance, 2003497, barrierLowered );
       playDeckState( instance, 2003503, 3 ); // level sea
     }
     deck.reset();
@@ -271,7 +274,7 @@ namespace Sapphire::World::Encounter
         d.charge -= barrierCost;
         notice( "The elemental barrier is up!" );
         playDeckState( instance, 2003498, 7 ); // depress the switch
-        playDeckState( instance, 2003497, 7 ); // raise the barrier
+        playDeckState( instance, 2003497, barrierRaise );
       }
       if( instance ) d.syncCharge( *instance );
       // Give a runner at the far rail time to reach the south console
@@ -414,7 +417,7 @@ namespace Sapphire::World::Encounter
         return;
       case Phase::Return:
         if( now < d.next || boss->getCurrentAction() ) return;
-        playDeckState( instance, 2003497, 5 ); // lower after impact
+        playDeckState( instance, 2003497, barrierLower );
         if( instance && instance->getCurrentBGM() != 204 )
           instance->setCurrentBGM( 204 );
         battleTalk( 5203 );

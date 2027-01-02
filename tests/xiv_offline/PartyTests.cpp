@@ -2410,7 +2410,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
               const bool reset = !owner->isAlive() && !fight->hardTrial() &&
                                  !fight->getAvailableDevice() && area.getCurrentBGM() == 203;
               if( area.getDirectorVar( 0 ) != 100 || !stateIs( 2003503, 3 ) ||
-                  !stateIs( 2003498, 6 ) || !stateIs( 2003497, 4 ) ) return false;
+                  !stateIs( 2003498, 6 ) || !stateIs( 2003497, 6 ) ) return false;
               Logger::info( "Whorleater missed converter wipe and reset={}", reset );
               return reset;
             }
@@ -2419,7 +2419,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
           {
             if( !converterAt || elapsed <= converterAt || !trial.count( 1861 ) || !trial.count( 1873 ) )
               return false;
-            if( charge > 70 || !stateIs( 2003497, 7 ) || !stateIs( 2003503, 20 ) ) return false;
+            if( charge > 70 || !stateIs( 2003497, 5 ) || !stateIs( 2003503, 20 ) ) return false;
             waveAt = elapsed;
           }
           if( trial.count( 1872 ) > 1 || ( !waveAt && area.getCurrentBGM() != 203 ) ) return false;
@@ -2428,7 +2428,7 @@ bool OfflinePartyTest::testDungeonParty( InstanceContent& area, const Entity::Pl
             if( !waveAt || elapsed < waveAt + 12000 || area.getCurrentBGM() != 204 ||
                 boss->hasFlag( Entity::Untargetable ) || tail->hasFlag( Entity::Untargetable ) ) return false;
             returned = true;
-            if( !stateIs( 2003503, 4 ) || !stateIs( 2003497, 5 ) ) return false;
+            if( !stateIs( 2003503, 4 ) || !stateIs( 2003497, 7 ) ) return false;
             Logger::info( "Whorleater split={} tide={} switch={} wave={} return={} BGM 203 -> 204",
                           splitAt, firstTide, converterAt, waveAt, elapsed );
           }
